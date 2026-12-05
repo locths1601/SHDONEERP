@@ -3,6 +3,8 @@ Mã tài liệu: `BUS-DOC-02-08` | Phiên bản: `1.0.0` | Ngày hiệu lực: `
 Phụ trách: **Senior Product Owner / Enterprise Business Analyst / Solution Architect**  
 Chuẩn công nghệ UI: **React 18 + TypeScript strict + Tailwind CSS + shadcn/ui + Lucide Icons + TanStack Query**
 
+> **Ghi chú bàn giao (2026-12-02):** bản v1 dùng để tham chiếu nghiệp vụ gốc. Hiện trạng đã triển khai (Phase A + B) xem [CRM_SYSTEM_HANDOVER.md](CRM_SYSTEM_HANDOVER.md) và [CRM_UIUX_WORKFLOW_AND_DATAFLOW.md](CRM_UIUX_WORKFLOW_AND_DATAFLOW.md).
+
 ---
 
 ## 1. TỔNG QUAN HỆ THỐNG MÀN HÌNH CRM (SCREEN CATALOG)

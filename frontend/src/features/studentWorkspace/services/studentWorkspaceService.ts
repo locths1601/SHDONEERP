@@ -1,5 +1,6 @@
 import { apiClient } from '../../../lib/apiClient';
 import { PagedData } from '../../../types/api';
+import { toAddIdentificationRequest } from '../utils/dossierInsights';
 import {
   StudentListItemDto,
   StudentFilterQuery,
@@ -33,7 +34,7 @@ export const studentWorkspaceService = {
   },
 
   addIdentification: (partyId: string, payload: AddIdentificationPayload) => {
-    return apiClient.post<{ id: string }>(`/parties/${partyId}/identifications`, payload);
+    return apiClient.post<{ id: string }>(`/parties/${partyId}/identifications`, toAddIdentificationRequest(payload));
   },
 
   addRelationship: (partyId: string, payload: AddRelationshipPayload) => {
@@ -50,6 +51,9 @@ export const studentWorkspaceService = {
     status?: string;
     legalEntityId?: string;
     studentPartyId?: string;
+    /** CreatedAtUtc (mặc định) | ... — theo sp phân trang hồ sơ tuyển sinh. */
+    sortBy?: string;
+    sortOrder?: 'ASC' | 'DESC';
   }) => {
     return apiClient.get<PagedData<StudentApplicationListItemDto>>('/admissions/applications', query);
   },
@@ -74,8 +78,11 @@ export const studentWorkspaceService = {
     return apiClient.put(`/admissions/applications/${id}/status`, payload);
   },
 
-  deleteApplication: (id: string) => {
-    return apiClient.delete(`/admissions/applications/${id}`);
+  // BE-CC-1: rowVersion bắt buộc (400 ROW_VERSION_REQUIRED / 409 CONCURRENCY_CONFLICT).
+  deleteApplication: (id: string, rowVersion: string) => {
+    return apiClient.delete(
+      `/admissions/applications/${id}?rowVersion=${encodeURIComponent(rowVersion)}`,
+    );
   },
 
   // --- Checklist & Dossier (AdmissionVisa + Documents) ---
@@ -95,8 +102,11 @@ export const studentWorkspaceService = {
     return apiClient.post(`/admissions/applications/${applicationId}/checklist/${itemId}/reject`, payload);
   },
 
-  resetChecklistItem: (applicationId: string, itemId: string) => {
-    return apiClient.post(`/admissions/applications/${applicationId}/checklist/${itemId}/reset`);
+  resetChecklistItem: (applicationId: string, itemId: string, rowVersion?: string) => {
+    return apiClient.post(
+      `/admissions/applications/${applicationId}/checklist/${itemId}/reset`,
+      rowVersion ? { rowVersion } : undefined,
+    );
   },
 
   uploadDocument: (applicationId: string, itemId: string, file: File) => {
@@ -112,7 +122,7 @@ export const studentWorkspaceService = {
   },
 
   getDocumentDownloadUrl: (documentId: string) => {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3110/api/v1';
     return `${baseUrl}/admissions/documents/${documentId}/download`;
   },
 };

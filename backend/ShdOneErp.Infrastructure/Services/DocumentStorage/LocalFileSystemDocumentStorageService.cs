@@ -41,6 +41,30 @@ public class LocalFileSystemDocumentStorageService : IDocumentStorageService
         Guid ownerUserId,
         CancellationToken cancellationToken = default)
     {
+        // Hành vi cũ được giữ nguyên: partyId = null, documentType = "ChecklistAttachment".
+        return await StoreDocumentAsync(
+            fileStream,
+            fileName,
+            contentType,
+            classification,
+            legalEntityId,
+            ownerUserId,
+            partyId: null,
+            documentType: "ChecklistAttachment",
+            cancellationToken);
+    }
+
+    public async Task<StoredDocumentResult> StoreDocumentAsync(
+        Stream fileStream,
+        string fileName,
+        string contentType,
+        DataClassification classification,
+        Guid legalEntityId,
+        Guid ownerUserId,
+        Guid? partyId,
+        string documentType,
+        CancellationToken cancellationToken = default)
+    {
         if (fileStream == null || fileStream.Length == 0)
             throw new ArgumentException("File stream rỗng hoặc không hợp lệ.", nameof(fileStream));
         if (string.IsNullOrWhiteSpace(fileName))
@@ -90,10 +114,14 @@ public class LocalFileSystemDocumentStorageService : IDocumentStorageService
 
         var relativePath = Path.Combine(subDir, savedFileName).Replace('\\', '/');
 
+        var resolvedDocumentType = string.IsNullOrWhiteSpace(documentType)
+            ? "ChecklistAttachment"
+            : documentType.Trim();
+
         var document = new Document(
             legalEntityId,
             cleanFileName,
-            "ChecklistAttachment",
+            resolvedDocumentType,
             classification,
             ownerUserId,
             relativePath,
@@ -119,17 +147,35 @@ public class LocalFileSystemDocumentStorageService : IDocumentStorageService
         Guid requesterUserId,
         CancellationToken cancellationToken = default)
     {
+        // Hành vi cũ được giữ nguyên: dùng mã quyền "admission.dossier.view".
+        return await GetDocumentStreamAsync(
+            documentId,
+            requesterUserId,
+            "admission.dossier.view",
+            cancellationToken);
+    }
+
+    public async Task<Stream?> GetDocumentStreamAsync(
+        Guid documentId,
+        Guid requesterUserId,
+        string requiredPermissionCode,
+        CancellationToken cancellationToken = default)
+    {
         var document = await _context.Documents
             .FirstOrDefaultAsync(d => d.Id == documentId && !d.IsDeleted, cancellationToken);
 
         if (document == null) return null;
+
+        var permissionCode = string.IsNullOrWhiteSpace(requiredPermissionCode)
+            ? "admission.dossier.view"
+            : requiredPermissionCode.Trim();
 
         // Authorization check: Document owner OR has permission on the LegalEntity OR has global permission
         if (document.OwnerUserId != requesterUserId)
         {
             var hasAccess = await _permissionResolver.HasPermissionAsync(
                 requesterUserId,
-                "admission.dossier.view",
+                permissionCode,
                 document.LegalEntityId,
                 cancellationToken: cancellationToken);
 
@@ -137,7 +183,7 @@ public class LocalFileSystemDocumentStorageService : IDocumentStorageService
             {
                 hasAccess = await _permissionResolver.HasGlobalPermissionAsync(
                     requesterUserId,
-                    "admission.dossier.view",
+                    permissionCode,
                     cancellationToken);
             }
 
@@ -156,6 +202,23 @@ public class LocalFileSystemDocumentStorageService : IDocumentStorageService
         }
 
         return new FileStream(canonicalPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+    }
+
+    public Task DiscardStoredBinaryAsync(StoredDocumentResult stored, CancellationToken cancellationToken = default)
+    {
+        if (stored == null || string.IsNullOrWhiteSpace(stored.StoragePath))
+            return Task.CompletedTask;
+
+        var localPath = Path.Combine(_storageRoot, stored.StoragePath.Replace('/', Path.DirectorySeparatorChar));
+        var canonicalPath = Path.GetFullPath(localPath);
+
+        // Chống path traversal: chỉ xoá trong thư mục lưu trữ.
+        if (canonicalPath.StartsWith(_storageRoot, StringComparison.OrdinalIgnoreCase) && File.Exists(canonicalPath))
+        {
+            File.Delete(canonicalPath);
+        }
+
+        return Task.CompletedTask;
     }
 }
 

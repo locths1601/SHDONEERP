@@ -5,6 +5,7 @@ import { LegalEntityList } from '../../features/organization/components/LegalEnt
 export const LegalEntitiesPage: React.FC = () => {
   return (
     <PageContainer
+      compact
       title="Danh sách Pháp nhân"
       subtitle="Quản lý các công ty thành viên, pháp nhân độc lập và chi nhánh thuộc hệ sinh thái SHD Corp"
       breadcrumbs={[

@@ -81,9 +81,46 @@ public interface IDocumentStorageService
         Guid ownerUserId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Overload mở rộng cho module Student Directory (STUDENT-DIR-01):
+    /// cho phép chỉ định <paramref name="partyId"/> (định danh Party sở hữu tài liệu)
+    /// và <paramref name="documentType"/> thay vì giá trị cố định "ChecklistAttachment".
+    /// Overload cũ vẫn giữ nguyên hành vi (delegate sang overload mới với partyId = null).
+    /// </summary>
+    Task<StoredDocumentResult> StoreDocumentAsync(
+        Stream fileStream,
+        string fileName,
+        string contentType,
+        DataClassification classification,
+        Guid legalEntityId,
+        Guid ownerUserId,
+        Guid? partyId,
+        string documentType,
+        CancellationToken cancellationToken = default);
+
     Task<Stream?> GetDocumentStreamAsync(
         Guid documentId,
         Guid requesterUserId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Overload mở rộng: kiểm tra quyền bằng mã quyền do module gọi truyền vào
+    /// (Student Directory dùng "student.directory.view").
+    /// Overload cũ giữ nguyên hành vi với mã quyền "admission.dossier.view".
+    /// </summary>
+    Task<Stream?> GetDocumentStreamAsync(
+        Guid documentId,
+        Guid requesterUserId,
+        string requiredPermissionCode,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Bù trừ (compensation) khi nghiệp vụ gọi không hoàn tất sau <c>StoreDocumentAsync</c>:
+    /// xoá binary đã ghi tại <see cref="StoredDocumentResult.StoragePath"/>. Không ném lỗi nếu tệp không còn.
+    /// Dòng <c>Doc_Documents</c> do transaction của nghiệp vụ gọi rollback — phương thức này không đụng DB.
+    /// </summary>
+    Task DiscardStoredBinaryAsync(
+        StoredDocumentResult stored,
         CancellationToken cancellationToken = default);
 }
 

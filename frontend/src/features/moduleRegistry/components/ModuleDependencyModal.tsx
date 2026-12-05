@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { Link2, Trash2, Plus } from 'lucide-react';
 import { Modal } from '../../../components/common/Modal';
 import { Button } from '../../../components/common/Button';
+import { CustomSelect } from '@/components/common/CustomSelect';
 import { useModule, useModuleHierarchy, useAddModuleDependency, useRemoveModuleDependency } from '../hooks/useModuleRegistry';
 import { DependencyType } from '../types/moduleRegistry';
 
@@ -29,7 +30,7 @@ export const ModuleDependencyModal: React.FC<ModuleDependencyModalProps> = ({
   const removeMutation = useRemoveModuleDependency();
   const [showAddForm, setShowAddForm] = useState(false);
 
-  const { register, handleSubmit, reset } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset } = useForm<FormValues>({
     defaultValues: {
       dependsOnModuleId: '',
       dependencyType: 'Required',
@@ -70,7 +71,7 @@ export const ModuleDependencyModal: React.FC<ModuleDependencyModalProps> = ({
       description={`Cấu hình các phân hệ mà [${module?.name || '...'}] phụ thuộc trực tiếp`}
       maxWidth="lg"
       footer={
-        <Button variant="outline" size="sm" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           Đóng
         </Button>
       }
@@ -144,17 +145,20 @@ export const ModuleDependencyModal: React.FC<ModuleDependencyModalProps> = ({
                 <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">
                   Chọn Phân hệ Phụ thuộc <span className="text-rose-500">*</span>
                 </label>
-                <select
-                  {...register('dependsOnModuleId', { required: true })}
-                  className="w-full px-3 py-1.5 text-xs border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                >
-                  <option value="">-- Chọn phân hệ mục tiêu --</option>
-                  {availableModules?.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.code})
-                    </option>
-                  ))}
-                </select>
+                <Controller
+                  name="dependsOnModuleId"
+                  control={control}
+                  rules={{ required: true }}
+                  render={({ field }) => (
+                    <CustomSelect
+                      size="sm"
+                      value={field.value}
+                      onChange={(v) => field.onChange(v)}
+                      placeholder="-- Chọn phân hệ mục tiêu --"
+                      options={(availableModules ?? []).map((m) => ({ value: m.id, label: `${m.name} (${m.code})` }))}
+                    />
+                  )}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -162,14 +166,22 @@ export const ModuleDependencyModal: React.FC<ModuleDependencyModalProps> = ({
                   <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">
                     Loại phụ thuộc
                   </label>
-                  <select
-                    {...register('dependencyType')}
-                    className="w-full px-3 py-1.5 text-xs border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  >
-                    <option value="Required">Required (Bắt buộc phải có)</option>
-                    <option value="Optional">Optional (Tùy chọn linh hoạt)</option>
-                    <option value="Extension">Extension (Plugin / Mở rộng)</option>
-                  </select>
+                  <Controller
+                    name="dependencyType"
+                    control={control}
+                    render={({ field }) => (
+                      <CustomSelect
+                        size="sm"
+                        value={field.value}
+                        onChange={(v) => field.onChange(v as DependencyType)}
+                        options={[
+                          { value: 'Required', label: 'Required (Bắt buộc phải có)' },
+                          { value: 'Optional', label: 'Optional (Tùy chọn linh hoạt)' },
+                          { value: 'Extension', label: 'Extension (Plugin / Mở rộng)' },
+                        ]}
+                      />
+                    )}
+                  />
                 </div>
 
                 <div>

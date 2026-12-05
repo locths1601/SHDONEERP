@@ -1,234 +1,284 @@
-import React, { useState } from 'react';
-import { Shield, Plus, X } from 'lucide-react';
-import { StudentDetailDto } from '../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, BadgeCheck, CalendarClock, Contact, Plus, Shield, Star } from 'lucide-react';
+import type { StudentDetailDto, StudentIdentificationDto } from '../types';
 import { useAddIdentification } from '../hooks/useStudents';
+import { Modal, Button, Input, CustomSelect, DatePicker, Switch, EmptyState } from '@/components/common';
+import { cn } from '@/lib/utils';
+import { formatDateVi, getExpiryInfo, ID_TYPE_LABELS, type ExpiryInfo } from '../utils/dossierInsights';
+import { CopyButton } from './dossier360/CopyButton';
 
 interface StudentIdentificationsTabProps {
   student: StudentDetailDto;
+  autoOpenAdd?: boolean;
+  onAutoOpenHandled?: () => void;
 }
 
-export const StudentIdentificationsTab: React.FC<StudentIdentificationsTabProps> = ({ student }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    idType: 'CitizenId',
+const DEFAULT_ISSUE_PLACE: Record<string, string> = {
+  CitizenId: 'Cục Cảnh sát QLHC về TTXH',
+  Passport: 'Cục Quản lý xuất nhập cảnh',
+  BirthCertificate: 'UBND xã/phường',
+  StudentId: '',
+};
+
+const idTypeOptions = Object.entries(ID_TYPE_LABELS).map(([value, label]) => ({ value, label }));
+
+/** Thứ tự hiển thị: hộ chiếu (quan trọng nhất cho du học) → CCCD → khác. */
+const TYPE_ORDER: Record<string, number> = { Passport: 0, CitizenId: 1, BirthCertificate: 2, StudentId: 3 };
+
+const ExpiryBadge: React.FC<{ info: ExpiryInfo }> = ({ info }) => {
+  const styles: Record<ExpiryInfo['state'], string> = {
+    none: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    valid: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+    expiring: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    expired: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+  };
+  const Icon = info.state === 'valid' ? BadgeCheck : info.state === 'none' ? CalendarClock : AlertTriangle;
+  return (
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold', styles[info.state])}>
+      <Icon className="h-3 w-3" />
+      {info.label}
+    </span>
+  );
+};
+
+const IdentificationCard: React.FC<{ ident: StudentIdentificationDto }> = ({ ident }) => {
+  const info = getExpiryInfo(ident);
+  const isPassport = ident.idType === 'Passport';
+  return (
+    <article
+      className={cn(
+        'flex flex-col rounded-xl border bg-card p-4 shadow-2xs transition-shadow hover:shadow-sm',
+        info.state === 'expired'
+          ? 'border-red-300 dark:border-red-900'
+          : info.state === 'expiring'
+            ? 'border-amber-300 dark:border-amber-900'
+            : ident.isPrimary
+              ? 'border-blue-300 dark:border-blue-800'
+              : 'border-border'
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-foreground">
+          {isPassport ? (
+            <Contact className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+          ) : (
+            <Shield className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
+          )}
+          <span className="truncate">{ID_TYPE_LABELS[ident.idType] || ident.idType}</span>
+        </span>
+        {ident.isPrimary && (
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            <Star className="h-2.5 w-2.5 fill-current" /> Chính
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2 flex items-center gap-1">
+        <span className="font-mono text-lg font-bold tracking-wider text-foreground">{ident.idNumber}</span>
+        <CopyButton value={ident.idNumber} label="số giấy tờ" />
+      </div>
+
+      <div className="mt-1">
+        <ExpiryBadge info={info} />
+      </div>
+
+      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border pt-2.5 text-xs">
+        <div>
+          <dt className="text-muted-foreground">Ngày cấp</dt>
+          <dd className="font-medium text-foreground">{formatDateVi(ident.issueDate)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Hết hạn</dt>
+          <dd className="font-medium text-foreground">{ident.expiryDate ? formatDateVi(ident.expiryDate) : 'Không thời hạn'}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-muted-foreground">Nơi cấp</dt>
+          <dd className="truncate font-medium text-foreground" title={ident.issuePlace}>
+            {ident.issuePlace || '—'}
+          </dd>
+        </div>
+      </dl>
+    </article>
+  );
+};
+
+export const StudentIdentificationsTab: React.FC<StudentIdentificationsTabProps> = ({
+  student,
+  autoOpenAdd,
+  onAutoOpenHandled,
+}) => {
+  const hasPassport = student.identifications.some((i) => i.idType === 'Passport');
+  const initialType = hasPassport ? 'CitizenId' : 'Passport';
+  const makeEmpty = (idType: string) => ({
+    idType,
     idNumber: '',
     issueDate: '',
     expiryDate: '',
-    issuePlace: 'Cục Cảnh sát QLHC về TTXH',
+    issuePlace: DEFAULT_ISSUE_PLACE[idType] ?? '',
     isPrimary: false,
   });
 
+  const [isOpen, setIsOpen] = useState(false);
+  const [formData, setFormData] = useState(() => makeEmpty(initialType));
   const addIdentMutation = useAddIdentification(student.id);
+
+  const openForm = () => {
+    setFormData(makeEmpty(student.identifications.some((i) => i.idType === 'Passport') ? 'CitizenId' : 'Passport'));
+    setIsOpen(true);
+  };
+
+  useEffect(() => {
+    if (autoOpenAdd) {
+      openForm();
+      onAutoOpenHandled?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpenAdd]);
+
+  const sorted = useMemo(
+    () =>
+      [...student.identifications].sort(
+        (a, b) =>
+          Number(b.isPrimary) - Number(a.isPrimary) || (TYPE_ORDER[a.idType] ?? 9) - (TYPE_ORDER[b.idType] ?? 9)
+      ),
+    [student.identifications]
+  );
+
+  const dateError =
+    formData.issueDate && formData.expiryDate && new Date(formData.expiryDate) <= new Date(formData.issueDate)
+      ? 'Ngày hết hạn phải sau ngày cấp'
+      : undefined;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.idNumber.trim()) return;
-
+    if (!formData.idNumber.trim() || dateError) return;
     try {
       await addIdentMutation.mutateAsync({
         idType: formData.idType,
-        idNumber: formData.idNumber.trim(),
+        idNumber: formData.idNumber.trim().toUpperCase(),
         issueDate: formData.issueDate ? new Date(formData.issueDate).toISOString() : undefined,
         expiryDate: formData.expiryDate ? new Date(formData.expiryDate).toISOString() : undefined,
         issuePlace: formData.issuePlace.trim() || undefined,
         isPrimary: formData.isPrimary,
       });
       setIsOpen(false);
-      setFormData({
-        idType: 'Passport',
-        idNumber: '',
-        issueDate: '',
-        expiryDate: '',
-        issuePlace: 'Cục Quản lý xuất nhập cảnh',
-        isPrimary: false,
-      });
     } catch {
-      // toast in hook
-    }
-  };
-
-  const getIdTypeLabel = (type: string) => {
-    switch (type) {
-      case 'CitizenId': return 'Căn cước công dân (CCCD)';
-      case 'Passport': return 'Hộ chiếu (Passport)';
-      case 'BirthCertificate': return 'Giấy khai sinh';
-      case 'StudentId': return 'Thẻ học sinh / sinh viên';
-      default: return type;
+      // toast trong hook
     }
   };
 
   return (
-    <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-        <div>
-          <h3 className="text-sm font-semibold text-gray-800">Giấy tờ & Định danh pháp lý ({student.identifications.length})</h3>
-          <p className="text-xs text-gray-500">Thông tin CCCD, Hộ chiếu đối soát và thẩm định hồ sơ visa</p>
-        </div>
-        <button
-          onClick={() => setIsOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition shadow-xs"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Bổ sung giấy tờ
-        </button>
+    <div className="space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 text-xs text-muted-foreground">
+          Hộ chiếu cần còn hạn <strong className="text-foreground">tối thiểu 6 tháng</strong> tại thời điểm nộp visa.
+        </p>
+        <Button size="sm" className="h-8 shrink-0 gap-1.5" onClick={openForm}>
+          <Plus className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Bổ sung giấy tờ</span>
+        </Button>
       </div>
 
-      {student.identifications.length === 0 ? (
-        <div className="py-12 text-center text-gray-400 text-xs">
-          Chưa có giấy tờ định danh nào được lưu trữ cho học viên này.
+      {sorted.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card">
+          <EmptyState
+            icon={<Shield className="h-6 w-6" />}
+            title="Chưa có giấy tờ định danh"
+            description="Bổ sung hộ chiếu và CCCD để đối soát nhân thân và chuẩn bị hồ sơ visa."
+            action={{ label: 'Bổ sung giấy tờ', onClick: openForm, icon: <Plus className="h-4 w-4" /> }}
+          />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {student.identifications.map((ident) => (
-            <div
-              key={ident.id}
-              className={`p-4 rounded-xl border transition ${
-                ident.isPrimary ? 'bg-blue-50/40 border-blue-200' : 'bg-gray-50/60 border-gray-200'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-blue-600" />
-                  {getIdTypeLabel(ident.idType)}
-                </span>
-                {ident.isPrimary && (
-                  <span className="px-1.5 py-0.5 bg-blue-600 text-white text-[10px] rounded font-semibold">
-                    Chính
-                  </span>
-                )}
-              </div>
-
-              <div className="font-mono text-base font-bold text-gray-900 tracking-wider mb-2">
-                {ident.idNumber}
-              </div>
-
-              <div className="space-y-1 text-xs text-gray-500 border-t border-gray-200/60 pt-2">
-                <div className="flex items-center justify-between">
-                  <span>Ngày cấp:</span>
-                  <span className="font-medium text-gray-700">
-                    {ident.issueDate ? new Date(ident.issueDate).toLocaleDateString('vi-VN') : '—'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Hạn dùng:</span>
-                  <span className="font-medium text-gray-700">
-                    {ident.expiryDate ? new Date(ident.expiryDate).toLocaleDateString('vi-VN') : 'Không thời hạn'}
-                  </span>
-                </div>
-                <div className="flex items-start justify-between gap-2 pt-0.5">
-                  <span className="flex-shrink-0">Nơi cấp:</span>
-                  <span className="font-medium text-gray-700 text-right line-clamp-1">
-                    {ident.issuePlace || '—'}
-                  </span>
-                </div>
-              </div>
-            </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+          {sorted.map((ident) => (
+            <IdentificationCard key={ident.id} ident={ident} />
           ))}
         </div>
       )}
 
-      {/* Add Modal */}
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
-              <h3 className="font-semibold text-gray-900 text-sm">Thêm giấy tờ định danh</h3>
-              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-5 space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Loại giấy tờ</label>
-                <select
-                  value={formData.idType}
-                  onChange={(e) => setFormData({ ...formData, idType: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                >
-                  <option value="CitizenId">Căn cước công dân (CCCD)</option>
-                  <option value="Passport">Hộ chiếu (Passport)</option>
-                  <option value="BirthCertificate">Giấy khai sinh</option>
-                  <option value="StudentId">Thẻ học sinh / sinh viên</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Số giấy tờ *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="001099xxxxxx hoặc Cxxxxxxx"
-                  value={formData.idNumber}
-                  onChange={(e) => setFormData({ ...formData, idNumber: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Ngày cấp</label>
-                  <input
-                    type="date"
-                    value={formData.issueDate}
-                    onChange={(e) => setFormData({ ...formData, issueDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Ngày hết hạn</label>
-                  <input
-                    type="date"
-                    value={formData.expiryDate}
-                    onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Nơi cấp</label>
-                <input
-                  type="text"
-                  placeholder="Cục Cảnh sát QLHC về TTXH / Cục QLXNC"
-                  value={formData.issuePlace}
-                  onChange={(e) => setFormData({ ...formData, issuePlace: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div className="pt-2">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-gray-700">
-                  <input
-                    type="checkbox"
-                    checked={formData.isPrimary}
-                    onChange={(e) => setFormData({ ...formData, isPrimary: e.target.checked })}
-                    className="rounded text-blue-600"
-                  />
-                  Đặt làm giấy tờ định danh chính
-                </label>
-              </div>
-
-              <div className="pt-4 border-t border-gray-200 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs hover:bg-gray-50"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={addIdentMutation.isPending}
-                  className="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {addIdentMutation.isPending ? 'Đang lưu...' : 'Lưu giấy tờ'}
-                </button>
-              </div>
-            </form>
+      <Modal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Thêm giấy tờ định danh"
+        description="Thông tin CCCD, Hộ chiếu đối soát và phục vụ nộp hồ sơ xin visa"
+        size="md"
+        footer={
+          <div className="flex w-full justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={addIdentMutation.isPending}>
+              Hủy
+            </Button>
+            <Button
+              type="submit"
+              form="add-ident-form"
+              disabled={addIdentMutation.isPending || !formData.idNumber.trim() || !!dateError}
+            >
+              {addIdentMutation.isPending ? 'Đang lưu...' : 'Lưu giấy tờ'}
+            </Button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="add-ident-form" onSubmit={handleSubmit} className="space-y-3">
+          <CustomSelect
+            label="Loại giấy tờ"
+            value={formData.idType}
+            onChange={(val) =>
+              setFormData((prev) => ({
+                ...prev,
+                idType: val,
+                // Chỉ đổi nơi cấp nếu người dùng chưa tự sửa
+                issuePlace:
+                  prev.issuePlace === (DEFAULT_ISSUE_PLACE[prev.idType] ?? '') ? DEFAULT_ISSUE_PLACE[val] ?? '' : prev.issuePlace,
+              }))
+            }
+            options={idTypeOptions}
+          />
+
+          <Input
+            label="Số giấy tờ *"
+            required
+            autoFocus
+            placeholder={formData.idType === 'Passport' ? 'VD: C1234567' : 'VD: 001099012345'}
+            value={formData.idNumber}
+            onChange={(e) => setFormData({ ...formData, idNumber: e.target.value })}
+            className="font-mono uppercase"
+          />
+
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+            <DatePicker
+              label="Ngày cấp"
+              value={formData.issueDate}
+              onChange={(val) => setFormData({ ...formData, issueDate: val || '' })}
+            />
+            <DatePicker
+              label="Ngày hết hạn"
+              value={formData.expiryDate}
+              onChange={(val) => setFormData({ ...formData, expiryDate: val || '' })}
+            />
+          </div>
+          {dateError && (
+            <p role="alert" className="-mt-1 text-xs text-red-600 dark:text-red-400">
+              {dateError}
+            </p>
+          )}
+          {formData.idType === 'Passport' && !formData.expiryDate && (
+            <p className="-mt-1 text-[11px] text-muted-foreground">
+              Nhập ngày hết hạn để hệ thống tự cảnh báo khi hộ chiếu còn dưới 6 tháng.
+            </p>
+          )}
+
+          <Input
+            label="Nơi cấp"
+            placeholder="Cục Cảnh sát QLHC về TTXH / Cục QLXNC"
+            value={formData.issuePlace}
+            onChange={(e) => setFormData({ ...formData, issuePlace: e.target.value })}
+          />
+
+          <label className="flex cursor-pointer items-center justify-between border-t border-border pt-2">
+            <span className="text-xs font-medium text-foreground">Đặt làm giấy tờ định danh chính</span>
+            <Switch checked={formData.isPrimary} onCheckedChange={(checked) => setFormData({ ...formData, isPrimary: checked })} />
+          </label>
+        </form>
+      </Modal>
     </div>
   );
 };

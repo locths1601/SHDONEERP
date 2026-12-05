@@ -3,6 +3,8 @@ Mã tài liệu: `BUS-DOC-02-02` | Phiên bản: `1.0.0` | Ngày hiệu lực: `
 Phụ trách: **Senior Product Owner / Enterprise Business Analyst / Solution Architect**  
 Trạng thái: `PROPOSED` (Mô hình hóa quy trình chuẩn vận hành cho SHD Corp)
 
+> **Ghi chú bàn giao (2026-12-02):** bản v1 dùng để tham chiếu nghiệp vụ gốc. Hiện trạng đã triển khai (Phase A + B) xem [CRM_SYSTEM_HANDOVER.md](CRM_SYSTEM_HANDOVER.md) và [CRM_UIUX_WORKFLOW_AND_DATAFLOW.md](CRM_UIUX_WORKFLOW_AND_DATAFLOW.md).
+
 ---
 
 ## 1. QUY TRÌNH TIẾP NHẬN & PHÁT HIỆN TRÙNG LẶP LEAD (LEAD INGESTION & DEDUPLICATION)

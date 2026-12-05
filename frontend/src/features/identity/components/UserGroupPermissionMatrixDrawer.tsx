@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Shield, CheckSquare, Square, Save, Filter } from 'lucide-react';
-import { Button } from '../../../components/common/Button';
+import { Button, SideDrawer, SearchInput, CustomSelect } from '@/components/common';
 import { PermissionItem } from '../types/userGroup';
 import {
   useAllPermissions,
@@ -89,62 +89,57 @@ export const UserGroupPermissionMatrixDrawer: React.FC<UserGroupPermissionMatrix
     return acc;
   }, {});
 
-  const modules = Array.from(new Set((allPermissions || []).map((p) => p.module)));
+  const rawModules = Array.from(new Set((allPermissions || []).map((p) => p.module)));
+  const moduleOptions = [
+    { value: 'ALL', label: `Tất cả Phân hệ (${rawModules.length})` },
+    ...rawModules.map((m) => ({ value: m, label: m })),
+  ];
 
   const isLoading = isLoadingAll || isLoadingGranted;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/40 backdrop-blur-sm flex justify-end">
-      <div className="w-full max-w-2xl bg-white shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-200">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
-            <div className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-emerald-600" />
-              <h2 className="text-lg font-bold text-slate-900">Ma trận Cấp quyền trực tiếp</h2>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Cấp quyền cho nhóm: <span className="font-semibold text-slate-800">{groupName}</span> • Đã chọn:{' '}
-              <span className="font-bold text-emerald-700">{selectedIds.size}</span> quyền hạn
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+    <SideDrawer
+      isOpen={true}
+      onClose={onClose}
+      title="Ma trận Cấp quyền trực tiếp"
+      subtitle={`Cấp quyền cho nhóm: ${groupName} • Đã chọn: ${selectedIds.size} quyền hạn`}
+      icon={<Shield className="w-4 h-4 text-emerald-600" />}
+      footer={
+        <div className="w-full flex items-center justify-between">
+          <Button variant="ghost" onClick={onClose} disabled={updateMutation.isPending}>
+            Hủy bỏ
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handleSave}
+            isLoading={updateMutation.isPending}
+            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700"
           >
-            ✕
-          </button>
+            <Save className="h-4 w-4" />
+            <span>Lưu ma trận quyền ({selectedIds.size})</span>
+          </Button>
         </div>
-
+      }
+    >
+      <div className="space-y-4">
         {/* Toolbar lọc */}
-        <div className="p-4 border-b border-slate-200 bg-white grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input
-            type="text"
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/80">
+          <SearchInput
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={setSearchTerm}
             placeholder="Tìm theo mã quyền, tên quyền..."
-            className="px-3 py-1.5 text-xs rounded border border-slate-300 focus:ring-emerald-200"
           />
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-slate-400 shrink-0" />
-            <select
-              value={selectedModule}
-              onChange={(e) => setSelectedModule(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white"
-            >
-              <option value="ALL">Tất cả Phân hệ ({modules.length})</option>
-              {modules.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={selectedModule}
+            onChange={(val) => setSelectedModule(val || 'ALL')}
+            options={moduleOptions}
+            size="sm"
+            icon={<Filter className="h-3.5 w-3.5 text-slate-400" />}
+          />
         </div>
 
         {/* Danh sách Ma trận theo Modules */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="space-y-4">
           {isLoading ? (
             <div className="text-center py-12 text-xs text-slate-400">Đang tải danh mục quyền hạn...</div>
           ) : Object.keys(groupedByModule).length > 0 ? (
@@ -152,11 +147,11 @@ export const UserGroupPermissionMatrixDrawer: React.FC<UserGroupPermissionMatrix
               const allSelected = perms.every((p) => selectedIds.has(p.id));
 
               return (
-                <div key={moduleName} className="border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                <div key={moduleName} className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs">
                   {/* Module header */}
-                  <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                  <div className="bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                         {moduleName}
                       </span>
                       <span className="text-[11px] text-slate-500">
@@ -167,7 +162,7 @@ export const UserGroupPermissionMatrixDrawer: React.FC<UserGroupPermissionMatrix
                     <button
                       type="button"
                       onClick={() => handleToggleModule(perms, !allSelected)}
-                      className="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1"
+                      className="text-xs text-indigo-600 dark:text-sky-400 hover:underline font-medium flex items-center gap-1 cursor-pointer"
                     >
                       {allSelected ? (
                         <>
@@ -184,14 +179,14 @@ export const UserGroupPermissionMatrixDrawer: React.FC<UserGroupPermissionMatrix
                   </div>
 
                   {/* Quyền trong module */}
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
                     {perms.map((p) => {
                       const isChecked = selectedIds.has(p.id);
                       return (
                         <label
                           key={p.id}
                           className={`p-3 flex items-start gap-3 cursor-pointer transition-colors ${
-                            isChecked ? 'bg-emerald-50/40' : 'hover:bg-slate-50'
+                            isChecked ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                           }`}
                         >
                           <input
@@ -202,10 +197,10 @@ export const UserGroupPermissionMatrixDrawer: React.FC<UserGroupPermissionMatrix
                           />
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-mono font-bold text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">
+                              <span className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
                                 {p.code}
                               </span>
-                              <span className="text-xs font-medium text-slate-800">{p.name}</span>
+                              <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{p.name}</span>
                             </div>
                             {p.description && (
                               <p className="text-[11px] text-slate-500 mt-0.5">{p.description}</p>
@@ -222,23 +217,9 @@ export const UserGroupPermissionMatrixDrawer: React.FC<UserGroupPermissionMatrix
             <div className="text-center py-12 text-xs text-slate-400">Không tìm thấy quyền nào phù hợp.</div>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between bg-slate-50">
-          <Button variant="ghost" onClick={onClose} disabled={updateMutation.isPending}>
-            Hủy bỏ
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleSave}
-            isLoading={updateMutation.isPending}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700"
-          >
-            <Save className="h-4 w-4" />
-            <span>Lưu ma trận quyền ({selectedIds.size})</span>
-          </Button>
-        </div>
       </div>
-    </div>
+    </SideDrawer>
   );
 };
+
+export default UserGroupPermissionMatrixDrawer;

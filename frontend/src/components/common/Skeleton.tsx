@@ -1,3 +1,4 @@
+
 export function Skeleton({ className = '' }: { className?: string }) {
   return (
     <div
@@ -5,5 +6,3 @@ export function Skeleton({ className = '' }: { className?: string }) {
     />
   );
 }
-export default Skeleton;
-

@@ -1,10 +1,19 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { SideDrawer } from '../../../components/common/Modal';
-import { Button } from '../../../components/common/Button';
+import {
+  SideDrawer,
+  Button,
+  Input,
+  Select,
+  Textarea,
+} from '@/components/common';
 import { Catalog } from '../types/referenceData';
 import { useCreateCatalog, useUpdateCatalog } from '../hooks/useCatalogs';
 import { useAuthStore } from '../../../stores/authStore';
+import {
+  HelpTooltip,
+  OwnerModuleBindingNotice,
+} from '../../reference-data-onboarding';
 
 interface CatalogDrawerFormProps {
   isOpen: boolean;
@@ -21,8 +30,9 @@ interface FormValues {
   isSystem: boolean;
 }
 
-const MODULE_OPTIONS = [
+export const MODULE_OPTIONS = [
   { value: 'SYSTEM', label: 'SYSTEM — Quản trị Hệ thống' },
+  { value: 'STUDENT', label: 'STUDENT — Hồ sơ Học viên' },
   { value: 'ADMISSION', label: 'ADMISSION — Tuyển sinh & Visa' },
   { value: 'PARTY', label: 'PARTY — Chủ thể & Hồ sơ 360' },
   { value: 'CRM', label: 'CRM — Khách hàng & Thương mại' },
@@ -125,116 +135,83 @@ export const CatalogDrawerForm: React.FC<CatalogDrawerFormProps> = ({
           ? `Mã: ${catalog?.code} | Chế độ: ${catalog?.managementModeLabel}`
           : 'Tạo nhóm danh mục dùng chung mới cho toàn hệ thống'
       }
-      width="lg"
       footer={
-        <>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+        <div className="flex items-center justify-end gap-3 w-full">
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Hủy bỏ
           </Button>
           <Button
-            variant="primary"
-            size="sm"
             onClick={handleSubmit(onSubmit)}
             isLoading={isSubmitting}
             className="bg-blue-600 hover:bg-blue-700 text-white"
           >
             {isEditing ? 'Lưu thay đổi' : 'Tạo mới'}
           </Button>
-        </>
+        </div>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-5"
+        data-onboarding-id="catalog-drawer-form"
+      >
         {/* Mã nhóm danh mục */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Mã nhóm danh mục (Code) <span className="text-rose-500">*</span>
-          </label>
-          <input
-            type="text"
-            disabled={isEditing}
-            placeholder="Vd: KOREA_VISA_STATUS, COUNTRY..."
-            className={`w-full px-3.5 py-2 text-sm border rounded-lg transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono ${
-              isEditing
-                ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
-                : errors.code
-                ? 'border-rose-400 bg-rose-50/20'
-                : 'border-slate-300 hover:border-slate-400'
-            }`}
-            {...register('code', {
-              required: !isEditing ? 'Mã nhóm danh mục không được để trống' : false,
-              pattern: !isEditing
-                ? {
-                    value: /^[A-Za-z0-9_.-]+$/,
-                    message: 'Mã chỉ được chứa chữ cái, số, dấu chấm, dấu gạch ngang và gạch dưới',
-                  }
-                : undefined,
-              minLength: { value: 2, message: 'Tối thiểu 2 ký tự' },
-              maxLength: { value: 50, message: 'Tối đa 50 ký tự' },
-            })}
-          />
-          {errors.code && <p className="text-xs text-rose-500 mt-1">{errors.code.message}</p>}
-          {isEditing && (
-            <p className="text-xs text-slate-500 mt-1 italic">
-              Mã danh mục là khóa bất biến (immutable) để đảm bảo toàn vẹn dữ liệu tham chiếu.
-            </p>
-          )}
-        </div>
+        <Input
+          label="Mã nhóm danh mục (Code) *"
+          disabled={isEditing}
+          placeholder="Vd: KOREA_VISA_STATUS, COUNTRY..."
+          error={errors.code?.message}
+          helperText={
+            isEditing
+              ? 'Mã danh mục là khóa bất biến (immutable) để đảm bảo toàn vẹn dữ liệu tham chiếu.'
+              : undefined
+          }
+          className="font-mono uppercase"
+          {...register('code', {
+            required: !isEditing ? 'Mã nhóm danh mục không được để trống' : false,
+            pattern: !isEditing
+              ? {
+                  value: /^[A-Za-z0-9_.-]+$/,
+                  message: 'Mã chỉ được chứa chữ cái, số, dấu chấm, dấu gạch ngang và gạch dưới',
+                }
+              : undefined,
+            minLength: { value: 2, message: 'Tối thiểu 2 ký tự' },
+            maxLength: { value: 50, message: 'Tối đa 50 ký tự' },
+          })}
+        />
 
         {/* Tên nhóm danh mục */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Tên nhóm danh mục <span className="text-rose-500">*</span>
-          </label>
-          <input
-            type="text"
-            placeholder="Vd: Trạng thái hồ sơ Visa Hàn Quốc"
-            className={`w-full px-3.5 py-2 text-sm border rounded-lg transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${
-              errors.name ? 'border-rose-400 bg-rose-50/20' : 'border-slate-300 hover:border-slate-400'
-            }`}
-            {...register('name', {
-              required: 'Tên nhóm danh mục không được để trống',
-              minLength: { value: 2, message: 'Tối thiểu 2 ký tự' },
-              maxLength: { value: 150, message: 'Tối đa 150 ký tự' },
-            })}
-          />
-          {errors.name && <p className="text-xs text-rose-500 mt-1">{errors.name.message}</p>}
-        </div>
+        <Input
+          label="Tên nhóm danh mục *"
+          placeholder="Vd: Trạng thái hồ sơ Visa Hàn Quốc"
+          error={errors.name?.message}
+          {...register('name', {
+            required: 'Tên nhóm danh mục không được để trống',
+            minLength: { value: 2, message: 'Tối thiểu 2 ký tự' },
+            maxLength: { value: 150, message: 'Tối đa 150 ký tự' },
+          })}
+        />
 
         {/* Phân hệ sở hữu */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Phân hệ sở hữu (Owner Module) <span className="text-rose-500">*</span>
-          </label>
-          <select
+        <div className="space-y-2">
+          <Select
+            label="Phân hệ sở hữu (Owner Module) *"
             disabled={isEditing}
-            className={`w-full px-3.5 py-2 text-sm border rounded-lg transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${
-              isEditing
-                ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
-                : 'border-slate-300 hover:border-slate-400 bg-white'
-            }`}
+            options={MODULE_OPTIONS}
+            error={errors.ownerModule?.message}
             {...register('ownerModule', { required: 'Vui lòng chọn phân hệ sở hữu' })}
-          >
-            {MODULE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          />
+          <OwnerModuleBindingNotice compact />
         </div>
 
         {/* Mô tả */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Mô tả nghiệp vụ
-          </label>
-          <textarea
-            rows={3}
-            placeholder="Nhập mô tả mục đích sử dụng nhóm danh mục..."
-            className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 hover:border-slate-400"
-            {...register('description', { maxLength: { value: 500, message: 'Tối đa 500 ký tự' } })}
-          />
-          {errors.description && <p className="text-xs text-rose-500 mt-1">{errors.description.message}</p>}
-        </div>
+        <Textarea
+          label="Mô tả nghiệp vụ"
+          rows={3}
+          placeholder="Nhập mô tả mục đích sử dụng nhóm danh mục..."
+          error={errors.description?.message}
+          {...register('description', { maxLength: { value: 500, message: 'Tối đa 500 ký tự' } })}
+        />
 
         {/* Chế độ quản trị (chỉ hiển thị khi tạo và user là Admin) */}
         {!isEditing && isAdmin && (
@@ -245,8 +222,12 @@ export const CatalogDrawerForm: React.FC<CatalogDrawerFormProps> = ({
                 className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
                 {...register('isSystem')}
               />
-              <span className="text-xs font-semibold text-slate-700">
-                Nhóm hệ thống cốt lõi (SYSTEM_CONTROLLED)
+              <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <span>Nhóm hệ thống cốt lõi (SYSTEM_CONTROLLED)</span>
+                <HelpTooltip
+                  title="Chế độ SYSTEM_CONTROLLED"
+                  text="Chỉ bật cho danh mục nền tảng bắt buộc của hệ thống. Nếu không tích chọn, nhóm sẽ ở chế độ ADMIN_MANAGED để dễ dàng bật/tắt khi vận hành."
+                />
               </span>
             </label>
             <p className="text-xs text-slate-500 ml-6 mt-0.5">
@@ -258,4 +239,3 @@ export const CatalogDrawerForm: React.FC<CatalogDrawerFormProps> = ({
     </SideDrawer>
   );
 };
-

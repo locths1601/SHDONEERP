@@ -86,6 +86,9 @@ public class EventDispatcher : IEventDispatcher
         }
     }
 
+    /// <summary>Tìm kiểu sự kiện theo tên (FullName hoặc tên ngắn) — dùng chung với OutboxProcessor.</summary>
+    public static Type? ResolveCached(string typeName) => TypeCache.GetOrAdd(typeName, ResolveEventType);
+
     private static Type? ResolveEventType(string typeName)
     {
         // 1. Thử Type.GetType trực tiếp
@@ -103,7 +106,11 @@ public class EventDispatcher : IEventDispatcher
         var shortName = typeName.Split('.').Last();
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
-            type = assembly.GetTypes().FirstOrDefault(t => t.Name == shortName && typeof(IDomainEvent).IsAssignableFrom(t));
+            Type[] types;
+            try { types = assembly.GetTypes(); }
+            catch (ReflectionTypeLoadException ex) { types = ex.Types.Where(t => t is not null).ToArray()!; }
+            catch (Exception) { continue; }
+            type = types.FirstOrDefault(t => t.Name == shortName && typeof(IDomainEvent).IsAssignableFrom(t));
             if (type != null) return type;
         }
 

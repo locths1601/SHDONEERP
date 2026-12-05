@@ -2,11 +2,28 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/shd-favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>SHD OneERP — Quản trị Doanh nghiệp Toàn diện</title>
+    <script>
+      // Áp chế độ hiển thị & chống nháy màn hình trước khi React render (trùng khoá ThemeContext).
+      try {
+        var pref = localStorage.getItem('shd-oneerp-theme-mode-pref');
+        var legacy = localStorage.getItem('shd-oneerp-theme');
+        var effectivePref = (pref === 'light' || pref === 'dark' || pref === 'system')
+          ? pref
+          : (legacy === 'light' || legacy === 'dark' ? legacy : 'light');
+        var isDark = effectivePref === 'dark' ||
+          (effectivePref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = effectivePref === 'system' ? 'light dark' : effectivePref;
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-gray-50 text-slate-900 antialiased font-sans">
+  <body class="bg-[var(--app-bg,#ffffff)] text-foreground antialiased font-sans">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

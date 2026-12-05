@@ -34,6 +34,13 @@ public class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage
         builder.Property(x => x.PayloadJson).IsRequired();
         builder.Property(x => x.CorrelationId).HasMaxLength(100);
 
+        // Cột DB là NVARCHAR (migration 0013, mặc định 'Pending') → lưu tên enum. Đọc được cả giá trị số cũ ("1") nếu còn sót.
+        builder.Property(x => x.Status)
+            .HasMaxLength(30)
+            .HasConversion(
+                v => v.ToString(),
+                s => Enum.Parse<ShdOneErp.Domain.Enums.OutboxMessageStatus>(s, true));
+
         builder.HasIndex(x => new { x.ProcessedOnUtc, x.OccurredOnUtc });
     }
 }
@@ -202,6 +209,7 @@ public class WorkflowDefinitionConfiguration : IEntityTypeConfiguration<Workflow
     {
         builder.ToTable("Wf_Definitions");
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.RowVersion).IsRowVersion();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(150).IsRequired();
         builder.Property(x => x.EntityType).HasMaxLength(100).IsRequired();
@@ -233,6 +241,8 @@ public class WorkflowInstanceConfiguration : IEntityTypeConfiguration<WorkflowIn
     {
         builder.ToTable("Wf_Instances");
         builder.HasKey(x => x.Id);
+        // Cột rowversion trong DB (migration 0013): EF phải để SQL Server tự sinh, không chèn giá trị
+        builder.Property(x => x.RowVersion).IsRowVersion();
         builder.Property(x => x.EntityId).HasMaxLength(100).IsRequired();
         builder.Property(x => x.CurrentState).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);

@@ -68,7 +68,7 @@ Mở PowerShell tại thư mục gốc:
 cd backend/ShdOneErp.Api
 dotnet run
 ```
-Truy cập Swagger tại: `http://localhost:5000/swagger`
+Truy cập Swagger tại: `http://localhost:3110/swagger`
 
 ### 3.4. Chạy Frontend
 ```bash
@@ -76,7 +76,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Truy cập ứng dụng tại: `http://localhost:5173`
+Truy cập ứng dụng tại: `http://localhost:3111`
 
 ---
 

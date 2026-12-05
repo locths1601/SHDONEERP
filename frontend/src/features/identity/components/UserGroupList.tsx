@@ -5,6 +5,8 @@ import { Can } from '../../../components/common/AuthGuards';
 import { ConfirmDialog } from '../../../components/common/Modal';
 import { DataGrid, Column } from '../../../components/common/DataGrid';
 import { ListToolbar } from '../../../components/common/ListToolbar';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { useUrlQueryState } from '@/hooks/useUrlState';
 import { UserGroup, UserGroupFilter, ScopeType } from '../types/userGroup';
 import { useUserGroups, useDeleteUserGroup } from '../hooks/useUserGroups';
 import { UserGroupFormDrawer } from './UserGroupFormDrawer';
@@ -13,11 +15,23 @@ import { UserGroupMembersDrawer } from './UserGroupMembersDrawer';
 import { UserGroupPermissionMatrixDrawer } from './UserGroupPermissionMatrixDrawer';
 import { UserEffectivePermissionsModal } from './UserEffectivePermissionsModal';
 
+const DEFAULT_QUERY: UserGroupFilter = {
+  page: 1,
+  pageSize: 20,
+  searchTerm: '',
+};
+
+const SCOPE_META: Record<ScopeType, { label: string; tone: 'purple' | 'info' | 'success' | 'warning' }> = {
+  Global: { label: 'Toàn cầu (Global)', tone: 'purple' },
+  LegalEntity: { label: 'Pháp nhân (Legal Entity)', tone: 'info' },
+  BusinessUnit: { label: 'Khối Đào tạo (BU)', tone: 'success' },
+  Branch: { label: 'Cơ sở / Campus', tone: 'warning' },
+};
+
 export const UserGroupList: React.FC = () => {
-  const [query, setQuery] = useState<UserGroupFilter>({
-    page: 1,
-    pageSize: 10,
-    searchTerm: '',
+  const [query, setQuery] = useUrlQueryState<UserGroupFilter>(DEFAULT_QUERY, {
+    page: 'number',
+    pageSize: 'number',
   });
 
   const [formOpen, setFormOpen] = useState(false);
@@ -25,40 +39,29 @@ export const UserGroupList: React.FC = () => {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<UserGroup | null>(null);
 
-  // Modals quản lý thành viên, ma trận quyền và tra cứu quyền hiệu lực
   const [membersGroupId, setMembersGroupId] = useState<{ id: string; name: string; scopeType: ScopeType } | null>(null);
   const [permissionsGroupId, setPermissionsGroupId] = useState<{ id: string; name: string } | null>(null);
   const [effectivePermsModalOpen, setEffectivePermsModalOpen] = useState(false);
 
-  const { data, isLoading, refetch, isFetching } = useUserGroups(query);
+  const { data, isLoading, isError, error, refetch, isFetching } = useUserGroups(query);
   const deleteMutation = useDeleteUserGroup();
 
-  const getScopeBadge = (scopeType: ScopeType) => {
-    switch (scopeType) {
-      case 'Global':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-purple-100 text-purple-800">Toàn cầu (Global)</span>;
-      case 'LegalEntity':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">Pháp nhân (Legal Entity)</span>;
-      case 'BusinessUnit':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">Khối Đào tạo (BU)</span>;
-      case 'Branch':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">Cơ sở / Campus</span>;
-      default:
-        return <span>{scopeType}</span>;
-    }
-  };
+  const hasFilters = Boolean(query.searchTerm);
 
   const columns: Column<UserGroup>[] = [
     {
       key: 'code',
       header: 'Mã nhóm',
-      width: '140px',
+      width: '160px',
+      stickyLeft: true,
       render: (row) => (
-        <div className="flex items-center gap-1.5 font-mono font-semibold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-indigo-600 shrink-0" />
+        <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
+          <ShieldCheck className="h-4 w-4 text-blue-600 dark:text-sky-400 shrink-0" />
           <span>{row.code}</span>
           {row.isSystem && (
-            <span className="text-[10px] bg-slate-200 text-slate-700 px-1 py-0.2 rounded font-sans font-normal">Hệ thống</span>
+            <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded font-sans font-medium">
+              Hệ thống
+            </span>
           )}
         </div>
       ),
@@ -66,28 +69,41 @@ export const UserGroupList: React.FC = () => {
     {
       key: 'name',
       header: 'Tên nhóm người dùng',
+      minWidth: '220px',
       render: (row) => (
-        <div>
-          <span className="font-semibold text-slate-900">{row.name}</span>
-          {row.description && <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{row.description}</p>}
+        <div className="min-w-0">
+          <span className="font-semibold text-slate-900 dark:text-slate-100 block">{row.name}</span>
+          {row.description && (
+            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{row.description}</p>
+          )}
         </div>
       ),
     },
     {
       key: 'scopeType',
       header: 'Phạm vi gán (Scope)',
-      width: '180px',
-      render: (row) => getScopeBadge(row.scopeType),
+      width: '185px',
+      render: (row) => {
+        const meta = SCOPE_META[row.scopeType];
+        return meta ? (
+          <StatusBadge status={row.scopeType} label={meta.label} tone={meta.tone} size="sm" />
+        ) : (
+          <StatusBadge status={row.scopeType} size="sm" />
+        );
+      },
     },
     {
       key: 'members',
       header: 'Thành viên',
-      width: '130px',
+      width: '140px',
       render: (row) => (
         <button
           type="button"
-          onClick={() => setMembersGroupId({ id: row.id, name: row.name, scopeType: row.scopeType })}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded transition-colors"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMembersGroupId({ id: row.id, name: row.name, scopeType: row.scopeType });
+          }}
+          className="inline-flex items-center gap-1.5 h-7 text-xs font-medium tabular-nums text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/80 px-2.5 rounded-md transition-colors cursor-pointer"
           title="Nhấp để quản lý thành viên và phân bổ phạm vi"
         >
           <Users className="h-3.5 w-3.5" />
@@ -98,12 +114,15 @@ export const UserGroupList: React.FC = () => {
     {
       key: 'permissions',
       header: 'Quyền trực tiếp',
-      width: '140px',
+      width: '145px',
       render: (row) => (
         <button
           type="button"
-          onClick={() => setPermissionsGroupId({ id: row.id, name: row.name })}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded transition-colors"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPermissionsGroupId({ id: row.id, name: row.name });
+          }}
+          className="inline-flex items-center gap-1.5 h-7 text-xs font-medium tabular-nums text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/80 px-2.5 rounded-md transition-colors cursor-pointer"
           title="Nhấp để cấp / chỉnh sửa quyền trực tiếp cho nhóm"
         >
           <Shield className="h-3.5 w-3.5" />
@@ -114,57 +133,59 @@ export const UserGroupList: React.FC = () => {
     {
       key: 'isActive',
       header: 'Trạng thái',
-      width: '110px',
-      render: (row) =>
-        row.isActive ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800">
-            Hoạt động
-          </span>
-        ) : (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">
-            Khóa
-          </span>
-        ),
+      width: '115px',
+      render: (row) => (
+        <StatusBadge status={row.isActive ? 'Active' : 'Locked'} label={row.isActive ? 'Hoạt động' : 'Khóa'} size="sm" />
+      ),
     },
     {
       key: 'actions',
       header: 'Thao tác',
-      width: '140px',
+      width: '116px',
+      align: 'right',
+      stickyRight: true,
       render: (row) => (
-        <div className="flex items-center gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
+        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
             onClick={() => setDetailId(row.id)}
             title="Xem chi tiết nhóm"
+            aria-label={`Xem chi tiết nhóm ${row.name}`}
+            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400 transition-colors cursor-pointer"
           >
-            <Eye className="h-4 w-4 text-slate-500" />
-          </Button>
+            <Eye className="h-3.5 w-3.5" />
+          </button>
 
           <Can permission="identity.group.edit">
-            <Button
-              size="sm"
-              variant="ghost"
+            <button
+              type="button"
               onClick={() => {
                 setEditingGroup(row);
                 setFormOpen(true);
               }}
               title="Chỉnh sửa thông tin nhóm"
+              aria-label={`Chỉnh sửa nhóm ${row.name}`}
+              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-400 transition-colors cursor-pointer"
             >
-              <Edit2 className="h-4 w-4 text-slate-500" />
-            </Button>
+              <Edit2 className="h-3.5 w-3.5" />
+            </button>
           </Can>
 
           <Can permission="identity.group.delete">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setDeletingGroup(row)}
+            <button
+              type="button"
+              onClick={() => !row.isSystem && setDeletingGroup(row)}
               disabled={row.isSystem}
               title={row.isSystem ? 'Không thể xóa nhóm hệ thống' : 'Xóa nhóm người dùng'}
+              aria-label={`Xóa nhóm ${row.name}`}
+              className={`h-7 w-7 inline-flex items-center justify-center rounded-md transition-colors ${
+                row.isSystem
+                  ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                  : 'text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer'
+              }`}
             >
-              <Trash2 className={`h-4 w-4 ${row.isSystem ? 'text-slate-300 cursor-not-allowed' : 'text-rose-500'}`} />
-            </Button>
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
           </Can>
         </div>
       ),
@@ -172,63 +193,74 @@ export const UserGroupList: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Quản lý Nhóm người dùng (Direct GBAC)</h1>
-          <p className="text-sm text-slate-500">
-            Phân quyền trực tiếp theo mô hình: Người dùng → Thành viên nhóm → Nhóm người dùng → Quyền trực tiếp + Phạm vi dữ liệu (Scope).
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => setEffectivePermsModalOpen(true)}
-            className="flex items-center gap-1.5"
-          >
-            <UserCheck className="h-4 w-4 text-indigo-600" />
-            <span>Tra cứu quyền hiệu lực</span>
-          </Button>
-
-          <Can permission="identity.group.create">
-            <Button
-              variant="primary"
-              onClick={() => {
-                setEditingGroup(null);
-                setFormOpen(true);
-              }}
-              className="flex items-center gap-1.5"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Tạo nhóm quyền mới</span>
-            </Button>
-          </Can>
-        </div>
-      </div>
-
+    <div className="space-y-2.5 w-full min-w-0">
       <ListToolbar
         searchTerm={query.searchTerm || ''}
         onSearchChange={(val) => setQuery((prev) => ({ ...prev, searchTerm: val, page: 1 }))}
         searchPlaceholder="Tìm theo mã nhóm, tên nhóm..."
         onRefresh={() => refetch()}
         isRefreshing={isFetching}
+        extraActions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setEffectivePermsModalOpen(true)}
+            className="shrink-0 whitespace-nowrap"
+            title="Tra cứu quyền hiệu lực"
+            aria-label="Tra cứu quyền hiệu lực"
+          >
+            <UserCheck className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
+            <span className="hidden xl:inline">Tra cứu quyền hiệu lực</span>
+          </Button>
+        }
+        primaryAction={
+          <Can permission="identity.group.create">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setEditingGroup(null);
+                setFormOpen(true);
+              }}
+              icon={<Plus className="h-4 w-4" />}
+              className="whitespace-nowrap"
+            >
+              Tạo nhóm quyền mới
+            </Button>
+          </Can>
+        }
       />
 
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
-        <DataGrid<UserGroup>
-          columns={columns}
-          data={data?.items || []}
-          isLoading={isLoading}
-          emptyTitle="Chưa có nhóm người dùng nào"
-          emptyDescription="Không có nhóm người dùng nào phù hợp với bộ lọc hiện tại."
-          page={query.page || 1}
-          pageSize={query.pageSize || 10}
-          totalItems={data?.totalItems || 0}
-          onPageChange={(p) => setQuery((prev) => ({ ...prev, page: p }))}
-        />
-      </div>
+      <DataGrid<UserGroup>
+        columns={columns}
+        data={data?.items || []}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => refetch()}
+        errorTitle="Không tải được danh sách nhóm người dùng"
+        emptyIcon={<ShieldCheck className="h-6 w-6" />}
+        emptyTitle={hasFilters ? 'Không tìm thấy nhóm quyền phù hợp' : 'Chưa có nhóm người dùng nào'}
+        emptyDescription={
+          hasFilters
+            ? 'Thử xóa từ khóa tìm kiếm.'
+            : 'Khởi tạo nhóm quyền đầu tiên theo mô hình Direct GBAC.'
+        }
+        emptyAction={
+          hasFilters ? (
+            <Button variant="outline" size="sm" onClick={() => setQuery(DEFAULT_QUERY)}>
+              Xóa tìm kiếm
+            </Button>
+          ) : undefined
+        }
+        page={query.page || 1}
+        pageSize={query.pageSize || 20}
+        totalItems={data?.totalItems || 0}
+        onPageChange={(p) => setQuery((prev) => ({ ...prev, page: p }))}
+        onPageSizeChange={(pageSize) => setQuery((prev) => ({ ...prev, pageSize, page: 1 }))}
+        onRowClick={(row) => setDetailId(row.id)}
+      />
 
-      {/* Form Drawer (Tạo mới / Cập nhật) */}
       {formOpen && (
         <UserGroupFormDrawer
           isOpen={formOpen}
@@ -240,7 +272,6 @@ export const UserGroupList: React.FC = () => {
         />
       )}
 
-      {/* Detail Drawer */}
       {detailId && (
         <UserGroupDetailDrawer
           groupId={detailId}
@@ -256,7 +287,6 @@ export const UserGroupList: React.FC = () => {
         />
       )}
 
-      {/* Quản lý Thành viên & Phạm vi gán (Scope Assignment) */}
       {membersGroupId && (
         <UserGroupMembersDrawer
           groupId={membersGroupId.id}
@@ -266,7 +296,6 @@ export const UserGroupList: React.FC = () => {
         />
       )}
 
-      {/* Ma trận cấp quyền trực tiếp cho nhóm */}
       {permissionsGroupId && (
         <UserGroupPermissionMatrixDrawer
           groupId={permissionsGroupId.id}
@@ -275,7 +304,6 @@ export const UserGroupList: React.FC = () => {
         />
       )}
 
-      {/* Modal Tra cứu quyền hiệu lực chi tiết của User */}
       {effectivePermsModalOpen && (
         <UserEffectivePermissionsModal
           isOpen={effectivePermsModalOpen}
@@ -283,7 +311,6 @@ export const UserGroupList: React.FC = () => {
         />
       )}
 
-      {/* Hộp thoại xác nhận xóa nhóm */}
       <ConfirmDialog
         isOpen={Boolean(deletingGroup)}
         title="Xóa nhóm người dùng"

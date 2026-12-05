@@ -36,6 +36,7 @@ public class PermissionResolver : IPermissionResolver, IPermissionCacheInvalidat
     public void InvalidateUser(Guid userId)
     {
         _cache.Remove($"auth:effective_perms:{userId}");
+        _cache.Remove(UserSessionValidator.CacheKey(userId));
     }
 
     public void InvalidateAll()
@@ -47,6 +48,20 @@ public class PermissionResolver : IPermissionResolver, IPermissionCacheInvalidat
     {
         var permissions = await GetUserPermissionsAsync(userId, cancellationToken);
         return permissions.Any(p => p.PermissionCode == permissionCode && p.ScopeType == "Global");
+    }
+
+    /// <summary>
+    /// User có được cấp mã quyền ở bất kỳ scope nào hay không.
+    /// Dùng cho cổng phân quyền ở tầng endpoint; việc thu hẹp theo pháp nhân cụ thể
+    /// do tầng service đảm nhiệm.
+    /// </summary>
+    public async Task<bool> HasAnyScopePermissionAsync(
+        Guid userId,
+        string permissionCode,
+        CancellationToken cancellationToken = default)
+    {
+        var permissions = await GetUserPermissionsAsync(userId, cancellationToken);
+        return permissions.Any(p => p.PermissionCode == permissionCode);
     }
 
     public async Task<bool> HasPermissionAsync(

@@ -18,6 +18,7 @@ public static class WorkflowAndEventServiceExtensions
         services.AddScoped<IWorkflowExecutionService, WorkflowExecutionService>();
         services.AddScoped<IWorkflowReadService, WorkflowReadService>();
         services.AddScoped<IWorkflowEngine, WorkflowEngine>();
+        services.AddScoped<IWorkflowDefinitionService, WorkflowDefinitionService>();
 
         // 2. Event Handlers
         services.AddScoped<WorkflowAuditEventHandler>();

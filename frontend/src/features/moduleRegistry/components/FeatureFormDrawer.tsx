@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { SideDrawer } from '../../../components/common/Modal';
 import { Button } from '../../../components/common/Button';
+import { CustomSelect } from '@/components/common/CustomSelect';
 import { 
   Feature, 
   FeatureType, 
@@ -63,6 +64,7 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -191,13 +193,12 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
       onClose={onClose}
       title={isEditing ? 'Cập nhật Tính năng (Feature)' : 'Đăng ký Tính năng mới'}
       subtitle={isEditing ? `Mã tính năng: ${feature?.code}` : 'Đăng ký metadata chức năng, endpoint và phân loại dữ liệu'}
-      width="xl"
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button variant="primary" size="sm" onClick={handleSubmit(onSubmit)} isLoading={isSubmitting}>
+          <Button variant="primary" onClick={handleSubmit(onSubmit)} isLoading={isSubmitting}>
             {isEditing ? 'Lưu thay đổi' : 'Đăng ký Tính năng'}
           </Button>
         </>
@@ -209,18 +210,20 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
           <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
             Phân hệ Trực thuộc (Module) <span className="text-rose-500">*</span>
           </label>
-          <select
-            {...register('moduleId', { required: 'Phân hệ là bắt buộc' })}
-            disabled={isEditing}
-            className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white disabled:bg-slate-100 disabled:text-slate-500"
-          >
-            <option value="">-- Chọn phân hệ trực thuộc --</option>
-            {hierarchy?.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name} ({m.code})
-              </option>
-            ))}
-          </select>
+          <Controller
+            name="moduleId"
+            control={control}
+            rules={{ required: 'Phân hệ là bắt buộc' }}
+            render={({ field }) => (
+              <CustomSelect
+                value={field.value}
+                onChange={(v) => field.onChange(v)}
+                disabled={isEditing}
+                placeholder="-- Chọn phân hệ trực thuộc --"
+                options={(hierarchy ?? []).map((m) => ({ value: m.id, label: `${m.name} (${m.code})` }))}
+              />
+            )}
+          />
           {errors.moduleId && <p className="text-xs text-rose-500 mt-1">{errors.moduleId.message}</p>}
         </div>
 
@@ -273,23 +276,30 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           {/* Feature Type */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Loại Tính năng (FeatureType)
             </label>
-            <select
-              {...register('featureType')}
-              className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="Screen">Screen (Màn hình giao diện)</option>
-              <option value="Api">Api (Endpoint dịch vụ)</option>
-              <option value="BusinessProcess">BusinessProcess (Quy trình nghiệp vụ)</option>
-              <option value="Report">Report (Báo cáo & Phân tích)</option>
-              <option value="Component">Component (Thành phần UI/Widget)</option>
-              <option value="Service">Service (Dịch vụ nền)</option>
-            </select>
+            <Controller
+              name="featureType"
+              control={control}
+              render={({ field }) => (
+                <CustomSelect
+                  value={field.value}
+                  onChange={(v) => field.onChange(v as FeatureType)}
+                  options={[
+                    { value: 'Screen', label: 'Screen (Màn hình giao diện)' },
+                    { value: 'Api', label: 'Api (Endpoint dịch vụ)' },
+                    { value: 'BusinessProcess', label: 'BusinessProcess (Quy trình nghiệp vụ)' },
+                    { value: 'Report', label: 'Report (Báo cáo & Phân tích)' },
+                    { value: 'Component', label: 'Component (Thành phần UI/Widget)' },
+                    { value: 'Service', label: 'Service (Dịch vụ nền)' },
+                  ]}
+                />
+              )}
+            />
           </div>
 
           {/* Status */}
@@ -297,15 +307,22 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Trạng thái
             </label>
-            <select
-              {...register('status')}
-              className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="Active">Active (Hoạt động)</option>
-              <option value="Beta">Beta (Thử nghiệm)</option>
-              <option value="Disabled">Disabled (Tắt)</option>
-              <option value="Deprecated">Deprecated (Khai tử)</option>
-            </select>
+            <Controller
+              name="status"
+              control={control}
+              render={({ field }) => (
+                <CustomSelect
+                  value={field.value}
+                  onChange={(v) => field.onChange(v as FeatureStatus)}
+                  options={[
+                    { value: 'Active', label: 'Active (Hoạt động)' },
+                    { value: 'Beta', label: 'Beta (Thử nghiệm)' },
+                    { value: 'Disabled', label: 'Disabled (Tắt)' },
+                    { value: 'Deprecated', label: 'Deprecated (Khai tử)' },
+                  ]}
+                />
+              )}
+            />
           </div>
         </div>
 
@@ -314,19 +331,23 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
           <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
             Tính năng cha (Phân cấp con nếu áp dụng)
           </label>
-          <select
-            {...register('parentFeatureId')}
-            className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-          >
-            <option value="">-- Tính năng cấp 1 (Không có cha) --</option>
-            {siblingFeaturesData?.items
-              ?.filter((f) => f.id !== feature?.id)
-              .map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name} ({f.code})
-                </option>
-              ))}
-          </select>
+          <Controller
+            name="parentFeatureId"
+            control={control}
+            render={({ field }) => (
+              <CustomSelect
+                value={field.value}
+                onChange={(v) => field.onChange(v)}
+                placeholder="-- Tính năng cấp 1 (Không có cha) --"
+                options={[
+                  { value: '', label: '-- Tính năng cấp 1 (Không có cha) --' },
+                  ...(siblingFeaturesData?.items ?? [])
+                    .filter((f) => f.id !== feature?.id)
+                    .map((f) => ({ value: f.id, label: `${f.name} (${f.code})` })),
+                ]}
+              />
+            )}
+          />
         </div>
 
         {/* Technical References */}
@@ -373,22 +394,24 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
               <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">
                 Biểu tượng (Icon)
               </label>
-              <select
-                {...register('icon')}
-                className="w-full px-3 py-1.5 text-xs border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-              >
-                {COMMON_FEATURE_ICONS.map((i) => (
-                  <option key={i} value={i}>
-                    {i}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                name="icon"
+                control={control}
+                render={({ field }) => (
+                  <CustomSelect
+                    size="sm"
+                    value={field.value}
+                    onChange={(v) => field.onChange(v)}
+                    options={COMMON_FEATURE_ICONS.map((i) => ({ value: i, label: i }))}
+                  />
+                )}
+              />
             </div>
           </div>
         </div>
 
         {/* Ownership & Classification */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Đội ngũ Phụ trách (Owner Team)
@@ -404,15 +427,22 @@ export const FeatureFormDrawer: React.FC<FeatureFormDrawerProps> = ({
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Phân loại Dữ liệu (Classification)
             </label>
-            <select
-              {...register('dataClassification')}
-              className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="Public">Public (Công khai)</option>
-              <option value="Internal">Internal (Nội bộ tiêu chuẩn)</option>
-              <option value="Confidential">Confidential (Bảo mật cao)</option>
-              <option value="Restricted">Restricted (Nghiêm ngặt)</option>
-            </select>
+            <Controller
+              name="dataClassification"
+              control={control}
+              render={({ field }) => (
+                <CustomSelect
+                  value={field.value}
+                  onChange={(v) => field.onChange(v as DataClassification)}
+                  options={[
+                    { value: 'Public', label: 'Public (Công khai)' },
+                    { value: 'Internal', label: 'Internal (Nội bộ tiêu chuẩn)' },
+                    { value: 'Confidential', label: 'Confidential (Bảo mật cao)' },
+                    { value: 'Restricted', label: 'Restricted (Nghiêm ngặt)' },
+                  ]}
+                />
+              )}
+            />
           </div>
         </div>
 

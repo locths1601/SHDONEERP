@@ -3,7 +3,7 @@ import { SideDrawer } from '../../../components/common/Modal';
 import { Button } from '../../../components/common/Button';
 import { Skeleton } from '../../../components/common/Skeleton';
 import { useLegalEntityDetail } from '../hooks/useLegalEntities';
-import { formatDate } from '../../../lib/utils';
+import { formatUtcDate } from '../../../lib/utils';
 import { Building2, Mail, Phone, Globe, MapPin, Edit3, GitFork, Layers } from 'lucide-react';
 import { Can } from '../../../components/common/AuthGuards';
 
@@ -24,14 +24,13 @@ export const LegalEntityDetailDrawer: React.FC<Props> = ({ entityId, onClose, on
       onClose={onClose}
       title="Chi tiết Pháp nhân"
       subtitle={entity?.code || 'Đang tải...'}
-      width="lg"
       footer={
         <div className="flex items-center justify-between w-full">
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             Đóng
           </Button>
           <Can permission="org.legal_entity.edit">
-            <Button size="sm" onClick={onEdit} icon={<Edit3 className="w-4 h-4" />}>
+            <Button onClick={onEdit} icon={<Edit3 className="w-4 h-4" />}>
               Chỉnh sửa
             </Button>
           </Can>
@@ -127,8 +126,8 @@ export const LegalEntityDetailDrawer: React.FC<Props> = ({ entityId, onClose, on
           </div>
 
           <div className="border-t border-slate-100 pt-4 text-xs text-slate-400 space-y-1">
-            <p>Khởi tạo: {formatDate(entity.createdAtUtc)}</p>
-            {entity.updatedAtUtc && <p>Cập nhật lần cuối: {formatDate(entity.updatedAtUtc)}</p>}
+            <p>Khởi tạo: {formatUtcDate(entity.createdAtUtc)}</p>
+            {entity.updatedAtUtc && <p>Cập nhật lần cuối: {formatUtcDate(entity.updatedAtUtc)}</p>}
           </div>
         </div>
       ) : null}

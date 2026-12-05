@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { 
   Key, 
   CheckCircle2, 
-  AlertCircle, 
-  Search, 
-  Filter, 
-  Edit2, 
+  AlertCircle,
+  Edit2,
   Trash2, 
   Copy, 
-  FileCheck 
+  FileCheck,
+  Boxes,
 } from 'lucide-react';
-import { Button } from '../../../components/common/Button';
+import { QuickFilterPopover } from '../../../components/common/datagrid/QuickFilterPopover';
+import { ListToolbar } from '../../../components/common/ListToolbar';
 import { Can } from '../../../components/common/AuthGuards';
 import { Skeleton } from '../../../components/common/Skeleton';
 import { ConfirmDialog } from '../../../components/common/Modal';
@@ -41,7 +41,7 @@ export const ActionPermissionMappingViewer: React.FC = () => {
 
   const [deletingMapping, setDeletingMapping] = useState<ActionPermissionMappingView | null>(null);
 
-  const { data: mappings, isLoading, refetch } = usePermissionMappingCatalog(filter);
+  const { data: mappings, isLoading, refetch, isFetching } = usePermissionMappingCatalog(filter);
   const { data: moduleHierarchy } = useModuleHierarchy();
   const removeActionMutation = useRemoveFeatureAction();
 
@@ -81,73 +81,54 @@ export const ActionPermissionMappingViewer: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Overview Info Header */}
-      <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-white p-5 rounded-2xl border border-blue-100/80 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 bg-blue-600 text-white rounded-lg shadow-xs">
-                <FileCheck className="w-5 h-5" />
-              </span>
-              <h3 className="text-base font-bold text-slate-900">
-                Bản đồ Ánh xạ: Phân hệ → Tính năng → Hành động → Quyền (GBAC)
-              </h3>
-            </div>
-            <p className="text-xs text-slate-600 mt-1 max-w-2xl">
-              Danh mục metadata tập trung quy định quyền hạn vận hành của từng thao tác nghiệp vụ.
-              Kiểm soát phân quyền runtime (GBAC) đối chiếu trực tiếp mã quyền này từ Identity Permission Engine.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="bg-white/80 backdrop-blur px-3 py-2 rounded-xl border border-blue-200 text-center">
-              <span className="text-[11px] text-slate-500 font-medium block">Tổng số ánh xạ</span>
-              <span className="text-lg font-bold text-blue-700 font-mono">
-                {mappings?.length || 0}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-slate-400" />
-            <span className="text-xs font-semibold text-slate-700">Lọc theo Phân hệ:</span>
-            <select
-              value={filter.moduleId || ''}
-              onChange={(e) => setFilter((prev) => ({ ...prev, moduleId: e.target.value }))}
-              className="border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">Tất cả phân hệ</option>
-              {moduleHierarchy?.map((mod) => (
-                <option key={mod.id} value={mod.id}>
-                  {mod.code} - {mod.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Tìm theo mã quyền, hành động, tính năng..."
-              value={filter.searchTerm || ''}
-              onChange={(e) => setFilter((prev) => ({ ...prev, searchTerm: e.target.value }))}
-              className="pl-8 pr-3 py-1 border border-slate-300 rounded-lg text-xs w-72 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            Làm mới
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-2.5">
+      {/* Hàng toolbar duy nhất: tìm kiếm + bộ lọc + chip + bộ đếm ánh xạ (thay thẻ tổng quan) + làm mới */}
+      <ListToolbar
+        searchTerm={filter.searchTerm || ''}
+        onSearchChange={(searchTerm) => setFilter((prev) => ({ ...prev, searchTerm }))}
+        searchPlaceholder="Tìm theo mã quyền, hành động, tính năng..."
+        searchWidthClass="w-52 sm:w-64 md:w-72"
+        onRefresh={() => refetch()}
+        isRefreshing={isFetching}
+        filters={
+          <QuickFilterPopover
+            query={filter}
+            storageKey="shd_filters_action_permission_mappings"
+            matchCount={mappings?.length}
+            onChange={(patch) => setFilter((prev) => ({ ...prev, moduleId: patch.moduleId ?? '' }))}
+            fields={[
+              {
+                id: 'moduleId',
+                label: 'Phân hệ',
+                icon: Boxes,
+                options: (moduleHierarchy ?? []).map((mod) => ({ value: mod.id, label: `${mod.code} - ${mod.name}` })),
+              },
+            ]}
+          />
+        }
+        filterChips={
+          filter.moduleId
+            ? [
+                {
+                  key: 'moduleId',
+                  label: `Phân hệ: ${(moduleHierarchy ?? []).find((m) => m.id === filter.moduleId)?.code || filter.moduleId}`,
+                  onRemove: () => setFilter((prev) => ({ ...prev, moduleId: '' })),
+                },
+              ]
+            : []
+        }
+        onResetFilters={() => setFilter((prev) => ({ ...prev, moduleId: '' }))}
+        extraActions={
+          <span
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/40 text-xs font-semibold text-blue-700 dark:text-sky-300 whitespace-nowrap shrink-0"
+            title="Bản đồ Ánh xạ: Phân hệ → Tính năng → Hành động → Quyền (GBAC). Danh mục metadata tập trung quy định quyền hạn vận hành của từng thao tác nghiệp vụ; phân quyền runtime (GBAC) đối chiếu trực tiếp mã quyền này từ Identity Permission Engine."
+          >
+            <FileCheck className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Tổng số ánh xạ:</span>
+            <span className="font-mono">{mappings?.length || 0}</span>
+          </span>
+        }
+      />
 
       {/* Mappings Table */}
       {isLoading ? (

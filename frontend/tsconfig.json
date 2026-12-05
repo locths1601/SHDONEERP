@@ -21,5 +21,5 @@
     }
   },
   "include": ["src"],
-  "exclude": ["src/components/common/common"]
+  "exclude": ["src/components/common/common", "src/components/common/datagrid/**/__tests__", "src/components/common/AuthBootstrap.tsx"]
 }

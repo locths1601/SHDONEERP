@@ -18,6 +18,7 @@ import {
   Search 
 } from 'lucide-react';
 import { Button } from '../../../components/common/Button';
+import { CustomSelect } from '@/components/common/CustomSelect';
 import { Can } from '../../../components/common/AuthGuards';
 import { Skeleton } from '../../../components/common/Skeleton';
 import { 
@@ -98,7 +99,7 @@ export const FeatureHierarchyTree: React.FC = () => {
       case 'Deprecated':
         return <span className="inline-block w-2 h-2 rounded-full bg-rose-500" title="Deprecated" />;
       case 'Disabled':
-        return <span className="inline-block w-2 h-2 rounded-full bg-slate-400" title="Disabled" />;
+        return <span className="inline-block w-2 h-2 rounded-full bg-orange-500" title="Disabled" />;
     }
   };
 
@@ -241,18 +242,18 @@ export const FeatureHierarchyTree: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-700">Lọc theo Phân hệ:</span>
-            <select
+            <CustomSelect
+              size="sm"
+              containerClassName="w-56"
               value={selectedModuleId}
-              onChange={(e) => setSelectedModuleId(e.target.value)}
-              className="border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">Toàn bộ hệ thống</option>
-              {moduleHierarchy?.map((mod) => (
-                <option key={mod.id} value={mod.id}>
-                  {mod.code} - {mod.name}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setSelectedModuleId(v)}
+              placeholder="Toàn bộ hệ thống"
+              ariaLabel="Lọc theo Phân hệ"
+              options={[
+                { value: '', label: 'Toàn bộ hệ thống' },
+                ...(moduleHierarchy ?? []).map((mod) => ({ value: mod.id, label: `${mod.code} - ${mod.name}` })),
+              ]}
+            />
           </div>
 
           <div className="relative">

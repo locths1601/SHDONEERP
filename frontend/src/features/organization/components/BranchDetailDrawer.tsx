@@ -1,3 +1,4 @@
+import { formatUtcDateTime } from '@/lib/utils';
 import React from 'react';
 import { SideDrawer } from '../../../components/common/Modal';
 import { useBranchDetail } from '../hooks/useBranches';
@@ -63,12 +64,12 @@ export const BranchDetailDrawer: React.FC<Props> = ({ id, onClose }) => {
           </div>
           <div>
             <dt className="text-slate-500 font-medium">Ngày tạo (UTC)</dt>
-            <dd className="font-mono text-xs text-slate-700 mt-0.5">{new Date(data.createdAtUtc).toLocaleString('vi-VN')}</dd>
+            <dd className="font-mono text-xs text-slate-700 mt-0.5">{formatUtcDateTime(data.createdAtUtc)}</dd>
           </div>
           {data.updatedAtUtc && (
             <div>
               <dt className="text-slate-500 font-medium">Cập nhật lần cuối</dt>
-              <dd className="font-mono text-xs text-slate-700 mt-0.5">{new Date(data.updatedAtUtc).toLocaleString('vi-VN')}</dd>
+              <dd className="font-mono text-xs text-slate-700 mt-0.5">{formatUtcDateTime(data.updatedAtUtc)}</dd>
             </div>
           )}
         </dl>

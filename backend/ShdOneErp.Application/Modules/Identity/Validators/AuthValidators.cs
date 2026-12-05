@@ -41,3 +41,18 @@ public class BootstrapAdminRequestValidator : AbstractValidator<BootstrapAdminRe
     }
 }
 
+public class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
+{
+    public ChangePasswordRequestValidator()
+    {
+        RuleFor(x => x.NewPassword)
+            .NotEmpty().WithMessage("Mật khẩu mới không được để trống.")
+            .MinimumLength(12).WithMessage("Mật khẩu mới phải có ít nhất 12 ký tự.")
+            .Matches(@"[A-Z]").WithMessage("Mật khẩu mới phải chứa ít nhất một chữ cái in hoa.")
+            .Matches(@"[a-z]").WithMessage("Mật khẩu mới phải chứa ít nhất một chữ cái thường.")
+            .Matches(@"[0-9]").WithMessage("Mật khẩu mới phải chứa ít nhất một chữ số.")
+            .Matches(@"[\W_]").WithMessage("Mật khẩu mới phải chứa ít nhất một ký tự đặc biệt.")
+            .NotEqual(x => x.CurrentPassword).WithMessage("Mật khẩu mới phải khác mật khẩu hiện tại.");
+        RuleFor(x => x.CurrentPassword).MaximumLength(256);
+    }
+}

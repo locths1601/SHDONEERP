@@ -1,3 +1,4 @@
+import { formatUtcDateOnly, formatUtcDateTime } from '@/lib/utils';
 import React from 'react';
 import { 
   Layers, 
@@ -46,7 +47,7 @@ export const ModuleDetailDrawer: React.FC<ModuleDetailDrawerProps> = ({
       case 'Deprecated':
         return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">Sắp khai tử (Deprecated)</span>;
       case 'Inactive':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">Vô hiệu hóa (Inactive)</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">Vô hiệu hóa (Inactive)</span>;
     }
   };
 
@@ -81,20 +82,19 @@ export const ModuleDetailDrawer: React.FC<ModuleDetailDrawerProps> = ({
       onClose={onClose}
       title="Chi tiết Phân hệ Nghiệp vụ"
       subtitle={module ? `Mã: ${module.code} | v${module.version}` : 'Metadata Phân hệ'}
-      width="xl"
       footer={
         <div className="flex items-center justify-between w-full">
           {onManageDependencies && (
-            <Button variant="outline" size="sm" onClick={onManageDependencies}>
+            <Button variant="outline" onClick={onManageDependencies}>
               <Link2 className="w-4 h-4 mr-1.5" /> Quản lý phụ thuộc
             </Button>
           )}
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               Đóng
             </Button>
             {onEdit && (
-              <Button variant="primary" size="sm" onClick={onEdit}>
+              <Button variant="primary" onClick={onEdit}>
                 Chỉnh sửa
               </Button>
             )}
@@ -158,8 +158,8 @@ export const ModuleDetailDrawer: React.FC<ModuleDetailDrawerProps> = ({
               </span>
               <div className="flex items-center gap-1.5 text-xs text-slate-700">
                 <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
-                <span>Từ {module.effectiveFromUtc ? new Date(module.effectiveFromUtc).toLocaleDateString('vi-VN') : 'Mặc định'}</span>
-                {module.effectiveToUtc && <span>- Đến {new Date(module.effectiveToUtc).toLocaleDateString('vi-VN')}</span>}
+                <span>Từ {module.effectiveFromUtc ? formatUtcDateOnly(module.effectiveFromUtc) : 'Mặc định'}</span>
+                {module.effectiveToUtc && <span>- Đến {formatUtcDateOnly(module.effectiveToUtc)}</span>}
               </div>
             </div>
           </div>
@@ -208,7 +208,7 @@ export const ModuleDetailDrawer: React.FC<ModuleDetailDrawerProps> = ({
                       )}
                     </div>
                     <span className="text-[10px] text-slate-400 font-mono">
-                      {new Date(dep.createdAtUtc).toLocaleDateString('vi-VN')}
+                      {formatUtcDateOnly(dep.createdAtUtc)}
                     </span>
                   </div>
                 ))}
@@ -245,8 +245,8 @@ export const ModuleDetailDrawer: React.FC<ModuleDetailDrawerProps> = ({
 
           {/* Audit Timestamps */}
           <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between font-mono">
-            <span>Tạo ngày: {new Date(module.createdAtUtc).toLocaleString('vi-VN')}</span>
-            {module.updatedAtUtc && <span>Sửa lần cuối: {new Date(module.updatedAtUtc).toLocaleString('vi-VN')}</span>}
+            <span>Tạo ngày: {formatUtcDateTime(module.createdAtUtc)}</span>
+            {module.updatedAtUtc && <span>Sửa lần cuối: {formatUtcDateTime(module.updatedAtUtc)}</span>}
           </div>
         </div>
       )}

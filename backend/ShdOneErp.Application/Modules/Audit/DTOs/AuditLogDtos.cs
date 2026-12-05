@@ -6,6 +6,7 @@ public class AuditLogSummaryDto
     public Guid? UserId { get; set; }
     public string? UserName { get; set; }
     public Guid? LegalEntityId { get; set; }
+    public string? LegalEntityCode { get; set; }
     public string? LegalEntityName { get; set; }
     public string Action { get; set; } = string.Empty;
     public string EntityName { get; set; } = string.Empty;

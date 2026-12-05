@@ -1,11 +1,22 @@
 import React from 'react';
+import { PageContainer } from '@/components/common/PageContainer';
 import { AuditLogList } from '../../features/audit/components/AuditLogList';
 
 export const AuditLogsPage: React.FC = () => {
   return (
-    <div className="container mx-auto px-4 py-6 max-w-7xl">
+    <PageContainer
+      compact
+      title="Nhật ký Kiểm toán (Audit Trails)"
+      subtitle="Theo dõi và kiểm soát toàn bộ các thay đổi dữ liệu, thao tác nghiệp vụ, Trace ID và phiên truy cập trên hệ thống"
+      breadcrumbs={[
+        { label: 'Trang chủ', href: '/' },
+        { label: 'Quản trị hệ thống' },
+        { label: 'Nhật ký kiểm toán' },
+      ]}
+    >
       <AuditLogList />
-    </div>
+    </PageContainer>
   );
 };
 
+export default AuditLogsPage;

@@ -10,6 +10,29 @@ namespace ShdOneErp.Infrastructure.Persistence.StoredProcedures;
 
 public class SpExecutor : ISpExecutor
 {
+    static SpExecutor()
+    {
+        SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
+    }
+
+    private class DateOnlyTypeHandler : SqlMapper.TypeHandler<DateOnly>
+    {
+        public override void SetValue(IDbDataParameter parameter, DateOnly value)
+        {
+            parameter.Value = value.ToDateTime(TimeOnly.MinValue);
+        }
+
+        public override DateOnly Parse(object value)
+        {
+            return value switch
+            {
+                DateTime dt => DateOnly.FromDateTime(dt),
+                DateOnly d => d,
+                _ => DateOnly.Parse(value.ToString()!)
+            };
+        }
+    }
+
     private readonly string _connectionString;
     private readonly ILogger<SpExecutor> _logger;
 
@@ -44,7 +67,6 @@ public class SpExecutor : ISpExecutor
         var items = (await connection.QueryAsync<T>(commandDefinition)).ToList();
         var totalCount = dynamicParams.Get<int>(totalCountParamName);
 
-        // Trích xuất page và pageSize từ dynamicParams nếu có
         int page = 1;
         int pageSize = 20;
 
@@ -96,5 +118,42 @@ public class SpExecutor : ISpExecutor
 
         var results = await connection.QueryAsync<T>(commandDefinition);
         return results.ToList();
+    }
+
+    public async Task<TResult> ExecuteStoredProcedureMultipleAsync<TResult>(
+        string procedureName,
+        Func<IMultipleResultReader, Task<TResult>> mapFunc,
+        object? parameters = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        var commandDefinition = new CommandDefinition(
+            procedureName,
+            parameters,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken);
+
+        using var multi = await connection.QueryMultipleAsync(commandDefinition);
+        var reader = new DapperMultipleResultReader(multi);
+        return await mapFunc(reader);
+    }
+
+    private sealed class DapperMultipleResultReader : IMultipleResultReader
+    {
+        private readonly SqlMapper.GridReader _reader;
+        public DapperMultipleResultReader(SqlMapper.GridReader reader) => _reader = reader;
+
+        public async Task<T?> ReadFirstOrDefaultAsync<T>()
+        {
+            return await _reader.ReadFirstOrDefaultAsync<T>();
+        }
+
+        public async Task<IReadOnlyList<T>> ReadListAsync<T>()
+        {
+            var items = await _reader.ReadAsync<T>();
+            return items.ToList();
+        }
     }
 }

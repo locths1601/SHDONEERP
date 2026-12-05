@@ -1,6 +1,8 @@
 import { ApiResponse } from '../types/api';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3110/api/v1';
+/** Gốc API — dùng cho điều hướng trình duyệt trực tiếp (vd bắt đầu đăng nhập SSO). */
+export const API_BASE_URL = BASE_URL;
 
 class ApiClient {
   private getHeaders(): HeadersInit {
@@ -37,6 +39,10 @@ class ApiClient {
       }
 
       const json: ApiResponse<T> = await response.json();
+
+      if (response.status === 403 && json.error?.code === 'PASSWORD_CHANGE_REQUIRED' && !window.location.pathname.startsWith('/change-password')) {
+        window.location.href = '/change-password';
+      }
 
       if (!response.ok || !json.success) {
         const error = new Error(json.error?.message || response.statusText || 'Lỗi kết nối máy chủ');

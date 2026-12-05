@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ShdOneErp.Domain.Enums;
 
 namespace ShdOneErp.Application.Modules.Identity.DTOs;
@@ -84,6 +85,12 @@ public class CreateUserGroupRequest
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
+
+    /// <summary>
+    /// FE gửi tên enum ("Global", "LegalEntity"...). API không bật JsonStringEnumConverter toàn cục
+    /// (tránh đổi định dạng response các module khác) nên khai báo converter tại đây; vẫn nhận giá trị số.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public ScopeType ScopeType { get; set; } = ScopeType.Global;
     public bool IsActive { get; set; } = true;
 }

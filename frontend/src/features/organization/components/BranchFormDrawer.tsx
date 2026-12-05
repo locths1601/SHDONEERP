@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
-import { SideDrawer } from '../../../components/common/Modal';
-import { Button } from '../../../components/common/Button';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { MapPin, Building, Layers } from 'lucide-react';
+import { SideDrawer, Button, Input, CustomSelect } from '@/components/common';
+import { MutationErrorBanner } from '@/components/common/QueryState';
 import { branchService } from '../services/branchService';
 import { Branch, CreateBranchRequest, UpdateBranchRequest } from '../branches';
 import { useCreateBranch, useUpdateBranch } from '../hooks/useBranches';
@@ -22,10 +23,17 @@ interface Props {
   branch?: Branch | null;
 }
 
+const STATUS_OPTIONS = [
+  { value: 'Active', label: 'Hoạt động (Active)' },
+  { value: 'Inactive', label: 'Tạm ngưng (Inactive)' },
+  { value: 'UnderLiquidation', label: 'Đang giải thể (UnderLiquidation)' },
+];
+
 const statusCodes: Record<string, number> = { Active: 1, Inactive: 2, UnderLiquidation: 3 };
 
 export const BranchFormDrawer: React.FC<Props> = ({ isOpen, onClose, branch }) => {
   const isEdit = Boolean(branch);
+  const queryClient = useQueryClient();
   const [selectedLegalEntityId, setSelectedLegalEntityId] = useState<string>('');
 
   const legalEntities = useQuery({
@@ -48,18 +56,32 @@ export const BranchFormDrawer: React.FC<Props> = ({ isOpen, onClose, branch }) =
     handleSubmit,
     reset,
     watch,
-    formState: { errors },
-  } = useForm<FormValues>();
+    setValue,
+    formState: { errors, isDirty },
+  } = useForm<FormValues>({
+    defaultValues: {
+      legalEntityId: '',
+      businessUnitId: '',
+      code: '',
+      name: '',
+      address: '',
+      status: 'Active',
+    },
+  });
 
-  const watchedLegalEntityId = watch('legalEntityId');
+  const currentLegalEntityId = watch('legalEntityId');
+  const currentBusinessUnitId = watch('businessUnitId');
+  const currentStatus = watch('status');
 
   useEffect(() => {
-    if (watchedLegalEntityId) {
-      setSelectedLegalEntityId(watchedLegalEntityId);
+    if (currentLegalEntityId) {
+      setSelectedLegalEntityId(currentLegalEntityId);
     }
-  }, [watchedLegalEntityId]);
+  }, [currentLegalEntityId]);
 
   useEffect(() => {
+    createMutation.reset();
+    updateMutation.reset();
     if (branch) {
       setSelectedLegalEntityId(branch.legalEntityId);
       reset({
@@ -81,6 +103,7 @@ export const BranchFormDrawer: React.FC<Props> = ({ isOpen, onClose, branch }) =
         status: 'Active',
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branch, reset, isOpen]);
 
   const onSubmit = (values: FormValues) => {
@@ -111,139 +134,130 @@ export const BranchFormDrawer: React.FC<Props> = ({ isOpen, onClose, branch }) =
   };
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
+  const activeError = createMutation.error || updateMutation.error;
+
+  const legalEntityOptions = (legalEntities.data ?? []).map((item) => ({
+    value: item.id,
+    label: `${item.code} — ${item.name}`,
+  }));
+
+  const buOptions = [
+    { value: '', label: '-- Trực thuộc trực tiếp Pháp nhân (không qua BU) --' },
+    ...(businessUnits.data?.items ?? []).map((item) => ({
+      value: item.id,
+      label: `${item.code} — ${item.name}`,
+    })),
+  ];
 
   return (
     <SideDrawer
       isOpen={isOpen}
       onClose={onClose}
+      isDirty={isDirty}
       title={isEdit ? 'Chỉnh sửa cơ sở / chi nhánh' : 'Tạo mới cơ sở / chi nhánh'}
       subtitle={isEdit ? `Mã cơ sở: ${branch?.code}` : 'Đăng ký cơ sở hoặc chi nhánh đào tạo thuộc tổ chức'}
+      icon={<MapPin className="w-4 h-4 text-amber-600" />}
       footer={
-        <>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
+        <div className="flex items-center justify-end gap-2.5">
+          <Button variant="outline" onClick={onClose} disabled={isSaving}>
             Hủy
           </Button>
-          <Button size="sm" onClick={handleSubmit(onSubmit)} isLoading={isSaving}>
+          <Button onClick={handleSubmit(onSubmit)} isLoading={isSaving}>
             {isEdit ? 'Lưu thay đổi' : 'Tạo mới'}
           </Button>
-        </>
+        </div>
       }
     >
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+        {activeError && (
+          <MutationErrorBanner
+            error={activeError}
+            onReloadLatest={() => {
+              createMutation.reset();
+              updateMutation.reset();
+              queryClient.invalidateQueries({ queryKey: ['branches'] });
+            }}
+          />
+        )}
         {!isEdit && (
           <div>
-            <label htmlFor="branch-legal-entity" className="mb-1 block text-xs font-semibold text-slate-700">
-              Pháp nhân chủ quản <span className="text-red-500">*</span>
-            </label>
-            <select
-              id="branch-legal-entity"
-              {...register('legalEntityId', { required: 'Vui lòng chọn pháp nhân' })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            <CustomSelect
+              label="Pháp nhân chủ quản"
+              required
               disabled={legalEntities.isLoading}
-            >
-              <option value="">-- Chọn pháp nhân --</option>
-              {legalEntities.data?.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} — {item.name}
-                </option>
-              ))}
-            </select>
-            {errors.legalEntityId && (
-              <p className="mt-1 text-xs text-red-600">{errors.legalEntityId.message}</p>
-            )}
+              value={currentLegalEntityId}
+              onChange={(val) => {
+                setValue('legalEntityId', val || '', { shouldDirty: true, shouldValidate: true });
+                setValue('businessUnitId', '');
+              }}
+              options={legalEntityOptions}
+              placeholder="-- Chọn pháp nhân --"
+              icon={<Building className="w-4 h-4 text-blue-600" />}
+              error={errors.legalEntityId?.message}
+            />
           </div>
         )}
 
         <div>
-          <label htmlFor="branch-business-unit" className="mb-1 block text-xs font-semibold text-slate-700">
-            Đơn vị kinh doanh trực thuộc (tùy chọn)
-          </label>
-          <select
-            id="branch-business-unit"
-            {...register('businessUnitId')}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+          <CustomSelect
+            label="Đơn vị kinh doanh trực thuộc (tùy chọn)"
             disabled={!selectedLegalEntityId || businessUnits.isLoading}
-          >
-            <option value="">-- Trực thuộc trực tiếp Pháp nhân (không qua BU) --</option>
-            {businessUnits.data?.items?.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.code} — {item.name}
-              </option>
-            ))}
-          </select>
-          {!selectedLegalEntityId && !isEdit && (
-            <p className="mt-1 text-xs text-slate-400">Chọn pháp nhân trước để hiển thị danh sách đơn vị kinh doanh.</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="branch-code" className="mb-1 block text-xs font-semibold text-slate-700">
-            Mã cơ sở / chi nhánh <span className="text-red-500">*</span>
-          </label>
-          <input
-            id="branch-code"
-            type="text"
-            disabled={isEdit}
-            {...register('code', {
-              required: 'Mã cơ sở là bắt buộc',
-              maxLength: { value: 50, message: 'Tối đa 50 ký tự' },
-              pattern: { value: /^[A-Za-z0-9_]+$/, message: 'Chỉ chấp nhận chữ cái, số và dấu gạch dưới' },
-            })}
-            placeholder="VD: HN_CAMPUS_01"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
+            value={currentBusinessUnitId}
+            onChange={(val) => setValue('businessUnitId', val || '', { shouldDirty: true })}
+            options={buOptions}
+            placeholder="-- Chọn Khối Đào tạo / BU --"
+            icon={<Layers className="w-4 h-4 text-emerald-600" />}
+            helperText={
+              !selectedLegalEntityId && !isEdit
+                ? 'Chọn pháp nhân trước để hiển thị danh sách đơn vị kinh doanh.'
+                : undefined
+            }
           />
-          {errors.code && <p className="mt-1 text-xs text-red-600">{errors.code.message}</p>}
         </div>
 
-        <div>
-          <label htmlFor="branch-name" className="mb-1 block text-xs font-semibold text-slate-700">
-            Tên cơ sở / chi nhánh đào tạo <span className="text-red-500">*</span>
-          </label>
-          <input
-            id="branch-name"
-            type="text"
-            {...register('name', {
-              required: 'Tên cơ sở là bắt buộc',
-              maxLength: { value: 200, message: 'Tối đa 200 ký tự' },
-            })}
-            placeholder="VD: Cơ sở Cầu Giấy - Viện Quốc tế"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-          {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
-        </div>
+        <Input
+          label="Mã cơ sở / chi nhánh"
+          required
+          disabled={isEdit}
+          placeholder="VD: HN_CAMPUS_01"
+          className="uppercase font-mono"
+          error={errors.code?.message}
+          {...register('code', {
+            required: 'Mã cơ sở là bắt buộc',
+            maxLength: { value: 50, message: 'Tối đa 50 ký tự' },
+            pattern: { value: /^[A-Za-z0-9_]+$/, message: 'Chỉ chấp nhận chữ cái, số và dấu gạch dưới' },
+          })}
+        />
 
-        <div>
-          <label htmlFor="branch-address" className="mb-1 block text-xs font-semibold text-slate-700">
-            Địa chỉ cơ sở đào tạo
-          </label>
-          <input
-            id="branch-address"
-            type="text"
-            {...register('address', {
-              maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự' },
-            })}
-            placeholder="VD: Số 123 Cầu Giấy, P. Dịch Vọng, TP. Hà Nội"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-          {errors.address && <p className="mt-1 text-xs text-red-600">{errors.address.message}</p>}
-        </div>
+        <Input
+          label="Tên cơ sở / chi nhánh đào tạo"
+          required
+          placeholder="VD: Cơ sở Cầu Giấy - Viện Quốc tế"
+          error={errors.name?.message}
+          {...register('name', {
+            required: 'Tên cơ sở là bắt buộc',
+            maxLength: { value: 200, message: 'Tối đa 200 ký tự' },
+          })}
+        />
 
-        <div>
-          <label htmlFor="branch-status" className="mb-1 block text-xs font-semibold text-slate-700">
-            Trạng thái hoạt động
-          </label>
-          <select
-            id="branch-status"
-            {...register('status')}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="Active">Hoạt động (Active)</option>
-            <option value="Inactive">Tạm ngưng (Inactive)</option>
-            <option value="UnderLiquidation">Đang giải thể (UnderLiquidation)</option>
-          </select>
-        </div>
+        <Input
+          label="Địa chỉ cơ sở đào tạo"
+          placeholder="VD: Số 123 Cầu Giấy, P. Dịch Vọng, TP. Hà Nội"
+          error={errors.address?.message}
+          {...register('address', {
+            maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự' },
+          })}
+        />
+
+        <CustomSelect
+          label="Trạng thái hoạt động"
+          value={currentStatus}
+          onChange={(val) => val && setValue('status', val, { shouldDirty: true })}
+          options={STATUS_OPTIONS}
+        />
       </form>
     </SideDrawer>
   );
 };
 
+export default BranchFormDrawer;

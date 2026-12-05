@@ -138,6 +138,33 @@ public class RejectChecklistItemRequest
     public string RowVersion { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// BE-CC-1: body (tuỳ chọn) của POST .../checklist/{itemId}/reset.
+/// Nếu gửi RowVersion thì bắt buộc khớp (409 khi lệch). TODO: chuyển sang bắt buộc khi FE đã gửi.
+/// </summary>
+public class ResetChecklistItemRequest
+{
+    public string? RowVersion { get; set; }
+}
+
+/// <summary>Kết quả upload tài liệu checklist (BE-UP-1).</summary>
+public class ChecklistDocumentUploadResult
+{
+    public Guid DocumentId { get; set; }
+    public Guid LinkId { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public long FileSize { get; set; }
+    public string Sha256 { get; set; } = string.Empty;
+}
+
+/// <summary>Luồng tải xuống tài liệu checklist đã qua kiểm tra quyền (BE-UP-1).</summary>
+public sealed class ChecklistDocumentDownload
+{
+    public required Stream Content { get; init; }
+    public string ContentType { get; init; } = "application/octet-stream";
+    public string FileName { get; init; } = "document";
+}
+
 public class AddChecklistItemRequest
 {
     public string ItemCode { get; set; } = string.Empty;

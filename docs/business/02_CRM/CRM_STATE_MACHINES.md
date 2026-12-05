@@ -3,6 +3,8 @@ Mã tài liệu: `BUS-DOC-02-05` | Phiên bản: `1.0.0` | Ngày hiệu lực: `
 Phụ trách: **Senior Product Owner / Enterprise Business Analyst / Solution Architect**  
 Tương thích: **Generic Workflow Engine (FND-03) & Clean Architecture State Pattern**
 
+> **Ghi chú bàn giao (2026-12-02):** bản v1 dùng để tham chiếu nghiệp vụ gốc. Hiện trạng đã triển khai (Phase A + B) xem [CRM_SYSTEM_HANDOVER.md](CRM_SYSTEM_HANDOVER.md) và [CRM_UIUX_WORKFLOW_AND_DATAFLOW.md](CRM_UIUX_WORKFLOW_AND_DATAFLOW.md).
+
 ---
 
 ## 1. MÁY TRẠNG THÁI VÒNG ĐỜI KHÁCH HÀNG TIỀM NĂNG (LEAD LIFECYCLE STATE MACHINE)

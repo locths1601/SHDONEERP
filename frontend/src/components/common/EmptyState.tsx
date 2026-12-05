@@ -1,39 +1,43 @@
 import React from 'react';
-import { cn } from '../../lib/utils';
-import { Inbox } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-export const Skeleton: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => {
-  return (
-    <div
-      className={cn('animate-pulse rounded-md bg-slate-200/80', className)}
-      {...props}
-    />
-  );
-};
+const isActionObject = (a: unknown): a is { label: string; onClick: () => void; icon?: React.ReactNode } =>
+  typeof a === 'object' && a !== null && !React.isValidElement(a) && 'onClick' in a && 'label' in a;
 
-export interface EmptyStateProps {
-  icon?: React.ReactNode;
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
-  className?: string;
-}
-
-export const EmptyState: React.FC<EmptyStateProps> = ({
+export function EmptyState({
   icon,
   title,
   description,
   action,
   className,
-}) => {
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  description?: React.ReactNode;
+  action?: { label: string; onClick: () => void; icon?: React.ReactNode } | React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cn('flex flex-col items-center justify-center text-center p-8 sm:p-12', className)}>
-      <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-4">
-        {icon || <Inbox className="w-6 h-6" />}
-      </div>
-      <h3 className="text-base font-semibold text-slate-800">{title}</h3>
-      {description && <p className="text-xs text-slate-500 max-w-sm mt-1 mb-5">{description}</p>}
-      {action && <div>{action}</div>}
-    </div>
+    <Card className={cn('border-dashed border-border/70 p-8 sm:p-10 short:p-6 text-center bg-transparent shadow-none', className)}>
+      {icon && (
+        <div className="mx-auto mb-3 short:mb-2 flex h-11 w-11 short:h-9 short:w-9 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground">
+          {icon}
+        </div>
+      )}
+      <h3 className="text-sm sm:text-base font-semibold text-foreground">{title}</h3>
+      {description && <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">{description}</p>}
+      {action != null && action !== false && (
+        isActionObject(action) ? (
+          <Button type="button" onClick={action.onClick} className="mt-4 short:mt-3" size="sm">
+            {action.icon && <span className="mr-1.5">{action.icon}</span>}
+            {action.label}
+          </Button>
+        ) : (
+          <div className="mt-4 short:mt-3 flex justify-center">{action as React.ReactNode}</div>
+        )
+      )}
+    </Card>
   );
-};
+}

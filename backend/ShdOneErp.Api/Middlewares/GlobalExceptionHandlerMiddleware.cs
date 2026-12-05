@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using ShdOneErp.Domain.Common;
 
 namespace ShdOneErp.Api.Middlewares;
@@ -58,6 +59,13 @@ public class GlobalExceptionHandlerMiddleware
                 statusCode = HttpStatusCode.Conflict;
                 errorCode = concEx.Code;
                 message = concEx.Message;
+                break;
+
+            // BE-CC-1: rowversion lệch khi SaveChanges mà service không tự bắt → 409 chuẩn thay vì 500.
+            case DbUpdateConcurrencyException:
+                statusCode = HttpStatusCode.Conflict;
+                errorCode = "CONCURRENCY_CONFLICT";
+                message = "Dữ liệu đã bị thay đổi bởi người dùng khác. Vui lòng tải lại trang và thử lại.";
                 break;
 
             case UnauthorizedScopeException scopeEx:

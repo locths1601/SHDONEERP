@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Modules.Identity.Accounts;
 using ShdOneErp.Application.Modules.Identity.DTOs;
 using ShdOneErp.Application.Modules.Identity.Interfaces;
 using ShdOneErp.Domain.Entities.Identity;
@@ -14,18 +15,28 @@ public class UserGroupWriteService : IUserGroupWriteService
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
     private readonly IPermissionCacheInvalidator _cacheInvalidator;
+    private readonly IIdentityAdminGuard? _adminGuard;
+
+    /// <summary>Mã quyền quản trị tài khoản / phân quyền — chỉ ADMINISTRATORS được cấp hoặc thêm người vào nhóm có chúng.</summary>
+    private const string IdentityPermissionPrefix = "identity.";
 
     public UserGroupWriteService(
         IShdOneErpDbContext context,
         ICurrentUser currentUser,
         IPermissionResolver permissionResolver,
-        IPermissionCacheInvalidator cacheInvalidator)
+        IPermissionCacheInvalidator cacheInvalidator,
+        IIdentityAdminGuard? adminGuard = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _cacheInvalidator = cacheInvalidator;
+        _adminGuard = adminGuard;
     }
+
+    /// <summary>Người gọi là admin: kiểm DB khi có guard (token có thể cũ), nếu không dùng cờ trong token.</summary>
+    private async Task<bool> IsCallerAdministratorAsync(CancellationToken cancellationToken) =>
+        _adminGuard != null ? await _adminGuard.IsCurrentUserAdministratorAsync(cancellationToken) : _currentUser.IsAdmin;
 
     public async Task<Result<Guid>> CreateAsync(CreateUserGroupRequest request, CancellationToken cancellationToken = default)
     {
@@ -145,7 +156,7 @@ public class UserGroupWriteService : IUserGroupWriteService
         switch (group.ScopeType)
         {
             case ScopeType.Global:
-                if (group.Code == "ADMINISTRATORS" && !_currentUser.IsAdmin)
+                if (group.Code == "ADMINISTRATORS" && !await IsCallerAdministratorAsync(cancellationToken))
                 {
                     return Result.Fail("UNAUTHORIZED_ADMIN_ASSIGN", "Chỉ Quản trị viên tối cao mới có thể chỉ định thành viên vào nhóm ADMINISTRATORS.");
                 }
@@ -166,6 +177,12 @@ public class UserGroupWriteService : IUserGroupWriteService
                     return Result.Fail("MISSING_SCOPE_BRANCH", "Nhóm này yêu cầu chỉ định phạm vi Cơ sở/Chi nhánh cụ thể.");
                 break;
         }
+
+        // Chống leo thang quyền (thiết kế 2026-11-27 §5.3): nhóm có mã identity.* chỉ admin mới thêm thành viên
+        var grantsIdentityAdmin = await _context.UserGroupPermissions.AnyAsync(gp => gp.UserGroupId == userGroupId
+            && gp.Permission!.Code.StartsWith(IdentityPermissionPrefix), cancellationToken);
+        if (grantsIdentityAdmin && !await IsCallerAdministratorAsync(cancellationToken))
+            return Result.Fail("FORBIDDEN", "Nhóm này có quyền quản trị tài khoản / phân quyền — chỉ Quản trị viên hệ thống mới được thêm thành viên.");
 
         // Kiểm tra xem đã gán membership này chưa
         var exists = await _context.UserGroupMembers.AnyAsync(x =>
@@ -207,12 +224,20 @@ public class UserGroupWriteService : IUserGroupWriteService
         if (membership is null)
             return Result.Fail("NOT_FOUND", "Không tìm thấy bản ghi thành viên.");
 
-        // Bảo vệ chống lockout: Không cho phép xóa admin cuối cùng trong nhóm ADMINISTRATORS
+        // Chống leo thang / chống gỡ admin (review 27/11 Important #2): nhóm ADMINISTRATORS hoặc nhóm có mã identity.*
+        // chỉ admin (kiểm DB) mới được gỡ thành viên
+        var sensitive = membership.UserGroup?.Code == "ADMINISTRATORS"
+            || await _context.UserGroupPermissions.AnyAsync(gp => gp.UserGroupId == userGroupId
+                && gp.Permission!.Code.StartsWith(IdentityPermissionPrefix), cancellationToken);
+        if (sensitive && !await IsCallerAdministratorAsync(cancellationToken))
+            return Result.Fail("FORBIDDEN", "Chỉ Quản trị viên hệ thống mới được gỡ thành viên khỏi nhóm này.");
+
+        // Bảo vệ chống lockout: không gỡ admin ĐANG HOẠT ĐỘNG cuối cùng (admin bị khóa không tính)
         if (membership.UserGroup?.Code == "ADMINISTRATORS")
         {
-            var adminCount = await _context.UserGroupMembers
-                .CountAsync(x => x.UserGroupId == userGroupId, cancellationToken);
-            if (adminCount <= 1)
+            var otherActiveAdmins = await _context.UserGroupMembers.AnyAsync(x => x.UserGroupId == userGroupId
+                && x.UserId != membership.UserId && x.User!.IsActive, cancellationToken);
+            if (!otherActiveAdmins)
                 return Result.Fail("CANNOT_REMOVE_LAST_ADMIN", "Không thể loại bỏ Quản trị viên cuối cùng trong hệ thống.");
         }
 
@@ -246,6 +271,17 @@ public class UserGroupWriteService : IUserGroupWriteService
             .Where(p => request.PermissionIds.Contains(p.Id))
             .Select(p => p.Id)
             .ToListAsync(cancellationToken);
+
+        // Chống leo thang quyền: thêm / bỏ mã identity.* chỉ admin mới làm được
+        var currentIds = group.GroupPermissions.Select(gp => gp.PermissionId).ToHashSet();
+        var changedIds = currentIds.Except(validPermissionIds).Concat(validPermissionIds.Except(currentIds)).ToList();
+        if (changedIds.Count > 0
+            && await _context.Permissions.AnyAsync(p => changedIds.Contains(p.Id) && p.Code.StartsWith(IdentityPermissionPrefix), cancellationToken)
+            && !await IsCallerAdministratorAsync(cancellationToken))
+            return Result.Fail("FORBIDDEN", "Chỉ Quản trị viên hệ thống mới được cấp hoặc thu hồi quyền quản trị tài khoản / phân quyền (identity.*).");
+
+        // Đổi phiên bản nhóm để ma trận phân quyền phát hiện thay đổi đồng thời
+        group.MarkUpdated();
 
         // Xóa quyền cũ
         _context.UserGroupPermissions.RemoveRange(group.GroupPermissions);
@@ -281,7 +317,8 @@ public class UserGroupWriteService : IUserGroupWriteService
     private async Task<bool> HasGlobalOrScopePermissionAsync(string permissionCode, CancellationToken cancellationToken)
     {
         if (!_currentUser.UserId.HasValue) return false;
-        if (_currentUser.IsAdmin) return true;
+        // Admin kiểm DB khi có guard (cờ isAdmin trong token có thể đã cũ — review 27/11)
+        if (await IsCallerAdministratorAsync(cancellationToken)) return true;
 
         return await _permissionResolver.HasPermissionAsync(_currentUser.UserId.Value, permissionCode, cancellationToken: cancellationToken);
     }

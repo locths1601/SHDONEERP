@@ -20,13 +20,16 @@ public class CurrentUser : ICurrentUser
             var idClaim = _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
                 ?? _httpContextAccessor.HttpContext?.User?.FindFirst("sub")?.Value;
 
-            return Guid.TryParse(idClaim, out var id) ? id : null;
+            if (Guid.TryParse(idClaim, out var id)) return id;
+            // Tác vụ nền (outbox / hẹn giờ) — CRM Phase B AS-B-14
+            return _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated == true ? null : ShdOneErp.Application.Common.Scheduling.SystemActor.UserId;
         }
     }
 
     public string? Username =>
         _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.Name)?.Value
-        ?? _httpContextAccessor.HttpContext?.User?.FindFirst("unique_name")?.Value;
+        ?? _httpContextAccessor.HttpContext?.User?.FindFirst("unique_name")?.Value
+        ?? (_httpContextAccessor.HttpContext is null && ShdOneErp.Application.Common.Scheduling.SystemActor.UserId is not null ? "system" : null);
 
     public string? Email =>
         _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.Email)?.Value
@@ -39,7 +42,8 @@ public class CurrentUser : ICurrentUser
         get
         {
             var adminClaim = _httpContextAccessor.HttpContext?.User?.FindFirst("isAdmin")?.Value;
-            return bool.TryParse(adminClaim, out var isAdmin) && isAdmin;
+            if (bool.TryParse(adminClaim, out var isAdmin) && isAdmin) return true;
+            return _httpContextAccessor.HttpContext is null && ShdOneErp.Application.Common.Scheduling.SystemActor.UserId is not null;
         }
     }
 

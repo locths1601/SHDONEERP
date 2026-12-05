@@ -13,4 +13,8 @@ public interface IAuthService
     Task<Result> RevokeTokenAsync(RevokeTokenRequest request, CancellationToken cancellationToken = default);
     Task<Result<UserDto>> BootstrapAdminAsync(BootstrapAdminRequest request, CancellationToken cancellationToken = default);
     Task<Result<UserDto>> GetCurrentUserProfileAsync(CancellationToken cancellationToken = default);
+    /// <summary>Người dùng tự đổi mật khẩu; cấp token mới, thu hồi mọi refresh token cũ.</summary>
+    /// <summary>Cấp phiên cho tài khoản đã khớp SSO (không buộc đổi mật khẩu).</summary>
+    Task<Result<LoginResponse>> IssueSsoSessionAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<Result<LoginResponse>> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken = default);
 }

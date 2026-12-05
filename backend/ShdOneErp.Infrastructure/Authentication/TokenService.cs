@@ -27,7 +27,7 @@ public class TokenService : ITokenService
         _expirationMinutes = int.TryParse(configuration["Jwt:ExpirationMinutes"], out var mins) ? mins : 60;
     }
 
-    public string GenerateAccessToken(Guid userId, string username, string email, IEnumerable<string> permissions, bool isAdmin)
+    public string GenerateAccessToken(Guid userId, string username, string email, IEnumerable<string> permissions, bool isAdmin, bool passwordChangeRequired = false)
     {
         var claims = new List<Claim>
         {
@@ -35,8 +35,14 @@ public class TokenService : ITokenService
             new(JwtRegisteredClaimNames.UniqueName, username),
             new(JwtRegisteredClaimNames.Email, email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            // Thời điểm phát hành: token cấp trước lần đổi / đặt lại mật khẩu gần nhất bị từ chối (UserSessionValidator)
+            new(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
             new("isAdmin", isAdmin.ToString().ToLowerInvariant())
         };
+
+        // Phiên phải đổi mật khẩu: middleware chặn mọi API trừ đổi mật khẩu / hồ sơ / đăng xuất
+        if (passwordChangeRequired)
+            claims.Add(new Claim("pwd_change_required", "true"));
 
         foreach (var perm in permissions)
         {

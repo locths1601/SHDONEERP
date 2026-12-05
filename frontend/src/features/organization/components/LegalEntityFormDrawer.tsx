@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { SideDrawer } from '../../../components/common/Modal';
-import { Button } from '../../../components/common/Button';
+import { Building2 } from 'lucide-react';
+import { SideDrawer, Button, Input, Textarea, CustomSelect } from '@/components/common';
+import { MutationErrorBanner } from '@/components/common/QueryState';
+import { FORM_GRID, FORM_SECTION } from '@/lib/controlSize';
 import { LegalEntityDto, CreateLegalEntityRequest, UpdateLegalEntityRequest } from '../types';
 import { useCreateLegalEntity, useUpdateLegalEntity } from '../hooks/useLegalEntities';
 
@@ -23,6 +25,12 @@ interface Props {
   entityToEdit?: LegalEntityDto | null;
 }
 
+const STATUS_OPTIONS = [
+  { value: 'Active', label: 'Đang hoạt động (Active)' },
+  { value: 'Inactive', label: 'Tạm ngưng (Inactive)' },
+  { value: 'UnderLiquidation', label: 'Đang làm thủ tục giải thể (UnderLiquidation)' },
+];
+
 export const LegalEntityFormDrawer: React.FC<Props> = ({ isOpen, onClose, entityToEdit }) => {
   const isEdit = !!entityToEdit;
   const createMutation = useCreateLegalEntity();
@@ -32,10 +40,28 @@ export const LegalEntityFormDrawer: React.FC<Props> = ({ isOpen, onClose, entity
     register,
     handleSubmit,
     reset,
-    formState: { errors },
-  } = useForm<FormData>();
+    watch,
+    setValue,
+    formState: { errors, isDirty },
+  } = useForm<FormData>({
+    defaultValues: {
+      code: '',
+      name: '',
+      tradingName: '',
+      taxCode: '',
+      phoneNumber: '',
+      email: '',
+      website: '',
+      address: '',
+      status: 'Active',
+    },
+  });
+
+  const currentStatus = watch('status');
 
   useEffect(() => {
+    createMutation.reset();
+    updateMutation.reset();
     if (entityToEdit) {
       reset({
         code: entityToEdit.code,
@@ -61,7 +87,8 @@ export const LegalEntityFormDrawer: React.FC<Props> = ({ isOpen, onClose, entity
         status: 'Active',
       });
     }
-  }, [entityToEdit, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entityToEdit, isOpen, reset]);
 
   const onSubmit = async (data: FormData) => {
     const statusMap: Record<string, number> = {
@@ -104,135 +131,112 @@ export const LegalEntityFormDrawer: React.FC<Props> = ({ isOpen, onClose, entity
   };
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
+  const activeError = createMutation.error ?? updateMutation.error;
 
   return (
     <SideDrawer
       isOpen={isOpen}
       onClose={onClose}
+      isDirty={isDirty}
       title={isEdit ? 'Chỉnh sửa Pháp nhân' : 'Đăng ký Pháp nhân mới'}
       subtitle={isEdit ? `Mã pháp nhân: ${entityToEdit?.code}` : 'Khai báo đơn vị pháp lý mới trong hệ sinh thái SHD'}
-      width="lg"
+      icon={<Building2 className="w-4 h-4 text-blue-600 dark:text-sky-400" />}
       footer={
-        <>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
+        <div className="flex items-center justify-end gap-2.5">
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
             Hủy
           </Button>
-          <Button size="sm" onClick={handleSubmit(onSubmit)} isLoading={isSaving}>
+          <Button type="button" onClick={handleSubmit(onSubmit)} isLoading={isSaving}>
             {isEdit ? 'Lưu thay đổi' : 'Tạo mới'}
           </Button>
-        </>
+        </div>
       }
     >
-      <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Mã Pháp nhân <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            disabled={isEdit}
-            {...register('code', {
-              required: 'Mã pháp nhân không được để trống',
-              pattern: {
-                value: /^[A-Z0-9_]+$/i,
-                message: 'Chỉ chấp nhận chữ cái, số và dấu gạch dưới',
-              },
-            })}
-            placeholder="Ví dụ: SHD_CORP"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none uppercase disabled:bg-slate-100 disabled:text-slate-500"
-          />
-          {errors.code && <p className="text-xs text-red-500 mt-1">{errors.code.message}</p>}
-        </div>
+      <form className="space-y-3" onSubmit={handleSubmit(onSubmit)}>
+        <MutationErrorBanner error={activeError} />
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Tên đầy đủ của Pháp nhân <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            {...register('name', { required: 'Tên pháp nhân không được để trống' })}
+        <section className={FORM_SECTION}>
+          <div className={`${FORM_GRID} grid-cols-1 sm:grid-cols-2`}>
+            <Input
+              label="Mã Pháp nhân"
+              required
+              disabled={isEdit}
+              placeholder="Ví dụ: SHD_CORP"
+              error={errors.code?.message}
+              {...register('code', {
+                required: 'Mã pháp nhân không được để trống',
+                pattern: {
+                  value: /^[A-Z0-9_]+$/i,
+                  message: 'Chỉ chấp nhận chữ cái, số và dấu gạch dưới',
+                },
+              })}
+            />
+
+            <CustomSelect
+              label="Trạng thái hoạt động"
+              value={currentStatus}
+              onChange={(val) => val && setValue('status', val, { shouldDirty: true })}
+              options={STATUS_OPTIONS}
+            />
+          </div>
+
+          <Input
+            label="Tên đầy đủ của Pháp nhân"
+            required
             placeholder="Ví dụ: Công ty Cổ phần Tập đoàn SHD"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+            error={errors.name?.message}
+            {...register('name', { required: 'Tên pháp nhân không được để trống' })}
           />
-          {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-        </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Tên thương mại / Viết tắt</label>
-            <input
-              type="text"
-              {...register('tradingName')}
+          <div className={`${FORM_GRID} grid-cols-1 sm:grid-cols-2`}>
+            <Input
+              label="Tên thương mại / Viết tắt"
               placeholder="Ví dụ: SHD Group"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+              {...register('tradingName')}
             />
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Mã số thuế</label>
-            <input
-              type="text"
-              {...register('taxCode')}
+            <Input
+              label="Mã số thuế"
               placeholder="0108999999"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+              {...register('taxCode')}
             />
           </div>
-        </div>
+        </section>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại</label>
-            <input
-              type="text"
-              {...register('phoneNumber')}
+        <section className={FORM_SECTION}>
+          <div className={`${FORM_GRID} grid-cols-1 sm:grid-cols-2`}>
+            <Input
+              label="Số điện thoại"
+              type="tel"
               placeholder="024.7777.8888"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+              {...register('phoneNumber')}
             />
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Email liên hệ</label>
-            <input
+            <Input
+              label="Email liên hệ"
               type="email"
-              {...register('email')}
               placeholder="contact@shdcorp.vn"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+              {...register('email')}
             />
           </div>
-        </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Website</label>
-          <input
-            type="text"
-            {...register('website')}
+          <Input
+            label="Website"
+            type="url"
             placeholder="https://shdcorp.vn"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+            {...register('website')}
           />
-        </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ trụ sở</label>
-          <textarea
+          <Textarea
+            label="Địa chỉ trụ sở"
             rows={2}
-            {...register('address')}
             placeholder="Địa chỉ đăng ký kinh doanh chính thức..."
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none resize-none"
+            {...register('address')}
           />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Trạng thái hoạt động</label>
-          <select
-            {...register('status')}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
-          >
-            <option value="Active">Đang hoạt động (Active)</option>
-            <option value="Inactive">Tạm ngưng (Inactive)</option>
-            <option value="UnderLiquidation">Đang làm thủ tục giải thể (UnderLiquidation)</option>
-          </select>
-        </div>
+        </section>
       </form>
     </SideDrawer>
   );
 };
+
+export default LegalEntityFormDrawer;

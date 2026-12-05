@@ -25,7 +25,23 @@ appsettings.Production.json
 TestResults/
 coverage/
 
+# Temporary verification artifacts (E2E logs, scripts) - never commit
+tmp/
+
 # OS files
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# graphify knowledge graph output
+graphify-out/
+
+# Local-only / generated artifacts (added with the feature/ta-core baseline)
+*.log
+*.tsbuildinfo
+.vite/
+# Dev mail pickup output (runtime .eml files with recipient data)
+**/App_Data/mail-pickup/
+# Claude Code local files (machine-specific launch configs, local settings)
+.claude/launch.json
+.claude/settings.local.json

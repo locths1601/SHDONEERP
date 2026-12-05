@@ -4,6 +4,7 @@ import { BusinessUnitList } from '../../features/organization/components/Busines
 
 export const BusinessUnitsPage: React.FC = () => (
   <PageContainer
+    compact
     title="Đơn vị kinh doanh"
     subtitle="Quản lý đơn vị trực thuộc pháp nhân trong phạm vi được cấp quyền"
     breadcrumbs={[

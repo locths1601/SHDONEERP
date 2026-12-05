@@ -1,6 +1,7 @@
 export interface AuditLogItem {
   id: string;
-  timestampUtc: string;
+  /** Mốc UTC do API trả về (không kèm `Z`) — đọc bằng `parseUtcDate` / `formatUtcDateTime`. */
+  createdAtUtc: string;
   action: string;
   entityName: string;
   entityId: string;

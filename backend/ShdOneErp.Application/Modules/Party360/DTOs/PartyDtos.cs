@@ -174,6 +174,14 @@ public class PartyIdentificationDto
     public DateTime? ExpiryDate { get; set; }
     public string? IssuingAuthority { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+
+    // Hợp đồng của sp_Party_Student_GetDetailById (GET /api/v1/parties/students/{id}) và FE studentWorkspace:
+    // cột IdType / IdNumber / IssuePlace / IsPrimary. QA 19/11/2026 (BUG-STU-02): thiếu các thuộc tính này
+    // nên Dapper bỏ qua cột => FE nhận idType rỗng, "Việc cần làm" luôn báo thiếu CCCD / hộ chiếu dù đã lưu.
+    public string IdType { get; set; } = string.Empty;
+    public string IdNumber { get; set; } = string.Empty;
+    public string? IssuePlace { get; set; }
+    public bool IsPrimary { get; set; }
 }
 
 public class PartyRelationshipDto
@@ -199,8 +207,21 @@ public class AddPartyIdentificationRequest
 
 public class AddPartyRelationshipRequest
 {
-    public Guid ToPartyId { get; set; }
-    public string RelationshipType { get; set; } = string.Empty; // Parent, Guardian, Sponsor
+    /// <summary>Liên kết tới một Party có sẵn; để trống khi nhập thân nhân tự do (RelatedPersonName bắt buộc).</summary>
+    public Guid? ToPartyId { get; set; }
+    public string RelationshipType { get; set; } = string.Empty; // Father, Mother, Guardian, Sponsor, Spouse, Other
+
+    // Thân nhân nhập tự do — màn "Thân nhân & Bảo trợ" (QA 22/11/2026 — BUG-REL-01)
+    public string? RelatedPersonName { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? Email { get; set; }
+    public string? NationalId { get; set; }
+    public string? Occupation { get; set; }
+    public string? Address { get; set; }
+    public bool IsEmergencyContact { get; set; }
+    public bool IsLegalGuardian { get; set; }
+    public bool IsFinancialSponsor { get; set; }
+    public string? Notes { get; set; }
 }
 
 public class CreateStudentProfileRequest

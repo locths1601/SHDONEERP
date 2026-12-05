@@ -82,6 +82,9 @@ Không tạo Student/Party/Document trùng lặp hoặc generic EAV để thay t
 | PO-013 | Quy định visa Hàn Quốc? | Chỉ dùng policy có nguồn và hiệu lực được duyệt | Có cho US-KR-10/11 | OPEN |
 | PO-014 | Import Excel lịch sử? | Staging/preview/validation/approval | Khi triển khai import | OPEN |
 | PO-015 | PII, retention, masking? | Least privilege, audit, policy được duyệt | Có cho tài chính/hộ chiếu | OPEN |
+| PO-016 | Trạng thái học viên & 13 mốc tiến độ hồ sơ; quyền chuyển mốc; lùi mốc | Dùng nguyên danh sách Excel SHD (quản trị qua Dữ liệu nguồn); `student.directory.manage` theo Data Scope; lùi mốc bắt buộc ghi lý do, lưu lịch sử; không backfill | Có cho G01/G02 | APPROVED (13/11/2026) |
+| PO-017 | Kỳ nhập học, trường Hàn Quốc đã chốt, kết quả visa | Danh mục Dữ liệu nguồn `STUDENT_INTAKE_TERM` (seed 12/2026–12/2027) và `STUDENT_TARGET_SCHOOL` (để trống, SHD nhập) do người có quyền quản trị danh mục cập nhật; kết quả visa 4 giá trị Chờ / Có visa / Trượt / Bổ sung | Có cho G04/G15/G16 | APPROVED (13/11/2026) |
+| PO-018 | Invoice học phí trường: người ghi nhận, người xác nhận thanh toán, trạng thái, quy đổi | Phòng Hồ sơ ghi nhận (`student.invoice.manage`); Kế toán xác nhận/hoàn tác thanh toán (`student.invoice.confirm_payment`); 5 trạng thái theo Excel; VNĐ = gốc × tỷ giá làm tròn đồng; đã thanh toán thì khoá | Có cho G25 | APPROVED (13/11/2026) |
 
 `PROPOSED` không phải `APPROVED`. Master phải ghi nhận quyết định cần thiết trước khi bắt đầu story.
 

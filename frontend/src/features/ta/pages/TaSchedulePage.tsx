@@ -1,0 +1,142 @@
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { CalendarPlus, Info, Repeat } from 'lucide-react';
+import { Button, Can, PageContainer, Tabs } from '@/components/common';
+import { legalEntityService } from '@/features/organization/services/legalEntityService';
+import { AssignmentsTab } from '../components/schedule/AssignmentsTab';
+import { OverridesTab } from '../components/schedule/OverridesTab';
+import { RosterTab } from '../components/schedule/RosterTab';
+import { ResolvedScheduleView } from '../components/schedule/ResolvedScheduleView';
+import { TA_SCHEDULE_EDIT_PERMISSION } from '../constants';
+
+type ScheduleTab = 'roster' | 'assignments' | 'overrides' | 'calendar';
+
+/** Tab mở mặc định của /ta/schedule — HR vào màn này chủ yếu để xem bảng phân ca. */
+const DEFAULT_TAB: ScheduleTab = 'roster';
+
+const TAB_ITEMS: { id: ScheduleTab; label: string; shortLabel: string; description: string }[] = [
+  {
+    id: 'roster',
+    label: 'Bảng phân ca',
+    shortLabel: 'Phân ca',
+    description: 'Ca đã tính của từng nhân viên theo từng ngày (tuần / 2 tuần / tháng) — bấm một ô để xem chi tiết hoặc đổi ca.',
+  },
+  {
+    id: 'assignments',
+    label: 'Gán lịch',
+    shortLabel: 'Gán lịch',
+    description: 'Gán mẫu tuần theo tầng: nhân viên → đơn vị → chi nhánh → pháp nhân → toàn tập đoàn (tầng cụ thể hơn được ưu tiên).',
+  },
+  {
+    id: 'overrides',
+    label: 'Đổi ca theo ngày',
+    shortLabel: 'Đổi ca',
+    description: 'Đổi ca từng ngày cho nhân viên — ghi đè lịch tuần đã gán.',
+  },
+  {
+    id: 'calendar',
+    label: 'Lịch nhân viên',
+    shortLabel: 'Lịch NV',
+    description: 'Lịch từng ngày đã tính của một nhân viên — cùng logic với bộ tính công.',
+  },
+];
+
+/**
+ * Lịch làm việc (TA-1): bảng phân ca (mặc định), gán lịch, đổi ca theo ngày, xem lịch đã resolve của nhân viên.
+ * Tab và bộ lọc được giữ trên URL; đổi tab thì xoá bộ lọc của tab cũ.
+ */
+export const TaSchedulePage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const activeTab = (TAB_ITEMS.some((t) => t.id === rawTab) ? rawTab : DEFAULT_TAB) as ScheduleTab;
+  const tabDef = TAB_ITEMS.find((t) => t.id === activeTab)!;
+
+  const updateParams = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    setSearchParams(next, { replace: true });
+  };
+  const changeTab = (tab: string) => setSearchParams(new URLSearchParams(tab === DEFAULT_TAB ? {} : { tab }), { replace: true });
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+
+  const { data: legalEntities = [] } = useQuery({
+    queryKey: ['legal-entities-lookup'],
+    queryFn: async () => (await legalEntityService.getLookup()) || [],
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const primaryAction =
+    activeTab === 'assignments' ? (
+      <Button onClick={() => setCreateOpen(true)} className="shrink-0" title="Gán lịch" aria-label="Gán lịch">
+        <CalendarPlus className="h-4 w-4 sm:mr-1.5" />
+        <span className="hidden sm:inline">Gán lịch</span>
+      </Button>
+    ) : activeTab === 'overrides' || activeTab === 'roster' ? (
+      <Button onClick={() => setBulkOpen(true)} className="shrink-0" title="Đổi ca hàng loạt" aria-label="Đổi ca hàng loạt">
+        <Repeat className="h-4 w-4 sm:mr-1.5" />
+        <span className="hidden sm:inline">Đổi ca hàng loạt</span>
+      </Button>
+    ) : null;
+
+  return (
+    <PageContainer
+      compact
+      title="Lịch làm việc"
+      subtitle="Bảng phân ca, gán lịch tuần, đổi ca theo ngày và tra cứu lịch nhân viên"
+      breadcrumbs={[{ label: 'Chấm công (TA)' }, { label: 'Lịch làm việc' }]}
+      headerMeta={
+        <span className="inline-flex max-w-full items-center gap-1 text-xs text-slate-500 dark:text-slate-400" title={tabDef.description}>
+          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="hidden truncate 2xl:inline">{tabDef.description}</span>
+          <span className="sr-only 2xl:hidden">{tabDef.description}</span>
+        </span>
+      }
+      actions={
+        <>
+          {/* QUY TẮC 2 HÀNG: tab + thao tác chính ở header, toolbar của lưới là hàng 2 */}
+          <div className="w-full min-w-0 lg:w-[20rem] xl:w-[30rem]">
+            <Tabs
+              tabs={TAB_ITEMS.map(({ id, label, shortLabel }) => ({ id, label, shortLabel }))}
+              activeTab={activeTab}
+              onChange={changeTab}
+              showDropdown
+              size="sm"
+              className="!border-b-0 !bg-transparent"
+            />
+          </div>
+          {primaryAction && <Can permission={TA_SCHEDULE_EDIT_PERMISSION}>{primaryAction}</Can>}
+        </>
+      }
+    >
+      {activeTab === 'roster' && (
+        <RosterTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} bulkOpen={bulkOpen} onBulkClose={() => setBulkOpen(false)} />
+      )}
+      {activeTab === 'assignments' && (
+        <AssignmentsTab
+          params={searchParams}
+          updateParams={updateParams}
+          legalEntities={legalEntities}
+          createOpen={createOpen}
+          onCreate={() => setCreateOpen(true)}
+          onCreateClose={() => setCreateOpen(false)}
+        />
+      )}
+      {activeTab === 'overrides' && (
+        <OverridesTab
+          params={searchParams}
+          updateParams={updateParams}
+          legalEntities={legalEntities}
+          bulkOpen={bulkOpen}
+          onBulkOpen={() => setBulkOpen(true)}
+          onBulkClose={() => setBulkOpen(false)}
+        />
+      )}
+      {activeTab === 'calendar' && <ResolvedScheduleView params={searchParams} updateParams={updateParams} />}
+    </PageContainer>
+  );
+};
+
+export default TaSchedulePage;

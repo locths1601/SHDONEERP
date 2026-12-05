@@ -13,7 +13,9 @@ export function useLogin() {
     onSuccess: (result) => {
       setAuth(result.user, result.accessToken, result.refreshToken);
       toast.success(`Chào mừng trở lại, ${result.user.fullName}!`);
-      navigate('/organization/legal-entities');
+      // Quay lại trang người dùng định mở trước khi bị yêu cầu đăng nhập; mặc định về Tổng quan.
+      const from = (window.history.state?.usr as { from?: string } | undefined)?.from;
+      navigate(from && from.startsWith('/') && !from.startsWith('/login') ? from : '/', { replace: true });
     },
     onError: (err: any) => {
       toast.error(err.message || 'Đăng nhập không thành công');

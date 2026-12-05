@@ -1,49 +1,56 @@
 import React, { useState } from 'react';
-import { 
-  Eye, 
-  Plus, 
-  Edit2, 
-  Trash2, 
-  ShieldCheck, 
-  Building2, 
-  Users, 
-  Database, 
-  FileText, 
-  GitBranch, 
-  History, 
-  Cpu, 
-  Key, 
-  Globe, 
-  Filter 
+import {
+  Eye,
+  Plus,
+  Edit2,
+  Trash2,
+  ShieldCheck,
+  Building2,
+  Users,
+  Database,
+  FileText,
+  GitBranch,
+  History,
+  Cpu,
+  Key,
+  Globe,
+  Layers,
+  CircleDot,
+  Boxes,
 } from 'lucide-react';
 import { Button } from '../../../components/common/Button';
 import { Can } from '../../../components/common/AuthGuards';
 import { ConfirmDialog } from '../../../components/common/Modal';
 import { DataGrid, Column } from '../../../components/common/DataGrid';
-import { ListToolbar } from '../../../components/common/ListToolbar';
-import { 
-  Feature, 
-  FeatureFilter, 
-  FeatureType, 
-  FeatureStatus, 
-  DataClassification 
-} from '../types/moduleRegistry';
-import { 
-  useFeatures, 
-  useDeleteFeature, 
-  useModuleHierarchy 
-} from '../hooks/useModuleRegistry';
+import { ListToolbar, type FilterChipItem } from '../../../components/common/ListToolbar';
+import { StatusBadge } from '../../../components/common/StatusBadge';
+import { QuickFilterPopover } from '../../../components/common/datagrid/QuickFilterPopover';
+import { useUrlQueryState } from '@/hooks/useUrlState';
+import { Feature, FeatureFilter, FeatureType, DataClassification } from '../types/moduleRegistry';
+import { useFeatures, useDeleteFeature, useModuleHierarchy } from '../hooks/useModuleRegistry';
 import { FeatureFormDrawer } from './FeatureFormDrawer';
 import { FeatureDetailDrawer } from './FeatureDetailDrawer';
 
+const DEFAULT_QUERY: FeatureFilter = {
+  page: 1,
+  pageSize: 20,
+  searchTerm: '',
+  moduleId: '',
+  featureType: '',
+  status: '',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  Active: 'Hoạt động',
+  Beta: 'Thử nghiệm (Beta)',
+  Deprecated: 'Sắp khai tử',
+  Disabled: 'Vô hiệu hóa',
+};
+
 export const FeatureList: React.FC = () => {
-  const [query, setQuery] = useState<FeatureFilter>({
-    page: 1,
-    pageSize: 10,
-    searchTerm: '',
-    moduleId: '',
-    featureType: '',
-    status: '',
+  const [query, setQuery] = useUrlQueryState<FeatureFilter>(DEFAULT_QUERY, {
+    page: 'number',
+    pageSize: 'number',
   });
 
   const [formOpen, setFormOpen] = useState(false);
@@ -51,64 +58,55 @@ export const FeatureList: React.FC = () => {
   const [detailFeatureId, setDetailFeatureId] = useState<string | null>(null);
   const [deletingFeature, setDeletingFeature] = useState<Feature | null>(null);
 
-  const { data, isLoading, refetch, isFetching } = useFeatures(query);
+  const { data, isLoading, isError, error, refetch, isFetching } = useFeatures(query);
   const { data: moduleHierarchy } = useModuleHierarchy();
   const deleteMutation = useDeleteFeature();
 
-  const getStatusBadge = (status: FeatureStatus) => {
-    switch (status) {
-      case 'Active':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">Active</span>;
-      case 'Beta':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">Beta</span>;
-      case 'Deprecated':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">Deprecated</span>;
-      case 'Disabled':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Disabled</span>;
-    }
-  };
+  const hasFilters = Boolean(query.searchTerm || query.moduleId || query.featureType || query.status);
 
   const getTypeBadge = (type: FeatureType) => {
-    switch (type) {
-      case 'Screen':
-        return <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-100 text-blue-800 border border-blue-200">Screen</span>;
-      case 'Component':
-        return <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-purple-100 text-purple-800 border border-purple-200">Component</span>;
-      case 'Report':
-        return <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800 border border-amber-200">Report</span>;
-      case 'Api':
-        return <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-cyan-100 text-cyan-800 border border-cyan-200">Api</span>;
-      case 'BusinessProcess':
-        return <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-pink-100 text-pink-800 border border-pink-200">Process</span>;
-      case 'Service':
-        return <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-800 border border-slate-200">Service</span>;
-    }
+    const map: Record<FeatureType, { label: string; tone: 'info' | 'purple' | 'warning' | 'neutral' }> = {
+      Screen: { label: 'Screen', tone: 'info' },
+      Component: { label: 'Component', tone: 'purple' },
+      Report: { label: 'Report', tone: 'warning' },
+      Api: { label: 'API', tone: 'info' },
+      BusinessProcess: { label: 'Process', tone: 'purple' },
+      Service: { label: 'Service', tone: 'neutral' },
+    };
+    const m = map[type] ?? { label: type, tone: 'neutral' };
+    return <StatusBadge status={type} label={m.label} tone={m.tone} size="sm" />;
   };
 
   const getClassificationBadge = (cls: DataClassification) => {
-    switch (cls) {
-      case 'Public':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Public</span>;
-      case 'Internal':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200">Internal</span>;
-      case 'Confidential':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Confidential</span>;
-      case 'Restricted':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-50 text-rose-700 border border-rose-200">Restricted</span>;
-    }
+    const map: Record<DataClassification, { tone: 'success' | 'info' | 'warning' | 'danger' }> = {
+      Public: { tone: 'success' },
+      Internal: { tone: 'info' },
+      Confidential: { tone: 'warning' },
+      Restricted: { tone: 'danger' },
+    };
+    return <StatusBadge status={cls} label={cls} tone={map[cls]?.tone ?? 'neutral'} size="sm" />;
   };
 
   const renderIcon = (iconName: string) => {
     switch (iconName) {
-      case 'ShieldCheck': return <ShieldCheck className="w-4 h-4 text-indigo-600" />;
-      case 'Building2': return <Building2 className="w-4 h-4 text-blue-600" />;
-      case 'Users': return <Users className="w-4 h-4 text-emerald-600" />;
-      case 'Database': return <Database className="w-4 h-4 text-amber-600" />;
-      case 'FileText': return <FileText className="w-4 h-4 text-purple-600" />;
-      case 'GitBranch': return <GitBranch className="w-4 h-4 text-pink-600" />;
-      case 'History': return <History className="w-4 h-4 text-slate-600" />;
-      case 'Cpu': return <Cpu className="w-4 h-4 text-cyan-600" />;
-      default: return <Globe className="w-4 h-4 text-blue-600" />;
+      case 'ShieldCheck':
+        return <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />;
+      case 'Building2':
+        return <Building2 className="w-4 h-4 text-blue-600 dark:text-sky-400" />;
+      case 'Users':
+        return <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
+      case 'Database':
+        return <Database className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
+      case 'FileText':
+        return <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />;
+      case 'GitBranch':
+        return <GitBranch className="w-4 h-4 text-pink-600 dark:text-pink-400" />;
+      case 'History':
+        return <History className="w-4 h-4 text-slate-600 dark:text-slate-400" />;
+      case 'Cpu':
+        return <Cpu className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />;
+      default:
+        return <Globe className="w-4 h-4 text-blue-600 dark:text-sky-400" />;
     }
   };
 
@@ -116,15 +114,16 @@ export const FeatureList: React.FC = () => {
     {
       key: 'code',
       header: 'Mã tính năng & Loại',
-      width: '180px',
+      width: '185px',
+      stickyLeft: true,
       render: (row) => (
         <div className="flex items-center gap-2">
-          <div className="p-1 rounded-md bg-slate-100 border border-slate-200 shrink-0">
+          <div className="p-1.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0">
             {renderIcon(row.icon || '')}
           </div>
           <div>
-            <span className="font-mono font-bold text-xs text-slate-900 block leading-tight">{row.code}</span>
-            <div className="mt-0.5">{getTypeBadge(row.featureType)}</div>
+            <span className="font-mono font-bold text-xs text-slate-900 dark:text-slate-100 block leading-tight">{row.code}</span>
+            <div className="mt-1">{getTypeBadge(row.featureType)}</div>
           </div>
         </div>
       ),
@@ -132,14 +131,15 @@ export const FeatureList: React.FC = () => {
     {
       key: 'name',
       header: 'Tên tính năng & Module',
+      minWidth: '220px',
       render: (row) => (
-        <div>
-          <span className="font-semibold text-sm text-slate-900 block">{row.name}</span>
+        <div className="min-w-0">
+          <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 block">{row.name}</span>
           <div className="flex items-center gap-2 mt-1">
-            <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded border border-blue-200">
+            <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-sky-300 font-semibold rounded border border-blue-200 dark:border-blue-800/80">
               {row.moduleCode}
             </span>
-            <span className="text-xs text-slate-500 truncate">{row.moduleName}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 truncate">{row.moduleName}</span>
           </div>
         </div>
       ),
@@ -149,33 +149,31 @@ export const FeatureList: React.FC = () => {
       header: 'Route & API Endpoint',
       width: '240px',
       render: (row) => (
-        <div className="space-y-1 text-xs">
+        <div className="space-y-1 text-xs min-w-0">
           {row.routePath && (
-            <div className="flex items-center gap-1 font-mono text-slate-700 truncate" title={row.routePath}>
+            <div className="flex items-center gap-1 font-mono text-slate-700 dark:text-slate-300 truncate" title={row.routePath}>
               <span className="text-[10px] text-slate-400 font-sans">UI:</span>
               <span className="truncate">{row.routePath}</span>
             </div>
           )}
           {row.apiEndpoint && (
-            <div className="flex items-center gap-1 font-mono text-blue-600 truncate" title={row.apiEndpoint}>
+            <div className="flex items-center gap-1 font-mono text-blue-600 dark:text-sky-400 truncate" title={row.apiEndpoint}>
               <span className="text-[10px] text-slate-400 font-sans">API:</span>
               <span className="truncate">{row.apiEndpoint}</span>
             </div>
           )}
-          {!row.routePath && !row.apiEndpoint && (
-            <span className="text-slate-400 italic">Chưa thiết lập</span>
-          )}
+          {!row.routePath && !row.apiEndpoint && <span className="text-slate-400 italic">Chưa thiết lập</span>}
         </div>
       ),
     },
     {
       key: 'classification',
       header: 'Phân loại / Phụ trách',
-      width: '160px',
+      width: '165px',
       render: (row) => (
         <div className="space-y-1">
           <div>{getClassificationBadge(row.dataClassification)}</div>
-          <span className="text-xs text-slate-600 block truncate">
+          <span className="text-xs text-slate-600 dark:text-slate-400 block truncate">
             {row.ownerTeam || 'Chưa gán đội ngũ'}
           </span>
         </div>
@@ -184,61 +182,89 @@ export const FeatureList: React.FC = () => {
     {
       key: 'actionsCount',
       header: 'Hành động',
-      width: '110px',
+      width: '105px',
       align: 'center',
       render: (row) => (
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1 font-mono text-xs font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200">
-            <Key className="w-3 h-3" />
-            {row.actionCount}
-          </span>
-        </div>
+        <span className="inline-flex items-center gap-1 font-mono text-xs font-bold tabular-nums px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-md border border-slate-200 dark:border-slate-700">
+          <Key className="w-3 h-3 text-blue-600 dark:text-sky-400" />
+          {row.actionCount}
+        </span>
       ),
     },
     {
       key: 'status',
       header: 'Trạng thái',
-      width: '110px',
-      align: 'center',
-      render: (row) => getStatusBadge(row.status),
+      width: '125px',
+      render: (row) => <StatusBadge status={row.status} label={STATUS_LABELS[row.status] ?? row.status} size="sm" />,
     },
     {
       key: 'operations',
       header: 'Thao tác',
-      width: '120px',
+      width: '116px',
       align: 'right',
+      stickyRight: true,
       render: (row) => (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           <button
+            type="button"
             onClick={() => setDetailFeatureId(row.id)}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition"
+            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             title="Xem chi tiết & mã quyền"
+            aria-label={`Xem chi tiết ${row.name}`}
           >
-            <Eye className="w-4 h-4" />
+            <Eye className="w-3.5 h-3.5" />
           </button>
           <Can permission="system.feature.manage">
             <button
+              type="button"
               onClick={() => {
                 setEditingFeature(row);
                 setFormOpen(true);
               }}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition"
+              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               title="Chỉnh sửa tính năng"
+              aria-label={`Chỉnh sửa ${row.name}`}
             >
-              <Edit2 className="w-4 h-4" />
+              <Edit2 className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
               onClick={() => setDeletingFeature(row)}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
+              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
               title="Xóa tính năng"
+              aria-label={`Xóa ${row.name}`}
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           </Can>
         </div>
       ),
     },
   ];
+
+  const featureFilterChips: FilterChipItem[] = [];
+  if (query.moduleId) {
+    const mod = (moduleHierarchy ?? []).find((m) => m.id === query.moduleId);
+    featureFilterChips.push({
+      key: 'moduleId',
+      label: `Phân hệ: ${mod ? mod.code : query.moduleId}`,
+      onRemove: () => setQuery((prev) => ({ ...prev, moduleId: '', page: 1 })),
+    });
+  }
+  if (query.featureType) {
+    featureFilterChips.push({
+      key: 'featureType',
+      label: `Loại: ${query.featureType}`,
+      onRemove: () => setQuery((prev) => ({ ...prev, featureType: '', page: 1 })),
+    });
+  }
+  if (query.status) {
+    featureFilterChips.push({
+      key: 'status',
+      label: `Trạng thái: ${STATUS_LABELS[query.status] ?? query.status}`,
+      onRemove: () => setQuery((prev) => ({ ...prev, status: '', page: 1 })),
+    });
+  }
 
   const handleDeleteConfirm = async () => {
     if (!deletingFeature) return;
@@ -251,115 +277,116 @@ export const FeatureList: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Search & Filters */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          <ListToolbar
-            searchPlaceholder="Tìm theo mã hoặc tên tính năng..."
-            searchTerm={query.searchTerm || ''}
-            onSearchChange={(searchTerm) => setQuery((prev) => ({ ...prev, searchTerm, page: 1 }))}
-            onRefresh={() => refetch()}
-            isRefreshing={isFetching}
+    <div className="space-y-2.5 w-full min-w-0">
+      <ListToolbar
+        searchPlaceholder="Tìm theo mã hoặc tên tính năng..."
+        searchTerm={query.searchTerm || ''}
+        onSearchChange={(searchTerm) => setQuery((prev) => ({ ...prev, searchTerm, page: 1 }))}
+        onRefresh={() => refetch()}
+        isRefreshing={isFetching}
+        filters={
+          <QuickFilterPopover
+            query={query}
+            storageKey="shd_filters_features"
+            matchCount={data?.totalItems}
+            onChange={(patch) => setQuery((prev) => ({ ...prev, ...patch, page: 1 }))}
+            fields={[
+              {
+                id: 'moduleId',
+                label: 'Phân hệ',
+                icon: Boxes,
+                options: (moduleHierarchy ?? []).map((mod) => ({ value: mod.id, label: `${mod.code} - ${mod.name}` })),
+              },
+              {
+                id: 'featureType',
+                label: 'Loại',
+                icon: Layers,
+                options: [
+                  { value: 'Screen', label: 'Màn hình (Screen)' },
+                  { value: 'Component', label: 'Thành phần (Component)' },
+                  { value: 'Report', label: 'Báo cáo (Report)' },
+                  { value: 'Api', label: 'API Endpoint' },
+                  { value: 'BusinessProcess', label: 'Nghiệp vụ (Process)' },
+                  { value: 'Service', label: 'Dịch vụ (Service)' },
+                ],
+              },
+              {
+                id: 'status',
+                label: 'Trạng thái',
+                icon: CircleDot,
+                options: [
+                  { value: 'Active', label: 'Hoạt động (Active)' },
+                  { value: 'Beta', label: 'Thử nghiệm (Beta)' },
+                  { value: 'Deprecated', label: 'Sắp khai tử (Deprecated)' },
+                  { value: 'Disabled', label: 'Vô hiệu hóa (Disabled)' },
+                ],
+              },
+            ]}
           />
+        }
+        filterChips={featureFilterChips}
+        onResetFilters={() => setQuery(DEFAULT_QUERY)}
+        primaryAction={
           <Can permission="system.feature.manage">
             <Button
               variant="primary"
-              onClick={() => {
-                setEditingFeature(null);
-                setFormOpen(true);
-              }}
-              className="shrink-0"
-            >
-              <Plus className="w-4 h-4 mr-1.5" />
-              Đăng ký tính năng
-            </Button>
-          </Can>
-        </div>
-
-        {/* Secondary filters */}
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 text-xs">
-          <div className="flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-medium text-slate-600">Phân hệ:</span>
-            <select
-              value={query.moduleId || ''}
-              onChange={(e) => setQuery((prev) => ({ ...prev, moduleId: e.target.value, page: 1 }))}
-              className="border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">Tất cả phân hệ</option>
-              {moduleHierarchy?.map((mod) => (
-                <option key={mod.id} value={mod.id}>
-                  {mod.code} - {mod.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="font-medium text-slate-600">Loại:</span>
-            <select
-              value={query.featureType || ''}
-              onChange={(e) => setQuery((prev) => ({ ...prev, featureType: e.target.value, page: 1 }))}
-              className="border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">Tất cả loại</option>
-              <option value="Screen">Màn hình (Screen)</option>
-              <option value="Component">Thành phần (Component)</option>
-              <option value="Report">Báo cáo (Report)</option>
-              <option value="Api">API Endpoint</option>
-              <option value="BusinessProcess">Nghiệp vụ (Process)</option>
-              <option value="Service">Dịch vụ (Service)</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="font-medium text-slate-600">Trạng thái:</span>
-            <select
-              value={query.status || ''}
-              onChange={(e) => setQuery((prev) => ({ ...prev, status: e.target.value, page: 1 }))}
-              className="border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="Active">Hoạt động (Active)</option>
-              <option value="Beta">Thử nghiệm (Beta)</option>
-              <option value="Deprecated">Sắp khai tử (Deprecated)</option>
-              <option value="Disabled">Vô hiệu hóa (Disabled)</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Grid */}
-      <DataGrid
-        columns={columns}
-        data={data?.items}
-        isLoading={isLoading}
-        page={data?.page || 1}
-        pageSize={data?.pageSize || 10}
-        totalItems={data?.totalItems || 0}
-        totalPages={data?.totalPages || 0}
-        onPageChange={(page) => setQuery((prev) => ({ ...prev, page }))}
-        emptyTitle="Chưa có tính năng nào"
-        emptyDescription="Hiện chưa có tính năng nào khớp với tiêu chí tìm kiếm."
-        emptyAction={
-          <Can permission="system.feature.manage">
-            <Button
-              variant="outline"
               size="sm"
+              icon={<Plus className="w-4 h-4" />}
               onClick={() => {
                 setEditingFeature(null);
                 setFormOpen(true);
               }}
+              className="shrink-0 whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 mr-1.5" />
-              Tạo tính năng đầu tiên
+              Đăng ký tính năng
             </Button>
           </Can>
         }
       />
 
-      {/* Feature Form Drawer */}
+      <DataGrid
+        columns={columns}
+        data={data?.items}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => refetch()}
+        errorTitle="Không tải được danh sách tính năng"
+        page={data?.page || query.page || 1}
+        pageSize={data?.pageSize || query.pageSize || 20}
+        totalItems={data?.totalItems || 0}
+        totalPages={data?.totalPages || 0}
+        onPageChange={(page) => setQuery((prev) => ({ ...prev, page }))}
+        onPageSizeChange={(pageSize) => setQuery((prev) => ({ ...prev, pageSize, page: 1 }))}
+        onRowClick={(row) => setDetailFeatureId(row.id)}
+        emptyIcon={<Boxes className="w-6 h-6" />}
+        emptyTitle={hasFilters ? 'Không tìm thấy tính năng phù hợp' : 'Chưa có tính năng nào'}
+        emptyDescription={
+          hasFilters ? 'Thử xóa bộ lọc hoặc đổi từ khóa tìm kiếm.' : 'Hiện chưa có tính năng nào được đăng ký.'
+        }
+        emptyAction={
+          hasFilters ? (
+            <Button variant="outline" size="sm" onClick={() => setQuery(DEFAULT_QUERY)}>
+              Xóa bộ lọc
+            </Button>
+          ) : (
+            <Can permission="system.feature.manage">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<Plus className="w-4 h-4" />}
+                onClick={() => {
+                  setEditingFeature(null);
+                  setFormOpen(true);
+                }}
+              >
+                Tạo tính năng đầu tiên
+              </Button>
+            </Can>
+          )
+        }
+      />
+
       <FeatureFormDrawer
         isOpen={formOpen}
         onClose={() => {
@@ -370,7 +397,6 @@ export const FeatureList: React.FC = () => {
         defaultModuleId={query.moduleId}
       />
 
-      {/* Feature Detail Drawer */}
       <FeatureDetailDrawer
         isOpen={!!detailFeatureId}
         onClose={() => setDetailFeatureId(null)}
@@ -385,7 +411,6 @@ export const FeatureList: React.FC = () => {
         }}
       />
 
-      {/* Delete Confirmation */}
       <ConfirmDialog
         isOpen={!!deletingFeature}
         onClose={() => setDeletingFeature(null)}

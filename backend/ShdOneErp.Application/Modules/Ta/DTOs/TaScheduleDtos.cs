@@ -1,0 +1,234 @@
+namespace ShdOneErp.Application.Modules.Ta.DTOs;
+
+public class TaScheduleAssignmentQuery
+{
+    public Guid? LegalEntityId { get; set; }
+    public string? ScopeType { get; set; }
+    public Guid? ScopeId { get; set; }
+    public DateTime? ActiveOn { get; set; }
+    public string? SearchTerm { get; set; }
+    /// <summary>Cột sắp xếp (whitelist trong SP); bỏ trống = thứ tự mặc định của màn hình.</summary>
+    public string? SortBy { get; set; }
+    public string? SortOrder { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+}
+
+public class TaScheduleAssignmentDto
+{
+    public Guid Id { get; set; }
+    public Guid? LegalEntityId { get; set; }
+    public string? LegalEntityName { get; set; }
+    public string ScopeType { get; set; } = string.Empty;
+    public Guid? ScopeId { get; set; }
+    public string? ScopeCode { get; set; }
+    public string? ScopeName { get; set; }
+    public Guid WeeklyPatternId { get; set; }
+    public string WeeklyPatternCode { get; set; } = string.Empty;
+    public string WeeklyPatternName { get; set; } = string.Empty;
+    public DateTime EffectiveFrom { get; set; }
+    public DateTime? EffectiveTo { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? UpdatedAtUtc { get; set; }
+    public byte[]? RowVersion { get; set; }
+    public string? RowVersionBase64 => RowVersion != null ? Convert.ToBase64String(RowVersion) : null;
+}
+
+public class CreateTaScheduleAssignmentRequest
+{
+    public string ScopeType { get; set; } = string.Empty;
+    /// <summary>Id nhân viên / đơn vị / chi nhánh / pháp nhân; bỏ trống khi ScopeType = Global.</summary>
+    public Guid? ScopeId { get; set; }
+    public Guid WeeklyPatternId { get; set; }
+    public DateTime EffectiveFrom { get; set; }
+    public DateTime? EffectiveTo { get; set; }
+    public string? Note { get; set; }
+}
+
+public class UpdateTaScheduleAssignmentRequest
+{
+    public Guid WeeklyPatternId { get; set; }
+    public DateTime EffectiveFrom { get; set; }
+    public DateTime? EffectiveTo { get; set; }
+    public string? Note { get; set; }
+    public string RowVersionBase64 { get; set; } = string.Empty;
+}
+
+public class TaDailyOverrideQuery
+{
+    public Guid? LegalEntityId { get; set; }
+    public Guid? EmployeeId { get; set; }
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+    public string? SearchTerm { get; set; }
+    /// <summary>Cột sắp xếp (whitelist trong SP); bỏ trống = thứ tự mặc định của màn hình.</summary>
+    public string? SortBy { get; set; }
+    public string? SortOrder { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+}
+
+public class TaDailyOverrideDto
+{
+    public Guid Id { get; set; }
+    public Guid EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string? EmployeeName { get; set; }
+    public Guid LegalEntityId { get; set; }
+    public string? LegalEntityName { get; set; }
+    public DateTime WorkDate { get; set; }
+    public Guid DailyPatternId { get; set; }
+    public string DailyPatternCode { get; set; } = string.Empty;
+    public string DailyPatternName { get; set; } = string.Empty;
+    public string? ShiftCode { get; set; }
+    public string? ShiftName { get; set; }
+    public string Source { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? UpdatedAtUtc { get; set; }
+    public byte[]? RowVersion { get; set; }
+    public string? RowVersionBase64 => RowVersion != null ? Convert.ToBase64String(RowVersion) : null;
+}
+
+/// <summary>
+/// Đổi ca hàng loạt: gán <see cref="DailyPatternId"/> cho mỗi nhân viên × mỗi ngày trong khoảng.
+/// Ngày đã có đổi ca sẽ được ghi đè (upsert). Tối đa 200 nhân viên × 62 ngày.
+/// </summary>
+public class BulkUpsertTaDailyOverridesRequest
+{
+    public List<Guid> EmployeeIds { get; set; } = new();
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public Guid DailyPatternId { get; set; }
+    /// <summary>Manual (mặc định) hoặc MissionWeekend (ca công tác cuối tuần).</summary>
+    public string Source { get; set; } = "Manual";
+    public string? Reason { get; set; }
+    /// <summary>Chỉ áp cho các thứ được chọn (1 = Thứ 2 … 7 = Chủ nhật); trống = mọi ngày.</summary>
+    public List<int>? IsoDaysOfWeek { get; set; }
+}
+
+public class BulkUpsertTaDailyOverridesResult
+{
+    public int Created { get; set; }
+    public int Updated { get; set; }
+}
+
+public class UpdateTaDailyOverrideRequest
+{
+    public Guid DailyPatternId { get; set; }
+    public string? Reason { get; set; }
+    public string RowVersionBase64 { get; set; } = string.Empty;
+}
+
+public class TaResolvedScheduleQuery
+{
+    public Guid EmployeeId { get; set; }
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+}
+
+/// <summary>Lịch đã resolve của một ngày (fn_Ta_ResolveSchedule).</summary>
+public class TaResolvedScheduleDayDto
+{
+    public DateTime WorkDate { get; set; }
+    public int IsoDayOfWeek { get; set; }
+    public Guid EmployeeId { get; set; }
+    public Guid? LegalEntityId { get; set; }
+    public string? LegalEntityName { get; set; }
+    public Guid? BranchId { get; set; }
+    public string? BranchName { get; set; }
+    public Guid? OrgUnitId { get; set; }
+    public string? OrgUnitName { get; set; }
+    public bool HasEmployment { get; set; }
+    /// <summary>DailyOverride / Employee / OrgUnit / Branch / LegalEntity / Global / None.</summary>
+    public string Source { get; set; } = "None";
+    public Guid? OverrideId { get; set; }
+    public string? OverrideSource { get; set; }
+    public string? OverrideReason { get; set; }
+    public Guid? AssignmentId { get; set; }
+    public string? AssignmentScopeType { get; set; }
+    public Guid? AssignmentScopeId { get; set; }
+    public Guid? WeeklyPatternId { get; set; }
+    public string? WeeklyPatternCode { get; set; }
+    public string? WeeklyPatternName { get; set; }
+    public Guid? DailyPatternId { get; set; }
+    public string? DailyPatternCode { get; set; }
+    public string? DailyPatternName { get; set; }
+    public bool RequiredOneShift { get; set; }
+    public Guid? ShiftId { get; set; }
+    public string? ShiftCode { get; set; }
+    public string? ShiftName { get; set; }
+    public decimal? ShiftCardCount { get; set; }
+    public int? StartOffsetMinutes { get; set; }
+    public int? EndOffsetMinutes { get; set; }
+    public Guid? CalendarId { get; set; }
+    public string? HolidayName { get; set; }
+    public bool IsCompensatoryWorkingDay { get; set; }
+    /// <summary>Workday / Weekend / Holiday; NULL khi chưa gán lịch.</summary>
+    public string? DayType { get; set; }
+}
+
+// ------------------------------------------------------------------ Bảng phân ca (roster)
+
+/// <summary>Bảng phân ca: phân trang theo nhân viên, mỗi nhân viên kèm lịch đã resolve của từng ngày trong khoảng (tối đa 31 ngày).</summary>
+public class TaRosterQuery
+{
+    public Guid? LegalEntityId { get; set; }
+    public Guid? BranchId { get; set; }
+    /// <summary>Lọc theo đơn vị, gồm cả đơn vị con.</summary>
+    public Guid? OrgUnitId { get; set; }
+    public string? SearchTerm { get; set; }
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    /// <summary>EmployeeCode | EmployeeName | OrgUnitName; bỏ trống = theo đơn vị rồi mã nhân viên.</summary>
+    public string? SortBy { get; set; }
+    public string? SortOrder { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 25;
+}
+
+public class TaRosterRowDto
+{
+    public Guid EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string? EmployeeName { get; set; }
+    public Guid LegalEntityId { get; set; }
+    public string? LegalEntityName { get; set; }
+    public Guid? OrgUnitId { get; set; }
+    public string? OrgUnitName { get; set; }
+    public Guid? BranchId { get; set; }
+    public string? BranchName { get; set; }
+    public string? JobTitle { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DaysJson { get; set; }
+    public List<TaRosterDayDto> Days => TaJson.ParseList<TaRosterDayDto>(DaysJson);
+}
+
+/// <summary>Một ô của bảng phân ca — cùng nghĩa các trường với <see cref="TaResolvedScheduleDayDto"/>.</summary>
+public class TaRosterDayDto
+{
+    public DateTime WorkDate { get; set; }
+    public int IsoDayOfWeek { get; set; }
+    public bool HasEmployment { get; set; }
+    public string Source { get; set; } = "None";
+    public Guid? OverrideId { get; set; }
+    public string? OverrideSource { get; set; }
+    public string? OverrideReason { get; set; }
+    public string? AssignmentScopeType { get; set; }
+    public string? WeeklyPatternCode { get; set; }
+    public string? WeeklyPatternName { get; set; }
+    public Guid? DailyPatternId { get; set; }
+    public string? DailyPatternCode { get; set; }
+    public string? DailyPatternName { get; set; }
+    public bool RequiredOneShift { get; set; }
+    public Guid? ShiftId { get; set; }
+    public string? ShiftCode { get; set; }
+    public string? ShiftName { get; set; }
+    public decimal? ShiftCardCount { get; set; }
+    public int? StartOffsetMinutes { get; set; }
+    public int? EndOffsetMinutes { get; set; }
+    public string? HolidayName { get; set; }
+    public bool IsCompensatoryWorkingDay { get; set; }
+    public string? DayType { get; set; }
+}

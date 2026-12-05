@@ -1,7 +1,12 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { SideDrawer } from '../../../components/common/Modal';
-import { Button } from '../../../components/common/Button';
+import {
+  SideDrawer,
+  Button,
+  Input,
+  Select,
+  Textarea,
+} from '@/components/common';
 import { ReferenceDataItem, CreateItemPayload, UpdateItemPayload } from '../types/referenceData';
 import { useCreateItem, useUpdateItem } from '../hooks/useItems';
 
@@ -133,6 +138,14 @@ export const ItemDrawerForm: React.FC<ItemDrawerFormProps> = ({
     }
   };
 
+  const parentOptions = [
+    { value: '', label: '-- Không có (Cấp gốc) --' },
+    ...availableParentItems.map((parent) => ({
+      value: parent.id,
+      label: `[${parent.code}] ${parent.name}`,
+    })),
+  ];
+
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
   return (
@@ -154,142 +167,88 @@ export const ItemDrawerForm: React.FC<ItemDrawerFormProps> = ({
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Mã giá trị */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Mã giá trị (Code) <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            disabled={isEditing}
-            placeholder="VD: D4_VISA, VN_NATIONALITY"
-            {...register('code', {
-              required: 'Mã giá trị không được để trống.',
-              pattern: {
-                value: /^[A-Za-z0-9_.-]+$/,
-                message: 'Mã chỉ được chứa chữ cái, số, dấu gạch dưới, gạch ngang và chấm.',
-              },
-              maxLength: {
-                value: 50,
-                message: 'Mã giá trị tối đa 50 ký tự.',
-              },
-            })}
-            className={`w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 uppercase ${
-              isEditing
-                ? 'bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200'
-                : errors.code
-                ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-            }`}
-          />
-          {errors.code && (
-            <p className="mt-1 text-xs text-red-500">{errors.code.message}</p>
-          )}
-          {isEditing && (
-            <p className="mt-1 text-xs text-slate-400">
-              Mã giá trị là bất biến sau khi tạo để bảo vệ tính toàn vẹn dữ liệu.
-            </p>
-          )}
-        </div>
+        <Input
+          label="Mã giá trị (Code) *"
+          disabled={isEditing}
+          placeholder="VD: D4_VISA, VN_NATIONALITY"
+          error={errors.code?.message}
+          helperText={
+            isEditing
+              ? 'Mã giá trị là bất biến sau khi tạo để bảo vệ tính toàn vẹn dữ liệu.'
+              : undefined
+          }
+          className="uppercase"
+          {...register('code', {
+            required: 'Mã giá trị không được để trống.',
+            pattern: {
+              value: /^[A-Za-z0-9_.-]+$/,
+              message: 'Mã chỉ được chứa chữ cái, số, dấu gạch dưới, gạch ngang và chấm.',
+            },
+            maxLength: {
+              value: 50,
+              message: 'Mã giá trị tối đa 50 ký tự.',
+            },
+          })}
+        />
 
         {/* Tên giá trị */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Tên hiển thị <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            placeholder="VD: Visa Du học Hàn Quốc D4-1"
-            {...register('name', {
-              required: 'Tên giá trị không được để trống.',
-              maxLength: {
-                value: 200,
-                message: 'Tên giá trị tối đa 200 ký tự.',
-              },
-            })}
-            className={`w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 ${
-              errors.name
-                ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-            }`}
-          />
-          {errors.name && (
-            <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>
-          )}
-        </div>
+        <Input
+          label="Tên hiển thị *"
+          placeholder="VD: Visa Du học Hàn Quốc D4-1"
+          error={errors.name?.message}
+          {...register('name', {
+            required: 'Tên giá trị không được để trống.',
+            maxLength: {
+              value: 200,
+              message: 'Tên giá trị tối đa 200 ký tự.',
+            },
+          })}
+        />
 
         {/* Giá trị nghiệp vụ */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Giá trị nghiệp vụ (Value)
-          </label>
-          <input
-            type="text"
-            placeholder="VD: D4-1, VN, KR (Dùng cho mapping code tích hợp)"
-            {...register('value', {
-              maxLength: {
-                value: 500,
-                message: 'Giá trị nghiệp vụ tối đa 500 ký tự.',
-              },
-            })}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
-          />
-        </div>
+        <Input
+          label="Giá trị nghiệp vụ (Value)"
+          placeholder="VD: D4-1, VN, KR (Dùng cho mapping code tích hợp)"
+          error={errors.value?.message}
+          {...register('value', {
+            maxLength: {
+              value: 500,
+              message: 'Giá trị nghiệp vụ tối đa 500 ký tự.',
+            },
+          })}
+        />
 
         {/* Thứ tự hiển thị & Mục cha */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Thứ tự hiển thị
-            </label>
-            <input
-              type="number"
-              min={0}
-              {...register('displayOrder', { valueAsNumber: true })}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+          <Input
+            label="Thứ tự hiển thị"
+            type="number"
+            min={0}
+            error={errors.displayOrder?.message}
+            {...register('displayOrder', { valueAsNumber: true })}
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Thuộc mục cha (Parent)
-            </label>
-            <select
-              {...register('parentItemId')}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 bg-white"
-            >
-              <option value="">-- Không có (Cấp gốc) --</option>
-              {availableParentItems.map((parent) => (
-                <option key={parent.id} value={parent.id}>
-                  [{parent.code}] {parent.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Thuộc mục cha (Parent)"
+            options={parentOptions}
+            {...register('parentItemId')}
+          />
         </div>
 
         {/* Metadata JSON */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Metadata mở rộng (JSON tùy chọn)
-          </label>
-          <textarea
-            rows={3}
-            placeholder='VD: {"isoCode": "VNM", "currency": "VND"}'
-            {...register('metadataJson')}
-            className={`w-full px-3 py-2 text-sm font-mono border rounded-lg focus:outline-none focus:ring-2 ${
-              errors.metadataJson
-                ? 'border-red-300 focus:ring-red-200 focus:border-red-500'
-                : 'border-slate-300 focus:ring-blue-100 focus:border-blue-500'
-            }`}
-          />
-          {errors.metadataJson ? (
-            <p className="mt-1 text-xs text-red-500">{errors.metadataJson.message}</p>
-          ) : (
-            <p className="mt-1 text-xs text-slate-400">
-              Định dạng JSON hợp lệ dùng cho các thiết lập đặc thù phân hệ.
-            </p>
-          )}
-        </div>
+        <Textarea
+          label="Metadata mở rộng (JSON tùy chọn)"
+          rows={3}
+          placeholder='VD: {"isoCode": "VNM", "currency": "VND"}'
+          error={errors.metadataJson?.message}
+          helperText={
+            !errors.metadataJson
+              ? 'Định dạng JSON hợp lệ dùng cho các thiết lập đặc thù phân hệ.'
+              : undefined
+          }
+          className="font-mono text-xs"
+          {...register('metadataJson')}
+        />
       </form>
     </SideDrawer>
   );

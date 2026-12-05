@@ -3,8 +3,354 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Hỗ trợ cả sáng/tối và đồng bộ <meta name="color-scheme"> theo chuẩn modern-web-guidance */
+    color-scheme: light dark;
+    accent-color: var(--brand-accent, #d92528);
+
+    /* SHD Brand Default: nền trắng tinh khiết, điểm nhấn đỏ logo (#D92528), nút đỏ cam nhạt (#E86245) */
+    --background: 0 0% 100%;
+    --foreground: 240 10% 10%;
+    --border: 240 6% 90%;
+    --input: 240 6% 87%;
+    --ring: 359 71% 50%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 10%;
+    --primary: 359 71% 50%; /* #D92528 — Đỏ logo SHD */
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 359 73% 43%;
+    --primary-soft: 0 85% 97%;
+    --primary-soft-border: 0 78% 90%;
+    --btn-primary: 11 78% 59%; /* #E86245 — Đỏ cam nhạt cho nút chính */
+    --btn-primary-hover: 11 72% 51%; /* #D64D31 */
+    --btn-primary-active: 11 72% 45%;
+    --btn-primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 10% 10%;
+    --muted: 240 5% 96.5%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 0 85% 97%;
+    --accent-foreground: 359 71% 45%;
+    --destructive: 0 76% 46%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Semantic surface & sidebar defaults */
+    --brand-accent: #d92528;
+    --brand-button: #e86245;
+    --brand-button-hover: #d64d31;
+    --brand-background: #ffffff;
+    --brand-sidebar: #ffffff;
+    --app-bg: #ffffff;
+    --app-header-bg: #ffffff;
+    --app-header-border: #e4e4e7;
+    --selection-bg: rgb(217 37 40 / 0.16);
+    --scrollbar-thumb: rgb(100 116 139 / 0.38);
+    --scrollbar-track: transparent;
+
+    --sidebar-rail-bg: #f8f7f7;
+    --sidebar-bg: #ffffff;
+    --sidebar-fg: #334155;
+    --sidebar-heading-fg: #0f172a;
+    --sidebar-muted: #64748b;
+    --sidebar-border: #e6e7eb;
+    --sidebar-hover-bg: #f5f5f7;
+    --sidebar-hover-fg: #0f172a;
+    --sidebar-group-bg: #f8f8fa;
+    --sidebar-group-hover-bg: #f1f2f5;
+    --sidebar-group-active-bg: #fef2f2;
+    --sidebar-active-bg: #fef2f2;
+    --sidebar-active-fg: #c81e22;
+    --sidebar-active-bar: #d92528;
+    --sidebar-tree-line: #e2e5ea;
+    --sidebar-tree-line-active: #f1999b;
+    --sidebar-icon-badge-bg: #f1f2f6;
+    --sidebar-icon-badge-active-bg: #d92528;
+    --sidebar-icon-badge-active-fg: #ffffff;
+    --radius: 0.5rem;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  .dark {
+    color-scheme: dark;
+    accent-color: var(--brand-accent, #ef4447);
+    --background: 220 18% 7%;
+    --foreground: 240 5% 96%;
+    --border: 220 14% 18%;
+    --input: 220 14% 20%;
+    --ring: 359 84% 60%;
+    --card: 220 16% 10%;
+    --card-foreground: 240 5% 96%;
+    --popover: 220 16% 11%;
+    --popover-foreground: 240 5% 96%;
+    --primary: 359 84% 60%; /* #EF4447 */
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 359 80% 53%;
+    --primary-soft: 359 42% 16%;
+    --primary-soft-border: 359 48% 28%;
+    --btn-primary: 12 86% 64%; /* #F27254 */
+    --btn-primary-hover: 12 78% 56%;
+    --btn-primary-active: 12 75% 48%;
+    --btn-primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 15%;
+    --secondary-foreground: 240 5% 96%;
+    --muted: 220 14% 13%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 359 42% 16%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 0 0% 100%;
+
+    --brand-accent: #ef4447;
+    --brand-button: #f27254;
+    --brand-button-hover: #e25f41;
+    --brand-background: #0e1014;
+    --brand-sidebar: #14171d;
+    --app-bg: #0e1014;
+    --app-header-bg: #12151b;
+    --app-header-border: #232732;
+    --selection-bg: rgb(239 68 71 / 0.28);
+    --scrollbar-thumb: rgb(148 163 184 / 0.35);
+    --scrollbar-track: transparent;
+
+    --sidebar-rail-bg: #101218;
+    --sidebar-bg: #14171d;
+    --sidebar-fg: #d4d4d8;
+    --sidebar-heading-fg: #fafafa;
+    --sidebar-muted: #94a3b8;
+    --sidebar-border: #232732;
+    --sidebar-hover-bg: #1f232c;
+    --sidebar-hover-fg: #fafafa;
+    --sidebar-group-bg: #1a1e26;
+    --sidebar-group-hover-bg: #232833;
+    --sidebar-group-active-bg: #2e181b;
+    --sidebar-active-bg: #35191d;
+    --sidebar-active-fg: #fca5a5;
+    --sidebar-active-bar: #ef4447;
+    --sidebar-tree-line: #2a2f3c;
+    --sidebar-tree-line-active: #ef4447;
+    --sidebar-icon-badge-bg: #222631;
+    --sidebar-icon-badge-active-bg: #ef4447;
+    --sidebar-icon-badge-active-fg: #ffffff;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900;
+    background-color: var(--app-bg, hsl(var(--background)));
+    color: hsl(var(--foreground));
     font-feature-settings: "rlig" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--selection-bg, rgb(217 37 40 / 0.16));
+    color: inherit;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Mật độ hiển thị tùy chọn trong Theme Studio */
+:root[data-density="compact"] {
+  font-size: 15px;
+}
+:root[data-density="spacious"] {
+  font-size: 16.5px;
+}
+
+/* Bo góc động cho các điều khiển chính khi người dùng đổi kiểu bo góc trong Theme Studio */
+:root[data-radius="sharp"] .rounded-md {
+  border-radius: 0.25rem;
+}
+:root[data-radius="sharp"] .rounded-lg {
+  border-radius: 0.3125rem;
+}
+:root[data-radius="sharp"] .rounded-xl {
+  border-radius: 0.375rem;
+}
+:root[data-radius="rounded"] .rounded-md {
+  border-radius: 0.625rem;
+}
+:root[data-radius="rounded"] .rounded-lg {
+  border-radius: 0.875rem;
+}
+:root[data-radius="pill"] .rounded-md {
+  border-radius: 0.875rem;
+}
+:root[data-radius="pill"] .rounded-lg {
+  border-radius: 1.125rem;
+}
+
+/* Tinh chỉnh react-colorful trong Theme Studio cho gọn và sắc nét */
+.shd-color-picker .react-colorful {
+  width: 100%;
+  height: 148px;
+}
+.shd-color-picker .react-colorful__saturation {
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+.shd-color-picker .react-colorful__hue {
+  height: 14px;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+.shd-color-picker .react-colorful__pointer {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+/* Hỗ trợ Windows High Contrast / Forced Colors Mode (WCAG) */
+@media (forced-colors: active) {
+  a[aria-current="page"],
+  button[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Skip-to-content link: ẩn trực quan nhưng hiện ngay khi nhận focus bàn phím (Tab). */
+.skip-link:where(:not(:focus, :focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Thanh cuộn: dải chip/tab cuộn ngang không lộ thanh cuộn; vùng bảng dùng thanh mảnh có tương phản rõ. */
+.scrollbar-none,
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .scrollbar-thin {
+    scrollbar-width: auto;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/*
+ * sr-only (văn bản chỉ dành cho trình đọc màn hình) là `position: absolute`. Nếu nó nằm trong ô bảng
+ * mà không có tổ tiên nào được định vị, khối chứa sẽ là <body> → phần tử "thoát" khỏi vùng cuộn của bảng
+ * và kéo giãn cả trang (sinh thêm thanh cuộn ngang thứ hai). Neo nó về góc khối chứa để không bao giờ tràn.
+ */
+@layer utilities {
+  .sr-only {
+    left: 0;
+    top: 0;
+  }
+}
+
+/*
+ * Hiệu ứng nút dùng chung (ui/button.tsx): ánh sáng lướt khi hover, mực loang từ điểm bấm, nhấn có độ nảy.
+ * Chuyển thể từ Lucian UX/UI Prompt #001 (Liquid glass – sheen) và #006 (Ink ripple).
+ * MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/
+ */
+@layer components {
+  .btn-fx {
+    --btn-sheen: rgb(255 255 255 / 0.32);
+    --btn-ink: rgb(255 255 255 / 0.3);
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition:
+      transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.2s ease;
+  }
+  /* Nền sáng (outline/secondary/ghost): vệt sáng & mực lấy theo màu chữ thay vì trắng. */
+  .btn-fx-soft {
+    --btn-sheen: color-mix(in srgb, currentColor 10%, transparent);
+    --btn-ink: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  .btn-fx:active {
+    transform: scale(0.97);
+  }
+  .btn-fx::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -40%;
+    bottom: -40%;
+    left: 0;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent, var(--btn-sheen) 50%, transparent);
+    transform: translateX(-160%) skewX(-14deg);
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-fx:hover::after,
+  .btn-fx:focus-visible::after {
+    transform: translateX(320%) skewX(-14deg);
+  }
+  .btn-fx-none::after {
+    display: none;
+  }
+  .btn-fx-ink {
+    position: absolute;
+    z-index: -1;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: var(--btn-ink);
+    transform: scale(0);
+    animation: btn-fx-ink 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes btn-fx-ink {
+    70% {
+      opacity: 1;
+    }
+    to {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-fx,
+    .btn-fx::after {
+      transition: none;
+    }
+    .btn-fx:active {
+      transform: none;
+    }
+    .btn-fx::after,
+    .btn-fx-ink {
+      display: none;
+    }
   }
 }

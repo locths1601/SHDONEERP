@@ -17,6 +17,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.PasswordHash).HasMaxLength(256).IsRequired();
         builder.Property(x => x.FullName).HasMaxLength(150).IsRequired();
         builder.Property(x => x.PhoneNumber).HasMaxLength(20);
+        builder.Property(x => x.LockReason).HasMaxLength(250);
+        builder.Property(x => x.LockSource).HasMaxLength(30);
+        builder.Ignore(x => x.HasPassword);
         builder.Property(x => x.RowVersion).IsRowVersion();
 
         builder.HasIndex(x => x.Username).IsUnique();
@@ -96,6 +99,8 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         builder.ToTable("Identity_RefreshTokens");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.TokenHash).HasMaxLength(256).IsRequired();
+        builder.Property(x => x.LoginMethod).HasMaxLength(20);
+        builder.Ignore(x => x.IsSsoSession);
 
         builder.HasOne(x => x.User)
             .WithMany(x => x.RefreshTokens)
@@ -199,6 +204,16 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
         builder.Property(x => x.Gender).HasMaxLength(10);
         builder.Property(x => x.Nationality).HasMaxLength(50);
 
+        builder.HasOne<ShdOneErp.Domain.Entities.System.MasterDataItem>()
+            .WithMany()
+            .HasForeignKey(x => x.ReligionItemId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasOne<ShdOneErp.Domain.Entities.System.MasterDataItem>()
+            .WithMany()
+            .HasForeignKey(x => x.MaritalStatusItemId)
+            .OnDelete(DeleteBehavior.NoAction);
+
         builder.HasOne(x => x.Party)
             .WithOne(x => x.Person)
             .HasForeignKey<Person>(x => x.PartyId);
@@ -228,6 +243,9 @@ public class PartyRoleConfiguration : IEntityTypeConfiguration<PartyRole>
     {
         builder.ToTable("Party_PartyRoles");
         builder.HasKey(x => x.Id);
+        // Id do domain sinh sẵn; bản ghi con thêm qua navigation của Party phải được coi là mới (Added),
+        // không phải bản ghi có sẵn cần UPDATE (gây DbUpdateConcurrencyException khi thêm vai trò / liên hệ / giấy tờ).
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.RoleType).HasMaxLength(50).IsRequired();
 
         builder.HasOne(x => x.Party)
@@ -242,6 +260,9 @@ public class PartyContactMethodConfiguration : IEntityTypeConfiguration<PartyCon
     {
         builder.ToTable("Party_PartyContactMethods");
         builder.HasKey(x => x.Id);
+        // Id do domain sinh sẵn; bản ghi con thêm qua navigation của Party phải được coi là mới (Added),
+        // không phải bản ghi có sẵn cần UPDATE (gây DbUpdateConcurrencyException khi thêm vai trò / liên hệ / giấy tờ).
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.ContactType).HasConversion<string>().HasMaxLength(30);
         builder.Property(x => x.Value).HasMaxLength(250).IsRequired();
 
@@ -257,6 +278,9 @@ public class PartyIdentificationConfiguration : IEntityTypeConfiguration<PartyId
     {
         builder.ToTable("Party_PartyIdentifications");
         builder.HasKey(x => x.Id);
+        // Id do domain sinh sẵn; bản ghi con thêm qua navigation của Party phải được coi là mới (Added),
+        // không phải bản ghi có sẵn cần UPDATE (gây DbUpdateConcurrencyException khi thêm vai trò / liên hệ / giấy tờ).
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.IdentificationType).HasMaxLength(50).IsRequired();
         builder.Property(x => x.IdentificationNumber).HasMaxLength(100).IsRequired();
         builder.Property(x => x.IssuingAuthority).HasMaxLength(200);
@@ -273,7 +297,18 @@ public class PartyRelationshipConfiguration : IEntityTypeConfiguration<PartyRela
     {
         builder.ToTable("Party_PartyRelationships");
         builder.HasKey(x => x.Id);
+        // Id do domain sinh sẵn; bản ghi con thêm qua navigation của Party phải được coi là mới (Added),
+        // không phải bản ghi có sẵn cần UPDATE (gây DbUpdateConcurrencyException khi thêm vai trò / liên hệ / giấy tờ).
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.RelationshipType).HasMaxLength(50).IsRequired();
+        // Thân nhân nhập tự do (migration 0015/0037 — cột đã có sẵn trong bảng).
+        builder.Property(x => x.RelatedPersonName).HasMaxLength(150);
+        builder.Property(x => x.PhoneNumber).HasMaxLength(50);
+        builder.Property(x => x.Email).HasMaxLength(150);
+        builder.Property(x => x.NationalId).HasMaxLength(50);
+        builder.Property(x => x.Occupation).HasMaxLength(100);
+        builder.Property(x => x.Address).HasMaxLength(250);
+        builder.Property(x => x.Notes).HasMaxLength(500);
 
         builder.HasOne(x => x.FromParty)
             .WithMany(x => x.Relationships)
@@ -283,6 +318,22 @@ public class PartyRelationshipConfiguration : IEntityTypeConfiguration<PartyRela
         builder.HasOne(x => x.ToParty)
             .WithMany()
             .HasForeignKey(x => x.ToPartyId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class UserExternalLoginConfiguration : IEntityTypeConfiguration<UserExternalLogin>
+{
+    public void Configure(EntityTypeBuilder<UserExternalLogin> builder)
+    {
+        builder.ToTable("Identity_UserExternalLogins");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Provider).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.ProviderSubject).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.EmailAtLink).HasMaxLength(100);
+        builder.HasIndex(x => new { x.Provider, x.ProviderSubject }).IsUnique();
+        builder.HasIndex(x => x.UserId);
+        builder.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

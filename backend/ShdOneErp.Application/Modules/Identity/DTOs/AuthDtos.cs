@@ -31,6 +31,13 @@ public class BootstrapAdminRequest
     public string? BootstrapSecret { get; set; }
 }
 
+public class ChangePasswordRequest
+{
+    /// <summary>Bắt buộc khi tài khoản đã có mật khẩu (kể cả mật khẩu tạm).</summary>
+    public string CurrentPassword { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
 public class LoginResponse
 {
     public string AccessToken { get; set; } = string.Empty;

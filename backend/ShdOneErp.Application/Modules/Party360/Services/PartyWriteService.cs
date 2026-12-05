@@ -447,13 +447,33 @@ public class PartyWriteService : IPartyWriteService
             return Result.Fail("UNAUTHORIZED_SCOPE", "Bạn không có quyền cập nhật mối quan hệ người thân.");
         }
 
-        var targetPartyExists = await _context.Parties.AnyAsync(p => p.Id == request.ToPartyId && !p.IsDeleted, cancellationToken);
-        if (!targetPartyExists)
+        if (request.ToPartyId is { } toPartyId && toPartyId != Guid.Empty)
         {
-            return Result.Fail("TARGET_PARTY_NOT_FOUND", "Không tìm thấy hồ sơ người thân/giám hộ chỉ định.");
+            var targetPartyExists = await _context.Parties.AnyAsync(p => p.Id == toPartyId && !p.IsDeleted, cancellationToken);
+            if (!targetPartyExists)
+            {
+                return Result.Fail("TARGET_PARTY_NOT_FOUND", "Không tìm thấy hồ sơ người thân/giám hộ chỉ định.");
+            }
+
+            party.AddRelationship(toPartyId, request.RelationshipType);
+        }
+        else
+        {
+            // Thân nhân nhập tự do (chưa có hồ sơ Party riêng) — BUG-REL-01
+            party.AddExternalRelative(new PartyRelativeInfo(
+                request.RelationshipType,
+                request.RelatedPersonName ?? string.Empty,
+                request.PhoneNumber,
+                request.Email,
+                request.NationalId,
+                request.Occupation,
+                request.Address,
+                request.IsEmergencyContact,
+                request.IsLegalGuardian,
+                request.IsFinancialSponsor,
+                request.Notes));
         }
 
-        party.AddRelationship(request.ToPartyId, request.RelationshipType);
         await _context.SaveChangesAsync(cancellationToken);
 
         return Result.Ok("Thêm mối quan hệ phụ huynh/người giám hộ thành công.");

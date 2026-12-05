@@ -1,404 +1,373 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  User,
-  Phone,
-  Mail,
-  MapPin,
+  ArrowRight,
   Building2,
-  Users,
-  Plus,
-  Shield,
   CheckCircle2,
-  X,
+  FileText,
+  HandCoins,
+  Contact,
+  Mail,
+  MessageSquare,
+  Phone,
+  Plus,
+  Siren,
+  User,
+  Users,
 } from 'lucide-react';
-import { StudentDetailDto } from '../types';
-import { useAddRelationship } from '../hooks/useStudents';
+import type { StudentApplicationListItemDto, StudentDetailDto } from '../types';
+import { Button, Can, Skeleton } from '@/components/common';
+import { cn } from '@/lib/utils';
+import {
+  formatDateVi,
+  formatUtcDateVi,
+  getAge,
+  getExpiryInfo,
+  getGenderLabel,
+  ID_TYPE_LABELS,
+  RELATIONSHIP_LABELS,
+  type DossierQuickAction,
+} from '../utils/dossierInsights';
+import { CopyButton } from './dossier360/CopyButton';
+import { ADMISSION_APPLICATION_PERMS, ApplicationStatusPill } from './StudentApplicationsTab';
+
+export type Dossier360TabId = 'overview' | 'applications' | 'identifications' | 'relationships';
 
 interface StudentOverviewTabProps {
   student: StudentDetailDto;
+  applications: StudentApplicationListItemDto[];
+  isApplicationsLoading?: boolean;
+  onNavigate: (tab: Dossier360TabId) => void;
+  onOpenApplication: (applicationId: string) => void;
+  onAction: (action: DossierQuickAction) => void;
 }
 
-export const StudentOverviewTab: React.FC<StudentOverviewTabProps> = ({ student }) => {
-  const [isAddRelOpen, setIsAddRelOpen] = useState(false);
-  const [relForm, setRelForm] = useState({
-    relationshipType: 'Father',
-    relatedPersonName: '',
-    phoneNumber: '',
-    email: '',
-    nationalId: '',
-    occupation: '',
-    address: '',
-    isEmergencyContact: true,
-    isLegalGuardian: false,
-    isFinancialSponsor: true,
-    notes: '',
-  });
+const SectionCard: React.FC<{
+  icon: React.ReactNode;
+  title: string;
+  count?: number;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ icon, title, count, action, children, className }) => (
+  <section className={cn('flex flex-col rounded-xl border border-border bg-card shadow-xs', className)}>
+    <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+      <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+        <span className="text-blue-600 dark:text-sky-400">{icon}</span>
+        <span className="truncate">{title}</span>
+        {count !== undefined && (
+          <span className="rounded-full bg-muted px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground">{count}</span>
+        )}
+      </h3>
+      {action}
+    </header>
+    <div className="flex-1 p-4">{children}</div>
+  </section>
+);
 
-  const addRelationshipMutation = useAddRelationship(student.id);
+const LinkButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:text-sky-400 dark:hover:bg-blue-950/40 cursor-pointer"
+  >
+    {children}
+  </button>
+);
 
-  const handleAddRelSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!relForm.relatedPersonName.trim()) return;
+const InfoItem: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className }) => (
+  <div className={cn('min-w-0', className)}>
+    <dt className="text-[11px] text-muted-foreground">{label}</dt>
+    <dd className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-foreground">{children}</dd>
+  </div>
+);
 
-    try {
-      await addRelationshipMutation.mutateAsync({
-        relationshipType: relForm.relationshipType,
-        relatedPersonName: relForm.relatedPersonName.trim(),
-        phoneNumber: relForm.phoneNumber.trim() || undefined,
-        email: relForm.email.trim() || undefined,
-        nationalId: relForm.nationalId.trim() || undefined,
-        occupation: relForm.occupation.trim() || undefined,
-        address: relForm.address.trim() || undefined,
-        isEmergencyContact: relForm.isEmergencyContact,
-        isLegalGuardian: relForm.isLegalGuardian,
-        isFinancialSponsor: relForm.isFinancialSponsor,
-        notes: relForm.notes.trim() || undefined,
-      });
-      setIsAddRelOpen(false);
-      setRelForm({
-        relationshipType: 'Mother',
-        relatedPersonName: '',
-        phoneNumber: '',
-        email: '',
-        nationalId: '',
-        occupation: '',
-        address: '',
-        isEmergencyContact: false,
-        isLegalGuardian: false,
-        isFinancialSponsor: false,
-        notes: '',
-      });
-    } catch {
-      // toast in hook
-    }
-  };
+const Missing: React.FC<{ text?: string }> = ({ text = 'Chưa cập nhật' }) => (
+  <span className="italic font-normal text-muted-foreground">{text}</span>
+);
 
-  const getRelationshipLabel = (type: string) => {
-    switch (type) {
-      case 'Father': return 'Bố đẻ';
-      case 'Mother': return 'Mẹ đẻ';
-      case 'Guardian': return 'Người giám hộ';
-      case 'Sponsor': return 'Người bảo lãnh tài chính';
-      case 'Spouse': return 'Vợ / Chồng';
-      default: return type;
-    }
-  };
+export const StudentOverviewTab: React.FC<StudentOverviewTabProps> = ({
+  student,
+  applications,
+  isApplicationsLoading,
+  onNavigate,
+  onOpenApplication,
+  onAction,
+}) => {
+  const age = getAge(student.dateOfBirth);
+  const contacts = [...student.contactMethods].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+  const keyIds = [...student.identifications]
+    .sort((a, b) => (a.idType === 'Passport' ? -1 : b.idType === 'Passport' ? 1 : Number(b.isPrimary) - Number(a.isPrimary)))
+    .slice(0, 3);
+  const rels = student.relationships.filter((r) => r.isActive !== false);
+  const keyRels = [...rels]
+    .sort((a, b) => Number(b.isFinancialSponsor) - Number(a.isFinancialSponsor) || Number(b.isEmergencyContact) - Number(a.isEmergencyContact))
+    .slice(0, 3);
+  const recentApps = [...applications]
+    .sort((a, b) => new Date(b.createdAtUtc).getTime() - new Date(a.createdAtUtc).getTime())
+    .slice(0, 3);
 
   return (
-    <div className="space-y-6">
-      {/* 2-Column Info Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Personal Details */}
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs">
-          <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100 text-gray-800 font-semibold text-sm">
-            <User className="w-4 h-4 text-blue-600" />
-            <span>Thông tin nhân thân</span>
+    <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
+      {/* Hồ sơ du học gần đây — quan trọng nhất, đặt đầu. Ẩn khi thiếu quyền admission.application.view (Rule 40). */}
+      <Can permission={ADMISSION_APPLICATION_PERMS.view}>
+      <SectionCard
+        icon={<FileText className="h-4 w-4" />}
+        title="Hồ sơ du học"
+        count={applications.length}
+        className="xl:col-span-2"
+        action={
+          applications.length > 0 ? (
+            <LinkButton onClick={() => onNavigate('applications')}>
+              Xem tất cả <ArrowRight className="h-3.5 w-3.5" />
+            </LinkButton>
+          ) : null
+        }
+      >
+        {isApplicationsLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
           </div>
-          <dl className="grid grid-cols-2 gap-y-3 text-xs">
-            <div>
-              <dt className="text-gray-400">Họ và tên</dt>
-              <dd className="font-semibold text-gray-900 mt-0.5">{student.fullName || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-gray-400">Mã định danh</dt>
-              <dd className="font-semibold text-gray-900 mt-0.5">{student.code}</dd>
-            </div>
-            <div>
-              <dt className="text-gray-400">Ngày sinh</dt>
-              <dd className="text-gray-800 mt-0.5">
-                {student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString('vi-VN') : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-gray-400">Giới tính</dt>
-              <dd className="text-gray-800 mt-0.5">{student.gender || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-gray-400">Quốc tịch</dt>
-              <dd className="text-gray-800 mt-0.5">{student.nationality || 'Việt Nam'}</dd>
-            </div>
-            <div>
-              <dt className="text-gray-400">Trạng thái hồ sơ</dt>
-              <dd className="mt-0.5">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                  {student.status}
-                </span>
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        {/* Roles & Organization Management */}
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs">
-          <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100 text-gray-800 font-semibold text-sm">
-            <Building2 className="w-4 h-4 text-blue-600" />
-            <span>Pháp nhân & Vai trò hệ sinh thái</span>
-          </div>
-          <div className="space-y-3">
-            {student.roles.map((r) => (
-              <div key={r.id} className="p-3 bg-gray-50 rounded-lg border border-gray-200 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-xs text-gray-900 flex items-center gap-1.5">
-                    <span className="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px] font-bold">
-                      {r.roleType}
-                    </span>
-                    <span>{r.legalEntityName || 'Toàn hệ sinh thái'}</span>
-                  </div>
-                  <div className="text-[11px] text-gray-500 mt-0.5">Vai trò chủ quản nghiệp vụ đào tạo & tuyển sinh</div>
-                </div>
-                <span className="text-xs text-green-600 font-medium flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Hoạt động
-                </span>
-              </div>
-            ))}
-
-            {/* Contact summary */}
-            <div className="pt-2">
-              <div className="text-xs font-semibold text-gray-700 mb-2">Phương thức liên hệ chính</div>
-              <div className="space-y-1.5 text-xs text-gray-600">
-                {student.contactMethods.length === 0 ? (
-                  <div className="text-gray-400 italic">Chưa có thông tin liên hệ</div>
-                ) : (
-                  student.contactMethods.map((c) => (
-                    <div key={c.id} className="flex items-center gap-2">
-                      {c.contactType === 'Phone' ? <Phone className="w-3.5 h-3.5 text-gray-400" /> : <Mail className="w-3.5 h-3.5 text-gray-400" />}
-                      <span className="font-medium text-gray-800">{c.value}</span>
-                      {c.isPrimary && <span className="text-[10px] bg-blue-50 text-blue-600 px-1 rounded">Chính</span>}
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Relationships / Family & Guardians Section */}
-      <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-          <div className="flex items-center gap-2 text-gray-800 font-semibold text-sm">
-            <Users className="w-4 h-4 text-blue-600" />
-            <span>Thân nhân, Người giám hộ & Người bảo trợ tài chính ({student.relationships.length})</span>
-          </div>
-          <button
-            onClick={() => setIsAddRelOpen(true)}
-            className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-medium transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Bổ sung thân nhân
-          </button>
-        </div>
-
-        {student.relationships.length === 0 ? (
-          <div className="py-8 text-center text-gray-400 text-xs">
-            Chưa có thông tin người giám hộ hoặc thân nhân. Bấm nút phía trên để bổ sung thông tin phục vụ xét duyệt hồ sơ visa.
+        ) : recentApps.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-4 text-center sm:flex-row sm:justify-between sm:text-left">
+            <p className="text-xs text-muted-foreground">
+              Chưa có hồ sơ du học. Mở hồ sơ theo kỳ tuyển sinh để bắt đầu thu thập giấy tờ.
+            </p>
+            <Can permission={[ADMISSION_APPLICATION_PERMS.view, ADMISSION_APPLICATION_PERMS.create]}>
+              <Button
+                size="sm"
+                className="shrink-0"
+                onClick={() => onAction('createApplication')}
+                icon={<Plus className="h-3.5 w-3.5" />}
+              >
+                Mở hồ sơ du học
+              </Button>
+            </Can>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {student.relationships.map((rel) => (
-              <div key={rel.id} className="p-4 bg-gray-50/60 rounded-xl border border-gray-200 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800">
-                    {getRelationshipLabel(rel.relationshipType)}
+          <ul className="-mx-2 divide-y divide-border">
+            {recentApps.map((app) => {
+              const percent =
+                app.totalChecklistItems > 0 ? Math.round((app.verifiedChecklistItems / app.totalChecklistItems) * 100) : 0;
+              return (
+                <li key={app.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenApplication(app.id)}
+                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 text-left hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_140px_auto] cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-foreground">{app.programName}</div>
+                      <div className="truncate text-[11px] text-muted-foreground">
+                        <span className="font-mono">{app.applicationCode}</span> · {app.targetMarket} · {app.intakeTerm}
+                      </div>
+                    </div>
+                    <div className="col-span-2 row-start-2 flex items-center gap-2 sm:col-span-1 sm:row-start-auto">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className={cn('h-full rounded-full', percent === 100 ? 'bg-emerald-500' : percent > 50 ? 'bg-blue-500' : 'bg-amber-500')}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                      <span className="w-8 text-right text-[11px] font-semibold tabular-nums text-muted-foreground">{percent}%</span>
+                    </div>
+                    <ApplicationStatusPill status={app.status} className="col-start-2 row-start-1 justify-self-end sm:col-start-auto sm:row-start-auto" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SectionCard>
+      </Can>
+
+      {/* Nhân thân */}
+      <SectionCard icon={<User className="h-4 w-4" />} title="Thông tin nhân thân">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <InfoItem label="Họ và tên" className="col-span-2">
+            <span className="truncate text-sm font-semibold">{student.fullName || <Missing />}</span>
+          </InfoItem>
+          <InfoItem label="Ngày sinh">
+            {student.dateOfBirth ? (
+              <>
+                {formatDateVi(student.dateOfBirth)}
+                {age !== undefined && <span className="font-normal text-muted-foreground">({age} tuổi)</span>}
+              </>
+            ) : (
+              <Missing />
+            )}
+          </InfoItem>
+          <InfoItem label="Giới tính">{getGenderLabel(student.gender) || <Missing />}</InfoItem>
+          <InfoItem label="Quốc tịch">{student.nationality || 'Việt Nam'}</InfoItem>
+          <InfoItem label="Mã học viên">
+            <span className="font-mono">{student.code}</span>
+            <CopyButton value={student.code} label="mã học viên" className="h-5 w-5" />
+          </InfoItem>
+          <InfoItem label="Ngày tiếp nhận">{formatUtcDateVi(student.createdAtUtc)}</InfoItem>
+          <InfoItem label="Cập nhật gần nhất">{formatUtcDateVi(student.updatedAtUtc || student.createdAtUtc)}</InfoItem>
+          <InfoItem label="Pháp nhân & vai trò" className="col-span-2">
+            <div className="flex flex-wrap gap-1.5">
+              {student.roles.length === 0 ? (
+                <Missing />
+              ) : (
+                student.roles.map((r) => (
+                  <span
+                    key={r.id}
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 px-2 py-0.5 text-[11px]"
+                  >
+                    <Building2 className="h-3 w-3 text-muted-foreground" />
+                    {r.legalEntityName || 'Toàn hệ sinh thái'}
+                    <span className="text-muted-foreground">· {r.roleType}</span>
+                    {r.isActive && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
                   </span>
-                  <div className="flex gap-1">
-                    {rel.isEmergencyContact && (
-                      <span title="Khẩn cấp" className="text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-medium">
-                        SOS
-                      </span>
+                ))
+              )}
+            </div>
+          </InfoItem>
+        </dl>
+      </SectionCard>
+
+      {/* Liên hệ */}
+      <SectionCard icon={<MessageSquare className="h-4 w-4" />} title="Liên hệ học viên" count={contacts.length}>
+        {contacts.length === 0 ? (
+          <p className="py-4 text-center text-xs italic text-muted-foreground">Chưa có thông tin liên hệ</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {contacts.map((c) => {
+              const isPhone = c.contactType?.toLowerCase().includes('phone');
+              const isEmail = c.contactType?.toLowerCase().includes('email');
+              const href = isPhone ? `tel:${c.value.replace(/\s+/g, '')}` : isEmail ? `mailto:${c.value}` : undefined;
+              return (
+                <li key={c.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    {isPhone ? <Phone className="h-3.5 w-3.5" /> : <Mail className="h-3.5 w-3.5" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    {href ? (
+                      <a href={href} className="block truncate text-xs font-semibold text-foreground hover:text-blue-600 hover:underline">
+                        {c.value}
+                      </a>
+                    ) : (
+                      <span className="block truncate text-xs font-semibold text-foreground">{c.value}</span>
                     )}
-                    {rel.isFinancialSponsor && (
-                      <span title="Bảo trợ tài chính" className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-medium">
-                        Bảo lãnh
-                      </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {c.contactType}
+                      {c.notes ? ` · ${c.notes}` : ''}
+                    </span>
+                  </div>
+                  {c.isPrimary && (
+                    <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950 dark:text-sky-300">
+                      Chính
+                    </span>
+                  )}
+                  <CopyButton value={c.value} label={isPhone ? 'số điện thoại' : 'liên hệ'} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SectionCard>
+
+      {/* Giấy tờ */}
+      <SectionCard
+        icon={<Contact className="h-4 w-4" />}
+        title="Giấy tờ định danh"
+        count={student.identifications.length}
+        action={
+          student.identifications.length > 0 ? (
+            <LinkButton onClick={() => onNavigate('identifications')}>
+              Chi tiết <ArrowRight className="h-3.5 w-3.5" />
+            </LinkButton>
+          ) : (
+            <LinkButton onClick={() => onAction('addIdentification')}>
+              <Plus className="h-3.5 w-3.5" /> Thêm
+            </LinkButton>
+          )
+        }
+      >
+        {keyIds.length === 0 ? (
+          <p className="py-4 text-center text-xs italic text-muted-foreground">Chưa có giấy tờ — cần hộ chiếu để nộp visa.</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {keyIds.map((ident) => {
+              const info = getExpiryInfo(ident);
+              return (
+                <li key={ident.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] text-muted-foreground">{ID_TYPE_LABELS[ident.idType] || ident.idType}</div>
+                    <div className="font-mono text-xs font-bold tracking-wide text-foreground">{ident.idNumber}</div>
+                  </div>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                      info.state === 'expired'
+                        ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                        : info.state === 'expiring'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          : info.state === 'valid'
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                            : 'bg-muted text-muted-foreground'
                     )}
-                    {rel.isLegalGuardian && (
-                      <span title="Giám hộ pháp lý" className="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded font-medium">
-                        Giám hộ
-                      </span>
-                    )}
+                  >
+                    {info.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SectionCard>
+
+      {/* Thân nhân */}
+      <SectionCard
+        icon={<Users className="h-4 w-4" />}
+        title="Thân nhân & bảo trợ"
+        count={rels.length}
+        action={
+          rels.length > 0 ? (
+            <LinkButton onClick={() => onNavigate('relationships')}>
+              Chi tiết <ArrowRight className="h-3.5 w-3.5" />
+            </LinkButton>
+          ) : (
+            <LinkButton onClick={() => onAction('addRelationship')}>
+              <Plus className="h-3.5 w-3.5" /> Thêm
+            </LinkButton>
+          )
+        }
+      >
+        {keyRels.length === 0 ? (
+          <p className="py-4 text-center text-xs italic text-muted-foreground">
+            Chưa có thân nhân — cần người bảo trợ tài chính khi xét visa.
+          </p>
+        ) : (
+          <ul className="space-y-1.5">
+            {keyRels.map((rel) => (
+              <li key={rel.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-xs font-semibold text-foreground">{rel.relatedPersonName}</span>
+                    {rel.isFinancialSponsor && <HandCoins className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Bảo trợ tài chính" />}
+                    {rel.isEmergencyContact && <Siren className="h-3.5 w-3.5 shrink-0 text-red-500" aria-label="Liên hệ khẩn cấp" />}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {RELATIONSHIP_LABELS[rel.relationshipType] || rel.relationshipType}
                   </div>
                 </div>
-
-                <div>
-                  <div className="font-semibold text-sm text-gray-900">{rel.relatedPersonName}</div>
-                  <div className="text-xs text-gray-500">{rel.occupation || 'Nghề nghiệp: Chưa cập nhật'}</div>
-                </div>
-
-                <div className="pt-2 border-t border-gray-200/80 space-y-1 text-xs text-gray-600">
-                  {rel.phoneNumber && (
-                    <div className="flex items-center gap-1.5">
-                      <Phone className="w-3 h-3 text-gray-400" />
-                      <span>{rel.phoneNumber}</span>
-                    </div>
-                  )}
-                  {rel.nationalId && (
-                    <div className="flex items-center gap-1.5">
-                      <Shield className="w-3 h-3 text-gray-400" />
-                      <span>CCCD: {rel.nationalId}</span>
-                    </div>
-                  )}
-                  {rel.address && (
-                    <div className="flex items-center gap-1.5 text-gray-500">
-                      <MapPin className="w-3 h-3 text-gray-400" />
-                      <span className="line-clamp-1">{rel.address}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Modal: Add Relationship */}
-      {isAddRelOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg bg-white rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
-              <h3 className="font-semibold text-gray-900 text-sm">Bổ sung thân nhân / người giám hộ</h3>
-              <button onClick={() => setIsAddRelOpen(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddRelSubmit} className="p-5 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Mối quan hệ</label>
-                  <select
-                    value={relForm.relationshipType}
-                    onChange={(e) => setRelForm({ ...relForm, relationshipType: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
+                {rel.phoneNumber && (
+                  <a
+                    href={`tel:${rel.phoneNumber.replace(/\s+/g, '')}`}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium text-foreground hover:border-blue-300 hover:text-blue-700"
+                    title={`Gọi ${rel.phoneNumber}`}
                   >
-                    <option value="Father">Bố đẻ</option>
-                    <option value="Mother">Mẹ đẻ</option>
-                    <option value="Guardian">Người giám hộ</option>
-                    <option value="Sponsor">Người bảo trợ tài chính</option>
-                    <option value="Spouse">Vợ / Chồng</option>
-                    <option value="Other">Khác</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Họ và tên thân nhân *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Nguyễn Văn B"
-                    value={relForm.relatedPersonName}
-                    onChange={(e) => setRelForm({ ...relForm, relatedPersonName: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Số điện thoại</label>
-                  <input
-                    type="tel"
-                    placeholder="09xx xxx xxx"
-                    value={relForm.phoneNumber}
-                    onChange={(e) => setRelForm({ ...relForm, phoneNumber: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Số CCCD / Hộ chiếu</label>
-                  <input
-                    type="text"
-                    placeholder="0010xxxxxx"
-                    value={relForm.nationalId}
-                    onChange={(e) => setRelForm({ ...relForm, nationalId: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Nghề nghiệp</label>
-                  <input
-                    type="text"
-                    placeholder="Kinh doanh / Cán bộ..."
-                    value={relForm.occupation}
-                    onChange={(e) => setRelForm({ ...relForm, occupation: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Email</label>
-                  <input
-                    type="email"
-                    placeholder="parent@email.com"
-                    value={relForm.email}
-                    onChange={(e) => setRelForm({ ...relForm, email: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Địa chỉ thường trú</label>
-                <input
-                  type="text"
-                  placeholder="Địa chỉ cư trú"
-                  value={relForm.address}
-                  onChange={(e) => setRelForm({ ...relForm, address: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center gap-4 text-xs font-medium text-gray-700">
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={relForm.isEmergencyContact}
-                    onChange={(e) => setRelForm({ ...relForm, isEmergencyContact: e.target.checked })}
-                    className="rounded text-blue-600"
-                  />
-                  Liên hệ khẩn cấp
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={relForm.isFinancialSponsor}
-                    onChange={(e) => setRelForm({ ...relForm, isFinancialSponsor: e.target.checked })}
-                    className="rounded text-blue-600"
-                  />
-                  Bảo trợ tài chính
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={relForm.isLegalGuardian}
-                    onChange={(e) => setRelForm({ ...relForm, isLegalGuardian: e.target.checked })}
-                    className="rounded text-blue-600"
-                  />
-                  Giám hộ pháp lý
-                </label>
-              </div>
-
-              <div className="pt-4 border-t border-gray-200 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddRelOpen(false)}
-                  className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs hover:bg-gray-50"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={addRelationshipMutation.isPending}
-                  className="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {addRelationshipMutation.isPending ? 'Đang lưu...' : 'Lưu thân nhân'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                    <Phone className="h-3 w-3" />
+                    <span className="hidden sm:inline">{rel.phoneNumber}</span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
     </div>
   );
 };

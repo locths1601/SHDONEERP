@@ -214,6 +214,21 @@ public class WorkflowInstance : BaseEntity
         }
     }
 
+    /// <summary>
+    /// CR-FND03-02: chuyển instance đang chạy sang phiên bản khác của CÙNG định nghĩa, đặt trạng thái theo bảng ánh xạ.
+    /// Không phát sự kiện chuyển trạng thái nghiệp vụ (đây là thay đổi cấu hình, lịch sử ghi Action = MIGRATE_VERSION).
+    /// </summary>
+    public void MigrateToVersion(int definitionVersion, string newState)
+    {
+        if (Status != WorkflowStatus.Pending)
+            throw new ShdOneErp.Domain.Common.BusinessRuleViolationException("WORKFLOW_TERMINATED", "Quy trình đã hoàn tất, không chuyển phiên bản.");
+        if (definitionVersion <= 0)
+            throw new ShdOneErp.Domain.Common.BusinessRuleViolationException("WORKFLOW_VERSION_NOT_FOUND", "Phiên bản đích không hợp lệ.");
+        DefinitionVersion = definitionVersion;
+        CurrentState = newState.Trim();
+        MarkUpdated();
+    }
+
     public void Cancel(Guid actorUserId, string? reason = null, string workflowCode = "")
     {
         var oldState = CurrentState;

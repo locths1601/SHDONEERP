@@ -1,0 +1,456 @@
+import React, { memo, useMemo } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Skeleton } from '@/components/common';
+import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { cn } from '@/lib/utils';
+import type { TaRosterDay, TaRosterRow } from '../../types';
+import { formatNumberVi } from '../../utils/format';
+import {
+  describeRosterCell,
+  describeRosterOverride,
+  describeRosterTotals,
+  formatRosterTotals,
+  rosterCellKind,
+  excelCellTooltip,
+  excelHeaderTooltip,
+  ROSTER_EMPLOYEE_LETTER,
+  rosterDayCellTooltip,
+  rosterDayLetter,
+  rosterRowTotals,
+  rosterTotalCards,
+  rosterTotalDays,
+  rosterTotalLetter,
+  shortShiftLabel,
+  type RosterCellKind,
+  type RosterColumn,
+  type RosterView,
+} from '../../utils/roster';
+import type { ServerSort } from '../../utils/serverSort';
+import { formatOffsetRange } from '../../utils/timeOffset';
+import { OverrideCorner, ROSTER_HATCH, ShiftChip } from './RosterParts';
+
+/** Khóa sắp xếp của cột nhân viên (ánh xạ sang cột server ở `RosterTab`). */
+export type RosterSortKey = 'employee' | 'code' | 'orgUnit';
+
+export interface RosterActiveCell {
+  employeeId: string;
+  /** "yyyy-MM-dd". */
+  date: string;
+}
+
+interface RosterGridProps {
+  view: RosterView;
+  columns: RosterColumn[];
+  rows: TaRosterRow[];
+  today: string;
+  /** Lần tải đầu: khung xương cùng cấu trúc cột với lưới thật. */
+  loading?: boolean;
+  /** Đang tải kỳ / trang khác, lưới còn giữ dữ liệu cũ. */
+  stale?: boolean;
+  active: RosterActiveCell | null;
+  onCellClick: (employeeId: string, date: string, element: HTMLElement) => void;
+  sort: ServerSort;
+  onSortChange: (next: { field: string; direction: 'asc' | 'desc' }) => void;
+  ariaLabel: string;
+}
+
+/**
+ * Bố cục cột (bảng `table-fixed`, bề rộng lấy từ hàng tiêu đề):
+ * - cột nhân viên 148px dưới md (tên một dòng, mã dòng dưới), 240px từ md;
+ * - cột tổng 148px ở kiểu tuần (một dòng, đủ chỗ cho "· lễ 0,5"), 72px ở 2 tuần / tháng (hai dòng) để nhường chỗ cho cột ngày;
+ * - cột ngày chia đều phần còn lại nhưng không hẹp hơn 120 / 76 / 44px (tuần / 2 tuần / tháng): bảng có
+ *   `min-width` = cột nhân viên + cột tổng + số ngày × bề rộng tối thiểu, hẹp hơn thì cuộn ngang TRONG thẻ.
+ * `--roster-days` (số cột ngày) được gán trên <table>. Chuỗi lớp viết nguyên văn để Tailwind quét được.
+ */
+const EMPLOYEE_COL = 'w-[148px] md:w-[240px]';
+/** Cột số dòng kiểu Excel (#) — chỉ hiện từ md; cột nhân viên dính ngay sau nó. */
+const ROW_NO_COL = 'hidden w-9 md:table-cell';
+const EMPLOYEE_STICKY_LEFT = 'left-0 md:left-9';
+/** Huy hiệu chữ cột (A, B, C…) — cùng kiểu với DataGrid dùng chung. */
+const LETTER_BADGE = 'select-none rounded bg-slate-200/70 px-1 font-mono text-[10px] font-bold leading-[14px] text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+const TOTAL_COL: Record<RosterView, string> = { week: 'w-[148px]', '2weeks': 'w-[72px]', month: 'w-[72px]' };
+const TABLE_MIN_WIDTH: Record<RosterView, string> = {
+  week: 'min-w-[calc(296px+var(--roster-days)*120px)] md:min-w-[calc(424px+var(--roster-days)*120px)]',
+  '2weeks': 'min-w-[calc(220px+var(--roster-days)*76px)] md:min-w-[calc(348px+var(--roster-days)*76px)]',
+  month: 'min-w-[calc(220px+var(--roster-days)*44px)] md:min-w-[calc(348px+var(--roster-days)*44px)]',
+};
+/** Khung ô ngày — dùng chung cho ô thật và khung xương để không nhảy layout khi dữ liệu về. */
+const CELL_BOX: Record<RosterView, string> = {
+  week: 'min-h-[40px] items-start gap-0.5 px-1 py-0.5 short:min-h-[34px]',
+  '2weeks': 'min-h-[30px] items-center px-0.5 short:min-h-[26px]',
+  month: 'min-h-[30px] items-center px-0.5 short:min-h-[26px]',
+};
+
+const GRID_LINE = 'border-slate-200/80 dark:border-slate-800';
+const HEAD_BASE = 'sticky top-0 z-20 border-b border-r px-1 py-1 align-middle font-normal short:py-0.5';
+const HEAD_TONE = {
+  normal: 'bg-slate-50 text-slate-600 dark:bg-slate-850 dark:text-slate-300',
+  weekend: 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-200',
+  holiday: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-200',
+  today: 'bg-primary text-primary-foreground',
+};
+
+const CELL_BASE =
+  'relative flex w-full min-w-0 cursor-pointer flex-col justify-center rounded-md border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
+const CELL_KIND: Record<RosterCellKind, string> = {
+  Work: 'border-transparent hover:border-slate-300 dark:hover:border-slate-600',
+  Off: 'border-transparent hover:border-slate-300 dark:hover:border-slate-600',
+  Holiday: 'border-rose-200 bg-rose-50 hover:border-rose-300 dark:border-rose-900 dark:bg-rose-950/40 dark:hover:border-rose-700',
+  Unassigned: 'border-dashed border-amber-400 bg-amber-50 hover:border-amber-500 dark:border-amber-700 dark:bg-amber-950/30 dark:hover:border-amber-500',
+  NotEmployed: cn('border-transparent hover:border-slate-300 dark:hover:border-slate-600', ROSTER_HATCH),
+};
+const CELL_COMPENSATORY = 'border-sky-200 bg-sky-50 hover:border-sky-300 dark:border-sky-900 dark:bg-sky-950/40 dark:hover:border-sky-700';
+
+const headTone = (col: RosterColumn) => (col.isToday ? HEAD_TONE.today : col.isHoliday ? HEAD_TONE.holiday : col.isWeekend ? HEAD_TONE.weekend : HEAD_TONE.normal);
+/** Tô nhẹ cả cột: hôm nay theo màu chủ đạo, cuối tuần xám — ô lễ / chưa gán tự tô ở từng ô. */
+const columnTint = (col: RosterColumn) =>
+  col.isToday ? 'bg-primary/[0.08] dark:bg-primary/[0.16]' : col.isWeekend ? 'bg-slate-100/70 dark:bg-slate-800/50' : '';
+
+const SORT_ITEMS: { key: RosterSortKey; label: string; shortLabel: string; what: string }[] = [
+  { key: 'employee', label: 'Nhân viên', shortLabel: 'Tên', what: 'tên nhân viên' },
+  { key: 'code', label: 'Mã', shortLabel: 'Mã', what: 'mã nhân viên' },
+  { key: 'orgUnit', label: 'Đơn vị', shortLabel: 'ĐV', what: 'đơn vị' },
+];
+
+function RosterHead({
+  view,
+  columns,
+  sort,
+  onSortChange,
+}: Pick<RosterGridProps, 'view' | 'columns' | 'sort' | 'onSortChange'>) {
+  const cycle = (key: RosterSortKey) => {
+    if (sort.columnKey !== key) onSortChange({ field: key, direction: 'asc' });
+    else if (sort.direction === 'asc') onSortChange({ field: key, direction: 'desc' });
+    else onSortChange({ field: '', direction: 'asc' });
+  };
+  return (
+    <thead>
+      <tr>
+        <th
+          scope="col"
+          title="Số dòng trong trang"
+          aria-label="Số dòng"
+          className={cn(HEAD_BASE, GRID_LINE, HEAD_TONE.normal, ROW_NO_COL, 'left-0 z-30 text-center font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400')}
+        >
+          #
+        </th>
+        <th
+          scope="col"
+          aria-sort={sort.columnKey ? (sort.direction === 'desc' ? 'descending' : 'ascending') : undefined}
+          title={excelHeaderTooltip(ROSTER_EMPLOYEE_LETTER, 'Nhân viên', [], 'Bấm Nhân viên / Mã / Đơn vị để sắp xếp')}
+          className={cn(HEAD_BASE, GRID_LINE, HEAD_TONE.normal, EMPLOYEE_COL, EMPLOYEE_STICKY_LEFT, 'z-30 px-2 text-left')}
+        >
+          <div className="flex min-w-0 items-center gap-1.5 md:gap-2.5">
+            <span className={cn(LETTER_BADGE, 'hidden shrink-0 md:inline')} aria-hidden>
+              {ROSTER_EMPLOYEE_LETTER}
+            </span>
+            {SORT_ITEMS.map((item) => {
+              const isActive = sort.columnKey === item.key;
+              const state = isActive ? (sort.direction === 'desc' ? 'đang giảm dần' : 'đang tăng dần') : 'chưa sắp xếp';
+              const Arrow = sort.direction === 'desc' ? ArrowDown : ArrowUp;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => cycle(item.key)}
+                  aria-pressed={isActive}
+                  aria-label={`Sắp xếp theo ${item.what} (${state})`}
+                  title={`Sắp xếp theo ${item.what} (${state})`}
+                  className={cn(
+                    'inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded text-2xs font-semibold uppercase tracking-wide hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:hover:text-white',
+                    isActive ? 'text-primary' : 'text-slate-500 dark:text-slate-400'
+                  )}
+                >
+                  <span className="md:hidden">{item.shortLabel}</span>
+                  <span className="hidden md:inline">{item.label}</span>
+                  {isActive && <Arrow className="h-3 w-3" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+        </th>
+        {columns.map((col, index) => {
+          const letter = rosterDayLetter(index);
+          const [dayTitle, ...extraLines] = col.title.split(' · ');
+          return (
+          <th
+            key={col.date}
+            scope="col"
+            title={excelHeaderTooltip(letter, dayTitle, extraLines)}
+            aria-label={col.title}
+            data-testid={`ta-roster-head-${col.date}`}
+            data-today={col.isToday ? 'true' : undefined}
+            data-holiday={col.isHoliday ? 'true' : undefined}
+            className={cn(
+              HEAD_BASE,
+              GRID_LINE,
+              headTone(col),
+              'text-center',
+              col.isToday && col.isHoliday && 'ring-2 ring-inset ring-rose-400'
+            )}
+          >
+            {/* Chữ cột kiểu Excel: màn thấp ẩn đi để giữ số dòng nhìn thấy; tooltip vẫn có địa chỉ ô. */}
+            <span className="mb-0.5 hidden justify-center md:flex short:hidden" aria-hidden>
+              <span className={LETTER_BADGE}>{letter}</span>
+            </span>
+            {view === 'month' ? (
+              <>
+                <span className="block text-xs font-bold leading-tight tabular-nums">{col.dayNumber}</span>
+                <span className="block text-[10px] font-medium uppercase leading-tight opacity-80">{col.weekdayShort}</span>
+              </>
+            ) : (
+              <>
+                <span className="block text-2xs font-bold uppercase leading-tight">{col.weekdayShort}</span>
+                <span className="block text-2xs leading-tight tabular-nums opacity-80">{col.dayMonth}</span>
+              </>
+            )}
+          </th>
+          );
+        })}
+        <th
+          scope="col"
+          title={excelHeaderTooltip(rosterTotalLetter(columns.length), 'Tổng', ['Số ngày có ca và tổng công chuẩn trong khoảng đang xem', 'Ngày lễ có ca vẫn tính công (công lễ)'])}
+          className={cn(HEAD_BASE, GRID_LINE, HEAD_TONE.normal, TOTAL_COL[view], 'border-l px-2 text-right text-2xs font-semibold uppercase tracking-wide lg:right-0 lg:z-30')}
+        >
+          <span className={cn(LETTER_BADGE, 'mr-1 hidden md:inline short:hidden')} aria-hidden>
+            {rosterTotalLetter(columns.length)}
+          </span>
+          Tổng
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
+function CellContent({ day, kind, view, isCompensatory }: { day: TaRosterDay; kind: RosterCellKind; view: RosterView; isCompensatory: boolean }) {
+  const wide = view === 'week';
+  if (kind === 'NotEmployed') return <span className="text-2xs text-slate-400 dark:text-slate-500">—</span>;
+  if (kind === 'Unassigned') {
+    return <span className="max-w-full truncate text-2xs font-medium text-amber-700 dark:text-amber-300">{view === 'month' ? '?' : 'Chưa gán'}</span>;
+  }
+  const holidayMark = kind === 'Holiday' && <span className="shrink-0 text-2xs font-semibold text-rose-600 dark:text-rose-300">Lễ</span>;
+  if (!day.shiftCode) {
+    if (!wide) return holidayMark || <span className="text-2xs text-slate-400 dark:text-slate-500">Nghỉ</span>;
+    return (
+      <>
+        <span className="flex w-full min-w-0 items-center gap-1">
+          {holidayMark || <span className="text-2xs text-slate-400 dark:text-slate-500">Nghỉ</span>}
+          {isCompensatory && <span className="shrink-0 text-2xs font-medium text-sky-700 dark:text-sky-300">Làm bù</span>}
+        </span>
+        {kind === 'Holiday' && day.holidayName && (
+          <span className="block w-full truncate text-2xs text-rose-600/90 dark:text-rose-300/90">{day.holidayName}</span>
+        )}
+      </>
+    );
+  }
+  if (!wide) return <ShiftChip code={day.shiftCode} label={view === 'month' ? shortShiftLabel(day.shiftCode) : undefined} />;
+  const range = formatOffsetRange(day.startOffsetMinutes, day.endOffsetMinutes);
+  return (
+    <>
+      <span className="flex w-full min-w-0 items-center gap-1">
+        <ShiftChip code={day.shiftCode} />
+        {holidayMark}
+        {isCompensatory && <span className="shrink-0 text-2xs font-medium text-sky-700 dark:text-sky-300">Bù</span>}
+        {day.shiftCardCount != null && (
+          <span className="ml-auto shrink-0 pr-1.5 text-2xs tabular-nums text-slate-500 dark:text-slate-400">{formatNumberVi(day.shiftCardCount)} công</span>
+        )}
+      </span>
+      <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{range || '—'}</span>
+    </>
+  );
+}
+
+interface RosterRowProps {
+  row: TaRosterRow;
+  view: RosterView;
+  columns: RosterColumn[];
+  today: string;
+  /** Ngày của ô đang mở popover trên dòng này; null với mọi dòng khác (giữ memo cho các dòng không đổi). */
+  activeDate: string | null;
+  /** Màn hẹp: tên nhân viên và mã xếp 2 dòng. */
+  stackedName: boolean;
+  /** Số dòng trong trang (1, 2, 3…) — dùng cho cột # và địa chỉ ô kiểu Excel trong tooltip. */
+  rowNumber: number;
+}
+
+const RosterRowView = memo(function RosterRowView({ row, view, columns, today, activeDate, stackedName, rowNumber }: RosterRowProps) {
+  const totals = useMemo(() => rosterRowTotals(row.days), [row.days]);
+  const orgTitle = [row.legalEntityName, row.branchName, row.orgUnitName, row.jobTitle].filter(Boolean).join(' · ');
+  const totalsText = formatRosterTotals(totals);
+  return (
+    <tr className="group" data-testid={`ta-roster-row-${row.employeeId}`}>
+      <td
+        title={`Dòng ${rowNumber}`}
+        className={cn(
+          ROW_NO_COL,
+          'sticky left-0 z-10 border-b border-r bg-slate-50 text-center align-middle font-mono text-[10px] tabular-nums text-slate-500 dark:bg-slate-850 dark:text-slate-400',
+          GRID_LINE
+        )}
+      >
+        {rowNumber}
+      </td>
+      <th
+        scope="row"
+        title={excelCellTooltip(`${ROSTER_EMPLOYEE_LETTER}${rowNumber}`, 'Nhân viên', `${row.employeeName ?? ''} (${row.employeeCode})`, [orgTitle])}
+        className={cn(
+          'sticky z-10 border-b border-r bg-white px-2 py-1 text-left align-middle font-normal group-hover:bg-slate-50 short:py-0.5 dark:bg-slate-900 dark:group-hover:bg-slate-800',
+          EMPLOYEE_STICKY_LEFT,
+          GRID_LINE
+        )}
+      >
+        <div className="min-w-0">
+          <EmployeeNameTag
+            employeeId={row.employeeId}
+            name={row.employeeName}
+            code={row.employeeCode}
+            nameClassName="text-xs"
+            // Cột hẹp (< md, 148px): tên một dòng, mã xuống dòng dưới — để chung dòng thì tên chỉ còn 2 ký tự.
+            layout={stackedName ? 'stacked' : 'inline'}
+            className={stackedName ? 'max-w-full' : undefined}
+          />
+          <div className="hidden truncate text-2xs leading-tight text-slate-500 md:block short:hidden dark:text-slate-400" title={orgTitle}>
+            {row.orgUnitName || row.legalEntityName || '—'}
+          </div>
+        </div>
+      </th>
+      {columns.map((col, index) => {
+        const day = row.days[index];
+        const tdClass = cn('border-b border-r p-0.5 align-middle', GRID_LINE, columnTint(col));
+        if (!day) return <td key={col.date} className={tdClass} />;
+        const kind = rosterCellKind(day);
+        const label = describeRosterCell(row, day, today);
+        const employed = kind !== 'NotEmployed';
+        const isCompensatory = day.isCompensatoryWorkingDay && (kind === 'Work' || kind === 'Off');
+        const isActive = activeDate === col.date;
+        return (
+          <td key={col.date} className={tdClass}>
+            <button
+              type="button"
+              data-roster-cell=""
+              data-emp={row.employeeId}
+              data-date={col.date}
+              data-kind={kind}
+              data-testid={`ta-roster-cell-${row.employeeId}-${col.date}`}
+              aria-label={label}
+              aria-haspopup="dialog"
+              aria-expanded={isActive}
+              // Tooltip kiểu Excel như DataGrid: "D3: Thứ 4, 09/12/2026" ⏎ "Giá trị: …" ⏎ nguồn lịch ⏎ gợi ý.
+              title={rosterDayCellTooltip(`${rosterDayLetter(index)}${rowNumber}`, col.title.split(' · ')[0], day)}
+              className={cn(CELL_BASE, CELL_BOX[view], isCompensatory ? CELL_COMPENSATORY : CELL_KIND[kind], isActive && 'ring-2 ring-primary/70')}
+            >
+              <CellContent day={day} kind={kind} view={view} isCompensatory={isCompensatory} />
+              {employed && day.source === 'DailyOverride' && (
+                <OverrideCorner title={describeRosterOverride(day)} testId={`ta-roster-override-${row.employeeId}-${col.date}`} />
+              )}
+              {isCompensatory && view !== 'week' && (
+                <span title="Ngày làm bù" className="absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-400" />
+              )}
+            </button>
+          </td>
+        );
+      })}
+      <td
+        className={cn(
+          'whitespace-nowrap border-b border-l bg-white px-2 py-1 text-right align-middle text-2xs leading-tight tabular-nums text-slate-700 group-hover:bg-slate-50 short:py-0.5 lg:sticky lg:right-0 lg:z-10 dark:bg-slate-900 dark:text-slate-200 dark:group-hover:bg-slate-800',
+          GRID_LINE
+        )}
+        title={excelCellTooltip(`${rosterTotalLetter(columns.length)}${rowNumber}`, 'Tổng', totalsText, ['Số ngày có ca · tổng công chuẩn trong khoảng đang xem', describeRosterTotals(totals)])}
+        aria-label={totalsText}
+        data-testid={`ta-roster-total-${row.employeeId}`}
+      >
+        {view === 'week' ? (
+          totalsText
+        ) : (
+          // Cột hẹp (2 tuần / tháng): tách hai dòng "22 ngày" / "22 công".
+          <>
+            <span className="block font-medium">{formatNumberVi(rosterTotalDays(totals))} ngày</span>
+            <span className="block text-slate-500 dark:text-slate-400">{formatNumberVi(rosterTotalCards(totals))} công</span>
+            {totals.holidayDays > 0 && (
+              <span className="block font-medium text-rose-600 dark:text-rose-300">lễ {formatNumberVi(totals.holidayCards)}</span>
+            )}
+          </>
+        )}
+      </td>
+    </tr>
+  );
+});
+
+function SkeletonRows({ view, columns }: Pick<RosterGridProps, 'view' | 'columns'>) {
+  return (
+    <>
+      {Array.from({ length: 8 }, (_, r) => (
+        <tr key={r}>
+          <td className={cn(ROW_NO_COL, 'sticky left-0 z-10 border-b border-r bg-slate-50 dark:bg-slate-850', GRID_LINE)} />
+          <th scope="row" className={cn('sticky z-10 border-b border-r bg-white px-2 py-1 text-left align-middle short:py-0.5 dark:bg-slate-900', EMPLOYEE_STICKY_LEFT, GRID_LINE)}>
+            {/* Cùng chiều cao với dòng tên (20px) + dòng đơn vị (~14px) của lưới thật */}
+            <div className="min-w-0">
+              <Skeleton className={cn('h-5', r % 2 ? 'w-4/5' : 'w-3/5')} />
+              <Skeleton className="mt-0.5 hidden h-3 w-2/5 md:block short:hidden" />
+            </div>
+          </th>
+          {columns.map((col, c) => (
+            <td key={col.date} className={cn('border-b border-r p-0.5 align-middle', GRID_LINE, columnTint(col))}>
+              <div className={cn('flex w-full flex-col justify-center border border-transparent', CELL_BOX[view])}>
+                <Skeleton className={cn('h-[18px]', view === 'week' ? 'w-10' : 'w-full max-w-[28px]', (r + c) % 4 === 0 && 'opacity-50')} />
+                {view === 'week' && <Skeleton className="h-3 w-4/5" />}
+              </div>
+            </td>
+          ))}
+          <td className={cn('border-b border-l bg-white px-2 py-1 align-middle lg:sticky lg:right-0 lg:z-10 dark:bg-slate-900', GRID_LINE)}>
+            <Skeleton className="ml-auto h-3.5 w-full max-w-[80px]" />
+          </td>
+        </tr>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Lưới phân ca: `<table>` thật trong MỘT vùng cuộn (cuộn ngang chỉ xảy ra ở đây, không ở cấp trang),
+ * hàng tiêu đề dính trên, cột nhân viên dính trái, cột tổng dính phải từ lg.
+ * Mọi ô chỉ là một nút nhẹ; bấm ô được bắt ở `<tbody>` (uỷ quyền sự kiện) và popover dùng chung nằm ở `RosterTab`.
+ */
+export function RosterGrid({ view, columns, rows, today, loading, stale, active, onCellClick, sort, onSortChange, ariaLabel }: RosterGridProps) {
+  // Cùng mốc `md` với độ rộng cột nhân viên (148px → 240px).
+  const stackedName = !useMediaQuery('(min-width: 768px)');
+  const handleBodyClick = (e: React.MouseEvent<HTMLTableSectionElement>) => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('button[data-roster-cell]');
+    if (cell?.dataset.emp && cell.dataset.date) onCellClick(cell.dataset.emp, cell.dataset.date, cell);
+  };
+  return (
+    // `isolate`: z-index của ô dính (tiêu đề / cột nhân viên) chỉ có nghĩa trong lưới, không đè lên header ứng dụng khi cuộn trang.
+    <div className="relative isolate min-h-0 min-w-0 flex-1 overflow-auto" data-testid="ta-roster-scroll">
+      <table
+        className={cn('w-full table-fixed border-separate border-spacing-0 text-xs transition-opacity', TABLE_MIN_WIDTH[view], stale && 'opacity-60')}
+        style={{ '--roster-days': columns.length } as React.CSSProperties}
+        aria-label={ariaLabel}
+        aria-busy={loading || stale || undefined}
+        data-testid={loading ? 'ta-roster-skeleton' : 'ta-roster-table'}
+        data-view={view}
+      >
+        <RosterHead view={view} columns={columns} sort={sort} onSortChange={onSortChange} />
+        {loading ? (
+          <tbody>
+            <SkeletonRows view={view} columns={columns} />
+          </tbody>
+        ) : (
+          <tbody onClick={handleBodyClick}>
+            {rows.map((row, rowIndex) => (
+              <RosterRowView
+                key={row.employeeId}
+                rowNumber={rowIndex + 1}
+                row={row}
+                view={view}
+                columns={columns}
+                today={today}
+                activeDate={active && active.employeeId === row.employeeId ? active.date : null}
+                stackedName={stackedName}
+              />
+            ))}
+          </tbody>
+        )}
+      </table>
+    </div>
+  );
+}

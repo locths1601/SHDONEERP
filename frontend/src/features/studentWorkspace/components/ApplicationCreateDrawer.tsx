@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
-import { X, GraduationCap, AlertCircle } from 'lucide-react';
+import { GraduationCap, AlertCircle } from 'lucide-react';
 import { useCreateApplication } from '../hooks/useStudents';
 import { useLegalEntitiesPaged } from '../../organization/hooks/useLegalEntities';
+import {
+  SideDrawer,
+  Button,
+  Input,
+  CustomSelect,
+  Textarea,
+} from '@/components/common';
+import { FORM_GRID } from '@/lib/controlSize';
+import { cn } from '@/lib/utils';
 
 interface ApplicationCreateDrawerProps {
   isOpen: boolean;
@@ -30,7 +39,22 @@ export const ApplicationCreateDrawer: React.FC<ApplicationCreateDrawerProps> = (
   const { data: legalEntitiesData } = useLegalEntitiesPaged({ page: 1, pageSize: 50 });
   const createApplicationMutation = useCreateApplication(studentPartyId);
 
-  if (!isOpen) return null;
+  const marketOptions = [
+    { value: 'Hàn Quốc', label: 'Hàn Quốc' },
+    { value: 'CHLB Đức', label: 'CHLB Đức' },
+    { value: 'Nhật Bản', label: 'Nhật Bản' },
+    { value: 'Úc', label: 'Úc' },
+    { value: 'Đài Loan', label: 'Đài Loan' },
+    { value: 'Canada', label: 'Canada' },
+  ];
+
+  const legalEntityOptions = [
+    { value: '', label: '-- Chọn pháp nhân phụ trách --' },
+    ...(legalEntitiesData?.items || []).map((le) => ({
+      value: le.id,
+      label: `${le.name} (${le.code})`,
+    })),
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,137 +82,100 @@ export const ApplicationCreateDrawer: React.FC<ApplicationCreateDrawerProps> = (
     }
   };
 
+  const footer = (
+    <div className="flex items-center justify-end gap-2 w-full">
+      <Button
+        type="button"
+        variant="outline"
+        size="md"
+        onClick={onClose}
+        disabled={createApplicationMutation.isPending}
+      >
+        Hủy
+      </Button>
+      <Button
+        type="submit"
+        size="md"
+        form="create-application-form"
+        isLoading={createApplicationMutation.isPending}
+      >
+        {createApplicationMutation.isPending ? 'Đang khởi tạo...' : 'Tạo hồ sơ du học'}
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-      <div className="w-full max-w-lg bg-white rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95">
-        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-blue-100 text-blue-700 rounded-lg">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">Mở hồ sơ du học & tuyển sinh mới</h2>
-              <p className="text-xs text-gray-500">Học viên: <span className="font-semibold text-gray-800">{studentName}</span></p>
-            </div>
+    <SideDrawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Mở hồ sơ du học & tuyển sinh mới"
+      subtitle={`Học viên: ${studentName}`}
+      icon={<GraduationCap className="w-5 h-5 text-blue-600 dark:text-sky-400" />}
+      footer={footer}
+    >
+      <form id="create-application-form" onSubmit={handleSubmit} className={cn(FORM_GRID, 'grid-cols-1')}>
+        {errorMsg && (
+          <div
+            role="alert"
+            className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-center gap-2 dark:bg-rose-950/40 dark:border-rose-900/70 dark:text-rose-200"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
           </div>
-          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg">
-            <X className="w-5 h-5" />
-          </button>
+        )}
+
+        <CustomSelect
+          label="Pháp nhân tiếp nhận *"
+          required
+          value={formData.legalEntityId}
+          onChange={(val) => setFormData({ ...formData, legalEntityId: val })}
+          options={legalEntityOptions}
+        />
+
+        <div className={cn(FORM_GRID, 'grid-cols-1 sm:grid-cols-2 items-end')}>
+          <CustomSelect
+            label="Thị trường du học *"
+            value={formData.targetMarket}
+            onChange={(val) => setFormData({ ...formData, targetMarket: val })}
+            options={marketOptions}
+          />
+
+          <Input
+            label="Kỳ tuyển sinh *"
+            required
+            placeholder="2026-Kỳ Thu hoặc 09/2026"
+            value={formData.intakeTerm}
+            onChange={(e) => setFormData({ ...formData, intakeTerm: e.target.value })}
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {errorMsg && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+        <Input
+          label="Chương trình đào tạo / Visa *"
+          required
+          placeholder="VD: Du học tiếng Hàn D4-1, Du học nghề Đức Điều dưỡng..."
+          value={formData.programName}
+          onChange={(e) => setFormData({ ...formData, programName: e.target.value })}
+        />
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-              Pháp nhân tiếp nhận <span className="text-red-500">*</span>
-            </label>
-            <select
-              required
-              value={formData.legalEntityId}
-              onChange={(e) => setFormData({ ...formData, legalEntityId: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">-- Chọn pháp nhân phụ trách --</option>
-              {legalEntitiesData?.items?.map((le) => (
-                <option key={le.id} value={le.id}>
-                  {le.name} ({le.code})
-                </option>
-              ))}
-            </select>
-          </div>
+        <Input
+          label="Mã hồ sơ (tùy chọn)"
+          placeholder="APP-YYYYMMDD-XXXX (tự sinh nếu để trống)"
+          value={formData.applicationCode}
+          onChange={(e) => setFormData({ ...formData, applicationCode: e.target.value })}
+        />
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Thị trường du học *</label>
-              <select
-                value={formData.targetMarket}
-                onChange={(e) => setFormData({ ...formData, targetMarket: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="Hàn Quốc">Hàn Quốc</option>
-                <option value="CHLB Đức">CHLB Đức</option>
-                <option value="Nhật Bản">Nhật Bản</option>
-                <option value="Úc">Úc</option>
-                <option value="Đài Loan">Đài Loan</option>
-                <option value="Canada">Canada</option>
-              </select>
-            </div>
+        <Textarea
+          label="Ghi chú mục tiêu học viên"
+          rows={3}
+          placeholder="Ghi chú nguyện vọng trường, học bổng hoặc yêu cầu visa đặc thù..."
+          value={formData.notes}
+          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+        />
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Kỳ tuyển sinh *</label>
-              <input
-                type="text"
-                required
-                placeholder="2026-Kỳ Thu hoặc 09/2026"
-                value={formData.intakeTerm}
-                onChange={(e) => setFormData({ ...formData, intakeTerm: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Chương trình đào tạo / Visa *</label>
-            <input
-              type="text"
-              required
-              placeholder="VD: Du học tiếng Hàn D4-1, Du học nghề Đức Điều dưỡng..."
-              value={formData.programName}
-              onChange={(e) => setFormData({ ...formData, programName: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Mã hồ sơ (tùy chọn)</label>
-            <input
-              type="text"
-              placeholder="APP-YYYYMMDD-XXXX (tự sinh nếu để trống)"
-              value={formData.applicationCode}
-              onChange={(e) => setFormData({ ...formData, applicationCode: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Ghi chú mục tiêu học viên</label>
-            <textarea
-              rows={2}
-              placeholder="Ghi chú nguyện vọng trường, học bổng hoặc yêu cầu visa đặc thù..."
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div className="pt-2 text-xs text-gray-500 bg-blue-50/60 p-3 rounded-lg border border-blue-100">
-            Hệ thống sẽ <strong>tự động tạo danh mục 9 checklist tài liệu tiêu chuẩn</strong> (Hộ chiếu, CCCD, Khai sinh, Học bạ, Bằng cấp, Chứng minh tài chính, Khám sức khỏe, Ảnh thẻ) cho hồ sơ này.
-          </div>
-
-          <div className="pt-4 border-t border-gray-200 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={createApplicationMutation.isPending}
-              className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
-            >
-              {createApplicationMutation.isPending ? 'Đang khởi tạo...' : 'Tạo hồ sơ du học'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="text-xs text-slate-600 bg-blue-50/60 p-3 rounded-lg border border-blue-100 dark:text-slate-300 dark:bg-blue-950/30 dark:border-blue-900/60">
+          Hệ thống sẽ <strong>tự động tạo danh mục 9 checklist tài liệu tiêu chuẩn</strong> (Hộ chiếu, CCCD, Khai sinh, Học bạ, Bằng cấp, Chứng minh tài chính, Khám sức khỏe, Ảnh thẻ) cho hồ sơ này.
+        </div>
+      </form>
+    </SideDrawer>
   );
 };

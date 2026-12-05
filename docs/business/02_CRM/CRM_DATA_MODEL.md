@@ -3,6 +3,8 @@ Mã tài liệu: `BUS-DOC-02-06` | Phiên bản: `1.0.0` | Ngày hiệu lực: `
 Phụ trách: **Senior Product Owner / Enterprise Business Analyst / Solution Architect**  
 Kiến trúc: **Clean Architecture + CQRS (EF Core Write-side / Stored Procedures Read-side)**
 
+> **Ghi chú bàn giao (2026-12-02):** bản v1 dùng để tham chiếu nghiệp vụ gốc. Hiện trạng đã triển khai (Phase A + B) xem [CRM_SYSTEM_HANDOVER.md](CRM_SYSTEM_HANDOVER.md) và [CRM_UIUX_WORKFLOW_AND_DATAFLOW.md](CRM_UIUX_WORKFLOW_AND_DATAFLOW.md).
+
 ---
 
 ## 1. SƠ ĐỒ THỰC THỂ QUAN HỆ CRM (CRM ERD)

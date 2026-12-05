@@ -32,7 +32,13 @@ public class PermissionAuthorizationHandler : AuthorizationHandler<PermissionReq
             return;
         }
 
-        if (await _permissionResolver.HasPermissionAsync(_currentUser.UserId.Value, requirement.PermissionCode))
+        // Cổng phân quyền ở tầng endpoint: chỉ kiểm tra user có được cấp MÃ QUYỀN này
+        // ở bất kỳ scope nào hay không. Việc thu hẹp theo pháp nhân / đơn vị kinh doanh /
+        // cơ sở được kiểm tra ở tầng service (IPermissionResolver.HasPermissionAsync với
+        // scope cụ thể). Nếu kiểm tra scope Global ở đây thì mọi nhóm scoped
+        // (LegalEntity / BusinessUnit / Branch) sẽ bị từ chối ở mọi endpoint.
+        if (await _permissionResolver.HasAnyScopePermissionAsync(
+                _currentUser.UserId.Value, requirement.PermissionCode))
         {
             context.Succeed(requirement);
         }

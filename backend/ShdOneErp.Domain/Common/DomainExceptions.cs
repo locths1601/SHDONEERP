@@ -20,6 +20,11 @@ public class EntityNotFoundException : DomainException
 
 public class BusinessRuleViolationException : DomainException
 {
+    public BusinessRuleViolationException(string message)
+        : base("BUSINESS_RULE_VIOLATION", message)
+    {
+    }
+
     public BusinessRuleViolationException(string code, string message)
         : base(code, message)
     {

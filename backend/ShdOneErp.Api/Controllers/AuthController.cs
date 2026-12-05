@@ -60,6 +60,17 @@ public class AuthController : ApiControllerBase
     }
 
     /// <summary>
+    /// Người dùng tự đổi mật khẩu (bắt buộc ở lần đăng nhập đầu / sau khi admin đặt lại). Trả token mới.
+    /// </summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _authService.ChangePasswordAsync(request, cancellationToken);
+        return FromResult(result);
+    }
+
+    /// <summary>
     /// Lấy thông tin tài khoản và danh sách quyền hiệu lực hiện hành
     /// </summary>
     [HttpGet("me")]

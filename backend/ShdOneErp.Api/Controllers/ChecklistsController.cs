@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Modules.AdmissionVisa.DTOs;
 using ShdOneErp.Application.Modules.AdmissionVisa.Interfaces;
-using ShdOneErp.Domain.Enums;
+using ShdOneErp.Application.Modules.AdmissionVisa.Validators;
 
 namespace ShdOneErp.Api.Controllers;
 
@@ -12,25 +11,31 @@ namespace ShdOneErp.Api.Controllers;
 [Authorize]
 public class ChecklistsController : ApiControllerBase
 {
+    private const string UnauthenticatedMessage = "Người dùng chưa xác thực.";
+
     private readonly IChecklistReadService _readService;
     private readonly IChecklistWriteService _writeService;
-    private readonly IDocumentStorageService _documentStorageService;
-    private readonly IShdOneErpDbContext _context;
     private readonly ICurrentUser _currentUser;
 
     public ChecklistsController(
         IChecklistReadService readService,
         IChecklistWriteService writeService,
-        IDocumentStorageService documentStorageService,
-        IShdOneErpDbContext context,
         ICurrentUser currentUser)
     {
         _readService = readService;
         _writeService = writeService;
-        _documentStorageService = documentStorageService;
-        _context = context;
         _currentUser = currentUser;
     }
+
+    /// <summary>Fail closed: không có UserId hợp lệ thì không gọi service (không dùng Guid.Empty).</summary>
+    private bool TryGetCurrentUserId(out Guid userId)
+    {
+        userId = _currentUser.UserId ?? Guid.Empty;
+        return userId != Guid.Empty;
+    }
+
+    private IActionResult Unauthenticated() =>
+        ApiError("UNAUTHORIZED", UnauthenticatedMessage, StatusCodes.Status401Unauthorized);
 
     /// <summary>
     /// Lấy danh sách hạng mục checklist tài liệu của hồ sơ tuyển sinh
@@ -39,7 +44,7 @@ public class ChecklistsController : ApiControllerBase
     [Authorize(Policy = "Permission:admission.dossier.view")]
     public async Task<IActionResult> GetChecklist([FromRoute] Guid applicationId, CancellationToken cancellationToken)
     {
-        var currentUserId = _currentUser.UserId ?? Guid.Empty;
+        if (!TryGetCurrentUserId(out var currentUserId)) return Unauthenticated();
         var items = await _readService.GetChecklistByApplicationIdAsync(applicationId, currentUserId, cancellationToken);
         return ApiOk(items);
     }
@@ -54,7 +59,7 @@ public class ChecklistsController : ApiControllerBase
         [FromBody] AddChecklistItemRequest request,
         CancellationToken cancellationToken)
     {
-        var currentUserId = _currentUser.UserId ?? Guid.Empty;
+        if (!TryGetCurrentUserId(out var currentUserId)) return Unauthenticated();
         var result = await _writeService.AddChecklistItemAsync(applicationId, request, currentUserId, cancellationToken);
         if (!result.Success)
             return FromResult(result);
@@ -73,7 +78,7 @@ public class ChecklistsController : ApiControllerBase
         [FromBody] VerifyChecklistItemRequest request,
         CancellationToken cancellationToken)
     {
-        var currentUserId = _currentUser.UserId ?? Guid.Empty;
+        if (!TryGetCurrentUserId(out var currentUserId)) return Unauthenticated();
         var result = await _writeService.VerifyChecklistItemAsync(itemId, request, currentUserId, cancellationToken);
         return FromResult(result);
     }
@@ -89,100 +94,80 @@ public class ChecklistsController : ApiControllerBase
         [FromBody] RejectChecklistItemRequest request,
         CancellationToken cancellationToken)
     {
-        var currentUserId = _currentUser.UserId ?? Guid.Empty;
+        if (!TryGetCurrentUserId(out var currentUserId)) return Unauthenticated();
         var result = await _writeService.RejectChecklistItemAsync(itemId, request, currentUserId, cancellationToken);
         return FromResult(result);
     }
 
     /// <summary>
-    /// Đặt lại trạng thái hạng mục tài liệu về Chờ bổ sung (Pending)
+    /// Đặt lại trạng thái hạng mục tài liệu về Chờ bổ sung (Pending).
+    /// Body tuỳ chọn { rowVersion } — nếu gửi thì phải khớp (409 khi lệch).
     /// </summary>
     [HttpPost("api/v1/admissions/applications/{applicationId:guid}/checklist/{itemId:guid}/reset")]
     [Authorize(Policy = "Permission:admission.dossier.upload")]
     public async Task<IActionResult> ResetItem(
         [FromRoute] Guid applicationId,
         [FromRoute] Guid itemId,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] ResetChecklistItemRequest? request,
         CancellationToken cancellationToken)
     {
-        var currentUserId = _currentUser.UserId ?? Guid.Empty;
-        var result = await _writeService.ResetChecklistItemAsync(itemId, currentUserId, cancellationToken);
+        if (!TryGetCurrentUserId(out var currentUserId)) return Unauthenticated();
+        var result = await _writeService.ResetChecklistItemAsync(itemId, request, currentUserId, cancellationToken);
         return FromResult(result);
     }
 
     /// <summary>
-    /// Tải lên tập tin tài liệu số hóa và gắn vào hạng mục hồ sơ tuyển sinh
+    /// Tải lên tập tin tài liệu số hóa và gắn vào hạng mục hồ sơ tuyển sinh.
+    /// Thứ tự kiểm tra (service): quyền + phạm vi → hạng mục thuộc hồ sơ → định dạng/MIME/chữ ký → lưu → liên kết.
     /// </summary>
     [HttpPost("api/v1/admissions/applications/{applicationId:guid}/checklist/{itemId:guid}/upload")]
     [Authorize(Policy = "Permission:admission.dossier.upload")]
-    [RequestSizeLimit(52428800)] // 50 MB
+    [RequestSizeLimit(ChecklistFileValidator.MaxFileSizeBytes + 1024 * 1024)] // tối đa 1 tệp + overhead multipart
     public async Task<IActionResult> UploadDocument(
         [FromRoute] Guid applicationId,
         [FromRoute] Guid itemId,
         IFormFile file,
         CancellationToken cancellationToken)
     {
+        if (!TryGetCurrentUserId(out _)) return Unauthenticated();
+
         if (file == null || file.Length == 0)
         {
             return ApiError("EMPTY_FILE", "Vui lòng chọn tập tin hợp lệ.", StatusCodes.Status400BadRequest);
         }
 
-        var application = await _context.StudentApplications
-            .FirstOrDefaultAsync(a => a.Id == applicationId && !a.IsDeleted, cancellationToken);
+        var result = await _writeService.UploadChecklistDocumentAsync(
+            applicationId, itemId, new FormFileStudentDocumentUpload(file), cancellationToken);
+        if (!result.Success || result.Data == null)
+            return FromResult(result);
 
-        if (application == null)
+        return ApiCreated($"/api/v1/admissions/documents/{result.Data.DocumentId}/download", new
         {
-            return ApiError("APPLICATION_NOT_FOUND", "Không tìm thấy hồ sơ tuyển sinh.", StatusCodes.Status404NotFound);
-        }
-
-        var currentUserId = _currentUser.UserId ?? Guid.Empty;
-
-        using var stream = file.OpenReadStream();
-        var stored = await _documentStorageService.StoreDocumentAsync(
-            stream,
-            file.FileName,
-            file.ContentType,
-            DataClassification.Confidential,
-            application.LegalEntityId,
-            currentUserId,
-            cancellationToken);
-
-        var linkResult = await _writeService.LinkDocumentAsync(itemId, stored.DocumentId, currentUserId, cancellationToken);
-        if (!linkResult.Success)
-            return FromResult(linkResult);
-
-        return ApiCreated($"/api/v1/admissions/documents/{stored.DocumentId}/download", new
-        {
-            documentId = stored.DocumentId,
-            linkId = linkResult.Data,
-            fileName = file.FileName,
-            fileSize = stored.FileSizeBytes,
-            sha256 = stored.Sha256Checksum
-        }, "Tải lên và đính kèm tài liệu thành công.");
+            documentId = result.Data.DocumentId,
+            linkId = result.Data.LinkId,
+            fileName = result.Data.FileName,
+            fileSize = result.Data.FileSize,
+            sha256 = result.Data.Sha256
+        }, result.Message);
     }
 
     /// <summary>
-    /// Tải xuống tập tin tài liệu đã được cấp quyền bảo mật
+    /// Tải xuống tập tin tài liệu đã được cấp quyền bảo mật.
+    /// Không tồn tại hoặc không có quyền đều trả 403 (không lộ sự tồn tại của tài liệu).
     /// </summary>
     [HttpGet("api/v1/admissions/documents/{documentId:guid}/download")]
     [Authorize(Policy = "Permission:admission.dossier.view")]
     public async Task<IActionResult> DownloadDocument([FromRoute] Guid documentId, CancellationToken cancellationToken)
     {
-        var currentUserId = _currentUser.UserId ?? Guid.Empty;
-        var document = await _context.Documents
-            .FirstOrDefaultAsync(d => d.Id == documentId && !d.IsDeleted, cancellationToken);
+        if (!TryGetCurrentUserId(out _)) return Unauthenticated();
 
-        if (document == null)
+        var download = await _writeService.OpenChecklistDocumentAsync(documentId, cancellationToken);
+        if (download == null)
         {
-            return ApiError("NOT_FOUND", "Không tìm thấy tài liệu.", StatusCodes.Status404NotFound);
+            return ApiError("FORBIDDEN", "Bạn không có quyền truy cập tài liệu này.", StatusCodes.Status403Forbidden);
         }
 
-        var stream = await _documentStorageService.GetDocumentStreamAsync(documentId, currentUserId, cancellationToken);
-        if (stream == null)
-        {
-            return ApiError("ACCESS_DENIED", "Bạn không có quyền truy cập hoặc tập tin không tồn tại.", StatusCodes.Status403Forbidden);
-        }
-
-        return File(stream, document.ContentType, document.OriginalFileName);
+        Response.Headers.Append("Cache-Control", "private, no-store");
+        return File(download.Content, download.ContentType, download.FileName);
     }
 }
-

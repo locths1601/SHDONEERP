@@ -5,6 +5,14 @@
     Quét và thực thi tuần tự các file migration trong database/migrations/
     Ghi nhận lịch sử, thời gian chạy và mã băm SHA256 vào __DbMigrationHistory.
     Tích hợp khóa phân tán sp_getapplock chống chạy đồng thời nhiều runner.
+
+    THUẬT TOÁN CHECKSUM (xem ISSUE-001 trong 07_OPEN_ISSUES.md):
+      Checksum được tính trên byte UTF-8 của nội dung file ĐÃ LOẠI BOM và chuẩn hoá
+      line-ending về LF (xem database/scripts/migration-checksum.ps1). Nhờ vậy cùng một
+      nội dung SQL luôn cho cùng một checksum, không phụ thuộc `git config core.autocrlf`.
+      Khi đối chiếu với checksum đã lưu, runner chấp nhận checksum khớp BẤT KỲ biến thể
+      hợp lệ (thô trên đĩa / LF / CRLF) => nội dung migration không đổi. Nếu không khớp
+      biến thể nào => vi phạm tính bất biến và runner dừng (exit 1).
 .PARAMETER Server
     Tên máy chủ SQL Server (Mặc định: localhost)
 .PARAMETER Database
@@ -23,6 +31,9 @@ param (
     [string]$Password = "ssa",
     [switch]$IntegratedSecurity = $false
 )
+
+# Thuật toán checksum dùng chung (EOL/BOM-invariant)
+. (Join-Path $PSScriptRoot "migration-checksum.ps1")
 
 Write-Host "=====================================================" -ForegroundColor Cyan
 Write-Host " SHD OneERP Migration Runner (Distributed Locked)" -ForegroundColor Cyan
@@ -68,7 +79,7 @@ try {
 
     # 2. Đảm bảo bảng __DbMigrationHistory tồn tại
     $checkTableCmd = $conn.CreateCommand()
-    $checkTableCmd.CommandText = "IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = '__DbMigrationHistory' AND type = 'U') BEGIN CREATE TABLE [dbo].[__DbMigrationHistory] ([MigrationId] NVARCHAR(150) NOT NULL, [MigrationName] NVARCHAR(250) NOT NULL, [AppliedAtUtc] DATETIME2(7) NOT NULL CONSTRAINT DF_DbMigrationHistory_AppliedAtUtc DEFAULT SYSUTCDATETIME(), [Checksum] NVARCHAR(64) NOT NULL, [ExecutionTimeMs] INT NOT NULL, [AppliedBy] NVARCHAR(100) NOT NULL CONSTRAINT DF_DbMigrationHistory_AppliedBy DEFAULT SUSER_SNAME(), CONSTRAINT [PK___DbMigrationHistory] PRIMARY KEY CLUSTERED ([MigrationId] ASC)); END;"
+    $checkTableCmd.CommandText = "IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = '__DbMigrationHistory' AND type = 'U') BEGIN CREATE TABLE [dbo].[__DbMigrationHistory] ([MigrationId] NVARCHAR(150) NOT NULL, [MigrationName] NVARCHAR(250) NOT NULL, [AppliedAtUtc] DATETIME2(7) NOT NULL CONSTRAINT DF_DbMigrationHistory_AppliedAtUtc DEFAULT SYSUTCDATETIME(), [Checksum] NVARCHAR(64) NOT NULL, [ExecutionTimeMs] INT NOT NULL, [AppliedBy] NVARCHAR(100) NOT NULL CONSTRAINT DF_DbMigrationHistory_AppliedBy DEFAULT SUSER_SNAME(), [Success] BIT NOT NULL CONSTRAINT DF_DbMigrationHistory_Success DEFAULT (1), CONSTRAINT [PK___DbMigrationHistory] PRIMARY KEY CLUSTERED ([MigrationId] ASC)); END;"
     $checkTableCmd.ExecuteNonQuery() | Out-Null
 
     # 3. Lấy danh sách migration đã áp dụng
@@ -88,16 +99,16 @@ try {
 
     foreach ($file in $files) {
         $migrationId = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
-        $content = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8)
 
-        # Tính SHA256 checksum
-        $sha = [System.Security.Cryptography.SHA256]::Create()
-        $hashBytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($content))
-        $currentChecksum = -join ($hashBytes | ForEach-Object { "{0:x2}" -f $_ })
+        # Checksum chuẩn (EOL/BOM-invariant) + tập biến thể hợp lệ dùng để đối chiếu
+        $currentChecksum = Get-MigrationCanonicalChecksum -Path $file.FullName
+        $checksumVariants = Get-MigrationChecksumSet -Path $file.FullName
+        # Nội dung dùng để tách batch (đọc raw, giữ nguyên ký tự trong file)
+        $content = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8)
 
         if ($appliedMigrations.ContainsKey($migrationId)) {
             $savedChecksum = $appliedMigrations[$migrationId]
-            if ($savedChecksum -ne $currentChecksum) {
+            if (-not $checksumVariants.Contains($savedChecksum)) {
                 Write-Error "[LỖI CHECKSUM CHẶN ĐỨNG] Migration [$migrationId] đã được áp dụng với mã băm [$savedChecksum], nhưng nội dung tệp hiện tại có mã băm [$currentChecksum]! Vi phạm tính bất biến của migration."
                 exit 1
             }

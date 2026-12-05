@@ -31,7 +31,8 @@ export interface PagedCatalogResult {
   items: Catalog[];
   page: number;
   pageSize: number;
-  totalCount: number;
+  /** Backend `PagedResult.TotalItems` (serialize camelCase => "totalItems"). */
+  totalItems: number;
   totalPages: number;
 }
 
@@ -95,7 +96,8 @@ export interface PagedItemResult {
   items: ReferenceDataItem[];
   page: number;
   pageSize: number;
-  totalCount: number;
+  /** Backend `PagedResult.TotalItems` (serialize camelCase => "totalItems"). */
+  totalItems: number;
   totalPages: number;
 }
 

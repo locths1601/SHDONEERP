@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { asApiError } from '@/components/common/QueryState';
 import { studentWorkspaceService } from '../services/studentWorkspaceService';
 import {
   StudentFilterQuery,
@@ -13,6 +14,24 @@ import {
   RejectChecklistPayload,
   AddChecklistItemPayload,
 } from '../types';
+
+const INVALID_STATUS_TRANSITION = 'ADMISSION_INVALID_STATUS_TRANSITION';
+const CONCURRENCY_CONFLICT = 'CONCURRENCY_CONFLICT';
+
+/** Mô tả phụ cho toast lỗi: mã tra cứu (traceId) nếu API trả về (Rule 25 mục 1.3). */
+const traceDescription = (traceId?: string) => (traceId ? `Mã tra cứu: ${traceId}` : undefined);
+
+/** Toast lỗi ghi dữ liệu: ưu tiên thông điệp từ máy chủ, kèm traceId. */
+const toastApiError = (error: unknown, fallback: string) => {
+  const e = asApiError(error);
+  const description = traceDescription(e.traceId);
+  toast.error(e.message || fallback, description ? { description } : undefined);
+};
+
+const isConflictCode = (error: unknown) => {
+  const e = asApiError(error);
+  return e.status === 409 || e.code === CONCURRENCY_CONFLICT || e.code === INVALID_STATUS_TRANSITION;
+};
 
 export const useStudentsPaged = (query: StudentFilterQuery) => {
   return useQuery({
@@ -37,9 +56,7 @@ export const useCreateStudent = () => {
       queryClient.invalidateQueries({ queryKey: ['students-paged'] });
       toast.success('Tạo hồ sơ học viên thành công.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi tạo hồ sơ học viên.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi tạo hồ sơ học viên.'),
   });
 };
 
@@ -52,9 +69,7 @@ export const useAddIdentification = (partyId: string) => {
       queryClient.invalidateQueries({ queryKey: ['student-detail', partyId] });
       toast.success('Bổ sung giấy tờ định danh thành công.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi thêm giấy tờ định danh.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi thêm giấy tờ định danh.'),
   });
 };
 
@@ -67,9 +82,7 @@ export const useAddRelationship = (partyId: string) => {
       queryClient.invalidateQueries({ queryKey: ['student-detail', partyId] });
       toast.success('Bổ sung thân nhân / người giám hộ thành công.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi thêm thân nhân / người giám hộ.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi thêm thân nhân / người giám hộ.'),
   });
 };
 
@@ -100,9 +113,7 @@ export const useCreateApplication = (studentPartyId?: string) => {
       queryClient.invalidateQueries({ queryKey: ['students-paged'] });
       toast.success('Tạo hồ sơ tuyển sinh / du học thành công.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi tạo hồ sơ tuyển sinh.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi tạo hồ sơ tuyển sinh.'),
   });
 };
 
@@ -118,12 +129,17 @@ export const useUpdateApplication = (applicationId: string, studentPartyId?: str
       }
       toast.success('Cập nhật hồ sơ tuyển sinh thành công.');
     },
-    onError: (error: any) => {
-      if (error?.code === 'CONCURRENCY_CONFLICT' || error?.status === 409) {
-        toast.error('Xung đột dữ liệu: Hồ sơ đã được chỉnh sửa bởi phiên khác. Vui lòng tải lại trang.');
-      } else {
-        toast.error(error?.message || 'Lỗi khi cập nhật hồ sơ.');
+    onError: (error: Error) => {
+      if (isConflictCode(error)) {
+        const e = asApiError(error);
+        queryClient.invalidateQueries({ queryKey: ['application-detail', applicationId] });
+        toast.error('Xung đột dữ liệu: Hồ sơ đã được chỉnh sửa bởi phiên khác.', {
+          description: [e.message, 'Đã tải lại bản mới nhất.', traceDescription(e.traceId)].filter(Boolean).join(' · '),
+          duration: 8000,
+        });
+        return;
       }
+      toastApiError(error, 'Lỗi khi cập nhật hồ sơ.');
     },
   });
 };
@@ -140,12 +156,22 @@ export const useUpdateApplicationStatus = (applicationId: string, studentPartyId
       }
       toast.success('Cập nhật trạng thái hồ sơ thành công.');
     },
-    onError: (error: any) => {
-      if (error?.code === 'CONCURRENCY_CONFLICT' || error?.status === 409) {
-        toast.error('Xung đột dữ liệu: Trạng thái đã thay đổi bởi người khác.');
-      } else {
-        toast.error(error?.message || 'Lỗi khi chuyển trạng thái.');
+    onError: (error: Error) => {
+      // 409 ADMISSION_INVALID_STATUS_TRANSITION / CONCURRENCY_CONFLICT: giữ nguyên thông điệp máy chủ
+      // (nêu rõ lý do chuyển trạng thái không hợp lệ) và tải lại chi tiết + danh sách hồ sơ.
+      if (isConflictCode(error)) {
+        const e = asApiError(error);
+        queryClient.invalidateQueries({ queryKey: ['application-detail', applicationId] });
+        if (studentPartyId) {
+          queryClient.invalidateQueries({ queryKey: ['student-applications', studentPartyId] });
+        }
+        toast.error(e.message || 'Trạng thái hồ sơ đã thay đổi bởi người khác.', {
+          description: ['Đã tải lại dữ liệu mới nhất.', traceDescription(e.traceId)].filter(Boolean).join(' · '),
+          duration: 8000,
+        });
+        return;
       }
+      toastApiError(error, 'Lỗi khi chuyển trạng thái.');
     },
   });
 };
@@ -159,9 +185,7 @@ export const useVerifyChecklistItem = (applicationId: string) => {
       queryClient.invalidateQueries({ queryKey: ['application-detail', applicationId] });
       toast.success('Đã thẩm định và chấp thuận hạng mục hồ sơ.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi thẩm định tài liệu.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi thẩm định tài liệu.'),
   });
 };
 
@@ -174,24 +198,20 @@ export const useRejectChecklistItem = (applicationId: string) => {
       queryClient.invalidateQueries({ queryKey: ['application-detail', applicationId] });
       toast.success('Đã từ chối hạng mục tài liệu.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi từ chối tài liệu.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi từ chối tài liệu.'),
   });
 };
 
 export const useResetChecklistItem = (applicationId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (itemId: string) =>
-      studentWorkspaceService.resetChecklistItem(applicationId, itemId),
+    mutationFn: ({ itemId, rowVersion }: { itemId: string; rowVersion?: string }) =>
+      studentWorkspaceService.resetChecklistItem(applicationId, itemId, rowVersion),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['application-detail', applicationId] });
       toast.success('Đã đặt lại hạng mục về trạng thái Chờ bổ sung.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi đặt lại trạng thái.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi đặt lại trạng thái.'),
   });
 };
 
@@ -204,9 +224,7 @@ export const useUploadDocument = (applicationId: string) => {
       queryClient.invalidateQueries({ queryKey: ['application-detail', applicationId] });
       toast.success('Tải lên và đính kèm tài liệu thành công.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi tải lên tài liệu.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi tải lên tài liệu.'),
   });
 };
 
@@ -219,9 +237,7 @@ export const useAddChecklistItem = (applicationId: string) => {
       queryClient.invalidateQueries({ queryKey: ['application-detail', applicationId] });
       toast.success('Thêm hạng mục tài liệu thành công.');
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Lỗi khi thêm hạng mục tài liệu.');
-    },
+    onError: (error: Error) => toastApiError(error, 'Lỗi khi thêm hạng mục tài liệu.'),
   });
 };
 

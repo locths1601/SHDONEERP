@@ -126,13 +126,12 @@ export const ActionMappingDrawer: React.FC<ActionMappingDrawerProps> = ({
       onClose={onClose}
       title={isEditing ? 'Sửa Ánh xạ Hành động & Quyền' : 'Gắn Hành động (Action) vào Tính năng'}
       subtitle="Thiết lập Module → Feature → Action → PermissionCode"
-      width="md"
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button variant="primary" size="sm" onClick={handleSubmit(onSubmit)} isLoading={isSubmitting}>
+          <Button variant="primary" onClick={handleSubmit(onSubmit)} isLoading={isSubmitting}>
             {isEditing ? 'Lưu thay đổi' : 'Thêm ánh xạ'}
           </Button>
         </>

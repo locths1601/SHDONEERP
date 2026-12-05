@@ -1,11 +1,22 @@
 import React from 'react';
+import { PageContainer } from '@/components/common/PageContainer';
 import { UserGroupList } from '../../features/identity/components/UserGroupList';
 
 export const UserGroupsPage: React.FC = () => {
   return (
-    <div className="container mx-auto px-4 py-6 max-w-7xl">
+    <PageContainer
+      compact
+      title="Quản lý Nhóm người dùng (Direct GBAC)"
+      subtitle="Phân quyền trực tiếp theo mô hình: Người dùng → Thành viên nhóm → Quyền nghiệp vụ + Phạm vi dữ liệu (Scope)"
+      breadcrumbs={[
+        { label: 'Trang chủ', href: '/' },
+        { label: 'Quản trị hệ thống' },
+        { label: 'Nhóm người dùng' },
+      ]}
+    >
       <UserGroupList />
-    </div>
+    </PageContainer>
   );
 };
 
+export default UserGroupsPage;

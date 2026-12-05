@@ -3,8 +3,9 @@ import { User, Building, Mail, Phone, MapPin, Shield, Calendar, Globe } from 'lu
 import { SideDrawer } from '../../../components/common/Modal';
 import { Button } from '../../../components/common/Button';
 import { usePartyDetail } from '../hooks/useParties';
-import { formatDate } from '../../../lib/utils';
+import { formatDate, formatUtcDate } from '../../../lib/utils';
 import { Skeleton } from '../../../components/common/Skeleton';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface Props {
   partyId: string | null;
@@ -20,9 +21,8 @@ export const PartyDetailDrawer: React.FC<Props> = ({ partyId, onClose }) => {
       onClose={onClose}
       title={party?.fullName || party?.companyName || 'Hồ sơ Party 360'}
       subtitle={`Mã: ${party?.code || '—'} | ${party?.partyType === 'Person' ? 'Cá nhân' : 'Tổ chức'}`}
-      width="lg"
       footer={
-        <Button variant="outline" size="sm" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           Đóng
         </Button>
       }
@@ -50,15 +50,7 @@ export const PartyDetailDrawer: React.FC<Props> = ({ partyId, onClose }) => {
                 <span className="text-sm font-semibold text-slate-800">{party.code}</span>
               </div>
             </div>
-            <span
-              className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${
-                party.status === 'Active'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border border-slate-200'
-              }`}
-            >
-              {party.status === 'Active' ? 'Hoạt động' : party.status}
-            </span>
+            <StatusBadge status={party.status} label={({ Active: 'Hoạt động', Inactive: 'Tạm ngưng' } as Record<string, string>)[party.status] ?? party.status} />
           </div>
 
           {/* Thông tin cốt lõi */}
@@ -139,7 +131,7 @@ export const PartyDetailDrawer: React.FC<Props> = ({ partyId, onClose }) => {
                       </span>
                     </div>
                     <span className="text-xs text-slate-400 font-mono">
-                      {formatDate(role.createdAtUtc)}
+                      {formatUtcDate(role.createdAtUtc)}
                     </span>
                   </div>
                 ))}
@@ -189,8 +181,8 @@ export const PartyDetailDrawer: React.FC<Props> = ({ partyId, onClose }) => {
 
           {/* Nhật ký kiểm toán */}
           <div className="text-xs text-slate-400 pt-2 border-t border-slate-100 flex justify-between">
-            <span>Khởi tạo: {formatDate(party.createdAtUtc)}</span>
-            {party.updatedAtUtc && <span>Cập nhật: {formatDate(party.updatedAtUtc)}</span>}
+            <span>Khởi tạo: {formatUtcDate(party.createdAtUtc)}</span>
+            {party.updatedAtUtc && <span>Cập nhật: {formatUtcDate(party.updatedAtUtc)}</span>}
           </div>
         </div>
       )}

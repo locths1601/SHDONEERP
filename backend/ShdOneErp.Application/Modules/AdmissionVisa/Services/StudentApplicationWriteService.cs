@@ -23,6 +23,13 @@ public class StudentApplicationWriteService : IStudentApplicationWriteService
         _permissionResolver = permissionResolver;
     }
 
+    /// <summary>
+    /// Mã hồ sơ tự sinh APP-&lt;yyyyMMdd giờ VN (UTC+7)&gt;-&lt;6 ký tự&gt; — QA 22/11/2026 (BUG-TZ-01): trước đây lấy ngày UTC
+    /// nên hồ sơ mở từ 00:00–06:59 sáng mang ngày hôm trước.
+    /// </summary>
+    public static string BuildApplicationCode(DateTime utcNow, Guid salt) =>
+        $"APP-{utcNow.AddHours(7):yyyyMMdd}-{salt.ToString("N")[..6].ToUpperInvariant()}";
+
     public async Task<Result<Guid>> CreateApplicationAsync(
         CreateStudentApplicationRequest request,
         Guid currentUserId,
@@ -48,7 +55,7 @@ public class StudentApplicationWriteService : IStudentApplicationWriteService
         string applicationCode = request.ApplicationCode?.Trim().ToUpperInvariant() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(applicationCode))
         {
-            applicationCode = $"APP-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+            applicationCode = BuildApplicationCode(DateTime.UtcNow, Guid.NewGuid());
         }
         else
         {
@@ -140,7 +147,21 @@ public class StudentApplicationWriteService : IStudentApplicationWriteService
             return Result.Fail("CONCURRENCY_CONFLICT", "Dữ liệu hồ sơ đã bị thay đổi bởi phiên làm việc khác. Vui lòng tải lại.");
         }
 
-        application.UpdateStatus(request.Status, request.Notes);
+        // BE-FLOW-1: chặn bước chuyển ngoài ma trận trước khi gọi domain (domain vẫn là guard cuối).
+        var targetStatus = StudentApplicationStatus.Normalize(request.Status);
+        if (targetStatus == null)
+        {
+            return Result.Fail("INVALID_STATUS", $"Trạng thái '{request.Status}' không hợp lệ.");
+        }
+
+        if (!StudentApplicationStatus.CanTransition(application.Status, targetStatus))
+        {
+            return Result.Fail(
+                StudentApplicationStatus.InvalidTransitionCode,
+                $"Không thể chuyển hồ sơ từ trạng thái '{application.Status}' sang '{targetStatus}'.");
+        }
+
+        application.UpdateStatus(targetStatus, request.Notes);
 
         try
         {
@@ -155,6 +176,7 @@ public class StudentApplicationWriteService : IStudentApplicationWriteService
 
     public async Task<Result> DeleteApplicationAsync(
         Guid id,
+        string? rowVersion,
         Guid currentUserId,
         CancellationToken cancellationToken = default)
     {
@@ -171,8 +193,27 @@ public class StudentApplicationWriteService : IStudentApplicationWriteService
             return Result.Fail("UNAUTHORIZED_SCOPE", "Bạn không có quyền xóa hồ sơ tuyển sinh này.");
         }
 
+        // BE-CC-1: rowversion bắt buộc để không xoá đè lên thay đổi của phiên khác.
+        if (string.IsNullOrWhiteSpace(rowVersion))
+        {
+            return Result.Fail("ROW_VERSION_REQUIRED", "Thiếu phiên bản dữ liệu (rowVersion). Vui lòng tải lại hồ sơ rồi thử lại.");
+        }
+
+        if (!VerifyRowVersion(application.RowVersion, rowVersion))
+        {
+            return Result.Fail("CONCURRENCY_CONFLICT", "Dữ liệu hồ sơ đã bị thay đổi bởi phiên làm việc khác. Vui lòng tải lại.");
+        }
+
         application.SoftDelete();
-        await _context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result.Fail("CONCURRENCY_CONFLICT", "Dữ liệu hồ sơ đã bị thay đổi bởi phiên làm việc khác.");
+        }
 
         return Result.Ok("Xóa hồ sơ tuyển sinh thành công.");
     }

@@ -1,0 +1,13 @@
+# =========================================================================
+# SHD OneERP — quy tắc line-ending cho repository
+# =========================================================================
+# ISSUE-001: file migration bị "drift checksum" khi các máy checkout khác nhau về
+# line-ending (git core.autocrlf=true => CRLF trong working tree, LF trong index).
+# Pin EOL cho file migration về LF để nội dung byte trong working tree luôn ổn định
+# và checksum không đổi giữa các máy.
+#
+# Lưu ý: file .sql đã được áp dụng vào DB là BẤT BIẾN (Rule 10). Quy tắc này chỉ chuẩn hoá
+# line-ending, KHÔNG thay đổi nội dung SQL.
+
+database/migrations/*.sql text eol=lf
+database/scripts/*.sql  text eol=lf

@@ -73,3 +73,12 @@
   2. Bảng `System_OutboxProcessingHistory` lưu vết bất biến toàn bộ các lần thử xử lý (AttemptNumber, DurationMs, Status, ErrorMessage) để phục vụ quan sát vận hành (Observability) và truy vết sự cố.
   3. Áp dụng Exponential Backoff Retry (tối đa 5 lần) và Dead-Letter Queue khi vượt quá ngưỡng thử lại, cho phép người quản trị can thiệp tái xử lý qua API sau khi khắc phục nguyên nhân gốc rễ.
 - **Hệ quả**: Đảm bảo an toàn tuyệt đối chống trùng lặp sự kiện (Exactly-once semantic effect), minh bạch hóa toàn bộ quá trình phát tán sự kiện miền.
+
+## ADR-013 (ADR-TA-01): Engine tính công TA là Stored Procedure chỉ-tính, ứng dụng ghi kết quả
+- **Bối cảnh**: Phân hệ Chấm công & Nghỉ phép (TA) kế thừa engine `TA_CalculateTimeCardDate_CORE` của ezHR — một proc T-SQL ~6.000 dòng, pipeline temp table theo phase (lịch → ca/period → nghỉ/công tác → log → timeline → OT → quy công → làm tròn). Viết lại bằng C# tốn công và dễ lệch nghiệp vụ; còn để proc tự `UPDATE` bảng kết quả thì trái rule 00/50 (ghi qua EF, có rowversion, khóa kỳ, audit). Spec: `docs/hrm/TA_CORE_SPEC_V1.md`; PO chấp nhận ở TA-DEC-10 (2026-12-03).
+- **Quyết định**:
+  1. Port CORE thành `sp_Ta_Timecard_Calculate` ở chế độ **chỉ tính**: tương đương `@IsSave = 0`, chỉ đọc bảng nghiệp vụ, trả `DailyResult` (+ result set debug khi `@IsDebug = 1`). SP không ghi bảng thường, không mở transaction, chỉ dùng temp table; có tham số `@CurrentUserId` và lọc phạm vi pháp nhân fail-closed.
+  2. Tầng Application gọi SP qua `ISpExecutor`, rồi **ghi `Ta_TimecardDays` bằng EF Core** theo lô (upsert theo `EmployeeId + WorkDate`). Việc ghi kiểm tra kỳ `Locked`, rowversion, không chạm `Ta_TimecardDayOverrides` (dữ liệu sửa tay), và ghi `Ta_CalcRuns`.
+  3. Đây là ngoại lệ có chủ đích với rule 15: SP dài và không phân trang vì là engine tính toán, không phải endpoint GET danh sách. Mọi GET hiển thị bảng công vẫn dùng SP đọc phân trang như thường.
+  4. Đảm bảo đúng nghiệp vụ bằng **golden test SQL integration** (spec §10, G1–G20) chạy trên DB test riêng, và đối chiếu số với CORE trên cùng dữ liệu đầu vào.
+- **Hệ quả**: Giữ được logic đã kiểm chứng của CORE và hiệu năng set-based. Ranh giới đọc/ghi của dự án không bị phá. Đổi lại, logic tính công nằm trong T-SQL nên khó unit test bằng C#, phải dựa vào bộ golden test; mọi thay đổi engine phải chạy lại bộ golden test trước khi merge.

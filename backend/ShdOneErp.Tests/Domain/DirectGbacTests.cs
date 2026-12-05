@@ -145,4 +145,63 @@ public class DirectGbacTests
 
         (await resolver.HasGlobalPermissionAsync(userId, "org.legal_entity.create")).Should().BeFalse();
     }
+
+    /// <summary>
+    /// Regression test cho lỗi cổng phân quyền ở tầng endpoint.
+    ///
+    /// Lỗi gốc: `PermissionAuthorizationHandler` gọi `HasPermissionAsync(userId, code)`
+    /// KHÔNG truyền scope. Hàm đó chỉ khớp grant có ScopeType = "Global", nên user thuộc
+    /// nhóm scoped (LegalEntity / BusinessUnit / Branch) bị từ chối 403 ở MỌI endpoint,
+    /// dù nhóm đó đã được cấp đúng mã quyền.
+    ///
+    /// Hành vi đúng: cổng endpoint chỉ kiểm tra "có được cấp MÃ QUYỀN này không" (bất kỳ scope);
+    /// việc thu hẹp theo pháp nhân cụ thể do tầng service đảm nhiệm.
+    /// </summary>
+    [Fact]
+    public async Task HasAnyScopePermission_WithScopedGrant_ShouldReturnTrue()
+    {
+        var mockSpExecutor = new Mock<ISpExecutor>();
+        var userId = Guid.NewGuid();
+        var entityA = Guid.NewGuid();
+
+        mockSpExecutor.Setup(x => x.ExecuteStoredProcedureListAsync<EffectivePermissionDto>(
+                "sp_Identity_User_GetEffectivePermissions",
+                It.IsAny<object>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<EffectivePermissionDto>
+            {
+                new()
+                {
+                    PermissionCode = "student.directory.manage",
+                    ScopeType = "LegalEntity",
+                    ScopeLegalEntityId = entityA
+                }
+            });
+
+        var resolver = new PermissionResolver(mockSpExecutor.Object);
+
+        (await resolver.HasAnyScopePermissionAsync(userId, "student.directory.manage"))
+            .Should().BeTrue("user được cấp mã quyền ở scope LegalEntity vẫn phải qua được cổng endpoint");
+    }
+
+    [Fact]
+    public async Task HasAnyScopePermission_WhenPermissionNotGranted_ShouldReturnFalse()
+    {
+        var mockSpExecutor = new Mock<ISpExecutor>();
+        var userId = Guid.NewGuid();
+
+        mockSpExecutor.Setup(x => x.ExecuteStoredProcedureListAsync<EffectivePermissionDto>(
+                "sp_Identity_User_GetEffectivePermissions",
+                It.IsAny<object>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<EffectivePermissionDto>
+            {
+                new() { PermissionCode = "org.legal_entity.view", ScopeType = "Global" }
+            });
+
+        var resolver = new PermissionResolver(mockSpExecutor.Object);
+
+        (await resolver.HasAnyScopePermissionAsync(userId, "org.legal_entity.delete"))
+            .Should().BeFalse("deny-by-default khi không được cấp mã quyền");
+    }
 }

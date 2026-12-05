@@ -194,11 +194,22 @@ public class AddPartyRelationshipValidator : AbstractValidator<AddPartyRelations
 {
     public AddPartyRelationshipValidator()
     {
+        // Cần MỘT trong hai: hồ sơ Party liên kết, hoặc họ tên thân nhân nhập tự do.
         RuleFor(x => x.ToPartyId)
-            .NotEmpty().WithMessage("Đối tượng liên kết không được để trống.");
+            .Must((req, toPartyId) => (toPartyId.HasValue && toPartyId.Value != Guid.Empty) || !string.IsNullOrWhiteSpace(req.RelatedPersonName))
+            .WithMessage("Vui lòng nhập họ tên thân nhân hoặc chọn hồ sơ liên kết.");
 
         RuleFor(x => x.RelationshipType)
             .NotEmpty().WithMessage("Loại mối quan hệ không được để trống.")
             .MaximumLength(50).WithMessage("Loại quan hệ không vượt quá 50 ký tự.");
+
+        RuleFor(x => x.RelatedPersonName).MaximumLength(150).WithMessage("Họ tên thân nhân không vượt quá 150 ký tự.");
+        RuleFor(x => x.PhoneNumber).MaximumLength(50).WithMessage("Số điện thoại không vượt quá 50 ký tự.");
+        RuleFor(x => x.Email).MaximumLength(150).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email))
+            .WithMessage("Email thân nhân không hợp lệ.");
+        RuleFor(x => x.NationalId).MaximumLength(50).WithMessage("Số CCCD/Hộ chiếu không vượt quá 50 ký tự.");
+        RuleFor(x => x.Occupation).MaximumLength(100).WithMessage("Nghề nghiệp không vượt quá 100 ký tự.");
+        RuleFor(x => x.Address).MaximumLength(250).WithMessage("Địa chỉ không vượt quá 250 ký tự.");
+        RuleFor(x => x.Notes).MaximumLength(500).WithMessage("Ghi chú không vượt quá 500 ký tự.");
     }
 }

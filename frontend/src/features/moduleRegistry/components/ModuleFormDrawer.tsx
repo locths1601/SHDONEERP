@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { SideDrawer } from '../../../components/common/Modal';
 import { Button } from '../../../components/common/Button';
+import { CustomSelect } from '@/components/common/CustomSelect';
 import { Module, ModuleStatus, CreateModuleRequest, UpdateModuleRequest } from '../types/moduleRegistry';
 import { useCreateModule, useUpdateModule, useModuleHierarchy } from '../hooks/useModuleRegistry';
 
@@ -37,6 +38,7 @@ export const ModuleFormDrawer: React.FC<ModuleFormDrawerProps> = ({ isOpen, onCl
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -131,13 +133,12 @@ export const ModuleFormDrawer: React.FC<ModuleFormDrawerProps> = ({ isOpen, onCl
       onClose={onClose}
       title={isEditing ? 'Cập nhật Phân hệ (Module)' : 'Đăng ký Phân hệ mới'}
       subtitle={isEditing ? `Mã phân hệ: ${module?.code}` : 'Đăng ký metadata phân hệ nghiệp vụ vào Registry tập trung'}
-      width="lg"
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button variant="primary" size="sm" onClick={handleSubmit(onSubmit)} isLoading={isSubmitting}>
+          <Button variant="primary" onClick={handleSubmit(onSubmit)} isLoading={isSubmitting}>
             {isEditing ? 'Lưu thay đổi' : 'Tạo phân hệ'}
           </Button>
         </>
@@ -193,7 +194,7 @@ export const ModuleFormDrawer: React.FC<ModuleFormDrawerProps> = ({ isOpen, onCl
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           {/* Version */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
@@ -227,21 +228,28 @@ export const ModuleFormDrawer: React.FC<ModuleFormDrawerProps> = ({ isOpen, onCl
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           {/* Status */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Trạng thái
             </label>
-            <select
-              {...register('status')}
-              className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="Active">Active (Hoạt động)</option>
-              <option value="Beta">Beta (Thử nghiệm)</option>
-              <option value="Deprecated">Deprecated (Sắp khai tử)</option>
-              <option value="Inactive">Inactive (Vô hiệu hóa)</option>
-            </select>
+            <Controller
+              name="status"
+              control={control}
+              render={({ field }) => (
+                <CustomSelect
+                  value={field.value}
+                  onChange={(v) => field.onChange(v as ModuleStatus)}
+                  options={[
+                    { value: 'Active', label: 'Active (Hoạt động)' },
+                    { value: 'Beta', label: 'Beta (Thử nghiệm)' },
+                    { value: 'Deprecated', label: 'Deprecated (Sắp khai tử)' },
+                    { value: 'Inactive', label: 'Inactive (Vô hiệu hóa)' },
+                  ]}
+                />
+              )}
+            />
           </div>
 
           {/* Icon Selector */}
@@ -249,16 +257,17 @@ export const ModuleFormDrawer: React.FC<ModuleFormDrawerProps> = ({ isOpen, onCl
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Biểu tượng (Icon)
             </label>
-            <select
-              {...register('icon')}
-              className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              {COMMON_ICONS.map((icon) => (
-                <option key={icon} value={icon}>
-                  {icon}
-                </option>
-              ))}
-            </select>
+            <Controller
+              name="icon"
+              control={control}
+              render={({ field }) => (
+                <CustomSelect
+                  value={field.value}
+                  onChange={(v) => field.onChange(v)}
+                  options={COMMON_ICONS.map((icon) => ({ value: icon, label: icon }))}
+                />
+              )}
+            />
           </div>
         </div>
 
@@ -267,24 +276,28 @@ export const ModuleFormDrawer: React.FC<ModuleFormDrawerProps> = ({ isOpen, onCl
           <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
             Phân hệ cha (Trực thuộc)
           </label>
-          <select
-            {...register('parentModuleId')}
-            className="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-          >
-            <option value="">-- Phân hệ gốc (Cấp cao nhất) --</option>
-            {hierarchy
-              ?.filter((m) => m.id !== module?.id)
-              .map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.code})
-                </option>
-              ))}
-          </select>
+          <Controller
+            name="parentModuleId"
+            control={control}
+            render={({ field }) => (
+              <CustomSelect
+                value={field.value}
+                onChange={(v) => field.onChange(v)}
+                placeholder="-- Phân hệ gốc (Cấp cao nhất) --"
+                options={[
+                  { value: '', label: '-- Phân hệ gốc (Cấp cao nhất) --' },
+                  ...(hierarchy ?? [])
+                    .filter((m) => m.id !== module?.id)
+                    .map((m) => ({ value: m.id, label: `${m.name} (${m.code})` })),
+                ]}
+              />
+            )}
+          />
           <p className="text-[11px] text-slate-500 mt-1">Dùng để phân cấp menu hoặc tổ chức nhóm module con.</p>
         </div>
 
         {/* Date Ranges */}
-        <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 pt-2 border-t border-slate-100">
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Hiệu lực từ ngày
