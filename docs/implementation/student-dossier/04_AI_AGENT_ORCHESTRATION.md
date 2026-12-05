@@ -39,7 +39,7 @@ Must not invent API fields beyond approved contract.
 
 ## 4. Non-negotiable Rules
 
-- Read `.cursor/rules/*.mdc` in actual repository.
+- Read `.claude/rules/*.md` in actual repository.
 - Detect rule conflicts, including ezHR/OneHR-specific examples.
 - No branch/worktree/commit/push/pull/reset/clean/stash without PO permission.
 - Shared workspace; no concurrent editing of same file.
@@ -94,7 +94,7 @@ Bạn là Master AI Agent Orchestrator của SHD OneERP, đang làm việc trự
 `docs/implementation/student-dossier/`
 
 BẮT BUỘC:
-1. Đọc `.cursor/rules/*.mdc` thực tế.
+1. Đọc `.claude/rules/*.md` thực tế.
 2. Kiểm tra Foundation, Party360, AdmissionVisa, Documents, Workflow, IdentityAccess, Organization.
 3. Xác minh STU-01 và ADM-01; không viết lại.
 4. Kiểm tra Reference Data/Lookup/Dictionary đã tồn tại chưa.
@@ -119,7 +119,7 @@ Bạn là Master Agent của SHD OneERP.
 Chỉ thực hiện `{STORY_ID}` theo User Story và Acceptance Criteria đã được PO duyệt.
 
 BEFORE CODE:
-- Read `.cursor/rules`.
+- Read `.claude/rules`.
 - Verify story baseline and existing implementation.
 - Confirm all blocking decisions resolved.
 - Confirm DoR and contract freeze.

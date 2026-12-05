@@ -7,12 +7,25 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 |---|---|---|---|---|
 | 0098–0103 | TA-0 / TA-1 | schema, permissions, read procedures, roster | — | applied to `ShdOneErpDb` by 2026-12-05, in `22e117b` |
 | 0104 | T03 | `dbo.GuidList` table type | 2026-12-05 | merged `687c4de`; applied to `ShdOneErpDb` 2026-12-05 |
-| 0105–0106 | T04 | attendance profiles (read procedures, any schema addition) | 2026-12-05 | handed out |
+| 0105 | T04 | attendance profiles (`sp_Ta_Log_Profile_GetPaged`) | 2026-12-05 | merged `1f7e704`; not yet applied to `ShdOneErpDb` |
+| 0106 | — | returned unused by T04; retired (gaps are harmless, and re-issuing a low number risks colliding with the migration lock) | 2026-12-05 | retired |
 | 0107 | T10 | daily shift-change import (`TaScheduleImportPatternList`) | 2026-12-05 | merged `bb3a8ce`; not yet applied to `ShdOneErpDb` |
-| 0108–0111 | T11 | engine walking skeleton (orchestrator + phase procedures, timecard reads) | 2026-12-05 | handed out |
-| 0112–0115 | T19 | approval kernel + leave request | 2026-12-05 | handed out |
+| 0108–0109 | T11 | engine walking skeleton (orchestrator + phase procedures, timecard reads) | 2026-12-05 | merged `d648b7c`; not yet applied to `ShdOneErpDb` |
+| 0110–0111 | — | returned unused by T11; retired | 2026-12-05 | retired |
+| 0112–0113 | T19 | approval kernel + leave request | 2026-12-05 | merged `61bea01`; not yet applied to `ShdOneErpDb` |
+| 0114–0115 | — | returned unused by T19; retired | 2026-12-05 | retired |
 | 0116 | T37 | schedule hardening (overlap guard) | 2026-12-05 | handed out |
+| 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source) | 2026-12-05 | handed out |
+| 0119–0120 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | handed out |
+| 0121–0122 | T16 | monthly timecard grid and day drawer | 2026-12-05 | handed out |
+| 0123–0124 | T21 | leave balance MVP | 2026-12-05 | handed out |
+| 0125–0126 | T22 | mission request | 2026-12-05 | handed out |
 
 Unused numbers of a range are returned here when the ticket merges.
 
-Next free number on 2026-12-05: **0117**.
+2026-12-05 (E03, `f80cf77`): `database/migrations.lock` records applied migrations; after applying new ones to
+`ShdOneErpDb`, run `database/scripts/lock-migrations.ps1` and commit the lock. A migration numbered at or below an
+already locked number fails the check, so lock only when every lower handed-out number has merged, and never
+re-issue a returned number.
+
+Next free number on 2026-12-05: **0127**.

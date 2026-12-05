@@ -28,4 +28,4 @@ Sources (spec, notes, transcripts, subagent reports) are cited, never copied.
 - Legacy survey: `docs/hrm/ATTENDANCE_CORE_INHERITANCE_SURVEY.md`. ADR-013 in `docs/10_ADR.md`.
 - Exploration notes (outside the repo): `C:\Users\LOCLE\.claude\projects\E--MyProject-SHDONEERP\ta-core\notes\`.
 - Tickets: `.scratch/ta-core/issues/`.
-- Binding rules: `.claude/rules/*.mdc`.
+- Binding rules: `.claude/rules/*.md` (named `*.mdc` until E03, `f80cf77`, 2026-12-05). Root pointers: `AGENTS.md`, `CODING_STANDARDS.md`.

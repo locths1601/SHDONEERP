@@ -9,8 +9,6 @@ import type {
   StudentSponsorshipFile,
 } from './types';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3110/api/v1';
-
 /** Lấy tên file từ Content-Disposition (ưu tiên filename*=UTF-8''...). */
 const fileNameFromHeader = (header: string | null, fallback: string) => {
   if (!header) return fallback;
@@ -26,10 +24,9 @@ const fileNameFromHeader = (header: string | null, fallback: string) => {
   return plain ? plain[1] : fallback;
 };
 
-/** Tải file nhị phân từ API (kèm token), giữ tên file chuẩn do máy chủ đặt. */
+/** Tải file nhị phân từ API (qua `apiClient.fetchRaw`), giữ tên file chuẩn do máy chủ đặt. */
 export const downloadFromApi = async (path: string, fallbackName: string): Promise<{ fileName: string; fileCount?: number }> => {
-  const token = localStorage.getItem('shd_access_token');
-  const response = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+  const response = await apiClient.fetchRaw(path);
   if (!response.ok) {
     let message = 'Không tải được tệp.';
     let code: string | undefined;

@@ -1,0 +1,7 @@
+# Files in backend/ShdOneErp.Infrastructure/Persistence/StoredProcedures/ReadServices that do not read through
+# ISpExecutor only (rule 15 section 1, rule 50 DON'T 2). They existed when the guard was written (2026-12-05).
+# Guard: ReadServiceStoredProcedureGuardTests. Fix a line, then delete it. Do not add lines.
+#
+# key (file name) | note
+ChecklistReadService.Sp.cs | calls its stored procedures through its own SqlConnection and Dapper instead of ISpExecutor
+CrmLeadReadService.Sp.cs | the file also holds CrmSequenceCode, SqlCrmLeadCodeGenerator and SqlCrmOpportunityCodeGenerator, which take ShdOneErpDbContext (write-side code generators); the read service itself uses ISpExecutor

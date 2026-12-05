@@ -200,8 +200,6 @@ export interface PayComponentItem extends HrmSetupItem {
   minAuthorityLevel?: number | null;
 }
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3110/api/v1';
-
 export const hrmLegalService = {
   legal: (employeeId: string) => apiClient.get<EmployeeLegal>(`/hrm/employees/${employeeId}/legal`),
   updateIdentifiers: (employeeId: string, body: LegalIdentifiers & { rowVersionBase64?: string | null }) =>
@@ -220,8 +218,7 @@ export const hrmLegalService = {
   },
   /** Mở file đã ký ở tab mới (tải kèm token). */
   openFile: async (kind: 'contracts' | 'amendments', id: string) => {
-    const token = localStorage.getItem('shd_access_token');
-    const response = await fetch(`${BASE_URL}/hrm/legal/${kind}/${id}/file`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    const response = await apiClient.fetchRaw(`/hrm/legal/${kind}/${id}/file`);
     if (!response.ok) throw new Error('Không mở được file.');
     const url = URL.createObjectURL(await response.blob());
     window.open(url, '_blank', 'noopener');

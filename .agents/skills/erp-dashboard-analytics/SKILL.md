@@ -9,10 +9,10 @@ description: >-
 # ERP Dashboards, KPIs & Operational Analytics
 
 ## Source of Truth & `.claude/rules` Mapping
-Before designing or building any dashboard, KPI strip, or chart in this repository, read and enforce these authoritative rules (`.claude/rules/*.mdc` always take precedence if updated):
-- **`.claude/rules/20-frontend-component-rules.mdc`** (§1 reuse shared `StatCard`, `CollapsibleCard`, `LineChart`, `StatusBadge`, `Skeleton`, `EmptyState`; §3 fetch metrics via `services/*Service.ts` + TanStack Query, never direct `fetch`/`axios`).
-- **`.claude/rules/25-ui-ux-experience.mdc`** (§3 Vietnamese default + Light/Dark mode; §4 KPI/Overview/Funnel blocks placed above a DataGrid MUST be collapsed by default with user toggle + persisted preference; §5 `short:` & 4-viewport responsiveness).
-- **`.claude/rules/50-do-and-dont.mdc`** (DON'T #6: never ship hardcoded/static mock KPI numbers and mark DONE — bind to real Stored Procedure–backed GET endpoints).
+Before designing or building any dashboard, KPI strip, or chart in this repository, read and enforce these authoritative rules (`.claude/rules/*.md` always take precedence if updated):
+- **`.claude/rules/20-frontend-component-rules.md`** (§1 reuse shared `StatCard`, `CollapsibleCard`, `LineChart`, `StatusBadge`, `Skeleton`, `EmptyState`; §3 fetch metrics via `services/*Service.ts` + TanStack Query, never direct `fetch`/`axios`).
+- **`.claude/rules/25-ui-ux-experience.md`** (§3 Vietnamese default + Light/Dark mode; §4 KPI/Overview/Funnel blocks placed above a DataGrid MUST be collapsed by default with user toggle + persisted preference; §5 `short:` & 4-viewport responsiveness).
+- **`.claude/rules/50-do-and-dont.md`** (DON'T #6: never ship hardcoded/static mock KPI numbers and mark DONE — bind to real Stored Procedure–backed GET endpoints).
 - **Concrete workspace files to reuse**: `frontend/src/components/common/{StatCard,CollapsibleCard,LineChart,Card,StatusBadge,Skeleton,EmptyState,PageContainer}.tsx`, `docs/07_UI_UX_STANDARDS.md`.
 
 ERP analytics exist to trigger **action**, not decoration. Every metric should answer "what needs attention right now?" and link directly to the filtered operational queue behind it.

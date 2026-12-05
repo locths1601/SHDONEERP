@@ -1,0 +1,83 @@
+import React, { useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { Info } from 'lucide-react';
+import { PageContainer, Tabs } from '@/components/common';
+import { legalEntityService } from '@/features/organization/services/legalEntityService';
+import { ProfilesTab } from '../components/ProfilesTab';
+
+type LogTab = 'profiles';
+
+/** Tab mở mặc định của /ta/logs. */
+const DEFAULT_TAB: LogTab = 'profiles';
+
+const TAB_ITEMS: { id: LogTab; label: string; shortLabel: string; description: string }[] = [
+  {
+    id: 'profiles',
+    label: 'Hồ sơ chấm công',
+    shortLabel: 'Hồ sơ',
+    description: 'Mã trên máy chấm công, quyền check-in web / điện thoại và miễn chấm công của từng nhân viên.',
+  },
+];
+
+/**
+ * Log chấm công (TA-2). Tab đầu tiên: hồ sơ chấm công của nhân viên. Tab và bộ lọc được giữ trên URL;
+ * đổi tab thì xoá bộ lọc của tab cũ.
+ */
+export const TaLogPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const activeTab = (TAB_ITEMS.some((t) => t.id === rawTab) ? rawTab : DEFAULT_TAB) as LogTab;
+  const tabDef = TAB_ITEMS.find((t) => t.id === activeTab)!;
+
+  // Lưới gọi liền hai bản vá trong cùng một nhịp (đổi cỡ trang rồi về trang 1): bản vá sau phải chồng lên bản vá trước
+  // chứ không ghi đè nó, nên luôn vá trên tham số mới nhất thay vì trên `searchParams` của lần render này.
+  const latestParams = useRef(searchParams);
+  latestParams.current = searchParams;
+  const updateParams = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(latestParams.current);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    latestParams.current = next;
+    setSearchParams(next, { replace: true });
+  };
+  const changeTab = (tab: string) => setSearchParams(new URLSearchParams(tab === DEFAULT_TAB ? {} : { tab }), { replace: true });
+
+  const { data: legalEntities = [] } = useQuery({
+    queryKey: ['legal-entities-lookup'],
+    queryFn: async () => (await legalEntityService.getLookup()) || [],
+    staleTime: 5 * 60 * 1000,
+  });
+
+  return (
+    <PageContainer
+      compact
+      title="Log chấm công"
+      subtitle="Hồ sơ chấm công của nhân viên và log chấm công"
+      breadcrumbs={[{ label: 'Chấm công (TA)' }, { label: 'Log chấm công' }]}
+      headerMeta={
+        <span className="inline-flex max-w-full items-center gap-1 text-xs text-slate-500 dark:text-slate-400" title={tabDef.description}>
+          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="hidden truncate 2xl:inline">{tabDef.description}</span>
+          <span className="sr-only 2xl:hidden">{tabDef.description}</span>
+        </span>
+      }
+      actions={
+        // QUY TẮC 2 HÀNG: tab nằm ở header, toolbar của lưới là hàng 2.
+        <div className="w-full min-w-0 lg:w-[14rem]">
+          <Tabs
+            tabs={TAB_ITEMS.map(({ id, label, shortLabel }) => ({ id, label, shortLabel }))}
+            activeTab={activeTab}
+            onChange={changeTab}
+            showDropdown
+            size="sm"
+            className="!border-b-0 !bg-transparent"
+          />
+        </div>
+      }
+    >
+      {activeTab === 'profiles' && <ProfilesTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
+    </PageContainer>
+  );
+};
+
+export default TaLogPage;

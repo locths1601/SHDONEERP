@@ -1,0 +1,5 @@
+# Network calls that do not go through lib/apiClient.ts (rule 20 section 3). They existed when the guard was
+# written (2026-12-05). Guard: src/test/guards/ruleGuards.test.ts. Fix a line, then delete it. Do not add lines.
+#
+# key (path under src/ # occurrence in that file) | note
+services/attachmentService.ts#1 | XMLHttpRequest upload (needed for progress events): sends the stored token and does not refresh the session on 401

@@ -1,8 +1,13 @@
 # Agent playbook
 
 Facts an implementer needs before touching the repo. Each is dated; verify against the code if in doubt.
-Binding rules are in `.claude/rules/*.mdc` (Cursor format, so they are NOT auto-loaded into a Claude context —
-read them explicitly; noted 2026-12-05).
+Binding rules are in `.claude/rules/`. Until 2026-12-05 they were Cursor-format `*.mdc` files that no Claude
+context loaded; E03 (`f80cf77`) renamed them to `*.md` with `paths:` frontmatter and added root `AGENTS.md`
+(pointers) and `CODING_STANDARDS.md` (for reviewers). Whether a live session auto-loads them was not confirmed on
+that date, so keep reading the ones your work touches explicitly.
+
+Mechanical rules are enforced by guard tests (`backend/ShdOneErp.Tests/Architecture/`, `frontend/src/test/guards/`)
+that `check.ps1` runs; each has a baseline list of old violations that may only shrink (E03, 2026-12-05).
 
 ## Layout (as of `22e117b`, 2026-12-05)
 

@@ -149,10 +149,7 @@ function apiClientBaseUrl(): string {
 
 /** Tải nội dung file dạng Blob (không đi qua envelope JSON của backend). */
 async function downloadBlob(path: string): Promise<Blob> {
-  const token = readAccessToken();
-  const response = await fetch(`${apiClientBaseUrl()}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const response = await apiClient.fetchRaw(path);
 
   if (!response.ok) {
     throw new Error(`Tải tệp thất bại (HTTP ${response.status}).`);
