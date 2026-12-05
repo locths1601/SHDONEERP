@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, CalendarCheck, CalendarRange, Lock, LockOpen, Plus, RefreshCw } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CalendarRange, Lock, LockOpen, Plus, RefreshCw, Users } from 'lucide-react';
 import { Button, Can, CustomSelect, FilterChip, InlineFilterChips, PageContainer, SearchInput } from '@/components/common';
 import { DataGrid, type Column } from '@/components/common/DataGrid';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
 import { useAuthStore } from '@/stores/authStore';
 import { ALL_SCOPES, formatNumberVi, readServerSort, serverSortPatch, useRowConfirm, type ServerSortMap } from '../../shared';
 import { CreatePeriodDrawer } from '../components/CreatePeriodDrawer';
+import { PeriodApprovalsDrawer } from '../components/PeriodApprovalsDrawer';
 import { PeriodStatusBadge } from '../components/PeriodStatusBadge';
 import { PeriodTransitionDialog } from '../components/PeriodTransitionDialog';
 import { PERIOD_STATUSES, PERIOD_STATUS_META, TA_PERIOD_MANAGE_PERMISSION } from '../constants';
@@ -140,6 +141,10 @@ export const TaPeriodsPage: React.FC = () => {
   });
 
   const [creating, setCreating] = useState(false);
+  // Bảng công đơn vị của một kỳ (T35). Giữ theo id để ngăn kéo thấy trạng thái kỳ mới nhất sau khi danh sách tải lại.
+  const [approvalsOfId, setApprovalsOfId] = useState<string | null>(null);
+  const setApprovalsOf = (p: TaPeriod) => setApprovalsOfId(p.id);
+  const approvalsOf = approvalsOfId ? (items.find((p) => p.id === approvalsOfId) ?? null) : null;
 
   const legalEntityName = legalEntityId ? legalEntities.find((le) => le.id === legalEntityId)?.name ?? 'đã chọn' : null;
   const activeSearch = searchTerm.trim();
@@ -240,7 +245,7 @@ export const TaPeriodsPage: React.FC = () => {
     {
       key: 'actions',
       header: '',
-      width: canManage ? '190px' : '48px',
+      width: canManage ? '220px' : '76px',
       align: 'right',
       stickyRight: true,
       sortable: false,
@@ -253,6 +258,19 @@ export const TaPeriodsPage: React.FC = () => {
               <Link to={timecardLinkFor(r)} onClick={(e) => e.stopPropagation()}>
                 <CalendarCheck className="h-3.5 w-3.5" />
               </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="w-7 px-0"
+              title={`Bảng công đơn vị — kỳ ${r.code}`}
+              aria-label={`Xem bảng công đơn vị kỳ ${r.code}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setApprovalsOf(r);
+              }}
+            >
+              <Users className="h-3.5 w-3.5" />
             </Button>
             {canManage && (
               <Button
@@ -281,7 +299,7 @@ export const TaPeriodsPage: React.FC = () => {
     <PageContainer
       compact
       title="Kỳ công"
-      subtitle="Kỳ công theo pháp nhân: mở cho nhân viên xác nhận, quản lý duyệt, khóa và mở lại (có lý do)"
+      subtitle="Kỳ công theo pháp nhân: mở cho nhân viên xác nhận, các đơn vị duyệt bảng công, khóa và mở lại (có lý do)"
       breadcrumbs={[{ label: 'Chấm công (TA)' }, { label: 'Kỳ công' }]}
     >
       <DataGrid
@@ -397,6 +415,7 @@ export const TaPeriodsPage: React.FC = () => {
         }
       />
 
+      <PeriodApprovalsDrawer period={approvalsOf} onClose={() => setApprovalsOfId(null)} />
       <CreatePeriodDrawer isOpen={creating} onClose={() => setCreating(false)} legalEntities={legalEntities} defaultLegalEntityId={legalEntityId} />
       <PeriodTransitionDialog
         period={step.target}

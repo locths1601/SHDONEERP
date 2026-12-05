@@ -21,6 +21,9 @@ the integration branch `feature/ta-core`.
 - Stay in your lane: add files in your own area; do not edit another area's files. The only shared files you may
   touch are export lines in `frontend/src/features/ta/shared/index.ts` and new files under
   `backend/ShdOneErp.Application/Modules/Ta/Shared` — keep such edits minimal, they are where merges collide.
+- An endpoint that must be open to any signed-in user (self-service, or an approver who holds no `ta.*` permission)
+  gets one entry in the allow-list of `ControllerActionPolicyGuardTests`, and the entry names the test that proves the
+  service refuses everyone else. No entry without such a test. Added 2026-12-05 after T21, T22 and T35 each did this.
 - Migrations: use ONLY the numbers given in your brief, file name `database/migrations/YYYYMMDD_NNNN_PascalCase.sql`,
   idempotent, never edit an existing migration. Run them only on your lane database, never on `ShdOneErpDb`.
 - Reads go through stored procedures and `ISpExecutor`; writes through EF Core. Every endpoint declares a permission

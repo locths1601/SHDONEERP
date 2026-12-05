@@ -73,6 +73,8 @@ public class TaPeriodLockBlockersDto
     public int PendingApprovalCount { get; set; }
     /// <summary>Xác nhận công đang khiếu nại, HR chưa xử lý (T34).</summary>
     public int OpenDisputeCount { get; set; }
+    /// <summary>Nhân viên có ngày công (chưa xoá mềm) trong kỳ nhưng chưa thuộc đối tượng duyệt đơn vị nào (T35).</summary>
+    public int EmployeesWithoutApprovalCount { get; set; }
 }
 
 // ------------------------------------------------------------------ Ghi

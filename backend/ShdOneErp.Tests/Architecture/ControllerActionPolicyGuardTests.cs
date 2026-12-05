@@ -29,6 +29,10 @@ public class ControllerActionPolicyGuardTests
     // names that test. No action accepts an employee id (TaRequestsApiWiringTests.SelfServiceEndpoints_RequireSignIn_AndNeverAcceptAnEmployeeId).
     private const string TaOwn = "TA self-service, the employee comes from the account; another user's request is refused: ";
     private const string TaDecide = "TA self-service, only the assigned approver or a holder of the type's approve permission decides; anyone else is refused: ";
+    // T35: the approver of a unit's timecard is the unit head (Q-UNIT-1), who usually holds no ta.* permission.
+    private const string TaUnitDecide = "TA unit timecard approval, only the assigned approver or a holder of ta.timecard.approve at the period's legal entity sees or decides; anyone else is refused: ";
+    private const string UnitSql = "TaPeriodApprovalsSqlIntegrationTests.";
+    private const string UnitApi = "TaPeriodApprovalsApiSecurityTests.";
     private const string LeaveService = "TaRequestsLeaveServiceTests.";
     private const string LeaveSql = "TaLeaveRequestSqlIntegrationTests.";
     private const string MissionService = "TaRequestsMissionServiceTests.";
@@ -81,6 +85,11 @@ public class ControllerActionPolicyGuardTests
         ["MyTaRequestsController.SubmitMyLeaveRequest"] = TaOwn + LeaveService + "AnotherEmployee_CannotSubmitSomeoneElsesDraft_ThroughTheSelfServicePath",
         ["MyTaRequestsController.UploadMyAttachment"] = "TA self-service, the file is stored for the caller and only its uploader can attach it to a request: "
             + LeaveService + "Create_Fails_WhenAnAttachmentWasUploadedByAnotherUser_OrForAnotherLegalEntity",
+        ["MyTaTimecardApprovalsController.ApproveTimecard"] = TaUnitDecide + UnitSql + "Deciding_NeedsTheAssignment_OrTheApprovePermissionAtThePeriodsLegalEntity_AndARejectionNeedsAComment",
+        ["MyTaTimecardApprovalsController.GetMyTimecardApprovals"] = TaUnitDecide + UnitSql + "Inbox_ShowsAUnitToItsAssignee_AndUnassignedUnitsToApprovePermissionHolders_OfThatLegalEntityOnly",
+        ["MyTaTimecardApprovalsController.GetTimecardApproval"] = TaUnitDecide + UnitApi + "Detail_ForAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
+        ["MyTaTimecardApprovalsController.GetTimecardApprovalEmployees"] = TaUnitDecide + UnitApi + "Detail_ForAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
+        ["MyTaTimecardApprovalsController.RejectTimecard"] = TaUnitDecide + UnitSql + "Deciding_NeedsTheAssignment_OrTheApprovePermissionAtThePeriodsLegalEntity_AndARejectionNeedsAComment",
         ["UsersController.Lookup"] ="user picker; the SP fails closed; pinned by UserAccountApiWiringTests.UsersController_EveryActionGatedByIdentityUserPolicy_ExceptLookup",
     };
 

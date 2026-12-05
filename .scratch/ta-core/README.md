@@ -64,7 +64,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | ready-for-agent |
 | [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | ready-for-agent |
 | [T34](issues/34-employee-confirmation-auto-confirm.md) | Employee confirmation and auto-confirm | TA-5 | periods | T30, T07 | ready-for-agent |
-| [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | ready-for-agent |
+| [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | implemented `659686b`; done when the owner answers Q-UNIT-1 |
 | [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | ready-for-agent |
 | [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | done `93f4784` |
 

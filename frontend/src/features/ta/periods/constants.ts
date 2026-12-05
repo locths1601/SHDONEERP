@@ -1,5 +1,5 @@
 import type { StatusTone } from '@/components/common';
-import type { TaPeriodStatus } from './types';
+import type { TaPeriodStatus, TaUnitApprovalStatus } from './types';
 
 /**
  * Quyền của kỳ công: tạo / chuyển trạng thái / khóa / mở lại cần `ta.period.manage`; xem danh sách dùng quyền xem bảng công
@@ -33,3 +33,19 @@ export const TA_PERIOD_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
 
 /** Khóa truy vấn của khu vực — khu vực khác làm đổi số ngày công của kỳ có thể invalidate khóa này. */
 export const TA_PERIODS_QUERY_KEY = ['ta-periods'] as const;
+
+// ---------------------------------------------------------------- Bảng công đơn vị (T35)
+
+/** Duyệt thay đơn vị chưa có người được giao (HR). Trưởng đơn vị duyệt đơn vị được giao mà không cần quyền này. */
+export const TA_TIMECARD_APPROVE_PERMISSION = 'ta.timecard.approve';
+export const UNIT_APPROVAL_COMMENT_MAX_LENGTH = 1000;
+
+export const UNIT_APPROVAL_STATUS_META: Record<TaUnitApprovalStatus, { label: string; tone: StatusTone; hint: string }> = {
+  Pending: { label: 'Chờ duyệt', tone: 'warning', hint: 'Chờ người duyệt của đơn vị.' },
+  InProgress: { label: 'Đang duyệt', tone: 'info', hint: 'Đã qua một cấp, chờ cấp duyệt tiếp theo.' },
+  Approved: { label: 'Đã duyệt', tone: 'success', hint: 'Dữ liệu công của đơn vị thay đổi thì quay về chờ duyệt.' },
+  Rejected: { label: 'Bị từ chối', tone: 'danger', hint: 'HR xử lý lý do từ chối rồi gửi duyệt lại.' },
+};
+
+/** Khóa truy vấn bảng công đơn vị (danh sách theo kỳ, hộp duyệt, chi tiết). */
+export const TA_PERIOD_APPROVALS_QUERY_KEY = ['ta-period-approvals'] as const;
