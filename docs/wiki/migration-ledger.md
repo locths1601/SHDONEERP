@@ -16,7 +16,8 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0114–0115 | — | returned unused by T19; retired | 2026-12-05 | retired |
 | 0116 | — | returned unused by T37 (merged without a migration); retired | 2026-12-05 | retired |
 | 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source) | 2026-12-05 | handed out |
-| 0119–0120 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | handed out |
+| 0119 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0120 returned unused, retired) |
+| 0127–0128 | T13 | engine: card-count modes, rounding, exemption | 2026-12-05 | handed out |
 | 0121–0122 | T16 | monthly timecard grid and day drawer | 2026-12-05 | handed out |
 | 0123–0124 | T21 | leave balance MVP | 2026-12-05 | handed out |
 | 0125–0126 | T22 | mission request | 2026-12-05 | handed out |
@@ -28,4 +29,4 @@ Unused numbers of a range are returned here when the ticket merges.
 already locked number fails the check, so lock only when every lower handed-out number has merged, and never
 re-issue a returned number.
 
-Next free number on 2026-12-05: **0127**.
+Next free number on 2026-12-05: **0129**.
