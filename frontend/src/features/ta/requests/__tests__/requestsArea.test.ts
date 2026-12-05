@@ -47,15 +47,29 @@ const detail = (over: Partial<TaLeaveRequestDetail> = {}): TaLeaveRequestDetail 
 describe('khu vực đơn từ TA — đăng ký', () => {
   const screen = (path: string) => area.screens.find((s) => s.path === path);
 
-  it('màn HR cần quyền xem đơn nghỉ; màn tự phục vụ chỉ cần đăng nhập', () => {
+  it('mỗi màn HR cần quyền xem của ĐÚNG loại đơn; màn tự phục vụ chỉ cần đăng nhập', () => {
     expect(area.key).toBe('requests');
     expect(screen('ta/requests')?.permission).toBe('ta.leave_request.view');
+    expect(screen('ta/mission-requests')?.permission).toBe('ta.mission_request.view');
     expect(screen('me/leave-requests')?.permission).toBeNull();
   });
 
-  it('mục menu: "Đơn từ" trong nhóm chấm công (thứ tự 30 của migration 0099), "Đơn nghỉ của tôi" trong nhóm Của tôi', () => {
+  it('mục menu: "Đơn từ" (30, migration 0099) rồi "Đơn công tác" trong nhóm chấm công; "Đơn của tôi" trong nhóm Của tôi', () => {
     expect(screen('ta/requests')?.nav).toMatchObject({ group: 'ta', order: 30, label: 'Đơn từ' });
-    expect(screen('me/leave-requests')?.nav).toMatchObject({ group: 'me', label: 'Đơn nghỉ của tôi' });
+    expect(screen('ta/mission-requests')?.nav).toMatchObject({ group: 'ta', order: 31, label: 'Đơn công tác' });
+    expect(screen('me/leave-requests')?.nav).toMatchObject({ group: 'me', label: 'Đơn của tôi' });
+  });
+});
+
+describe('thao tác trên một đơn công tác dùng chung quy tắc với đơn nghỉ', () => {
+  const mission = (over: Partial<{ status: TaLeaveRequestDetail['status']; isMine: boolean; canDecide: boolean; canHrCancel: boolean; canHrSubmit: boolean }> = {}) => ({
+    status: 'Approved' as TaLeaveRequestDetail['status'], fromDate: '2026-12-10T00:00:00', isMine: true, canDecide: false, canHrCancel: false, canHrSubmit: false, ...over,
+  });
+
+  it('chủ đơn hủy đơn công tác đã duyệt chỉ trước ngày đầu của đơn; từ ngày đó HR hủy', () => {
+    expect(leaveRequestActions(mission(), 'me', '2026-12-09')).toMatchObject({ cancel: true, reasonRequired: true });
+    expect(leaveRequestActions(mission(), 'me', '2026-12-10').cancel).toBe(false);
+    expect(leaveRequestActions(mission({ isMine: false, canHrCancel: true }), 'hr', '2026-12-10')).toMatchObject({ cancel: true, reasonRequired: true });
   });
 });
 

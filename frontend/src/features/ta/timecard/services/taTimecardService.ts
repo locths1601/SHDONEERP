@@ -1,6 +1,16 @@
 import { apiClient } from '@/lib/apiClient';
 import type { PagedData } from '@/types/api';
-import type { RecalculateTaTimecardRequest, TaCalcRun, TaTimecardDay, TaTimecardDayDetail, TaTimecardGridQuery, TaTimecardGridRow } from '../types';
+import type {
+  RecalculateTaTimecardRequest,
+  StartTaCalcRunRequest,
+  TaCalcRun,
+  TaCalcRunListItem,
+  TaCalcRunQuery,
+  TaTimecardDay,
+  TaTimecardDayDetail,
+  TaTimecardGridQuery,
+  TaTimecardGridRow,
+} from '../types';
 
 const BASE_URL = '/ta/timecards';
 
@@ -21,4 +31,13 @@ export const taTimecardService = {
 
   /** Chạy lại bộ tính công cho các nhân viên trong khoảng ngày (quyền ta.timecard.manage). */
   recalculate: (payload: RecalculateTaTimecardRequest) => apiClient.post<TaCalcRun>(`${BASE_URL}/recalculate`, payload),
+
+  /**
+   * Tính lại NỀN cho một pháp nhân (danh sách nhân viên / một đơn vị kèm đơn vị con / cả pháp nhân), tối đa 62 ngày: trả ngay lần
+   * chạy ở trạng thái Queued, worker nền xử lý theo lô 200 nhân viên (quyền ta.timecard.manage tại pháp nhân).
+   */
+  startRun: (payload: StartTaCalcRunRequest) => apiClient.post<TaCalcRun>(`${BASE_URL}/runs`, payload),
+
+  /** Danh sách lần tính công của các pháp nhân được tính lại, mới nhất trước (quyền ta.timecard.manage). */
+  getRuns: (q: TaCalcRunQuery) => apiClient.get<PagedData<TaCalcRunListItem>>(`${BASE_URL}/runs`, { ...q }),
 };

@@ -178,6 +178,7 @@ const DETAIL: TaTimecardDayDetail = {
     leaveSocialInsuranceCardCount: 0,
     missionCardCount: 0,
     absentCardCount: 0.5,
+    holidayCardCount: 0,
     recognizedCardCount: 0.5,
     calculationStatus: 'MissingOut',
     debugNote: null,

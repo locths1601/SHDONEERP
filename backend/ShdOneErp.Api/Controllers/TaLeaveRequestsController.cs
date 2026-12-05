@@ -43,6 +43,20 @@ public class TaLeaveRequestsController : ApiControllerBase
         return detail == null ? ApiError("NOT_FOUND", "Không tìm thấy đơn nghỉ.", StatusCodes.Status404NotFound) : ApiOk(detail);
     }
 
+    /// <summary>Tệp đính kèm của đơn — cần quyền xem tại pháp nhân của đơn.</summary>
+    [HttpGet("{id:guid}/attachments")]
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> GetAttachments(Guid id, CancellationToken ct)
+        => ApiOk(await _attachments.ListAsync(TaRequestTypes.Leave, id, TaRequestActor.Hr, ct));
+
+    [HttpGet("{id:guid}/attachments/{documentId:guid}")]
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> DownloadAttachment(Guid id, Guid documentId, CancellationToken ct)
+    {
+        var file = await _attachments.OpenAsync(TaRequestTypes.Leave, id, documentId, TaRequestActor.Hr, ct);
+        return file.Success ? File(file.Data!.Content, file.Data.ContentType, file.Data.FileName) : FromResult(file);
+    }
+
     /// <summary>Loại nghỉ chọn được khi lập đơn thay một nhân viên.</summary>
     [HttpGet("leave-type-options")]
     [Authorize(Policy = CreatePolicy)]

@@ -64,6 +64,8 @@ export interface TaTimecardDay {
   leaveSocialInsuranceCardCount: number;
   missionCardCount: number;
   absentCardCount: number;
+  /** Công lễ (T15) — cột riêng, đã nằm trong `recognizedCardCount`. */
+  holidayCardCount: number;
   recognizedCardCount: number;
   calculationStatus: TaCalculationStatus | (string & {}) | null;
   debugNote: string | null;
@@ -268,4 +270,55 @@ export interface TaTimecardDayDetail {
   effective: TaTimecardEffectiveValues;
   overrides: TaTimecardDayOverride[];
   debug: TaTimecardDayDebug | null;
+}
+
+// ------------------------------------------------------------------ Tính lại nền + danh sách lần chạy — T17
+
+/** Phạm vi một lần tính lại nền: danh sách nhân viên, một đơn vị (kèm đơn vị con) hoặc cả pháp nhân. */
+export type TaCalcRunScopeKind = 'Employees' | 'OrgUnit' | 'LegalEntity';
+
+/** POST /ta/timecards/runs — trả ngay lần chạy ở trạng thái Queued. Chọn `employeeIds` HOẶC `orgUnitId` (hoặc không cái nào). */
+export interface StartTaCalcRunRequest {
+  legalEntityId: string;
+  employeeIds?: string[] | null;
+  orgUnitId?: string | null;
+  fromDate: string;
+  toDate: string;
+}
+
+/** GET /ta/timecards/runs — mới nhất trước; chỉ gồm lần chạy của pháp nhân người dùng được tính lại. */
+export interface TaCalcRunQuery {
+  legalEntityId?: string;
+  status?: TaCalcRunStatus;
+  trigger?: TaCalcTrigger;
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface TaCalcRunListItem {
+  id: string;
+  trigger: TaCalcTrigger;
+  status: TaCalcRunStatus;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  fromDate: string;
+  toDate: string;
+  scopeKind: TaCalcRunScopeKind;
+  scopeEmployeeCount: number | null;
+  scopeOrgUnitId: string | null;
+  scopeOrgUnitName: string | null;
+  /** Đã tính và lưu tới lúc này (tăng sau mỗi lô 200 nhân viên khi đang chạy). */
+  employeeCount: number;
+  dayRowCount: number;
+  createdAtUtc: string;
+  startedAtUtc: string | null;
+  finishedAtUtc: string | null;
+  durationMs: number | null;
+  /** null = lần chạy của hệ thống (đêm / sự kiện), chạy dưới tài khoản dịch vụ tính công. */
+  requestedByUserId: string | null;
+  requestedByName: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  failedBatch: number | null;
+  batchCount: number | null;
 }

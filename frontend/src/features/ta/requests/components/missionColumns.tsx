@@ -1,0 +1,174 @@
+import type { Column } from '@/components/common';
+import { StatusBadge } from '@/components/common';
+import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
+import { formatUtcDateTime } from '@/lib/utils';
+import { MISSION_KIND_LABELS, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS } from '../constants';
+import type { MyTaRequestListItem, TaLeaveUnit, TaMissionKind, TaMissionRequestListItem, TaMissionUnit, TaRequestStatus } from '../types';
+import { formatLeaveRange, formatLeaveTotal } from '../utils/leave';
+import { formatMinutes, formatMissionCost, formatMissionRange, formatMissionTotal } from '../utils/mission';
+import { RequestStatusBadge } from './RequestStatusBadge';
+
+const dash = <span className="text-xs text-slate-400 dark:text-slate-500">—</span>;
+const cell = 'whitespace-nowrap text-xs tabular-nums text-slate-700 dark:text-slate-200';
+
+interface Handled {
+  status: TaRequestStatus;
+  approverUserId: string | null;
+  approverName: string | null;
+  decidedByUserId: string | null;
+  decidedByName: string | null;
+}
+
+/** Ai đang giữ đơn / đã quyết định: người duyệt được giao (đơn chờ), người quyết định (đơn đã xử lý). */
+const handlerOf = (r: Handled): { userId: string | null; name: string } | null => {
+  if (r.status === 'Submitted') return { userId: r.approverUserId, name: r.approverUserId ? (r.approverName ?? 'Quản lý trực tiếp') : 'Phòng Nhân sự' };
+  if (r.decidedByUserId) return { userId: r.decidedByUserId, name: r.decidedByName ?? 'Tài khoản' };
+  return null;
+};
+
+const handlerColumn = <T extends Handled>(): Column<T> => ({
+  key: 'handler',
+  header: 'Người duyệt',
+  sortable: false,
+  minWidth: '170px',
+  accessorFn: (r) => handlerOf(r)?.name ?? '',
+  render: (r) => {
+    const handler = handlerOf(r);
+    if (!handler) return dash;
+    return handler.userId ? (
+      <EmployeeNameTag userId={handler.userId} name={handler.name} nameClassName="text-xs font-medium" />
+    ) : (
+      <span className="text-xs text-slate-700 dark:text-slate-200">{handler.name}</span>
+    );
+  },
+});
+
+const statusColumn = <T extends { status: TaRequestStatus }>(): Column<T> => ({
+  key: 'status',
+  header: 'Trạng thái',
+  width: '120px',
+  accessorFn: (r) => REQUEST_STATUS_LABELS[r.status] ?? r.status,
+  render: (r) => <RequestStatusBadge status={r.status} />,
+});
+
+const submittedColumn = <T extends { submittedAtUtc: string | null }>(): Column<T> => ({
+  key: 'submittedAt',
+  header: 'Gửi lúc',
+  width: '150px',
+  accessorFn: (r) => (r.submittedAtUtc ? formatUtcDateTime(r.submittedAtUtc) : ''),
+  render: (r) => (r.submittedAtUtc ? <span className="whitespace-nowrap text-xs tabular-nums text-slate-600 dark:text-slate-300">{formatUtcDateTime(r.submittedAtUtc)}</span> : dash),
+});
+
+const textColumn = <T,>(key: string, header: string, value: (r: T) => string | null, minWidth = '160px'): Column<T> => ({
+  key,
+  header,
+  sortable: false,
+  minWidth,
+  accessorFn: (r) => value(r) ?? '',
+  render: (r) => {
+    const text = value(r);
+    return text ? <span className="line-clamp-1 text-xs text-slate-600 dark:text-slate-300" title={text}>{text}</span> : dash;
+  },
+});
+
+/** Cột của lưới đơn công tác cho HR (sp_Ta_MissionRequest_GetPaged). */
+export function missionRequestColumns(): Column<TaMissionRequestListItem>[] {
+  return [
+    {
+      key: 'employee',
+      header: 'Nhân viên',
+      minWidth: '220px',
+      accessorFn: (r) => `${r.employeeName ?? ''} ${r.employeeCode}`.trim(),
+      render: (r) => <EmployeeNameTag employeeId={r.employeeId} name={r.employeeName ?? r.employeeCode} code={r.employeeCode} nameClassName="text-sm" />,
+    },
+    {
+      key: 'missionKind',
+      header: 'Loại',
+      width: '170px',
+      accessorFn: (r) => MISSION_KIND_LABELS[r.missionKind] ?? r.missionKind,
+      render: (r) => <span className="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">{MISSION_KIND_LABELS[r.missionKind] ?? r.missionKind}</span>,
+    },
+    textColumn<TaMissionRequestListItem>('location', 'Địa điểm', (r) => [r.location, r.countryCode ? `(${r.countryCode})` : null].filter(Boolean).join(' ') || null, '180px'),
+    {
+      key: 'fromDate',
+      header: 'Thời gian',
+      width: '230px',
+      accessorFn: (r) => formatMissionRange(r),
+      render: (r) => <span className={cell}>{formatMissionRange(r)}</span>,
+    },
+    {
+      key: 'totalMinutes',
+      header: 'Tổng',
+      width: '110px',
+      align: 'right',
+      accessorFn: (r) => formatMissionTotal(r.unit, r.totalMinutes, r.dayCount),
+      render: (r) => <span className={cell} title={formatMinutes(r.totalMinutes)}>{formatMissionTotal(r.unit, r.totalMinutes, r.dayCount)}</span>,
+    },
+    {
+      key: 'estimatedCost',
+      header: 'Chi phí dự kiến',
+      width: '150px',
+      align: 'right',
+      accessorFn: (r) => formatMissionCost(r.estimatedCost, r.currencyCode),
+      render: (r) => (r.estimatedCost === null ? dash : <span className={cell}>{formatMissionCost(r.estimatedCost, r.currencyCode)}</span>),
+    },
+    statusColumn<TaMissionRequestListItem>(),
+    handlerColumn<TaMissionRequestListItem>(),
+    textColumn<TaMissionRequestListItem>('purpose', 'Mục đích', (r) => r.purpose),
+    submittedColumn<TaMissionRequestListItem>(),
+  ];
+}
+
+// ------------------------------------------------------------------ "Đơn của tôi": đơn nghỉ + đơn công tác chung một lưới
+
+/** Nội dung chính của một đơn: tên loại nghỉ, hoặc loại công tác kèm địa điểm. */
+export const myRequestTitle = (r: MyTaRequestListItem): string =>
+  r.requestType === 'Mission'
+    ? [MISSION_KIND_LABELS[r.title as TaMissionKind] ?? r.title, r.place].filter(Boolean).join(' · ')
+    : (r.title ?? '');
+
+export const myRequestRange = (r: MyTaRequestListItem): string =>
+  r.requestType === 'Mission'
+    ? formatMissionRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaMissionUnit | null, startAt: r.startAt, endAt: r.endAt })
+    : formatLeaveRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaLeaveUnit | null, halfDaySession: r.halfDaySession });
+
+export const myRequestTotal = (r: MyTaRequestListItem): string =>
+  r.requestType === 'Mission'
+    ? formatMissionTotal(r.unit as TaMissionUnit | null, r.totalMinutes, r.dayCount)
+    : formatLeaveTotal(r.totalDays, r.totalMinutes, r.unit as TaLeaveUnit | null);
+
+/** Cột của lưới "Đơn của tôi" (sp_Ta_Request_GetMine). */
+export function myRequestColumns(): Column<MyTaRequestListItem>[] {
+  return [
+    {
+      key: 'requestType',
+      header: 'Loại đơn',
+      width: '130px',
+      sortable: false,
+      accessorFn: (r) => REQUEST_TYPE_LABELS[r.requestType] ?? r.requestType,
+      render: (r) => <StatusBadge status={r.requestType} label={REQUEST_TYPE_LABELS[r.requestType] ?? r.requestType} tone={r.requestType === 'Mission' ? 'purple' : 'info'} size="sm" />,
+    },
+    textColumn<MyTaRequestListItem>('title', 'Nội dung', myRequestTitle, '200px'),
+    {
+      key: 'fromDate',
+      header: 'Thời gian',
+      width: '230px',
+      sortable: false,
+      accessorFn: myRequestRange,
+      render: (r) => <span className={cell}>{myRequestRange(r)}</span>,
+    },
+    {
+      key: 'total',
+      header: 'Tổng',
+      width: '110px',
+      align: 'right',
+      sortable: false,
+      accessorFn: myRequestTotal,
+      render: (r) => <span className={cell} title={`${r.totalMinutes} phút`}>{myRequestTotal(r)}</span>,
+    },
+    { ...statusColumn<MyTaRequestListItem>(), sortable: false },
+    handlerColumn<MyTaRequestListItem>(),
+    textColumn<MyTaRequestListItem>('reason', 'Lý do / mục đích', (r) => r.reason),
+    { ...submittedColumn<MyTaRequestListItem>(), sortable: false },
+  ];
+}

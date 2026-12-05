@@ -1,0 +1,145 @@
+import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Briefcase, CalendarOff, FileText, RefreshCw } from 'lucide-react';
+import { Button, CustomSelect, DataGrid } from '@/components/common';
+import { ALL_SCOPES } from '../../shared';
+import { LISTED_REQUEST_TYPES, LISTED_REQUEST_TYPE_OPTIONS, REQUEST_STATUS_OPTIONS, REQUEST_TYPE_LABELS } from '../constants';
+import { useMyRequests } from '../hooks/useTaRequests';
+import type { TaListedRequestType } from '../types';
+import { LeaveRequestDetailDrawer } from './LeaveRequestDetailDrawer';
+import { LeaveRequestFormDrawer } from './LeaveRequestFormDrawer';
+import { MissionRequestDetailDrawer } from './MissionRequestDetailDrawer';
+import { MissionRequestFormDrawer } from './MissionRequestFormDrawer';
+import { myRequestColumns } from './missionColumns';
+
+const COLUMNS = myRequestColumns();
+
+const asListedType = (value: string | null): TaListedRequestType | undefined =>
+  LISTED_REQUEST_TYPES.find((t) => t === value);
+
+/**
+ * "Đơn của tôi": đơn nghỉ và đơn công tác của chính người đăng nhập trong MỘT danh sách (lọc theo loại đơn, trạng thái) +
+ * tạo đơn + xem / gửi / hủy. Tự chứa (lưới, form, chi tiết) để đặt được làm một tab của màn "Công của tôi" (T07) —
+ * trạng thái lọc và đơn đang mở nằm trên URL với tiền tố `lr`.
+ */
+export const MyRequestsPanel: React.FC = () => {
+  const [params, setParams] = useSearchParams();
+  const requestType = asListedType(params.get('lrType'));
+  const status = params.get('lrStatus') || undefined;
+  const pageNumber = Math.max(1, Number(params.get('lrPage')) || 1);
+  const pageSize = Number(params.get('lrSize')) || 20;
+  const openId = params.get('lrOpen');
+  // Liên kết cũ chỉ có `lrOpen` (trước khi có đơn công tác) là đơn nghỉ.
+  const openType: TaListedRequestType = asListedType(params.get('lrOpenType')) ?? 'Leave';
+  const update = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    setParams(next, { replace: true });
+  };
+
+  const query = useMemo(() => ({ requestType, status, pageNumber, pageSize }), [requestType, status, pageNumber, pageSize]);
+  const { data, isLoading, isFetching, isError, error, refetch } = useMyRequests(query);
+  const [createType, setCreateType] = useState<TaListedRequestType | null>(null);
+
+  const hasFilter = Boolean(requestType || status);
+  const closeDetail = () => update({ lrOpen: null, lrOpenType: null });
+
+  const createLeave = (
+    <Button size="sm" className="shrink-0" onClick={() => setCreateType('Leave')} title="Tạo đơn nghỉ" aria-label="Tạo đơn nghỉ">
+      <CalendarOff className="h-4 w-4 sm:mr-1.5" />
+      <span className="hidden sm:inline">Tạo đơn nghỉ</span>
+    </Button>
+  );
+  const createMission = (
+    <Button size="sm" className="shrink-0" onClick={() => setCreateType('Mission')} title="Tạo đơn công tác" aria-label="Tạo đơn công tác">
+      <Briefcase className="h-4 w-4 sm:mr-1.5" />
+      <span className="hidden sm:inline">Tạo đơn công tác</span>
+    </Button>
+  );
+
+  return (
+    <>
+      <DataGrid
+        columns={COLUMNS}
+        data={data?.items ?? []}
+        rowKey={(r) => `${r.requestType}-${r.id}`}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => refetch()}
+        errorTitle="Không tải được đơn của bạn"
+        density="compact"
+        stickyHeader
+        gridStorageKey="ta-my-requests"
+        hideToolbarSearch
+        onRowClick={(r) => update({ lrOpen: r.id, lrOpenType: r.requestType })}
+        activeRowKey={openId ? `${openType}-${openId}` : null}
+        page={pageNumber}
+        pageSize={pageSize}
+        totalItems={data?.totalItems ?? 0}
+        totalPages={data?.totalPages}
+        onPageChange={(p) => update({ lrPage: p > 1 ? String(p) : null })}
+        onPageSizeChange={(s) => update({ lrSize: String(s), lrPage: null })}
+        toolbarExtraLeft={
+          <>
+            <div className="w-36 shrink-0 sm:w-44">
+              <CustomSelect
+                options={[{ value: ALL_SCOPES, label: 'Mọi loại đơn' }, ...LISTED_REQUEST_TYPE_OPTIONS]}
+                value={requestType ?? ALL_SCOPES}
+                onChange={(next) => update({ lrType: next && next !== ALL_SCOPES ? next : null, lrPage: null })}
+                isClearable={false}
+                size="sm"
+                ariaLabel="Lọc theo loại đơn"
+                title="Lọc theo loại đơn"
+              />
+            </div>
+            <div className="w-36 shrink-0 sm:w-44">
+              <CustomSelect
+                options={[{ value: ALL_SCOPES, label: 'Mọi trạng thái' }, ...REQUEST_STATUS_OPTIONS]}
+                value={status ?? ALL_SCOPES}
+                onChange={(next) => update({ lrStatus: next && next !== ALL_SCOPES ? next : null, lrPage: null })}
+                isClearable={false}
+                size="sm"
+                ariaLabel="Lọc theo trạng thái đơn"
+                title="Lọc theo trạng thái đơn"
+              />
+            </div>
+          </>
+        }
+        toolbarExtraRight={
+          <>
+            <Button variant="outline" size="sm" className="w-8 shrink-0 px-0" title="Làm mới danh sách đơn" aria-label="Làm mới danh sách đơn" onClick={() => refetch()}>
+              <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+            </Button>
+            {createLeave}
+            {createMission}
+          </>
+        }
+        emptyIcon={<FileText className="h-6 w-6" />}
+        emptyTitle={
+          hasFilter
+            ? `Không có ${requestType ? REQUEST_TYPE_LABELS[requestType].toLowerCase() : 'đơn'} nào${status ? ' ở trạng thái này' : ''}`
+            : 'Bạn chưa có đơn nào'
+        }
+        emptyDescription={hasFilter ? 'Chọn loại đơn hoặc trạng thái khác để xem các đơn còn lại.' : 'Tạo đơn nghỉ hoặc đơn công tác để gửi quản lý trực tiếp duyệt.'}
+        emptyAction={
+          hasFilter ? (
+            <Button size="sm" variant="outline" onClick={() => update({ lrType: null, lrStatus: null, lrPage: null })}>
+              Xem mọi đơn
+            </Button>
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {createLeave}
+              {createMission}
+            </div>
+          )
+        }
+      />
+
+      <LeaveRequestFormDrawer isOpen={createType === 'Leave'} onClose={() => setCreateType(null)} scope="me" />
+      <MissionRequestFormDrawer isOpen={createType === 'Mission'} onClose={() => setCreateType(null)} scope="me" />
+      <LeaveRequestDetailDrawer requestId={openType === 'Leave' ? openId : null} onClose={closeDetail} scope="me" />
+      <MissionRequestDetailDrawer requestId={openType === 'Mission' ? openId : null} onClose={closeDetail} scope="me" />
+    </>
+  );
+};

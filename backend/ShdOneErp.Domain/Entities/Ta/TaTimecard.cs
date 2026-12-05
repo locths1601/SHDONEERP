@@ -313,12 +313,47 @@ public class TaCalcRun
         };
     }
 
+    /// <summary>
+    /// Đưa một lần chạy vào hàng đợi (trạng thái Queued) để worker nền xử lý (T17). <paramref name="requestedByUserId"/> = null:
+    /// lần chạy hệ thống (đêm, sự kiện) — chạy dưới tài khoản dịch vụ tính công (A19).
+    /// </summary>
+    public static TaCalcRun Queue(string trigger, Guid legalEntityId, DateOnly fromDate, DateOnly toDate, Guid? requestedByUserId,
+        string? parametersJson, DateTime createdAtUtc)
+    {
+        var run = Start(trigger, legalEntityId, fromDate, toDate, requestedByUserId, parametersJson, createdAtUtc);
+        run.Status = TaCalcRunStatuses.Queued;
+        run.StartedAtUtc = null;
+        run.CreatedAtUtc = createdAtUtc;
+        return run;
+    }
+
+    /// <summary>Worker nhận lần chạy đang chờ (Queued → Running). Lần chạy không ở trạng thái chờ thì không nhận được lần nữa.</summary>
+    public void Claim(DateTime startedAtUtc)
+    {
+        if (Status != TaCalcRunStatuses.Queued)
+            throw new BusinessRuleViolationException("TA_CALC_RUN_NOT_QUEUED", "Lần tính công này không còn ở trạng thái chờ.");
+        Status = TaCalcRunStatuses.Running;
+        StartedAtUtc = startedAtUtc;
+    }
+
+    /// <summary>Tiến độ sau mỗi lô đã lưu: TỔNG số nhân viên / ngày công đã ghi tới lúc này (giá trị tuyệt đối, gọi lại vẫn đúng).</summary>
+    public void ReportProgress(int employeeCount, int dayRowCount)
+    {
+        if (Status != TaCalcRunStatuses.Running)
+            throw new BusinessRuleViolationException("TA_CALC_RUN_NOT_RUNNING", "Lần tính công này đã kết thúc.");
+        EmployeeCount = Math.Max(0, employeeCount);
+        DayRowCount = Math.Max(0, dayRowCount);
+    }
+
     public void Succeed(int employeeCount, int dayRowCount, DateTime finishedAtUtc, int durationMs)
     {
         EmployeeCount = employeeCount;
         DayRowCount = dayRowCount;
         Finish(TaCalcRunStatuses.Succeeded, finishedAtUtc, durationMs);
     }
+
+    /// <summary>Kết thúc thành công, giữ số lượng đã ghi qua <see cref="ReportProgress"/>.</summary>
+    public void Succeed(DateTime finishedAtUtc, int durationMs) => Finish(TaCalcRunStatuses.Succeeded, finishedAtUtc, durationMs);
 
     public void Fail(string errorJson, DateTime finishedAtUtc, int durationMs)
     {

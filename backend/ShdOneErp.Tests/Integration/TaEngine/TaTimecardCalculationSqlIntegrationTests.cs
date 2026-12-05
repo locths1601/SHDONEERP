@@ -22,63 +22,12 @@ namespace ShdOneErp.Tests.Integration.TaEngine;
 /// <summary>
 /// Các ca mức Application của notes 12 §10 (AP1–AP3) trên SQL Server thật: dịch vụ tính lại thật + engine thật + EF Core thật,
 /// và thủ tục đọc ngày công. Mọi thứ chạy trên kết nối + transaction của <see cref="TaGoldenFixture"/> rồi rollback:
-/// EF Core dùng chung transaction, còn stored procedure được gọi qua <see cref="TransactionSpExecutor"/> (executor thật tự mở
+/// EF Core dùng chung transaction, còn stored procedure được gọi qua <see cref="TaTransactionSpExecutor"/> (executor thật tự mở
 /// kết nối riêng nên không thấy dữ liệu chưa commit — nó được thử riêng ở cuối file).
 /// </summary>
 [Collection("SqlServer")]
 public class TaTimecardCalculationSqlIntegrationTests
 {
-    /// <summary><see cref="ISpExecutor"/> chạy trên một kết nối + transaction có sẵn; nhận <see cref="SpParameters"/> như executor thật.</summary>
-    private sealed class TransactionSpExecutor : ISpExecutor
-    {
-        private readonly SqlConnection _connection;
-        private readonly SqlTransaction _transaction;
-
-        public TransactionSpExecutor(SqlConnection connection, SqlTransaction transaction)
-        {
-            _connection = connection;
-            _transaction = transaction;
-        }
-
-        private static object? Parameters(object? parameters)
-        {
-            if (parameters is not SpParameters call) return parameters;
-            var dynamicParameters = new DynamicParameters(call.Values);
-            foreach (var (name, ids) in call.GuidLists)
-            {
-                var table = new DataTable();
-                table.Columns.Add("Id", typeof(Guid));
-                foreach (var id in ids) table.Rows.Add(id);
-                dynamicParameters.Add(name, table.AsTableValuedParameter("dbo.GuidList"));
-            }
-            return dynamicParameters;
-        }
-
-        public async Task<IReadOnlyList<T>> ExecuteStoredProcedureListAsync<T>(string procedureName, object? parameters = null, CancellationToken cancellationToken = default)
-            => (await _connection.QueryAsync<T>(procedureName, Parameters(parameters), _transaction, commandType: CommandType.StoredProcedure)).ToList();
-
-        public async Task<TResult> ExecuteStoredProcedureMultipleAsync<TResult>(string procedureName, Func<IMultipleResultReader, Task<TResult>> mapFunc,
-            object? parameters = null, CancellationToken cancellationToken = default)
-        {
-            using var grid = await _connection.QueryMultipleAsync(procedureName, Parameters(parameters), _transaction, commandType: CommandType.StoredProcedure);
-            return await mapFunc(new Reader(grid));
-        }
-
-        public Task<PagedResult<T>> ExecuteStoredProcedurePagedAsync<T>(string procedureName, object? parameters = null, string totalCountParamName = "TotalCount", CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<T?> ExecuteStoredProcedureSingleAsync<T>(string procedureName, object? parameters = null, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        private sealed class Reader : IMultipleResultReader
-        {
-            private readonly SqlMapper.GridReader _grid;
-            public Reader(SqlMapper.GridReader grid) => _grid = grid;
-            public async Task<T?> ReadFirstOrDefaultAsync<T>() => await _grid.ReadFirstOrDefaultAsync<T>();
-            public async Task<IReadOnlyList<T>> ReadListAsync<T>() => (await _grid.ReadAsync<T>()).ToList();
-        }
-    }
-
     /// <summary>Hệ thống dưới kiểm thử cho một người dùng: dịch vụ tính lại + dịch vụ đọc, cùng transaction với fixture.</summary>
     private sealed class App : IAsyncDisposable
     {
@@ -100,7 +49,7 @@ public class TaTimecardCalculationSqlIntegrationTests
             permissions.Setup(p => p.HasPermissionAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
 
-            var sp = new TransactionSpExecutor(fixture.Connection, fixture.Transaction);
+            var sp = new TaTransactionSpExecutor(fixture.Connection, fixture.Transaction);
             Calculation = new TaTimecardCalculationService(Context, currentUser.Object, permissions.Object, new TaTimecardEngine(sp),
                 NullLogger<TaTimecardCalculationService>.Instance);
             Read = new TaTimecardReadService(sp, currentUser.Object);
@@ -277,11 +226,8 @@ public class TaTimecardCalculationSqlIntegrationTests
 
         await app.RecalculateAsync(employee, Holiday);
 
-        // Thủ tục đọc ngày công (0109, lane timecard) chưa trả cột mới — đọc thẳng bảng lưu.
-        var stored = await f.Connection.QuerySingleAsync<(string DayType, decimal HolidayCardCount, decimal WorkingCardCount, decimal RecognizedCardCount)>(
-            "SELECT [DayType], [HolidayCardCount], [WorkingCardCount], [RecognizedCardCount] FROM [dbo].[Ta_TimecardDays] WHERE [EmployeeId] = @Emp AND [WorkDate] = @Date",
-            new { Emp = employee, Date = Holiday.ToDateTime(TimeOnly.MinValue) }, f.Transaction);
-        stored.Should().Be(("Holiday", 1.000m, 0m, 1.000m));
+        var stored = await app.DayAsync(employee, Holiday);
+        (stored.DayType, stored.HolidayCardCount, stored.WorkingCardCount, stored.RecognizedCardCount).Should().Be(("Holiday", 1.000m, 0m, 1.000m));
     }
 
     // ------------------------------------------------------------------ Dữ liệu sửa tay
