@@ -265,4 +265,6 @@ public class TaRosterDayDto
     public string? HolidayName { get; set; }
     public bool IsCompensatoryWorkingDay { get; set; }
     public string? DayType { get; set; }
+    /// <summary>Giờ chuẩn (phút) như bộ tính công: khung làm việc, bắt buộc, không OT của ca; 0 khi ngày không bắt buộc hoặc ngoài hợp đồng (fn_Ta_RosterDayMinutes).</summary>
+    public int RequiredMinutes { get; set; }
 }
