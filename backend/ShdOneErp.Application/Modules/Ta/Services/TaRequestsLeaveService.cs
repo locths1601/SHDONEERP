@@ -24,13 +24,17 @@ public class TaLeaveRequestService : ITaLeaveRequestService
     private readonly ITaApprovalKernel _kernel;
     private readonly ITaRequestAttachmentService _attachments;
     private readonly ITaRequestScheduleReader _schedule;
+    private readonly ITaLeaveBalanceGuard? _balance;
 
-    public TaLeaveRequestService(IShdOneErpDbContext context, ITaApprovalKernel kernel, ITaRequestAttachmentService attachments, ITaRequestScheduleReader schedule)
+    /// <param name="balance">Cổng quỹ phép (T21, khu vực Balance) — DI luôn cấp; NULL chỉ khi dựng tay không kiểm quỹ.</param>
+    public TaLeaveRequestService(IShdOneErpDbContext context, ITaApprovalKernel kernel, ITaRequestAttachmentService attachments, ITaRequestScheduleReader schedule,
+        ITaLeaveBalanceGuard? balance = null)
     {
         _context = context;
         _kernel = kernel;
         _attachments = attachments;
         _schedule = schedule;
+        _balance = balance;
     }
 
     // ------------------------------------------------------------------ Lập đơn
@@ -190,7 +194,8 @@ public class TaLeaveRequestService : ITaLeaveRequestService
             if (clash != null)
                 return Result.Fail("LEAVE_OVERLAP", $"Ngày {mine.WorkDate:dd/MM/yyyy} đã có đơn nghỉ khác ({clash.StartAt:HH:mm}–{clash.EndAt:HH:mm}) đang chờ duyệt hoặc đã duyệt.");
         }
-        return null;
+        // Quỹ phép: loại nghỉ có trừ quỹ thì đơn không được vượt số còn lại (đơn chờ duyệt giữ chỗ) — T21.
+        return _balance == null ? null : await _balance.CheckAsync(request, leaveType, ct);
     }
 
     // ------------------------------------------------------------------ Hỗ trợ

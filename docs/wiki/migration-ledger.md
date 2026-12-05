@@ -18,9 +18,14 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source; 2026-12-05 one-time grant of `hrm.employee.view` to groups holding `ta.log.view`/`ta.log.create`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 | 0129–0130 | T06 | log import (Excel/CSV preview + commit) | 2026-12-05 | handed out |
 | 0119 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0120 returned unused, retired) |
-| 0127–0128 | T13 | engine: card-count modes, rounding, exemption | 2026-12-05 | handed out |
-| 0121–0122 | T16 | monthly timecard grid and day drawer | 2026-12-05 | handed out |
-| 0123–0124 | T21 | leave balance MVP | 2026-12-05 | handed out |
+| 0127 | T13 | engine: card-count modes, rounding, exemption | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0128 returned unused, retired) |
+| 0131 | T14 | engine: night minutes (`sp_Ta_Timecard_Calc_Night`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0132 returned unused, retired) |
+| 0133 | T15 | engine: holiday and công lễ (`Ta_TimecardDays.HolidayCardCount`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
+| 0134 | T15 follow-up | timecard grid reads show `HolidayCardCount` | 2026-12-05 | handed out |
+| 0135–0136 | T17 | background recalculation and run tracking | 2026-12-05 | handed out |
+| 0137–0138 | T30 | periods: list, create, transitions, reopen | 2026-12-05 | handed out |
+| 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; not yet applied to `ShdOneErpDb` (0122 returned unused, retired) |
+| 0123 | T21 | leave balance MVP | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0124 returned unused, retired) |
 | 0125–0126 | T22 | mission request | 2026-12-05 | handed out |
 
 Unused numbers of a range are returned here when the ticket merges.
@@ -30,4 +35,4 @@ Unused numbers of a range are returned here when the ticket merges.
 already locked number fails the check, so lock only when every lower handed-out number has merged, and never
 re-issue a returned number.
 
-Next free number on 2026-12-05: **0131**.
+Next free number on 2026-12-05: **0139**.

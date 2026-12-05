@@ -7,5 +7,7 @@ export * from './constants';
 export * from './services/taTimecardService';
 export * from './hooks/useTaTimecard';
 export * from './utils/timecard';
+export * from './utils/timecardGrid';
+export * from './utils/timecardDetail';
 export * from './components/TimecardBadges';
 export { TaTimecardPage } from './pages/TaTimecardPage';

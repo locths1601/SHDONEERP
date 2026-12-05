@@ -11,7 +11,8 @@ public class TaTimecardDayConfiguration : IEntityTypeConfiguration<TaTimecardDay
         nameof(TaTimecardDayValues.ShiftCardCount), nameof(TaTimecardDayValues.WorkingCardCount),
         nameof(TaTimecardDayValues.LeavePaidCardCount), nameof(TaTimecardDayValues.LeaveUnpaidCardCount),
         nameof(TaTimecardDayValues.LeaveSocialInsuranceCardCount), nameof(TaTimecardDayValues.MissionCardCount),
-        nameof(TaTimecardDayValues.AbsentCardCount), nameof(TaTimecardDayValues.RecognizedCardCount)
+        nameof(TaTimecardDayValues.AbsentCardCount), nameof(TaTimecardDayValues.HolidayCardCount),
+        nameof(TaTimecardDayValues.RecognizedCardCount)
     };
 
     public void Configure(EntityTypeBuilder<TaTimecardDay> builder)
