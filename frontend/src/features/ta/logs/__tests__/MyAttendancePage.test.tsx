@@ -218,14 +218,14 @@ describe('MyAttendancePage — "Công của tôi"', () => {
     expect(currentSearch).toContain('month=2026-11');
   });
 
-  it('tab "Đơn nghỉ" và "Quỹ phép" đặt đúng panel của khu vực đơn từ và quỹ phép', async () => {
+  it('tab "Đơn từ" và "Quỹ phép" đặt đúng panel của khu vực đơn từ và quỹ phép', async () => {
     vi.spyOn(myTaAttendanceService, 'getMine').mockResolvedValue(attendance());
-    const listLeave = vi.spyOn(myTaRequestService, 'listLeave').mockResolvedValue({ items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0 } as any);
+    const listMine = vi.spyOn(myTaRequestService, 'listMine').mockResolvedValue({ items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0 } as any);
     const balance = vi.spyOn(myTaLeaveBalanceService, 'list').mockResolvedValue([]);
-    wrap('/me/attendance?tab=leave-requests');
+    wrap('/me/attendance?tab=requests');
 
-    await waitFor(() => expect(listLeave).toHaveBeenCalled());
-    expect(screen.getByRole('tab', { name: /Đơn nghỉ/ })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(listMine).toHaveBeenCalled());
+    expect(screen.getByRole('tab', { name: /Đơn từ/ })).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.click(screen.getByRole('tab', { name: /Quỹ phép/ }));
     await waitFor(() => expect(balance).toHaveBeenCalled());

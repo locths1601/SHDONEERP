@@ -3,10 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { PageContainer, Tabs } from '@/components/common';
 import { MyLeaveBalancePanel } from '../../balance';
-import { MyLeaveRequestsPanel } from '../../requests';
+import { MyRequestsPanel } from '../../requests';
 import { MyAttendanceTab } from '../components/MyAttendanceTab';
 
-type MyAttendanceTabId = 'attendance' | 'leave-requests' | 'leave-balance';
+type MyAttendanceTabId = 'attendance' | 'requests' | 'leave-balance';
 
 const DEFAULT_TAB: MyAttendanceTabId = 'attendance';
 
@@ -23,11 +23,11 @@ const TAB_ITEMS: { id: MyAttendanceTabId; label: string; shortLabel: string; des
     render: () => <MyAttendanceTab />,
   },
   {
-    id: 'leave-requests',
-    label: 'Đơn nghỉ',
-    shortLabel: 'Đơn nghỉ',
-    description: 'Tạo đơn nghỉ, theo dõi duyệt và hủy đơn của chính bạn.',
-    render: () => <MyLeaveRequestsPanel />,
+    id: 'requests',
+    label: 'Đơn từ',
+    shortLabel: 'Đơn từ',
+    description: 'Tạo đơn nghỉ, đơn công tác; theo dõi duyệt và hủy đơn của chính bạn.',
+    render: () => <MyRequestsPanel />,
   },
   {
     id: 'leave-balance',
@@ -53,7 +53,7 @@ export const MyAttendancePage: React.FC = () => {
     <PageContainer
       compact
       title="Công của tôi"
-      subtitle="Chấm công, lịch làm việc, log, công đã tính, đơn nghỉ và quỹ phép của bạn"
+      subtitle="Chấm công, lịch làm việc, log, công đã tính, đơn từ và quỹ phép của bạn"
       breadcrumbs={[{ label: 'Của tôi' }, { label: 'Công của tôi' }]}
       headerMeta={
         <span className="inline-flex max-w-full items-center gap-1 text-xs text-slate-500 dark:text-slate-400" title={tabDef.description}>
