@@ -54,6 +54,8 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   It maps a locked period to HTTP 400; T31 (lock enforcement) should make one code for every TA write. It found
   that `check.ps1` does not apply migrations: after merging, 32 tests failed until `lane-db.ps1` re-ran;
   IMPLEMENTER §4 step 4 now says so.
+- 2026-12-05 — full check of `7a785cd` (T25 and T08 merged) in the integration worktree: PASS, backend 2289
+  passed / 2 skipped, frontend 1305 passed.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
