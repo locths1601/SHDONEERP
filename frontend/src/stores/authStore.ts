@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { authService } from '../features/identity/services/authService';
+import { onAuthSessionChange } from '../lib/apiClient';
 
 export interface AuthUser {
   id: string;
@@ -42,11 +43,13 @@ interface AuthState {
   isSystemAdmin: () => boolean;
 }
 
+const readStoredUser = (): AuthUser | null => {
+  const saved = localStorage.getItem('shd_user');
+  return saved ? JSON.parse(saved) : null;
+};
+
 export const useAuthStore = create<AuthState>((set, get) => ({
-  user: (() => {
-    const saved = localStorage.getItem('shd_user');
-    return saved ? JSON.parse(saved) : null;
-  })(),
+  user: readStoredUser(),
   token: localStorage.getItem('shd_access_token'),
   accessToken: localStorage.getItem('shd_access_token'),
   isAuthenticated: !!localStorage.getItem('shd_access_token'),
@@ -91,3 +94,32 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return (user.groups ?? []).includes('Administrators');
   },
 }));
+
+const SIGNED_OUT = { user: null, token: null, accessToken: null, isAuthenticated: false } as const;
+
+// `apiClient` tự làm mới access token khi hết hạn và tự kết thúc phiên khi không làm mới được;
+// store đi theo để mọi nơi đọc `accessToken` / `user` / `isAuthenticated` thấy đúng phiên hiện tại.
+onAuthSessionChange((event) => {
+  if (event.type === 'expired') {
+    localStorage.removeItem('shd_user');
+    useAuthStore.setState(SIGNED_OUT);
+    return;
+  }
+  const user = event.user ?? useAuthStore.getState().user;
+  if (user) {
+    useAuthStore.getState().setAuth(user, event.accessToken, event.refreshToken);
+  } else {
+    useAuthStore.setState({ token: event.accessToken, accessToken: event.accessToken, isAuthenticated: true });
+  }
+});
+
+// localStorage dùng chung giữa các tab cùng origin: khi tab khác làm mới token hoặc đăng xuất,
+// trình duyệt báo bằng sự kiện `storage` (không bắn ở chính tab vừa ghi) — tab này đi theo.
+window.addEventListener('storage', (event) => {
+  if (event.storageArea !== localStorage) return;
+  if (event.key !== null && event.key !== 'shd_access_token' && event.key !== 'shd_user') return;
+  const token = localStorage.getItem('shd_access_token');
+  useAuthStore.setState(
+    token ? { user: readStoredUser(), token, accessToken: token, isAuthenticated: true } : SIGNED_OUT,
+  );
+});
