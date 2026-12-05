@@ -51,7 +51,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | done `15f54c4` |
 | [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | ready-for-agent |
 | [T21](issues/21-leave-balance-mvp.md) | Leave balance MVP | TA-4 | balance | T19 | done `91fa849` |
-| [T22](issues/22-mission-request.md) | Mission request | TA-4 | requests | T19 | ready-for-agent |
+| [T22](issues/22-mission-request.md) | Mission request | TA-4 | requests | T19 | done `4eb1808` |
 | [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | ready-for-agent |
 | [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | ready-for-agent |
 | [T25](issues/25-engine-ot-phase.md) | Engine: OT phase | TA-4 | engine-sql | T24, T23, T14, T15 | ready-for-agent |

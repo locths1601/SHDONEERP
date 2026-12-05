@@ -26,7 +26,7 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0137–0138 | T30 | periods: list, create, transitions, reopen | 2026-12-05 | handed out |
 | 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; not yet applied to `ShdOneErpDb` (0122 returned unused, retired) |
 | 0123 | T21 | leave balance MVP | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0124 returned unused, retired) |
-| 0125–0126 | T22 | mission request | 2026-12-05 | handed out |
+| 0125–0126 | T22 | mission request | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
 Unused numbers of a range are returned here when the ticket merges.
 
@@ -37,4 +37,6 @@ re-issue a returned number.
 
 | 0139–0140 | T07 | web check-in and "Công của tôi" | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0141**.
+| 0141–0142 | T24 | OT request | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0143**.
