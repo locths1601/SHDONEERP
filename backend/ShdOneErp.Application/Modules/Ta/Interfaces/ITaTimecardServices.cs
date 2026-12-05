@@ -17,6 +17,31 @@ public interface ITaTimecardReadService
 {
     /// <summary>Ngày công của một nhân viên trong khoảng ngày (tối đa 62 ngày), theo thứ tự ngày; không gồm dòng đã xoá mềm.</summary>
     Task<IReadOnlyList<TaTimecardDayDto>> GetDaysAsync(TaTimecardDayQuery query, CancellationToken ct = default);
+
+    /// <summary>Lưới bảng công: phân trang theo nhân viên, mỗi dòng kèm các ngày (giá trị hiệu lực) và tổng theo nhân viên.</summary>
+    Task<PagedResult<TaTimecardGridRowDto>> GetGridAsync(TaTimecardGridQuery query, CancellationToken ct = default);
+
+    /// <summary>Dữ liệu thô của một ngày công; <c>null</c> khi chưa có dòng, dòng đã xoá mềm hoặc người gọi không được xem.</summary>
+    Task<TaTimecardDayDetailData?> GetDayDetailAsync(Guid employeeId, DateOnly workDate, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Màn bảng công (lưới tháng + ngăn chi tiết ngày): kiểm tra quyền theo pháp nhân Ở TẦNG SERVICE rồi mới đọc qua
+/// <see cref="ITaTimecardReadService"/> (thủ tục đọc lại tự lọc theo quyền của từng dòng). Fail-closed.
+/// </summary>
+public interface ITaTimecardViewService
+{
+    /// <summary>
+    /// Lưới bảng công. Lỗi: <c>UNAUTHORIZED</c>; <c>FORBIDDEN</c> khi lọc theo một pháp nhân mà người gọi không có quyền
+    /// <c>ta.timecard.view</c> ở đó. Không lọc pháp nhân → chỉ gồm nhân viên / ngày công thuộc các pháp nhân được xem.
+    /// </summary>
+    Task<Result<PagedResult<TaTimecardGridRowDto>>> GetGridAsync(TaTimecardGridQuery query, CancellationToken ct = default);
+
+    /// <summary>
+    /// Chi tiết một ngày công. <paramref name="debug"/> = true cần thêm quyền <c>ta.timecard.manage</c> tại pháp nhân của ngày.
+    /// Lỗi: <c>UNAUTHORIZED</c>, <c>NOT_FOUND</c> (chưa tính / ngoài phạm vi được xem), <c>FORBIDDEN</c>.
+    /// </summary>
+    Task<Result<TaTimecardDayDetailDto>> GetDayAsync(Guid employeeId, DateOnly workDate, bool debug, CancellationToken ct = default);
 }
 
 /// <summary>

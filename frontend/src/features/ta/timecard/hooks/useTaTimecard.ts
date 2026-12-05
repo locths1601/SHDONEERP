@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { createTaErrorToast, isTaConcurrencyConflict } from '../../shared';
 import { TA_TIMECARD_FORM_ERROR_CODES, TA_TIMECARD_QUERY_KEY } from '../constants';
 import { taTimecardService } from '../services/taTimecardService';
-import type { RecalculateTaTimecardRequest } from '../types';
+import type { RecalculateTaTimecardRequest, TaTimecardGridQuery } from '../types';
 import { describeCalcRun, validateTimecardRange } from '../utils/timecard';
 
 const TIMECARD_DAYS_QUERY_KEY = [...TA_TIMECARD_QUERY_KEY, 'days'] as const;
@@ -11,32 +11,55 @@ const TIMECARD_DAYS_QUERY_KEY = [...TA_TIMECARD_QUERY_KEY, 'days'] as const;
 /** Toast lỗi của khu vực bảng công: lỗi của lệnh tính lại mà màn hình đã hiện trong banner thì không bật thêm toast. */
 const taErrorToast = createTaErrorToast(TA_TIMECARD_FORM_ERROR_CODES);
 
-/** Các dòng bảng công của một nhân viên — chỉ gọi khi đã chọn nhân viên và khoảng ngày hợp lệ (≤ 62 ngày). */
-export const useTimecardDays = (employeeId: string | undefined, fromDate: string, toDate: string) =>
+/**
+ * Lưới bảng công (nhân viên × ngày). Giữ dữ liệu trang / tháng trước trong lúc tải (`isPlaceholderData`) để lưới không chớp.
+ */
+export const useTimecardGrid = (q: TaTimecardGridQuery) =>
   useQuery({
-    queryKey: [...TIMECARD_DAYS_QUERY_KEY, employeeId, fromDate, toDate],
-    queryFn: () => taTimecardService.getDays(employeeId!, fromDate, toDate),
-    enabled: Boolean(employeeId) && validateTimecardRange(fromDate, toDate) === null,
+    queryKey: [...TA_TIMECARD_QUERY_KEY, 'grid', q],
+    queryFn: () => taTimecardService.getGrid(q),
+    placeholderData: keepPreviousData,
+    enabled: validateTimecardRange(q.fromDate, q.toDate) === null,
   });
 
 /**
- * Tính lại bảng công. Xong thì làm mới các dòng đang xem và báo số ngày đã tính; gặp xung đột phiên bản (409) cũng
- * làm mới vì dữ liệu đang xem đã cũ.
+ * Chi tiết một ngày công. `debug` = true là một truy vấn RIÊNG (server kiểm quyền ta.timecard.manage) — chỉ bật khi người
+ * dùng mở tab Debug. Không tự thử lại: 403 / 404 là câu trả lời, không phải sự cố.
+ */
+export const useTimecardDayDetail = (employeeId: string | undefined, date: string | undefined, options: { debug?: boolean; enabled?: boolean } = {}) =>
+  useQuery({
+    queryKey: [...TA_TIMECARD_QUERY_KEY, 'day', employeeId, date, options.debug ? 'debug' : 'detail'],
+    queryFn: () => taTimecardService.getDay(employeeId!, date!, Boolean(options.debug)),
+    enabled: Boolean(employeeId && date) && options.enabled !== false,
+    retry: false,
+  });
+
+/** Các dòng bảng công của một nhân viên — chỉ gọi khi đã chọn nhân viên và khoảng ngày hợp lệ (≤ 62 ngày). */
+export const useTimecardDays = (employeeId: string | undefined, fromDate: string, toDate: string, enabled = true) =>
+  useQuery({
+    queryKey: [...TIMECARD_DAYS_QUERY_KEY, employeeId, fromDate, toDate],
+    queryFn: () => taTimecardService.getDays(employeeId!, fromDate, toDate),
+    enabled: enabled && Boolean(employeeId) && validateTimecardRange(fromDate, toDate) === null,
+  });
+
+/**
+ * Tính lại bảng công. Xong thì làm mới MỌI truy vấn bảng công đang xem (lưới, chi tiết ngày, dòng theo nhân viên) và báo
+ * số ngày đã tính; gặp xung đột phiên bản (409) cũng làm mới vì dữ liệu đang xem đã cũ.
  */
 export const useRecalculateTimecard = () => {
   const queryClient = useQueryClient();
-  const invalidateDays = () => queryClient.invalidateQueries({ queryKey: TIMECARD_DAYS_QUERY_KEY });
+  const invalidateTimecard = () => queryClient.invalidateQueries({ queryKey: TA_TIMECARD_QUERY_KEY });
   const reportError = taErrorToast('Không thể tính lại bảng công.');
   return useMutation({
     mutationFn: (payload: RecalculateTaTimecardRequest) => taTimecardService.recalculate(payload),
     onSuccess: (run) => {
       const notice = describeCalcRun(run);
       toast[notice.kind](notice.message);
-      // Trả promise để nút "Tính lại" giữ trạng thái bận tới khi lưới đã có dữ liệu mới.
-      return invalidateDays();
+      // Trả promise để nút "Tính lại" giữ trạng thái bận tới khi màn hình đã có dữ liệu mới.
+      return invalidateTimecard();
     },
     onError: (err) => {
-      if (isTaConcurrencyConflict(err)) void invalidateDays();
+      if (isTaConcurrencyConflict(err)) void invalidateTimecard();
       reportError(err);
     },
   });
