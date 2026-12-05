@@ -118,6 +118,11 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   HTTP status stays 400. It loosened the T33 nightly SQL test to `Contain`.
 - 2026-12-05 — full check of `a01fed7` (every TA-2…TA-5 ticket merged; T35 awaits Q-UNIT-1) in the integration
   worktree: PASS, backend 2716 passed / 2 skipped, frontend 1443 passed; 44 migrations not yet locked.
+- 2026-12-05 — read-only security review of `a01fed7` (subagent): clean for open/anonymous endpoints, device keys,
+  `sp_Ta_*` scope, request approvals and exports. Found: unit approval lets a decider approve a unit that contains
+  their own timecard (medium); HR paths let a user override or add logs for their own record (low);
+  `sp_Ta_Request_ScheduleDay_GetList` takes no `@CurrentUserId` (low, not exploitable via current callers).
+  These and T31's in-transaction gap went into ticket T38.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.

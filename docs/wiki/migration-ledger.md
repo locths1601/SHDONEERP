@@ -70,4 +70,6 @@ re-issue a returned number.
 
 | 0173–0174 | T31 | period lock enforcement | 2026-12-05 | both returned unused, retired |
 
-Next free number on 2026-12-05: **0175**.
+| 0175–0176 | T38 | TA hardening after review | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0177**.

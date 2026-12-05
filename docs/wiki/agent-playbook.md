@@ -141,11 +141,11 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
 - When the preview pane is hidden, screenshots come back blank (`document.visibilityState === 'hidden'`); verify
   through the DOM instead.
 
+## Traps met so far
 
 - 2026-12-05 (E05): frontend tests never pass `{ timeout: … }` to `findBy*`/`waitFor` and never import
   `@testing-library/dom` directly; the 15 s wait budget is global (`frontend/src/test/testBudgets.ts`) and a guard
   test enforces it.
-## Traps met so far
 
 - 2026-12-05 (T28 retro): the harness refuses some shell commands as too complex (heredoc `cat >`, `sed -i`,
   loops over git). Create and edit files with the Write/Edit tools, run one plain git command per call, and commit
