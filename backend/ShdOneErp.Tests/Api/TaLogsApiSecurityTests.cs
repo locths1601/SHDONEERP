@@ -28,6 +28,7 @@ namespace ShdOneErp.Tests.Api;
 /// T04 — bảo mật của API log chấm công (hồ sơ chấm công): xem cần <c>ta.log.view</c>, sửa cần <c>ta.log.create</c>
 /// (Q-PERM-1), cả ở policy của endpoint lẫn ở tầng service theo pháp nhân; thiếu quyền là 403; xung đột là 409.
 /// T05 — log chấm công: xem <c>ta.log.view</c>, thêm bằng tay <c>ta.log.create</c>, hủy <c>ta.log.delete</c>.
+/// T06 — nhập log từ tệp: mọi endpoint nhập cần <c>ta.log.import</c>, độc lập với các quyền log khác (rule 40).
 /// </summary>
 public class TaLogsApiSecurityTests
 {
@@ -59,7 +60,8 @@ public class TaLogsApiSecurityTests
 
     private TaLogsController Controller(ShdOneErpDbContext db) =>
         new(Mock.Of<ITaLogsReadService>(), new TaLogsProfileWriteService(db, _signedInUser.Object, _permissions.Object),
-            new TaLogsWriteService(db, _signedInUser.Object, _permissions.Object))
+            new TaLogsWriteService(db, _signedInUser.Object, _permissions.Object),
+            new TaLogsImportService(db, _signedInUser.Object, _permissions.Object))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -383,5 +385,100 @@ public class TaLogsApiSecurityTests
         var result = await Controller(db).VoidLog(Guid.NewGuid(), new VoidTaAttendanceLogRequest { Reason = "Nhập nhầm giờ" }, CancellationToken.None);
 
         ReadError(result).Should().Be((StatusCodes.Status404NotFound, "NOT_FOUND"));
+    }
+
+    // ------------------------------------------------------------------ T06: nhập log từ tệp — ta.log.import độc lập (rule 40)
+
+    private const string ImportPolicy = "Permission:ta.log.import";
+    private static readonly string[] OtherLogPermissions = { "ta.log.view", "ta.log.create", "ta.log.delete", "ta.log.export" };
+
+    [Theory]
+    [InlineData(nameof(TaLogsController.ImportTemplate))]
+    [InlineData(nameof(TaLogsController.ImportPreview))]
+    [InlineData(nameof(TaLogsController.ImportCommit))]
+    [InlineData(nameof(TaLogsController.GetImportBatches))]
+    public void ImportActions_UseTheImportPolicy(string action)
+        => PolicyOf(action).Should().Be(ImportPolicy);
+
+    [Theory]
+    [InlineData(nameof(TaLogsController.ImportTemplate))]
+    [InlineData(nameof(TaLogsController.ImportPreview))]
+    [InlineData(nameof(TaLogsController.ImportCommit))]
+    [InlineData(nameof(TaLogsController.GetImportBatches))]
+    public async Task ImportActions_WithEveryOtherLogPermissionButNoImport_AreForbiddenByTheEndpointPolicy(string action)
+    {
+        foreach (var other in OtherLogPermissions) Grant(other);
+
+        var result = await EvaluatePolicyOf(action);
+
+        result.Forbidden.Should().BeTrue("thiếu ta.log.import là 403 dù có mọi quyền log khác");
+        result.Challenged.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ImportActions_WithOnlyTheImportPermission_PassTheEndpointPolicy()
+    {
+        Grant("ta.log.import");
+
+        foreach (var action in new[] { nameof(TaLogsController.ImportTemplate), nameof(TaLogsController.ImportPreview), nameof(TaLogsController.ImportCommit), nameof(TaLogsController.GetImportBatches) })
+            (await EvaluatePolicyOf(action)).Succeeded.Should().BeTrue($"{action} chỉ cần ta.log.import");
+    }
+
+    private static IFormFile LogFile(params (string Code, string Time)[] rows)
+    {
+        var bytes = ShdOneErp.Application.Modules.StudentDirectory.Common.StudentExcelPackageHelper.BuildXlsx(
+            new ShdOneErp.Application.Modules.StudentDirectory.Common.StudentExcelPackageHelper.ExcelSheetInput("Log chấm công",
+                new[] { "Mã chấm công *", "Thời gian *" }, rows.Select(r => (IReadOnlyList<string?>)new[] { r.Code, r.Time }).ToList()));
+        return new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "log.xlsx");
+    }
+
+    [Fact]
+    public async Task ImportPreviewAndCommit_WithOtherLogPermissionsButNoImportInTheLegalEntity_Return403_AndWriteNothing()
+    {
+        await using var db = CreateDb();
+        await AddProfileAsync(db, await AddEmployeeAsync(db, "NV001"), "1001");
+        foreach (var other in OtherLogPermissions) Grant(other);
+
+        var preview = await Controller(db).ImportPreview(LogFile(("1001", "01/12/2026 08:03")), _le, CancellationToken.None);
+        var commit = await Controller(db).ImportCommit(LogFile(("1001", "01/12/2026 08:03")), _le, CancellationToken.None);
+
+        ReadError(preview).Should().Be((StatusCodes.Status403Forbidden, "FORBIDDEN"));
+        ReadError(commit).Should().Be((StatusCodes.Status403Forbidden, "FORBIDDEN"));
+        (await db.TaAttendanceLogs.AnyAsync()).Should().BeFalse();
+        (await db.TaLogImportBatches.AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ImportCommit_WithOnlyTheImportPermission_Returns200_AndStoresImportedLogs_ThenTheSameFileIs400NothingToImport()
+    {
+        await using var db = CreateDb();
+        db.LegalEntities.Add(LegalEntityWithId(_le));
+        await AddProfileAsync(db, await AddEmployeeAsync(db, "NV001"), "1001");
+        Grant("ta.log.import");
+
+        var first = await Controller(db).ImportCommit(LogFile(("1001", "01/12/2026 08:03")), _le, CancellationToken.None);
+        var again = await Controller(db).ImportCommit(LogFile(("1001", "01/12/2026 08:03")), _le, CancellationToken.None);
+
+        first.Should().BeOfType<OkObjectResult>();
+        var log = await db.TaAttendanceLogs.SingleAsync();
+        log.Source.Should().Be("Import");
+        log.ImportBatchId.Should().Be((await db.TaLogImportBatches.SingleAsync()).Id);
+        ReadError(again).Should().Be((StatusCodes.Status400BadRequest, "NOTHING_TO_IMPORT"));
+    }
+
+    [Fact]
+    public async Task ImportPreview_WithoutAFile_Returns400InvalidFile()
+    {
+        await using var db = CreateDb();
+        Grant("ta.log.import");
+
+        ReadError(await Controller(db).ImportPreview(null, _le, CancellationToken.None)).Should().Be((StatusCodes.Status400BadRequest, "INVALID_FILE"));
+    }
+
+    private static ShdOneErp.Domain.Entities.Organization.LegalEntity LegalEntityWithId(Guid id)
+    {
+        var le = new ShdOneErp.Domain.Entities.Organization.LegalEntity("SHD", "Pháp nhân SHD", status: ShdOneErp.Domain.Enums.EntityStatus.Active);
+        typeof(ShdOneErp.Domain.Entities.Organization.LegalEntity).GetProperty("Id")!.SetValue(le, id);
+        return le;
     }
 }

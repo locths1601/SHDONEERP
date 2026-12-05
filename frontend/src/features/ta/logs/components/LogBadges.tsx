@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/common';
 import type { StatusTone } from '@/components/common';
-import { LOG_SOURCE_LABELS, LOG_STATUS_LABELS } from '../constants';
-import type { TaLogSource, TaLogStatus } from '../types';
+import { LOG_IMPORT_RESULT_LABELS, LOG_SOURCE_LABELS, LOG_STATUS_LABELS } from '../constants';
+import type { TaLogImportRowResult, TaLogSource, TaLogStatus } from '../types';
 
 /** Nguồn nhập tay / giải trình là log do người khai, tô khác log do máy / ứng dụng ghi để HR nhận ra khi rà soát. */
 const SOURCE_TONES: Record<TaLogSource, StatusTone> = {
@@ -28,4 +28,17 @@ export function OutOfZoneBadge({ outOfZone }: { outOfZone: boolean }) {
   ) : (
     <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
   );
+}
+
+/** Dòng bị bỏ qua vì dữ liệu của tệp (mã lạ, sai định dạng) tô đỏ — người nhập phải sửa; trùng log là bình thường khi nhập lại. */
+const IMPORT_RESULT_TONES: Record<TaLogImportRowResult, StatusTone> = {
+  Accepted: 'success',
+  Duplicate: 'neutral',
+  UnknownCode: 'danger',
+  OutsideEmployment: 'warning',
+  Invalid: 'danger',
+};
+
+export function LogImportResultBadge({ result }: { result: TaLogImportRowResult }) {
+  return <StatusBadge status={result} label={LOG_IMPORT_RESULT_LABELS[result] ?? result} tone={IMPORT_RESULT_TONES[result] ?? 'neutral'} size="sm" />;
 }

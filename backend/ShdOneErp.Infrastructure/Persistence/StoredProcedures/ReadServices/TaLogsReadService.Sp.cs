@@ -49,4 +49,15 @@ public class TaLogsReadService : ITaLogsReadService
             q.PageNumber,
             q.PageSize
         }, cancellationToken: ct);
+
+    public Task<PagedResult<TaLogImportBatchRowDto>> GetImportBatchesAsync(TaLogImportBatchQuery q, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedurePagedAsync<TaLogImportBatchRowDto>("sp_Ta_Log_ImportBatch_GetPaged", new
+        {
+            CurrentUserId = _currentUser.UserId,
+            q.LegalEntityId,
+            SortBy = string.IsNullOrWhiteSpace(q.SortBy) ? null : q.SortBy.Trim(),
+            SortOrder = string.IsNullOrWhiteSpace(q.SortOrder) ? null : q.SortOrder.Trim(),
+            q.PageNumber,
+            q.PageSize
+        }, cancellationToken: ct);
 }

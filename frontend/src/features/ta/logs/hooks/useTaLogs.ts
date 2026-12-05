@@ -3,7 +3,13 @@ import { toast } from 'sonner';
 import { createTaErrorToast, isTaConcurrencyConflict } from '../../shared';
 import { TA_LOG_FORM_ERROR_CODES } from '../constants';
 import { taLogService } from '../services/taLogService';
-import type { AddTaManualLogRequest, SaveTaEmployeeTimeProfileRequest, TaAttendanceLogQuery, TaEmployeeTimeProfileQuery } from '../types';
+import type {
+  AddTaManualLogRequest,
+  SaveTaEmployeeTimeProfileRequest,
+  TaAttendanceLogQuery,
+  TaEmployeeTimeProfileQuery,
+  TaLogImportBatchQuery,
+} from '../types';
 
 export const TA_LOGS_QUERY_KEY = ['ta-logs'] as const;
 
@@ -65,3 +71,41 @@ export const useVoidTaLog = () => {
     onSettled: () => queryClient.invalidateQueries({ queryKey: TA_LOGS_QUERY_KEY }),
   });
 };
+
+// ---------------------------------------------------------------- Nhập log từ tệp (T06)
+
+/** Xem trước tệp log (không ghi gì). Lỗi hiển thị trong ngăn kéo nhập, không bật toast. */
+export const usePreviewTaLogImport = () =>
+  useMutation({
+    mutationFn: ({ file, legalEntityId }: { file: File; legalEntityId: string }) => taLogService.previewImport(file, legalEntityId),
+  });
+
+/** Lưu tệp đã xem trước. Thành công thì làm mới danh sách log và lịch sử nhập. Lỗi hiển thị trong ngăn kéo nhập. */
+export const useCommitTaLogImport = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, legalEntityId }: { file: File; legalEntityId: string }) => taLogService.commitImport(file, legalEntityId),
+    onSuccess: (result) => {
+      const message = `Đã nhập ${result.acceptedRows} log chấm công.`;
+      if (result.rejectedRows > 0) toast.warning(message, { description: `Bỏ qua ${result.rejectedRows} dòng — xem lý do ở tab "Lịch sử nhập".` });
+      else toast.success(message);
+    },
+    // Cả khi lỗi: máy chủ có thể đã ghi một phần (các lô trước lô lỗi) → danh sách phải được tải lại.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: TA_LOGS_QUERY_KEY }),
+  });
+};
+
+export const useDownloadTaLogImportTemplate = () =>
+  useMutation({
+    mutationFn: () => taLogService.downloadImportTemplate(),
+    onError: taErrorToast('Không tải được file mẫu.', false),
+  });
+
+/** Lịch sử nhập log. Giữ trang trước trong lúc tải để lưới không chớp. */
+export const useTaLogImportBatches = (q: TaLogImportBatchQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_LOGS_QUERY_KEY, 'import-batches', q],
+    queryFn: () => taLogService.listImportBatches(q),
+    placeholderData: keepPreviousData,
+    enabled,
+  });

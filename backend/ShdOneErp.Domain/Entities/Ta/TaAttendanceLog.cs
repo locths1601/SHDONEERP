@@ -33,6 +33,11 @@ public static class TaLogStatuses
 public class TaAttendanceLog : BaseEntity
 {
     public const int VoidReasonMaxLength = 500;
+    /// <summary>
+    /// Index duy nhất có lọc (migration 20261205_0129): mỗi nhân viên, mỗi phút chỉ một log <see cref="TaLogStatuses.Active"/>.
+    /// Mọi nguồn ghi log (nhập tay, tệp, web, máy, giải trình) phải coi lỗi trùng khóa trên index này là "log đã có".
+    /// </summary>
+    public const string ActiveMinuteIndexName = "UX_Ta_AttendanceLogs_ActiveEmployeeMinute";
 
     public Guid EmployeeId { get; private set; }
     public Guid LegalEntityId { get; private set; }
@@ -71,6 +76,30 @@ public class TaAttendanceLog : BaseEntity
             LegalEntityId = legalEntityId,
             LogTime = TruncateToMinute(localTime),
             Source = TaLogSources.Manual,
+            CreatedByUserId = userId
+        };
+        log.RaiseChanged(TaAttendanceLogChangedEvent.Added, userId);
+        return log;
+    }
+
+    /// <summary>Log nhập từ tệp (Excel / CSV) — luôn gắn với đợt nhập đã tạo ra nó.</summary>
+    /// <param name="localTime">Giờ địa phương của pháp nhân; giây bị bỏ.</param>
+    public static TaAttendanceLog CreateImported(Guid employeeId, Guid legalEntityId, DateTime localTime, Guid importBatchId, Guid? userId)
+    {
+        if (employeeId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_EMPLOYEE_REQUIRED", "Phải chọn nhân viên.");
+        if (legalEntityId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_LEGAL_ENTITY_REQUIRED", "Nhân viên chưa thuộc pháp nhân nào.");
+        if (importBatchId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_IMPORT_BATCH_REQUIRED", "Log nhập từ tệp phải thuộc một đợt nhập.");
+
+        var log = new TaAttendanceLog
+        {
+            EmployeeId = employeeId,
+            LegalEntityId = legalEntityId,
+            LogTime = TruncateToMinute(localTime),
+            Source = TaLogSources.Import,
+            ImportBatchId = importBatchId,
             CreatedByUserId = userId
         };
         log.RaiseChanged(TaAttendanceLogChangedEvent.Added, userId);
