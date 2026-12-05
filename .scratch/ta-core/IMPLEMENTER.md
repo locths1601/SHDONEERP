@@ -34,6 +34,10 @@ the integration branch `feature/ta-core`.
 - Never push, never touch `main`, never start long-running dev servers, never read `frontend/.env*.local`, never
   print a password. No `--no-verify`.
 - No workarounds. If a rule or a blocker cannot be satisfied properly, stop and report instead of bending it.
+- Another lane's file: you may ADD one member (a factory or method) to another lane's domain entity or interface
+  when the ticket needs it and no existing member fits; never change or remove an existing member. Report it as a
+  deviation. Anything bigger (editing another lane's page, service or procedure): stop and report; the coordinator
+  makes a follow-up ticket for that lane. (2026-12-05, after the T28 retro.)
 - A business rule the ticket does not decide: apply the recommended default from the notes, mark it
   `TBD – default applied` in your ticket's Result section, and say so in your report.
 
@@ -45,15 +49,18 @@ dark mode) and cover behaviour with unit tests. Leave the viewport / dark-mode a
 
 ## 4. Finish
 
-1. `powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 -Database ShdOneErp_Lane_<TICKET>` must pass
-   (add `-Backend` or `-Frontend` only if you touched one side).
-2. In your ticket file: tick the criteria you met, set `**Status:** done — <commit hash>`, and add a section
+Run the full check once, at the end (it takes ~8 minutes). While working, run only the tests you touch.
+
+1. In your ticket file: tick the criteria you met, set `**Status:** done — <commit hash>`, and add a section
    `## Result` (at most 12 lines): what now exists and how the next ticket uses it (file/symbol pointers), defaults
    applied, deviations from the ticket, what is unverified.
-3. Commit on your branch: conventional message, a body that says why, and the trailer
-   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-4. `git merge feature/ta-core`, resolve conflicts, bring the lane database up to date (`lane-db.ps1 -Name ShdOneErp_Lane_<TICKET>`
-   again: `check.ps1` does not apply migrations, and merged migrations otherwise make unrelated tests fail), re-run the check.
-5. Drop your lane database: `powershell -NoProfile -ExecutionPolicy Bypass -File database/scripts/lane-db.ps1 -Name ShdOneErp_Lane_<TICKET> -Drop`.
-6. Report in under 150 words: branch, commit hash, check result with counts, defaults applied, deviations,
+2. Commit on your branch: conventional message, a body that says why, and the trailer
+   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Write the message to a file and use `git commit -F <file>`.
+3. `git merge feature/ta-core` and resolve conflicts.
+4. Bring the lane database up to date: `lane-db.ps1 -Name ShdOneErp_Lane_<TICKET>` again (`check.ps1` does not
+   apply migrations; merged migrations otherwise make unrelated tests fail).
+5. `powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 -Database ShdOneErp_Lane_<TICKET>` must pass
+   (add `-Backend` or `-Frontend` only if you touched one side). If it fails, fix, commit, and run it again.
+6. Drop your lane database: `powershell -NoProfile -ExecutionPolicy Bypass -File database/scripts/lane-db.ps1 -Name ShdOneErp_Lane_<TICKET> -Drop`.
+7. Report in under 150 words: branch, commit hash, check result with counts, defaults applied, deviations,
    what is unverified. Details belong in the ticket's Result section, not in the report.

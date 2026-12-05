@@ -52,6 +52,10 @@ this page records what was decided afterwards and where it was applied. Question
   overridden components unless it is overridden itself; minutes 0–1440, cards 0–10 with 3 decimals; removing an
   override needs no reason.
 
+- **T28 (explanation), applied 2026-12-05, see ticket 28 `## Result`** — no explanation for future dates; the
+  employee cannot cancel an approved explanation, HR can; "needs explanation" days pre-fill as missing both in
+  and out.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

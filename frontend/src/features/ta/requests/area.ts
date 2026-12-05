@@ -1,8 +1,9 @@
-import { Briefcase, Clock, FileText, Files } from 'lucide-react';
+import { Briefcase, Clock, FileClock, FileText, Files } from 'lucide-react';
 import { defineTaArea } from '../shared';
-import { TA_LEAVE_REQUEST_VIEW_PERMISSION, TA_MISSION_REQUEST_VIEW_PERMISSION, TA_OT_REQUEST_VIEW_PERMISSION } from './constants';
+import { TA_EXPLANATION_VIEW_PERMISSION, TA_LEAVE_REQUEST_VIEW_PERMISSION, TA_MISSION_REQUEST_VIEW_PERMISSION, TA_OT_REQUEST_VIEW_PERMISSION } from './constants';
 import { MyLeaveRequestsPage } from './pages/MyLeaveRequestsPage';
 import { TaMissionRequestPage } from './pages/TaMissionRequestPage';
+import { TaExplanationPage } from './pages/TaExplanationPage';
 import { TaOtRequestPage } from './pages/TaOtRequestPage';
 import { TaRequestPage } from './pages/TaRequestPage';
 
@@ -49,6 +50,19 @@ export default defineTaArea({
         label: 'Đơn làm thêm giờ',
         icon: Clock,
         keywords: 'don lam them gio ot overtime tang ca nghi bu comp off dang ky bo sung duyet don',
+      },
+    },
+    {
+      path: 'ta/explanations',
+      permission: TA_EXPLANATION_VIEW_PERMISSION,
+      page: TaExplanationPage,
+      nav: {
+        group: 'ta',
+        // Sau "Đơn làm thêm giờ" (32); cùng feature `ta.requests` của migration 0099.
+        order: 33,
+        label: 'Giải trình công',
+        icon: FileClock,
+        keywords: 'giai trinh cong thieu cham cong quen cham cong thieu gio vao thieu gio ra bo sung log explanation duyet don',
       },
     },
     {

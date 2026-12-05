@@ -1,6 +1,17 @@
 import type { StatusTone } from '@/components/common';
 import { TA_REFERENCE_ERROR_CODES } from '../shared';
-import type { TaHalfDaySession, TaLeaveUnit, TaListedRequestType, TaMissionKind, TaMissionUnit, TaOtCompensation, TaOtMode, TaRequestStatus, TaRequestType } from './types';
+import type {
+  TaExplanationMissingType,
+  TaHalfDaySession,
+  TaLeaveUnit,
+  TaListedRequestType,
+  TaMissionKind,
+  TaMissionUnit,
+  TaOtCompensation,
+  TaOtMode,
+  TaRequestStatus,
+  TaRequestType,
+} from './types';
 
 export const TA_LEAVE_REQUEST_VIEW_PERMISSION = 'ta.leave_request.view';
 export const TA_LEAVE_REQUEST_CREATE_PERMISSION = 'ta.leave_request.create';
@@ -13,6 +24,10 @@ export const TA_MISSION_REQUEST_APPROVE_PERMISSION = 'ta.mission_request.approve
 export const TA_OT_REQUEST_VIEW_PERMISSION = 'ta.ot_request.view';
 export const TA_OT_REQUEST_CREATE_PERMISSION = 'ta.ot_request.create';
 export const TA_OT_REQUEST_APPROVE_PERMISSION = 'ta.ot_request.approve';
+
+export const TA_EXPLANATION_VIEW_PERMISSION = 'ta.explanation.view';
+export const TA_EXPLANATION_CREATE_PERMISSION = 'ta.explanation.create';
+export const TA_EXPLANATION_APPROVE_PERMISSION = 'ta.explanation.approve';
 
 /** Mã lỗi backend mà form lập đơn / hộp thoại duyệt – hủy tự hiển thị (không bật thêm toast). */
 export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
@@ -59,6 +74,10 @@ export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
   'COMP_OFF_DISABLED',
   'OT_LATE_REGISTRATION_EXPIRED',
   'REASON_TOO_LONG',
+  // Giải trình công
+  'EXPLANATION_OVERLAP',
+  'INVALID_MISSING_TYPE',
+  'WORK_DATE_IN_FUTURE',
 ]);
 
 export const REQUEST_STATUS_LABELS: Record<TaRequestStatus, string> = {
@@ -136,7 +155,7 @@ export const MISSION_UNITS = Object.keys(MISSION_UNIT_LABELS) as TaMissionUnit[]
 export const MISSION_CURRENCY_OPTIONS = ['VND', 'USD', 'EUR', 'JPY', 'KRW', 'CNY', 'SGD', 'THB', 'AUD', 'GBP'].map((value) => ({ value, label: value }));
 
 /** Loại đơn đã có màn lập / xem — dùng cho bộ lọc loại đơn của "Đơn của tôi" và hộp chờ duyệt. */
-export const LISTED_REQUEST_TYPES: TaListedRequestType[] = ['Leave', 'Mission', 'Ot'];
+export const LISTED_REQUEST_TYPES: TaListedRequestType[] = ['Leave', 'Mission', 'Ot', 'Explanation'];
 
 export const LISTED_REQUEST_TYPE_OPTIONS = LISTED_REQUEST_TYPES.map((value) => ({ value, label: REQUEST_TYPE_LABELS[value] }));
 
@@ -145,12 +164,14 @@ export const HR_REQUEST_PATHS: Record<TaListedRequestType, string> = {
   Leave: '/ta/requests',
   Mission: '/ta/mission-requests',
   Ot: '/ta/ot-requests',
+  Explanation: '/ta/explanations',
 };
 
 export const HR_REQUEST_VIEW_PERMISSIONS: Record<TaListedRequestType, string> = {
   Leave: TA_LEAVE_REQUEST_VIEW_PERMISSION,
   Mission: TA_MISSION_REQUEST_VIEW_PERMISSION,
   Ot: TA_OT_REQUEST_VIEW_PERMISSION,
+  Explanation: TA_EXPLANATION_VIEW_PERMISSION,
 };
 
 /** Màu của nhãn loại đơn trong các danh sách chung (hộp chờ duyệt, "Đơn của tôi"). */
@@ -158,6 +179,7 @@ export const REQUEST_TYPE_TONES: Record<TaListedRequestType, StatusTone> = {
   Leave: 'info',
   Mission: 'purple',
   Ot: 'warning',
+  Explanation: 'neutral',
 };
 
 // ------------------------------------------------------------------ Đơn làm thêm giờ (T24)
@@ -180,3 +202,23 @@ export const OT_MODE_OPTIONS = OT_MODES.map((value) => ({ value, label: OT_MODE_
 
 /** Một đơn (và mỗi ô số giờ) tối đa một ngày — như backend. */
 export const OT_MAX_HOURS = 24;
+
+// ------------------------------------------------------------------ Giải trình công (T28)
+
+export const EXPLANATION_MISSING_TYPE_LABELS: Record<TaExplanationMissingType, string> = {
+  In: 'Thiếu giờ vào',
+  Out: 'Thiếu giờ ra',
+  Both: 'Thiếu cả giờ vào và giờ ra',
+};
+
+export const EXPLANATION_MISSING_TYPES = Object.keys(EXPLANATION_MISSING_TYPE_LABELS) as TaExplanationMissingType[];
+
+export const EXPLANATION_MISSING_TYPE_OPTIONS = EXPLANATION_MISSING_TYPES.map((value) => ({ value, label: EXPLANATION_MISSING_TYPE_LABELS[value] }));
+
+/** Nhãn trạng thái của log chấm công do đơn tạo ra. */
+export const EXPLANATION_LOG_STATUS_LABELS: Record<string, string> = {
+  Active: 'Đang hiệu lực',
+  Voided: 'Đã hủy',
+};
+
+export const EXPLANATION_REASON_MAX_LENGTH = 1000;

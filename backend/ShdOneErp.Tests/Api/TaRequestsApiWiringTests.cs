@@ -90,6 +90,39 @@ public class TaRequestsApiWiringTests
     }
 
     [Fact]
+    public void HrExplanationEndpoints_EachDeclareThePermissionPolicyOfTheirAction()
+    {
+        typeof(TaExplanationsController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("api/v1/ta/explanations");
+        var policies = Actions(typeof(TaExplanationsController))
+            .ToDictionary(Endpoint, a => a.GetCustomAttributes<AuthorizeAttribute>().Select(x => x.Policy).SingleOrDefault());
+
+        policies.Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
+            ["GET"] = "Permission:ta.explanation.view",
+            ["GET {id:guid}"] = "Permission:ta.explanation.view",
+            ["POST"] = "Permission:ta.explanation.create",
+            ["POST {id:guid}/submit"] = "Permission:ta.explanation.create",
+            ["POST {id:guid}/approve"] = "Permission:ta.explanation.approve",
+            ["POST {id:guid}/reject"] = "Permission:ta.explanation.approve",
+            ["POST {id:guid}/cancel"] = "Permission:ta.explanation.approve",
+        });
+    }
+
+    [Fact]
+    public void SelfServiceEndpoints_CoverExplanations()
+    {
+        Actions(typeof(MyTaRequestsController)).Select(Endpoint).Should().Contain(new[]
+        {
+            "GET explanations/{id:guid}",
+            "POST explanations",
+            "POST explanations/{id:guid}/submit",
+            "POST explanations/{id:guid}/cancel",
+            "POST approvals/explanations/{id:guid}/approve",
+            "POST approvals/explanations/{id:guid}/reject",
+        });
+    }
+
+    [Fact]
     public void SelfServiceEndpoints_CoverOtRequests()
     {
         Actions(typeof(MyTaRequestsController)).Select(Endpoint).Should().Contain(new[]

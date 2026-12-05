@@ -6,6 +6,10 @@
  *  - `RequestAttachmentList`: tệp đính kèm của một đơn (liệt kê + tải về), dùng lại cho loại đơn có tệp đính kèm.
  *  - `PendingTaRequestsPanel` / `usePendingTaRequestCount`: đơn TA chờ người đăng nhập duyệt.
  *  - `RequestStatusBadge`, `RequestActionDialog`: dùng lại cho loại đơn khác (công tác, OT, trễ/sớm, giải trình).
+ *  - `ExplainDayLink`: nút "Giải trình" cho một ngày thiếu chấm công — mở đơn giải trình điền sẵn ngày và phía bị thiếu
+ *    (trang cá nhân: `scope="me"`; ngăn ngày công của HR: `scope="hr"` + `employeeId`). Dạng URL: `myExplanationHref` /
+ *    `hrExplanationHref`; trạng thái tính công → phía bị thiếu: `missingTypeForCalculationStatus`.
+ *  - `ExplanationFormDrawer` / `ExplanationDetailDrawer`: lập và xem đơn giải trình (kèm log chấm công đơn đã tạo).
  */
 export { MyLeaveRequestsPanel } from './components/MyLeaveRequestsPanel';
 export { MyRequestsPanel } from './components/MyRequestsPanel';
@@ -20,7 +24,18 @@ export { LeaveRequestFormDrawer } from './components/LeaveRequestFormDrawer';
 export { RequestStatusBadge } from './components/RequestStatusBadge';
 export { RequestActionDialog } from './components/RequestActionDialog';
 export type { RequestActionKind } from './components/RequestActionDialog';
+export { ExplainDayLink } from './components/ExplainDayLink';
+export { ExplanationDetailDrawer } from './components/ExplanationDetailDrawer';
+export { ExplanationFormDrawer } from './components/ExplanationFormDrawer';
+export { hrExplanationHref, missingTypeForCalculationStatus, myExplanationHref } from './utils/explanation';
 export { TA_REQUESTS_QUERY_KEY, usePendingTaRequests } from './hooks/useTaRequests';
-export { myTaRequestService, taLeaveRequestService, taMissionRequestService, taOtRequestService, taRequestAttachmentService } from './services/taRequestsService';
+export {
+  myTaRequestService,
+  taExplanationService,
+  taLeaveRequestService,
+  taMissionRequestService,
+  taOtRequestService,
+  taRequestAttachmentService,
+} from './services/taRequestsService';
 export * from './constants';
 export type * from './types';

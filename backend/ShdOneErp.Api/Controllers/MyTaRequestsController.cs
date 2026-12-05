@@ -23,11 +23,15 @@ public class MyTaRequestsController : ApiControllerBase
     private readonly ITaMyRequestReadService _mine;
     private readonly ITaOtRequestReadService _otRead;
     private readonly ITaOtRequestService _otWrite;
+    private readonly ITaExplanationReadService _explanationRead;
+    private readonly ITaExplanationService _explanationWrite;
 
     public MyTaRequestsController(ITaLeaveRequestReadService leaveRead, ITaLeaveRequestService leaveWrite, ITaRequestInboxReadService inbox,
         ITaRequestAttachmentService attachments, ITaMissionRequestReadService missionRead, ITaMissionRequestService missionWrite, ITaMyRequestReadService mine,
-        ITaOtRequestReadService otRead, ITaOtRequestService otWrite)
+        ITaOtRequestReadService otRead, ITaOtRequestService otWrite, ITaExplanationReadService explanationRead, ITaExplanationService explanationWrite)
     {
+        _explanationRead = explanationRead;
+        _explanationWrite = explanationWrite;
         _leaveRead = leaveRead;
         _leaveWrite = leaveWrite;
         _inbox = inbox;
@@ -157,6 +161,31 @@ public class MyTaRequestsController : ApiControllerBase
     public async Task<IActionResult> CancelMyOtRequest(Guid id, [FromBody] TaRequestCancelRequest r, CancellationToken ct)
         => FromResult(await _otWrite.CancelAsync(id, TaRequestActor.Self, r, ct));
 
+    // ---------------------------------------------------------------- Đơn giải trình công của tôi
+
+    /// <summary>Chi tiết đơn giải trình (kèm log do đơn tạo): chủ đơn, người duyệt được giao hoặc người có quyền duyệt thay mới xem được.</summary>
+    [HttpGet("explanations/{id:guid}")]
+    public async Task<IActionResult> GetExplanation(Guid id, CancellationToken ct)
+    {
+        var detail = await _explanationRead.GetByIdAsync(id, TaRequestActor.Self, ct);
+        return detail == null ? ApiError("NOT_FOUND", "Không tìm thấy đơn giải trình.", StatusCodes.Status404NotFound) : ApiOk(detail);
+    }
+
+    [HttpPost("explanations")]
+    public async Task<IActionResult> CreateMyExplanation([FromBody] CreateMyTaExplanationRequest r, CancellationToken ct)
+    {
+        var result = await _explanationWrite.CreateMineAsync(r, ct);
+        return result.Success ? ApiCreated($"/api/v1/me/ta/explanations/{result.Data!.Id}", result.Data, result.Message) : FromResult(result);
+    }
+
+    [HttpPost("explanations/{id:guid}/submit")]
+    public async Task<IActionResult> SubmitMyExplanation(Guid id, [FromBody] TaRequestSubmitRequest r, CancellationToken ct)
+        => FromResult(await _explanationWrite.SubmitAsync(id, TaRequestActor.Self, r, ct));
+
+    [HttpPost("explanations/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelMyExplanation(Guid id, [FromBody] TaRequestCancelRequest r, CancellationToken ct)
+        => FromResult(await _explanationWrite.CancelAsync(id, TaRequestActor.Self, r, ct));
+
     // ---------------------------------------------------------------- Chờ tôi duyệt
 
     /// <summary>Đơn TA đang chờ người đăng nhập duyệt (mọi loại đơn) — tab TA của màn "Chờ tôi duyệt".</summary>
@@ -187,4 +216,13 @@ public class MyTaRequestsController : ApiControllerBase
     [HttpPost("approvals/ot-requests/{id:guid}/reject")]
     public async Task<IActionResult> RejectOtRequest(Guid id, [FromBody] TaRequestDecisionRequest r, CancellationToken ct)
         => FromResult(await _otWrite.RejectAsync(id, r, ct));
+
+    /// <summary>Người duyệt được giao duyệt đơn giải trình: tạo log chấm công nguồn Explanation cùng transaction với việc đổi trạng thái.</summary>
+    [HttpPost("approvals/explanations/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveExplanation(Guid id, [FromBody] TaRequestDecisionRequest r, CancellationToken ct)
+        => FromResult(await _explanationWrite.ApproveAsync(id, r, ct));
+
+    [HttpPost("approvals/explanations/{id:guid}/reject")]
+    public async Task<IActionResult> RejectExplanation(Guid id, [FromBody] TaRequestDecisionRequest r, CancellationToken ct)
+        => FromResult(await _explanationWrite.RejectAsync(id, r, ct));
 }
