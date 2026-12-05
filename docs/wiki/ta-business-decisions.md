@@ -86,6 +86,11 @@ this page records what was decided afterwards and where it was applied. Question
   draft or pending one still work; a Global schedule assignment is checked against every legal entity; one locked
   day refuses a whole bulk edit or import; comp-off adjustments dated in a locked period are refused.
 
+- **T38 (segregation of duties), applied 2026-12-05, see ticket 38 `## Result`** — a member of a unit, or whoever
+  decided an earlier level, cannot decide that unit's timecard (it goes to the next head or HR); HR paths refuse
+  manual logs or overrides on the user's own record; the schedule-day read returns days only to the owner or to a
+  user who may create leave or mission requests at that legal entity.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135. 2026-12-05: spec §10 G9 fixed to +135; spec §9.4–9.7 now list every default applied by the build

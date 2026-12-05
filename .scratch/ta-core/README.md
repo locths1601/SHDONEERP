@@ -71,7 +71,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | done `2613a69` |
 | [T36b](issues/36b-numeric-cells-in-ta-excel-exports.md) | Numbers as numeric cells in TA Excel exports | TA-5 | timecard | T09, T36 | done `225557b` |
 | [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | done `93f4784` |
-| [T38](issues/38-ta-hardening-after-review.md) | TA hardening after the branch security review | TA-5 | several (alone) | T31, T35, T32, T05 | ready-for-agent |
+| [T38](issues/38-ta-hardening-after-review.md) | TA hardening after the branch security review | TA-5 | several (alone) | T31, T35, T32, T05 | done `b538bc3` |
 
 **Frontier on 2026-12-05 after E01, E02, T01, T02, T03: T04, T10, T11, T19, T37, E03.**
 
