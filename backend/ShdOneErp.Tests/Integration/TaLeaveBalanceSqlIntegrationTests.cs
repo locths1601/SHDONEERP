@@ -2,7 +2,13 @@ using System.Data;
 using Dapper;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Modules.Ta.DTOs;
+using ShdOneErp.Application.Modules.Ta.Services;
+using ShdOneErp.Domain.Entities.Ta;
+using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
@@ -340,5 +346,98 @@ public class TaLeaveBalanceSqlIntegrationTests
         await GrantAsync(conn, tx, seed.Tag + "I", "ta.leave_balance.import", seed.LeA, seed.UserEditOnlyA);
         (await TypesAsync(seed.UserEditOnlyA, forImport: true)).Should().Equal(seed.TypeAnnual);
         (await TypesAsync(seed.UserEditOnlyA)).Should().BeEmpty("quyền nhập không phải quyền xem");
+    }
+
+    // ------------------------------------------------------------------ Ghi qua EF trên SQL Server thật
+
+    private static async Task<ShdOneErpDbContext> EfAsync(SqlConnection conn, SqlTransaction tx)
+    {
+        var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(conn).Options);
+        await context.Database.UseTransactionAsync(tx);
+        return context;
+    }
+
+    private static TaLeaveEntitlementWriteService WriteService(ShdOneErpDbContext context, Seed seed)
+    {
+        var user = new Mock<ICurrentUser>();
+        user.Setup(u => u.UserId).Returns(seed.UserEditOnlyA);
+        var permissions = new Mock<IPermissionResolver>();
+        permissions.Setup(p => p.HasPermissionAsync(seed.UserEditOnlyA, "ta.leave_balance.edit", seed.LeA, It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        return new TaLeaveEntitlementWriteService(context, user.Object, permissions.Object);
+    }
+
+    [LeaveBalanceFact]
+    public async Task Entitlement_IsCreatedAndEdited_WithARowVersion_AndOneRowPerEmployeeTypeYearMonth()
+    {
+        var (conn, tx, seed) = await OpenAsync();
+        await using var _ = conn;
+        await using var __ = tx;
+        // Mỗi lần gọi một DbContext mới, như mỗi request của API (context dùng chung sẽ giữ bản đã theo dõi từ lần gọi trước).
+        async Task<T> CallAsync<T>(Func<TaLeaveEntitlementWriteService, Task<T>> call)
+        {
+            await using var context = await EfAsync(conn, tx);
+            return await call(WriteService(context, seed));
+        }
+
+        // Nhân viên 02 đã có dòng "cả năm" 2099 (tháng NULL): thêm lần nữa bị chặn, thêm dòng tháng 7 thì được.
+        var duplicate = await CallAsync(s => s.CreateAsync(new CreateTaLeaveEntitlementRequest { EmployeeId = seed.Emp2, LeaveTypeId = seed.TypeAnnual, Year = 2099, Days = 1m }));
+        duplicate.ErrorCode.Should().Be("DUPLICATE_ENTITLEMENT");
+        var created = await CallAsync(s => s.CreateAsync(new CreateTaLeaveEntitlementRequest { EmployeeId = seed.Emp2, LeaveTypeId = seed.TypeAnnual, Year = 2099, Month = 7, Days = 1.5m, Note = "Thâm niên" }));
+        created.Success.Should().BeTrue(created.Message);
+        (await CallAsync(s => s.CreateAsync(new CreateTaLeaveEntitlementRequest { EmployeeId = seed.EmpB, LeaveTypeId = seed.TypeB, Year = 2098, Days = 1m })))
+            .ErrorCode.Should().Be("FORBIDDEN", "không có quyền sửa tại pháp nhân B");
+
+        async Task<TaLeaveEntitlementDto> RowAsync() => (await conn.QueryAsync<TaLeaveEntitlementDto>("sp_Ta_LeaveEntitlement_GetList",
+            new { CurrentUserId = seed.UserViewA, EmployeeId = seed.Emp2, LeaveTypeId = seed.TypeAnnual, Year = 2099 }, tx, commandType: CommandType.StoredProcedure))
+            .Single(r => r.Month == 7);
+        var seen = await RowAsync();
+        (seen.Days, seen.Note, seen.Id).Should().Be((1.5m, "Thâm niên", created.Data));
+
+        // Người khác sửa dòng sau khi màn hình đã tải → phiên bản đang giữ bị cũ.
+        await conn.ExecuteAsync("UPDATE [dbo].[Ta_LeaveEntitlements] SET [Note] = N'Phiên khác' WHERE [Id] = @Id", new { seen.Id }, tx);
+        (await CallAsync(s => s.UpdateAsync(seen.Id, new UpdateTaLeaveEntitlementRequest { Days = 3m, RowVersionBase64 = seen.RowVersionBase64 })))
+            .ErrorCode.Should().Be("CONCURRENCY_CONFLICT");
+        (await RowAsync()).Days.Should().Be(1.5m);
+
+        var fresh = await RowAsync();
+        (await CallAsync(s => s.UpdateAsync(fresh.Id, new UpdateTaLeaveEntitlementRequest { Days = 3m, Note = "Đã rà lại", RowVersionBase64 = fresh.RowVersionBase64 })))
+            .Success.Should().BeTrue();
+        var saved = await RowAsync();
+        (saved.Days, saved.Note).Should().Be((3m, "Đã rà lại"));
+        saved.RowVersionBase64.Should().NotBe(fresh.RowVersionBase64);
+
+        // Màn hình thấy ngay quỹ mới: 12 cả năm + 3 của tháng 7, giữa tháng 6 mới dùng được 12.
+        var balance = (await ListAsync(conn, tx, seed.UserViewA)).Rows.Single(r => r.EmployeeId == seed.Emp2);
+        (balance.EntitledDays, balance.AvailableDays, balance.RemainingDays).Should().Be((15m, 12m, 12m));
+    }
+
+    [LeaveBalanceFact]
+    public async Task Guard_ReadsEntitlementsAndOtherRequestsFromSqlServer_AndAgreesWithTheBalanceProcedure()
+    {
+        var (conn, tx, seed) = await OpenAsync();
+        await using var _ = conn;
+        await using var __ = tx;
+        await using var context = await EfAsync(conn, tx);
+        var guard = new TaLeaveBalanceGuard(context);
+        var annual = await context.TaLeaveTypes.AsNoTracking().SingleAsync(t => t.Id == seed.TypeAnnual);
+        var unpaid = await context.TaLeaveTypes.AsNoTracking().SingleAsync(t => t.Id == seed.TypeUnpaid);
+
+        // Đơn mới của nhân viên 01 trong tháng 11/2099; SP báo còn 0,375 ngày.
+        TaLeaveRequest Request(TaLeaveType type, string unit, int minutes, decimal days)
+        {
+            var day = new DateOnly(2099, 11, 2);
+            var request = new TaLeaveRequest(seed.Emp1, seed.LeA, type.Id, day, day, null, null, null);
+            var start = day.ToDateTime(new TimeOnly(8, 0));
+            request.SetIntervals(new[] { new TaRequestIntervalValues(day, unit, unit == "HalfDay" ? "AM" : null, start, start.AddMinutes(minutes), minutes, days) }, null);
+            return request;
+        }
+
+        (await guard.CheckAsync(Request(annual, "Hour", 180, 0.375m), annual)).Should().BeNull("0,375 ngày đúng bằng số còn lại");
+        var blocked = await guard.CheckAsync(Request(annual, "HalfDay", 240, 0.5m), annual);
+        blocked.Should().NotBeNull();
+        blocked!.ErrorCode.Should().Be("LEAVE_BALANCE_EXCEEDED");
+        blocked.Message.Should().Contain("còn 0,375 ngày").And.Contain("cần 0,5 ngày");
+        (await guard.CheckAsync(Request(unpaid, "Day", 480, 1m), unpaid)).Should().BeNull("loại nghỉ không trừ quỹ không bị kiểm");
     }
 }
