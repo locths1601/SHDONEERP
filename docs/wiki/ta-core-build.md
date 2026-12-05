@@ -27,8 +27,12 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — E01 merged in `fdd6c1e`. All of wave 0 (E01, E02, T01, T02, T03) was on the branch that day.
 - 2026-12-05 — merged during the day (per-ticket detail in each ticket's `## Result`; merge commits in
   `git log --merges feature/ta-core`): E03, T04, T05, T06, T07, T10, T11, T12, T13, T14, T15 (+ follow-up 0134),
-  T16, T17, T18, T19, T21, T22, T24, T30, T37.
-- 2026-12-05 — first integration check of the branch tip (`ebae79c`, everything above except T24) in a clean
+  T16, T17, T18, T19, T20, T21, T22, T24, T30, T37.
+- 2026-12-05 — T20 merged in `a098a71` after one conflict: T18 and T20 both added handler registrations at the
+  end of `TaTimecardRegistration.Register`; both kept. Area registration files are a merge hot spot when two
+  tickets add handlers to the same area. Backend check of `a098a71` in the integration worktree: PASS, 2168
+  passed / 2 skipped (frontend not re-run; T20 touched no frontend file).
+- 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
 - 2026-12-05 — four implementers spawned on Fable 5.2 hit that model's limit after the owner switched the session
