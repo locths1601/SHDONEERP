@@ -54,4 +54,6 @@ re-issue a returned number.
 
 | 0157–0158 | T25 | engine: OT phase | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0159**.
+| 0159–0160 | T34 | employee confirmation and auto-confirm | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0161**.
