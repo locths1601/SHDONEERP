@@ -263,6 +263,12 @@ Tự phục vụ (`/api/v1/me/ta/...`, theo mẫu `MyWorkController`):
 - Backend ép `EmployeeId` = NV gắn với user đăng nhập.
 - Người duyệt được duyệt đơn theo phân công của workflow, không cần quyền `.approve` toàn cục. Quyền `.approve` là của HR duyệt thay.
 
+**Che loại phép trên roster (2026-12-06, chỉ áp cho `/ta/schedule`)**: người xem roster (`ta.schedule.view`) thấy **sự có
+mặt** của đơn nghỉ / công tác / OT / trễ sớm của nhân viên mình thấy được (loại đơn, giờ / buổi, trạng thái). Người
+**không** có `ta.leave_request.view` ở pháp nhân của nhân viên chỉ thấy "Nghỉ phép": `LeaveTypeName` và `PayType` trả
+NULL từ SQL (`sp_Ta_Schedule_RosterRequests_GetList`), không che ở giao diện. Lý do của đơn không trả cho ai trên
+roster; xem trong ngăn chi tiết đơn theo quyền của nó.
+
 ---
 
 ## 7. API (rút gọn)
@@ -272,13 +278,32 @@ Route gốc `api/v1/ta`. Lỗi trả về `{code, message, errors, traceId}`. Up
 | Nhóm | Endpoint |
 |---|---|
 | Setup | `GET/POST/PUT/DELETE setup/{shifts\|daily-patterns\|weekly-patterns\|log-rules\|late-early-rules\|general-rules\|ot-scale-sets\|leave-types\|legal-entity-settings}`; `POST setup/shifts/{id}/simulate` (giả lập một ngày của ca, quyền `ta.setup.view`, chỉ đọc) |
-| Lịch | `GET/POST/PUT/DELETE schedule/assignments`; `GET schedule/resolved?employeeId&from&to` (xem lịch đã resolve, dùng chung engine P1–P2); `POST schedule/daily-overrides/bulk`; `POST schedule/daily-overrides/import` |
+| Lịch | `GET/POST/PUT/DELETE schedule/assignments`; `GET schedule/resolved?employeeId&from&to` (xem lịch đã resolve, dùng chung engine P1–P2); `POST schedule/daily-overrides/bulk`; `POST schedule/daily-overrides/import`; `GET schedule/roster` (mỗi ngày có thêm `requiredMinutes`), `GET schedule/roster/requests`, `GET schedule/roster/summary` (xem dưới) |
 | Log | `GET logs`; `POST logs/import` (preview + commit); `POST logs/device-push` (API key thiết bị, TBD); `POST me/ta/check-in` (web/mobile); `POST logs/{id}/void` |
 | Đơn | `GET/POST {leave\|mission\|ot\|late-early}-requests`, `explanations`; `POST .../{id}/submit\|cancel`; duyệt qua endpoint workflow chung |
 | Quỹ | `GET leave-balances`; `POST leave-entitlements/import`; `GET comp-off-ledger` |
 | Bảng công | `GET timecards?periodId&orgUnitId…` (lưới tháng); `GET timecards/{employeeId}/{date}?debug=true`; `POST timecards/recalculate`; `PUT timecards/{dayId}/overrides`; `GET timecards/export` (Excel tổng hợp tháng theo NV) |
 | Lương (TA-DEC-08) | `GET payroll-feed?periodId` (chỉ kỳ `Locked`): tổng hợp tháng theo NV gồm công làm, phép có lương/không lương/BHXH, công tác, vắng, OT theo từng `OtIndex` kèm hệ số, nghỉ bù, trễ/sớm, giờ đêm. Cùng nội dung với file Excel; quyền `ta.timecard.export` |
 | Kỳ | `GET/POST periods`; `POST periods/{id}/transition`; `POST periods/{id}/approvals/{approvalId}/approve\|reject`; `POST me/ta/periods/{id}/confirm\|dispute` |
+
+**Roster tổng hợp (lịch, 2026-12-06)** — thiết kế `docs/superpowers/specs/2026-12-06-ta-roster-overlay-design.md`.
+Cả hai endpoint chỉ đọc, policy `Permission:ta.schedule.view` (403 khi thiếu), không có API ghi mới: duyệt / từ chối / đổi
+ca dùng đúng các API đơn và đổi ca hiện có.
+
+- `GET schedule/roster/requests?employeeIds=…&fromDate&toDate` (≤ 100 nhân viên, ≤ 31 ngày) →
+  `sp_Ta_Schedule_RosterRequests_GetList` (migration 0182). Một dòng / (đơn, ngày), chỉ đơn `Submitted` / `Approved` của
+  nghỉ, công tác (mọi `MissionKind`), OT, trễ / sớm; không trả lý do, không có giải trình. Kèm cờ theo dòng: `CanDecide`,
+  `DecideRoute` (`Hr` | `Me`), `DetailScope` (`hr` | `me` | NULL) — xét ở pháp nhân của **đơn**; hiện / che theo pháp nhân
+  của **nhân viên** (che loại phép: §6). Phút nghỉ của ngày tính lại theo ca hiện tại (hàm 0181), không lấy phút đã chốt
+  lúc gửi đơn. Trễ / sớm trải ra mọi ngày có giờ chuẩn trong khoảng (kể cả ngày lễ).
+- `GET schedule/roster/summary?<cùng bộ lọc roster>` → `sp_Ta_Schedule_RosterSummary_Get` (0183): tổng theo ngày cho
+  **cả tập đã lọc**, không theo trang (đổi trang không gọi lại). Ba tập: `EmployeeCount`, `TooLarge`, `MaxEmployees`; mỗi
+  ngày `ScheduledCount`, `WorkingCount`, `OnLeaveSureCount`, `MissionCount`, `MaybeAbsentCount`, `OtApprovedMinutes`,
+  `OtPendingMinutes`, `PlannedMinutes`, `PlannedMinutesAtRisk`; và số người theo mã ca. Tập lọc > 500 nhân viên →
+  `TooLarge`, không đếm (đo 2026-12-06 trên lane DB, 500 × 31 ngày, mọi người có đơn nghỉ: lần đầu 1,6–1,8 s, nóng
+  ~1,0–1,1 s; trần 500 giữ nguyên).
+- `requiredMinutes` = đúng `RequiredMinutes` của bộ tính công (kể cả ngày lễ; 0 khi bộ tính công coi ngày đó không có hợp
+  đồng). Phút nghỉ đã duyệt của ngày = `MIN(requiredMinutes, Σ phút các đơn)`.
 
 **Sao chép và giả lập ca (thiết lập, 2026-12-06)**
 
@@ -303,6 +328,31 @@ Route gốc `api/v1/ta`. Lỗi trả về `{code, message, errors, traceId}`. Up
 UI theo rule 20/25 và skills `erp-*`:
 - HrmDataTable / BaseDataGrid, SideDrawer, quy tắc 2 hàng trên lưới.
 - Ma trận viewport 1440×800 / 1280×540 / 900×600 / 375×812.
+
+**Lịch làm việc → Bảng phân ca: roster tổng hợp (2026-12-06)**
+
+- Năm chế độ xem trên URL `mode=` (nhớ lựa chọn gần nhất ở `localStorage` `shd.ta.roster.mode`, URL thắng; mặc định Lịch
+  tổng hợp). Từ `2xl` là nút chọn, dưới `2xl` là ô chọn 160 px trong toolbar một hàng.
+
+| Chế độ (`mode`) | Ô nhân viên × ngày | Dòng tổng mỗi ngày | Cột tổng mỗi người |
+|---|---|---|---|
+| Lịch tổng hợp (`overview`) | Ca + tối đa 3 dấu hiệu Phép · CT · OT · Trễ/sớm, quá 3 → "+N" | Số người đi làm | ngày làm · ngày phép |
+| Bảng phân ca (`shifts`) | Ca; chỉ chế độ này nhập ca trên lưới | Số người theo ca | ngày làm · công (· lễ) |
+| Ca & Phép & Công tác (`leave`) | Ca + phép (tên loại nếu được xem, buổi / giờ) + công tác | Đi làm | ngày phép · ngày công tác |
+| Lịch tăng ca (`ot`) | Mỗi đơn OT: giờ, Trả lương / Nghỉ bù | Giờ OT đã duyệt (· chờ) | giờ OT đã duyệt (· chờ) |
+| Giờ làm việc (`hours`) | Giờ chuẩn trừ phép đã duyệt ("8h"), phép chờ → "có thể −Xh", ngày lễ "Lễ" (0 giờ) | Tổng giờ kế hoạch (· có thể mất) | tổng giờ cả kỳ |
+
+- Đơn đã duyệt vẽ nét liền, chờ duyệt nét đứt. Chú giải đổi theo chế độ. Nút "Đổi ca hàng loạt" / "Nhập đổi ca" ở đầu
+  trang hiện ở mọi chế độ.
+- Dòng tổng là hàng thứ hai, dính, trong `<thead>` của lưới; thu gọn được, nhớ ở `shd.ta.roster.summaryCollapsed`. Tính
+  trên cả tập lọc; khi `TooLarge` hiện "Lọc hẹp hơn để xem tổng".
+- Cột tổng mỗi người dính bên phải (148 px ở tuần, 72 px ở 2 tuần / tháng): một nhãn chính + tối đa một dòng phụ, chữ đầy
+  đủ trong `title`. Ngày phép = Σ `MIN(1, phút phép đã duyệt / giờ chuẩn)` trên các ngày có giờ chuẩn, không phải lễ (hai
+  số lẻ; nửa ngày = 0,5).
+- Bấm ô mở ngăn ngày "dd/MM · Tên NV · Mã NV": khối Ca (nút "Đổi ca ngày này" — `ta.schedule.edit`, mở ngăn đổi ca điền
+  sẵn), mỗi đơn một thẻ với "Xem đơn" (theo `DetailScope`, ẩn khi NULL) và "Duyệt" / "Từ chối" khi `CanDecide` (đường HR
+  hoặc `me/ta/approvals` theo `DecideRoute`). Ngăn chi tiết đơn và hộp duyệt mở chồng lên ngăn ngày; xong thì làm mới
+  roster, đơn và dòng tổng.
 
 ---
 
