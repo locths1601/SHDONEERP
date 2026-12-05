@@ -126,6 +126,9 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — UI verified in a browser so far: E02 (session refresh), T02 (parity), roster and setup at 4
   viewports. Not yet browser-checked: T04, T05, T06, T07, T10, T16, T17, T21, T22, T24, T30, T37 screens.
 - Migrations 0105–0145 were on the branch but NOT applied to `ShdOneErpDb` on 2026-12-05 (only up to 0104).
+- 2026-12-05 evening: COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_TA2-5_20261205.bak`, then 44 migrations
+  (0105–0171) applied to `ShdOneErpDb` from the integration worktree at `a01fed7`; all succeeded, 149 in history;
+  `database/migrations.lock` now locks all 149. Superseded: the line above.
 
 ## Where things are
 
