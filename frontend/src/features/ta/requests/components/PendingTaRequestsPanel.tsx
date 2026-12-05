@@ -5,12 +5,14 @@ import { BlockSkeleton, Button, CustomSelect, EmptyState, QueryErrorState, Statu
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { formatUtcDateTime } from '@/lib/utils';
 import { ALL_SCOPES } from '../../shared';
-import { EXPLANATION_MISSING_TYPE_LABELS, LISTED_REQUEST_TYPES, MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
-import { useDecideExplanation, useDecideLeaveRequest, useDecideMissionRequest, useDecideOtRequest, usePendingTaRequests } from '../hooks/useTaRequests';
-import type { TaExplanationMissingType, TaListedRequestType, TaMissionKind, TaOtCompensation, TaRequestInboxItem } from '../types';
+import { EXPLANATION_MISSING_TYPE_LABELS, LATE_EARLY_REASON_TYPE_LABELS, LISTED_REQUEST_TYPES, MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
+import { useDecideExplanation, useDecideLateEarly, useDecideLeaveRequest, useDecideMissionRequest, useDecideOtRequest, usePendingTaRequests } from '../hooks/useTaRequests';
+import type { TaExplanationMissingType, TaLateEarlyReasonType, TaListedRequestType, TaMissionKind, TaOtCompensation, TaRequestInboxItem } from '../types';
 import { formatLeaveRange, formatLeaveTotal } from '../utils/leave';
+import { formatLateEarlyMinutes } from '../utils/lateEarly';
 import { formatMinutes } from '../utils/mission';
 import { ExplanationDetailDrawer } from './ExplanationDetailDrawer';
+import { LateEarlyRequestDetailDrawer } from './LateEarlyRequestDetailDrawer';
 import { LeaveRequestDetailDrawer } from './LeaveRequestDetailDrawer';
 import { MissionRequestDetailDrawer } from './MissionRequestDetailDrawer';
 import { OtRequestDetailDrawer } from './OtRequestDetailDrawer';
@@ -23,9 +25,13 @@ const rangeOf = (item: TaRequestInboxItem) => formatLeaveRange({ fromDate: item.
 
 /**
  * Tóm tắt một dòng của đơn chờ duyệt: đơn nghỉ = loại nghỉ · ngày · số ngày; đơn công tác = loại công tác · ngày · giờ;
- * đơn làm thêm giờ = hình thức · ngày · số giờ; đơn giải trình = phía bị thiếu chấm công · ngày.
+ * đơn làm thêm giờ = hình thức · ngày · số giờ; đơn giải trình = phía bị thiếu chấm công · ngày; đơn vào trễ / ra sớm = lý do ·
+ * khoảng ngày · số phút mỗi phía.
  */
 export function inboxSummary(item: TaRequestInboxItem): string {
+  if (item.requestType === 'LateEarly') {
+    return [LATE_EARLY_REASON_TYPE_LABELS[item.title as TaLateEarlyReasonType] ?? item.title, rangeOf(item), formatLateEarlyMinutes(item)].filter(Boolean).join(' · ');
+  }
   if (item.requestType === 'Explanation') {
     return [EXPLANATION_MISSING_TYPE_LABELS[item.title as TaExplanationMissingType] ?? item.title, rangeOf(item)].filter(Boolean).join(' · ');
   }
@@ -41,7 +47,7 @@ export function inboxSummary(item: TaRequestInboxItem): string {
 const asListedType = (value: string | null): TaListedRequestType | undefined => LISTED_REQUEST_TYPES.find((t) => t === value);
 
 /**
- * Tab "Đơn chấm công" của hộp "Chờ tôi duyệt": đơn TA (nghỉ, công tác, làm thêm giờ) được giao cho bạn và đơn chưa có người duyệt mà bạn
+ * Tab "Đơn chấm công" của hộp "Chờ tôi duyệt": đơn TA (nghỉ, công tác, làm thêm giờ, giải trình, vào trễ / ra sớm) được giao cho bạn và đơn chưa có người duyệt mà bạn
  * có quyền duyệt thay. Lọc theo loại đơn (giữ trên URL: `taType`); duyệt / từ chối ngay trên dòng hoặc mở chi tiết.
  */
 export const PendingTaRequestsPanel: React.FC = () => {
@@ -50,6 +56,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
   const decideMission = useDecideMissionRequest('me');
   const decideOt = useDecideOtRequest('me');
   const decideExplanation = useDecideExplanation('me');
+  const decideLateEarly = useDecideLateEarly('me');
   const [params, setParams] = useSearchParams();
   const typeFilter = asListedType(params.get('taType'));
   const [open, setOpen] = useState<{ type: TaListedRequestType; id: string } | null>(null);
@@ -63,7 +70,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
   };
 
   // Mỗi loại đơn duyệt qua endpoint của mình (cùng nhân duyệt phía sau).
-  const decide = { Mission: decideMission, Ot: decideOt, Explanation: decideExplanation }[dialog?.item.requestType as string] ?? decideLeave;
+  const decide = { Mission: decideMission, Ot: decideOt, Explanation: decideExplanation, LateEarly: decideLateEarly }[dialog?.item.requestType as string] ?? decideLeave;
   // Sau một lần xung đột phiên bản danh sách được tải lại: lần bấm tiếp theo phải dùng phiên bản dòng MỚI của đơn.
   const liveItem = dialog ? (items.find((i) => i.requestId === dialog.item.requestId && i.requestType === dialog.item.requestType) ?? dialog.item) : null;
 
@@ -72,6 +79,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
     decideMission.reset();
     decideOt.reset();
     decideExplanation.reset();
+    decideLateEarly.reset();
     setDialog({ kind, item });
   };
 
@@ -87,7 +95,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
         <EmptyState
           icon={<ClipboardCheck className="h-6 w-6" />}
           title="Không có đơn chấm công nào chờ bạn duyệt"
-          description="Đơn nghỉ, đơn công tác, đơn làm thêm giờ và đơn giải trình công của nhân viên do bạn quản lý trực tiếp sẽ hiện ở đây khi họ gửi duyệt."
+          description="Đơn nghỉ, công tác, làm thêm giờ, vào trễ / ra sớm và giải trình công của nhân viên do bạn quản lý trực tiếp sẽ hiện ở đây khi họ gửi duyệt."
         />
       ) : (
         <div className="space-y-2">
@@ -166,6 +174,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
       <MissionRequestDetailDrawer requestId={open?.type === 'Mission' ? open.id : null} onClose={() => setOpen(null)} scope="me" />
       <OtRequestDetailDrawer requestId={open?.type === 'Ot' ? open.id : null} onClose={() => setOpen(null)} scope="me" />
       <ExplanationDetailDrawer requestId={open?.type === 'Explanation' ? open.id : null} onClose={() => setOpen(null)} scope="me" />
+      <LateEarlyRequestDetailDrawer requestId={open?.type === 'LateEarly' ? open.id : null} onClose={() => setOpen(null)} scope="me" />
 
       <RequestActionDialog
         kind={dialog?.kind ?? null}

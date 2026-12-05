@@ -131,7 +131,7 @@ public class TaMissionRequestIntervalDto
 
 public class MyTaRequestQuery
 {
-    /// <summary>Leave | Mission | Ot; bỏ trống = mọi loại đơn.</summary>
+    /// <summary>Leave | Mission | Ot | Explanation | LateEarly; bỏ trống = mọi loại đơn.</summary>
     public string? RequestType { get; set; }
     public string? Status { get; set; }
     public int PageNumber { get; set; } = 1;
@@ -141,7 +141,7 @@ public class MyTaRequestQuery
 /// <summary>Một đơn của chính người đăng nhập, mọi loại đơn chung một bộ cột (sp_Ta_Request_GetMine).</summary>
 public class MyTaRequestListItemDto
 {
-    /// <summary>Leave | Mission | Ot.</summary>
+    /// <summary>Leave | Mission | Ot | Explanation | LateEarly.</summary>
     public string RequestType { get; set; } = string.Empty;
     public Guid Id { get; set; }
     /// <summary>Tóm tắt: tên loại nghỉ, loại công tác (Domestic | Overseas | Wfh), hoặc hình thức OT (Pay | CompOff) — client dịch nhãn.</summary>
@@ -160,6 +160,9 @@ public class MyTaRequestListItemDto
     public decimal? TotalDays { get; set; }
     /// <summary>Số ngày công có khoảng công tác; đơn nghỉ: NULL.</summary>
     public int? DayCount { get; set; }
+    /// <summary>Đơn vào trễ / ra sớm: số phút được vào trễ / ra sớm mỗi ngày; loại đơn khác: NULL.</summary>
+    public int? LateInMinutes { get; set; }
+    public int? EarlyOutMinutes { get; set; }
     /// <summary>Lý do nghỉ / mục đích công tác.</summary>
     public string? Reason { get; set; }
     public string Status { get; set; } = string.Empty;

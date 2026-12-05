@@ -2,12 +2,13 @@ import type { Column } from '@/components/common';
 import { StatusBadge } from '@/components/common';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { formatUtcDateTime } from '@/lib/utils';
-import { EXPLANATION_MISSING_TYPE_LABELS, MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
-import type { MyTaRequestListItem, TaLeaveUnit, TaMissionKind, TaMissionRequestListItem, TaMissionUnit, TaExplanationMissingType, TaOtCompensation, TaRequestStatus } from '../types';
+import { EXPLANATION_MISSING_TYPE_LABELS, LATE_EARLY_REASON_TYPE_LABELS, MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
+import type { MyTaRequestListItem, TaLateEarlyReasonType, TaLeaveUnit, TaMissionKind, TaMissionRequestListItem, TaMissionUnit, TaExplanationMissingType, TaOtCompensation, TaRequestStatus } from '../types';
 import { formatLeaveRange, formatLeaveTotal } from '../utils/leave';
 import { formatMinutes, formatMissionCost, formatMissionRange, formatMissionTotal } from '../utils/mission';
 import { formatOtRange } from '../utils/ot';
 import { formatExplanationTimes } from '../utils/explanation';
+import { formatLateEarlyMinutes, formatLateEarlyRange } from '../utils/lateEarly';
 import { formatDateVi } from '../../shared';
 import { RequestStatusBadge } from './RequestStatusBadge';
 
@@ -126,12 +127,14 @@ export function missionRequestColumns(): Column<TaMissionRequestListItem>[] {
 
 /**
  * Nội dung chính của một đơn: tên loại nghỉ, loại công tác kèm địa điểm, "Làm thêm giờ · hình thức" hoặc "Giải trình · phía
- * bị thiếu" (sp_Ta_Request_GetMine trả phía bị thiếu ở `title` / `unit` và giờ đề xuất ở `startAt` / `endAt`).
+ * bị thiếu" (sp_Ta_Request_GetMine trả phía bị thiếu ở `title` / `unit` và giờ đề xuất ở `startAt` / `endAt`), hoặc "Vào trễ /
+ * ra sớm · lý do" (mã lý do ở `title`, số phút ở `lateInMinutes` / `earlyOutMinutes`).
  */
 export const myRequestTitle = (r: MyTaRequestListItem): string => {
   if (r.requestType === 'Mission') return [MISSION_KIND_LABELS[r.title as TaMissionKind] ?? r.title, r.place].filter(Boolean).join(' · ');
   if (r.requestType === 'Ot') return `Làm thêm giờ · ${OT_COMPENSATION_LABELS[r.title as TaOtCompensation] ?? r.title ?? ''}`;
   if (r.requestType === 'Explanation') return `Giải trình · ${EXPLANATION_MISSING_TYPE_LABELS[r.title as TaExplanationMissingType] ?? r.title ?? ''}`;
+  if (r.requestType === 'LateEarly') return `Vào trễ / ra sớm · ${LATE_EARLY_REASON_TYPE_LABELS[r.title as TaLateEarlyReasonType] ?? r.title ?? ''}`;
   return r.title ?? '';
 };
 
@@ -143,6 +146,7 @@ export const myRequestRange = (r: MyTaRequestListItem): string => {
     const times = formatExplanationTimes({ workDate: r.fromDate, missingType: r.unit ?? '', proposedIn: r.startAt, proposedOut: r.endAt });
     return [formatDateVi(r.fromDate), times].filter(Boolean).join(' · ');
   }
+  if (r.requestType === 'LateEarly') return formatLateEarlyRange(r);
   return formatLeaveRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaLeaveUnit | null, halfDaySession: r.halfDaySession });
 };
 
@@ -151,6 +155,8 @@ export const myRequestTotal = (r: MyTaRequestListItem): string => {
   if (r.requestType === 'Ot') return formatMinutes(r.totalMinutes);
   // Đơn giải trình không có số giờ / số ngày.
   if (r.requestType === 'Explanation') return '—';
+  // Đơn vào trễ / ra sớm: số phút được phép mỗi ngày.
+  if (r.requestType === 'LateEarly') return formatLateEarlyMinutes(r) || '—';
   return formatLeaveTotal(r.totalDays, r.totalMinutes, r.unit as TaLeaveUnit | null);
 };
 
@@ -181,7 +187,11 @@ export function myRequestColumns(): Column<MyTaRequestListItem>[] {
       align: 'right',
       sortable: false,
       accessorFn: myRequestTotal,
-      render: (r) => <span className={cell} title={`${r.totalMinutes} phút`}>{myRequestTotal(r)}</span>,
+      render: (r) => (
+        <span className={`${cell} block truncate`} title={r.requestType === 'LateEarly' ? `${myRequestTotal(r)} mỗi ngày` : `${r.totalMinutes} phút`}>
+          {myRequestTotal(r)}
+        </span>
+      ),
     },
     { ...statusColumn<MyTaRequestListItem>(), sortable: false },
     handlerColumn<MyTaRequestListItem>(),

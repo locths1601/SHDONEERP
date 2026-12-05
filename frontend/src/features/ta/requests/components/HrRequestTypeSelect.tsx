@@ -6,7 +6,7 @@ import { HR_REQUEST_PATHS, HR_REQUEST_VIEW_PERMISSIONS, LISTED_REQUEST_TYPES, RE
 import type { TaListedRequestType } from '../types';
 
 /**
- * Ô chọn LOẠI ĐƠN trên thanh công cụ của các màn đơn từ cho HR: chuyển giữa danh sách đơn nghỉ và đơn công tác. Mỗi loại
+ * Ô chọn LOẠI ĐƠN trên thanh công cụ của các màn đơn từ cho HR: chuyển giữa danh sách các loại đơn. Mỗi loại
  * đơn là một màn có quyền xem riêng, nên chỉ hiện loại mà người dùng có quyền; chỉ có một loại thì không hiện ô chọn.
  */
 export const HrRequestTypeSelect: React.FC<{ current: TaListedRequestType }> = ({ current }) => {
@@ -16,7 +16,7 @@ export const HrRequestTypeSelect: React.FC<{ current: TaListedRequestType }> = (
   if (allowed.length < 2) return null;
 
   return (
-    <div className="w-36 shrink-0 xl:w-40">
+    <div className="w-36 shrink-0 xl:w-44">
       <CustomSelect
         options={allowed.map((type) => ({ value: type, label: REQUEST_TYPE_LABELS[type] }))}
         value={current}

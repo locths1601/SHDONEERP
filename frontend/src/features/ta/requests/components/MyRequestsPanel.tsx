@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Briefcase, CalendarOff, Clock, FileClock, FileText, RefreshCw } from 'lucide-react';
+import { Briefcase, CalendarOff, Clock, Clock4, FileClock, FileText, RefreshCw } from 'lucide-react';
 import { Button, CustomSelect, DataGrid } from '@/components/common';
 import { ALL_SCOPES } from '../../shared';
 import { LISTED_REQUEST_TYPES, LISTED_REQUEST_TYPE_OPTIONS, REQUEST_STATUS_OPTIONS, REQUEST_TYPE_LABELS } from '../constants';
@@ -9,6 +9,8 @@ import type { TaListedRequestType } from '../types';
 import { readMyExplanationPrefill } from '../utils/explanation';
 import { ExplanationDetailDrawer } from './ExplanationDetailDrawer';
 import { ExplanationFormDrawer } from './ExplanationFormDrawer';
+import { LateEarlyRequestDetailDrawer } from './LateEarlyRequestDetailDrawer';
+import { LateEarlyRequestFormDrawer } from './LateEarlyRequestFormDrawer';
 import { LeaveRequestDetailDrawer } from './LeaveRequestDetailDrawer';
 import { LeaveRequestFormDrawer } from './LeaveRequestFormDrawer';
 import { MissionRequestDetailDrawer } from './MissionRequestDetailDrawer';
@@ -23,7 +25,7 @@ const asListedType = (value: string | null): TaListedRequestType | undefined =>
   LISTED_REQUEST_TYPES.find((t) => t === value);
 
 /**
- * "Đơn của tôi": đơn nghỉ, đơn công tác, đơn làm thêm giờ và đơn giải trình công của chính người đăng nhập trong MỘT danh sách
+ * "Đơn của tôi": đơn nghỉ, công tác, làm thêm giờ, giải trình công và vào trễ / ra sớm của chính người đăng nhập trong MỘT danh sách
  * (lọc theo loại đơn, trạng thái) + tạo đơn + xem / gửi / hủy. Tự chứa (lưới, form, chi tiết) để đặt được làm một tab của màn
  * "Công của tôi" (T07) — trạng thái lọc và đơn đang mở nằm trên URL với tiền tố `lr`. `lrExplain=<ngày>&lrMissing=<In|Out|Both>`
  * mở sẵn form giải trình cho ngày đó (liên kết `ExplainDayLink` từ một ngày thiếu chấm công).
@@ -80,6 +82,14 @@ export const MyRequestsPanel: React.FC = () => {
     <Button size="sm" className="shrink-0" onClick={() => setCreateType('Explanation')} title="Tạo đơn giải trình công" aria-label="Tạo đơn giải trình công">
       <FileClock className="h-4 w-4 lg:mr-1.5" />
       <span className="hidden lg:inline">Giải trình công</span>
+    </Button>
+  );
+
+  // Nhãn chỉ hiện từ `xl`: năm nút tạo đơn cùng hai ô lọc vẫn vừa một hàng ở 900px và 1280px.
+  const createLateEarly = (
+    <Button size="sm" className="shrink-0" onClick={() => setCreateType('LateEarly')} title="Tạo đơn vào trễ / ra sớm" aria-label="Tạo đơn vào trễ / ra sớm">
+      <Clock4 className="h-4 w-4 xl:mr-1.5" />
+      <span className="hidden xl:inline">Vào trễ / ra sớm</span>
     </Button>
   );
 
@@ -141,6 +151,7 @@ export const MyRequestsPanel: React.FC = () => {
             {createMission}
             {createOt}
             {createExplanation}
+            {createLateEarly}
           </>
         }
         emptyIcon={<FileText className="h-6 w-6" />}
@@ -152,7 +163,7 @@ export const MyRequestsPanel: React.FC = () => {
         emptyDescription={
           hasFilter
             ? 'Chọn loại đơn hoặc trạng thái khác để xem các đơn còn lại.'
-            : 'Tạo đơn nghỉ, đơn công tác, đơn làm thêm giờ hoặc giải trình ngày thiếu chấm công để gửi quản lý trực tiếp duyệt.'
+            : 'Tạo đơn nghỉ, công tác, làm thêm giờ, vào trễ / ra sớm hoặc giải trình ngày thiếu chấm công để gửi quản lý trực tiếp duyệt.'
         }
         emptyAction={
           hasFilter ? (
@@ -165,6 +176,7 @@ export const MyRequestsPanel: React.FC = () => {
               {createMission}
               {createOt}
               {createExplanation}
+              {createLateEarly}
             </div>
           )
         }
@@ -178,6 +190,8 @@ export const MyRequestsPanel: React.FC = () => {
       <OtRequestDetailDrawer requestId={openType === 'Ot' ? openId : null} onClose={closeDetail} scope="me" />
       <ExplanationFormDrawer isOpen={createType === 'Explanation' || Boolean(explainPrefill)} onClose={closeCreate} scope="me" prefill={explainPrefill} />
       <ExplanationDetailDrawer requestId={openType === 'Explanation' ? openId : null} onClose={closeDetail} scope="me" />
+      <LateEarlyRequestFormDrawer isOpen={createType === 'LateEarly'} onClose={() => setCreateType(null)} scope="me" />
+      <LateEarlyRequestDetailDrawer requestId={openType === 'LateEarly' ? openId : null} onClose={closeDetail} scope="me" />
     </>
   );
 };
