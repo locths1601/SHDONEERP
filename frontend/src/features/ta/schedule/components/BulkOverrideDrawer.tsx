@@ -22,6 +22,7 @@ import {
 import { MAX_BULK_EMPLOYEES, MAX_RANGE_DAYS } from '../constants';
 import { useTaActiveItems } from '../../setup';
 import { useBulkUpsertTaOverrides } from '../hooks/useTaSchedule';
+import { hasUnsavedOverrideDays } from '../utils/overrideWrite';
 import { WeekdayToggleGroup } from './WeekdayToggleGroup';
 
 /** Giá trị điền sẵn khi mở từ một ngữ cảnh cụ thể (vd. bấm "Đổi ca ngày này" trên bảng phân ca). */
@@ -138,7 +139,7 @@ export const BulkOverrideDrawer: React.FC<Props> = ({ isOpen, onClose, legalEnti
     }
     if (!ok) return;
     try {
-      await mutation.mutateAsync({
+      const result = await mutation.mutateAsync({
         employeeIds: v.employeeIds,
         fromDate: v.fromDate,
         toDate: v.toDate,
@@ -147,7 +148,8 @@ export const BulkOverrideDrawer: React.FC<Props> = ({ isOpen, onClose, legalEnti
         reason: v.reason.trim() || null,
         isoDaysOfWeek: v.isoDaysOfWeek.length ? [...v.isoDaysOfWeek].sort() : null,
       });
-      onClose();
+      // Còn ngày chưa lưu (lô bị người khác tranh chấp): giữ form để lưu lại, ngày đã lưu chỉ bị ghi đè.
+      if (!hasUnsavedOverrideDays(result)) onClose();
     } catch {
       // REFERENCE_SCOPE_MISMATCH / INVALID_DATE_RANGE / 403… hiển thị ở banner.
     }

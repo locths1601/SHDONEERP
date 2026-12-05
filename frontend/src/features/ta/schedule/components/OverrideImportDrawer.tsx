@@ -6,6 +6,7 @@ import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { OffDayBadge, TaMutationBanner, asTaApiError, formatDateVi, isTaConcurrencyConflict, isTaForbidden } from '../../shared';
 import { MAX_BULK_EMPLOYEES, MAX_RANGE_DAYS, OVERRIDE_IMPORT_ACCEPT } from '../constants';
 import { useCommitTaOverrideImport, useDownloadTaOverrideImportTemplate, usePreviewTaOverrideImport } from '../hooks/useTaSchedule';
+import { hasUnsavedOverrideDays } from '../utils/overrideWrite';
 import type { TaOverrideImportRow } from '../types';
 import { OverrideSourceBadge } from './ScheduleBadges';
 
@@ -189,7 +190,10 @@ export const OverrideImportDrawer: React.FC<Props> = ({ isOpen, onClose }) => {
   const save = () => {
     if (!file || !data?.canCommit) return;
     commit.mutate(file, {
-      onSuccess: onClose,
+      // Còn ngày chưa lưu (lô bị người khác tranh chấp): giữ ngăn kéo để lưu lại chính tệp này.
+      onSuccess: (result) => {
+        if (!hasUnsavedOverrideDays(result)) onClose();
+      },
       onError: (err) => {
         // Dữ liệu đổi giữa lúc xem trước và lúc lưu (mẫu ngày vừa ngừng…): xem trước lại để chỉ ra đúng dòng lỗi.
         if (asTaApiError(err).code === 'IMPORT_HAS_ERRORS') runPreview(file);
