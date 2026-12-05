@@ -60,7 +60,7 @@ re-issue a returned number.
 
 | 0163–0164 | T09 | log export | 2026-12-05 | handed out |
 
-| 0165–0166 | T33 | nightly calculation job | 2026-12-05 | handed out |
+| 0165–0166 | T33 | nightly calculation job | 2026-12-05 | both returned unused, retired |
 
 | 0167–0168 | T27 | late/early request + engine threshold | 2026-12-05 | handed out |
 

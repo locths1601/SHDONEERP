@@ -64,7 +64,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T30](issues/30-periods-list-create-transitions-reopen.md) | Periods: list, create, transitions, reopen | TA-5 | periods | T16 | done `0f388d0` |
 | [T31](issues/31-period-lock-enforcement.md) | Period lock enforcement across the module | TA-5 | periods (alone) | T30, T06, T17, T19, T32 + every write ticket merged by then | ready-for-agent |
 | [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | done `9078f2b` |
-| [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | ready-for-agent |
+| [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | done `0598e4b` |
 | [T34](issues/34-employee-confirmation-auto-confirm.md) | Employee confirmation and auto-confirm | TA-5 | periods | T30, T07 | ready-for-agent |
 | [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | implemented `659686b`; done when the owner answers Q-UNIT-1 |
 | [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | ready-for-agent |
