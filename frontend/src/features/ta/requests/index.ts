@@ -31,7 +31,14 @@ export { ExplanationFormDrawer } from './components/ExplanationFormDrawer';
 export { LateEarlyRequestDetailDrawer } from './components/LateEarlyRequestDetailDrawer';
 export { LateEarlyRequestFormDrawer } from './components/LateEarlyRequestFormDrawer';
 export { hrExplanationHref, missingTypeForCalculationStatus, myExplanationHref } from './utils/explanation';
-export { TA_REQUESTS_QUERY_KEY, usePendingTaRequests } from './hooks/useTaRequests';
+export {
+  TA_REQUESTS_QUERY_KEY,
+  useDecideLateEarly,
+  useDecideLeaveRequest,
+  useDecideMissionRequest,
+  useDecideOtRequest,
+  usePendingTaRequests,
+} from './hooks/useTaRequests';
 export {
   myTaRequestService,
   taExplanationService,

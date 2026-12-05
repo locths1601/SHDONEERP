@@ -253,10 +253,12 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     expect(c).not.toHaveTextContent('Phép');
     // Bảng phân ca không cần đơn → không gọi API đơn.
     expect(getRosterRequests).not.toHaveBeenCalled();
-    // Bấm ô vẫn mở chi tiết ngày + "Đổi ca ngày này" như hôm nay; nút đổi ca hàng loạt ở header vẫn còn.
+    // Bấm ô vẫn mở chi tiết ngày + "Đổi ca ngày này" như hôm nay; đóng ngăn thì nút đổi ca hàng loạt ở header vẫn còn.
     fireEvent.click(c);
     expect(await screen.findByTestId('ta-day-detail')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Đổi ca ngày này/ })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('ta-roster-day-drawer')).toBeNull());
     expect(screen.getByRole('button', { name: 'Đổi ca hàng loạt' })).toBeInTheDocument();
   });
 

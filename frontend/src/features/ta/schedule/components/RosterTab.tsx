@@ -27,6 +27,7 @@ import {
   ROSTER_SUMMARY_COLLAPSED_KEY,
   groupRosterRequests,
   resolveRosterMode,
+  rosterRequestKey,
   type RosterMode,
 } from '../utils/rosterOverlay';
 import {
@@ -44,7 +45,8 @@ import {
 } from '../utils/roster';
 import { BulkOverrideDrawer, type BulkOverrideInitial } from './BulkOverrideDrawer';
 import { RosterGrid, type RosterActiveCell, type RosterSortKey } from './RosterGrid';
-import { RosterCellPopover, RosterForbidden, RosterLegend } from './RosterParts';
+import { RosterForbidden, RosterLegend } from './RosterParts';
+import { RosterDayDrawer, type RosterDayRequestsState } from './RosterDayDrawer';
 import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 /** Nút sắp xếp ở cột nhân viên → cột sắp xếp phía server (GET /ta/schedule/roster). */
@@ -66,6 +68,7 @@ const MODE_CHOICES = ROSTER_MODE_OPTIONS.map(({ value, shortLabel }) => ({ value
 const MODE_SELECT_OPTIONS = ROSTER_MODE_OPTIONS.map(({ value, label }) => ({ value, label }));
 const MODE_LABEL = 'Chế độ bảng phân ca';
 const NO_REQUESTS_BY_KEY = new Map<string, TaRosterRequest[]>();
+const NO_REQUESTS: readonly TaRosterRequest[] = [];
 
 const readStoredMode = (): string | null => window.localStorage.getItem(ROSTER_MODE_STORAGE_KEY);
 /** R9: dòng tổng mở mặc định; bộ nhớ bị chặn → mở. */
@@ -283,27 +286,31 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
     }
   }, [data, isPlaceholderData, pageNumber]);
 
-  // ---------------------------------------------------------------- Ô đang mở popover & ngăn kéo đổi ca
+  // ---------------------------------------------------------------- Ô đang mở ngăn chi tiết ngày & ngăn kéo đổi ca
   const [active, setActive] = useState<RosterActiveCell | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
-  const anchorRef = useRef<HTMLElement | null>(null);
   useEffect(() => setActive(null), [query]);
-  const handleCellClick = useCallback((employeeId: string, date: string, element: HTMLElement) => {
+  const handleCellClick = useCallback((employeeId: string, date: string) => {
     const current = activeRef.current;
     if (current && current.employeeId === employeeId && current.date === date) {
       setActive(null);
       return;
     }
-    anchorRef.current = element;
     setActive({ employeeId, date });
   }, []);
-  const closePopover = useCallback(() => setActive(null), []);
+  const closeDayDrawer = useCallback(() => setActive(null), []);
   const activeRow = useMemo(() => (active ? rows.find((r) => r.employeeId === active.employeeId) ?? null : null), [active, rows]);
   const activeDay = useMemo(
     () => (active && activeRow ? activeRow.days.find((d) => dateOnly(d.workDate) === active.date) ?? null : null),
     [active, activeRow]
   );
+  // Đơn của ô đang mở: cùng bảng gom đơn mà lưới vẽ (duyệt xong tải lại → ngăn đọc dữ liệu mới).
+  const activeRequests = useMemo(
+    () => (active ? requestsByKey.get(rosterRequestKey(active.employeeId, active.date)) ?? NO_REQUESTS : NO_REQUESTS),
+    [active, requestsByKey]
+  );
+  const activeRequestsState: RosterDayRequestsState = !usesRequests ? 'ready' : requestsFailed ? 'error' : requestsStale ? 'loading' : 'ready';
 
   const [cellInitial, setCellInitial] = useState<BulkOverrideInitial | null>(null);
   const openChangeShift = useCallback((row: TaRosterRow, day: TaRosterDay) => {
@@ -503,7 +510,16 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
         </section>
       )}
 
-      <RosterCellPopover row={activeRow} day={activeDay} anchorRef={anchorRef} today={today} onClose={closePopover} onChangeShift={openChangeShift} />
+      <RosterDayDrawer
+        row={activeRow}
+        day={activeDay}
+        requests={activeRequests}
+        requestsState={activeRequestsState}
+        onRequestsRetry={() => refetchRequests()}
+        today={today}
+        onClose={closeDayDrawer}
+        onChangeShift={openChangeShift}
+      />
       <BulkOverrideDrawer
         isOpen={bulkOpen || Boolean(cellInitial)}
         onClose={closeDrawer}
