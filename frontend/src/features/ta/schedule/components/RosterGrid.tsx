@@ -457,7 +457,7 @@ interface RosterRowProps {
   requestsByKey: Map<string, TaRosterRequest[]>;
   columns: RosterColumn[];
   today: string;
-  /** Ngày của ô đang mở popover trên dòng này; null với mọi dòng khác (giữ memo cho các dòng không đổi). */
+  /** Ngày của ô đang mở ngăn chi tiết ngày trên dòng này; null với mọi dòng khác (giữ memo cho các dòng không đổi). */
   activeDate: string | null;
   /** Màn hẹp: tên nhân viên và mã xếp 2 dòng. */
   stackedName: boolean;
@@ -600,7 +600,7 @@ function SkeletonRows({ view, columns }: Pick<RosterGridProps, 'view' | 'columns
 /**
  * Lưới phân ca: `<table>` thật trong MỘT vùng cuộn (cuộn ngang chỉ xảy ra ở đây, không ở cấp trang),
  * hàng tiêu đề dính trên, cột nhân viên dính trái, cột tổng dính phải từ lg.
- * Mọi ô chỉ là một nút nhẹ; bấm ô được bắt ở `<tbody>` (uỷ quyền sự kiện) và popover dùng chung nằm ở `RosterTab`.
+ * Mọi ô chỉ là một nút nhẹ; bấm ô được bắt ở `<tbody>` (uỷ quyền sự kiện) và ngăn chi tiết ngày dùng chung nằm ở `RosterTab`.
  */
 export function RosterGrid({
   view,

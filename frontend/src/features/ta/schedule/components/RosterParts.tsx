@@ -1,17 +1,10 @@
 import React from 'react';
-import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { Repeat, ShieldAlert } from 'lucide-react';
-import { Button, Can } from '@/components/common';
-import { Popover, PopoverContent } from '@/components/ui/popover';
-import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
+import { ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { TA_SCHEDULE_EDIT_PERMISSION } from '../constants';
-import type { TaRosterDay, TaRosterRow } from '../types';
 import { asTaApiError } from '../../shared';
-import { shiftColor, shortShiftLabel, toResolvedDay, type RosterLegendShift } from '../utils/roster';
+import { shiftColor, shortShiftLabel, type RosterLegendShift } from '../utils/roster';
 import { ROSTER_KIND_LABELS, type RosterMode } from '../utils/rosterOverlay';
 import type { TaRosterRequestType } from '../types';
-import { DayDetail } from './ResolvedDayParts';
 import { RosterMarkerSwatch } from './RosterMarkers';
 
 /** Nền gạch chéo của ô "không có quá trình công tác" — dùng chung cho ô lưới và chú giải (đọc được ở cả sáng lẫn tối). */
@@ -185,67 +178,6 @@ export function RosterLegend({
       ))}
       <span className="shrink-0 text-slate-400 short:hidden dark:text-slate-500">· Bấm một ô để xem chi tiết</span>
     </div>
-  );
-}
-
-interface RosterCellPopoverProps {
-  /** Ô đang mở; null = đóng. */
-  row: TaRosterRow | null;
-  day: TaRosterDay | null;
-  /** Nút ô lưới làm mốc neo — MỘT popover dùng chung cho cả lưới (không tạo popover theo từng ô). */
-  anchorRef: React.RefObject<HTMLElement | null>;
-  today: string;
-  onClose: () => void;
-  onChangeShift: (row: TaRosterRow, day: TaRosterDay) => void;
-}
-
-/** Popover chi tiết của ô đang chọn: nhân viên + chi tiết ngày (dùng lại `DayDetail`) + "Đổi ca ngày này" nếu có quyền. */
-export function RosterCellPopover({ row, day, anchorRef, today, onClose, onChangeShift }: RosterCellPopoverProps) {
-  const open = Boolean(row && day);
-  return (
-    <Popover open={open} onOpenChange={(next) => !next && onClose()}>
-      <PopoverPrimitive.Anchor virtualRef={anchorRef as React.RefObject<HTMLElement>} />
-      {row && day && (
-        <PopoverContent
-          key={`${row.employeeId}-${day.workDate}`}
-          align="start"
-          sideOffset={6}
-          collisionPadding={8}
-          // Bấm sang ô khác (hoặc bấm lại chính ô đó) do lưới xử lý — không đóng rồi mở lại gây nháy.
-          onInteractOutside={(e) => {
-            if ((e.target as HTMLElement | null)?.closest?.('[data-roster-cell]')) e.preventDefault();
-          }}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            anchorRef.current?.focus({ preventScroll: true });
-          }}
-          aria-label={`Chi tiết lịch của ${row.employeeName}`}
-          className="z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-slate-900"
-          data-testid="ta-roster-popover"
-        >
-          <div className="mb-2 min-w-0 border-b border-slate-100 pb-2 dark:border-slate-800">
-            <EmployeeNameTag employeeId={row.employeeId} name={row.employeeName} code={row.employeeCode} nameClassName="text-sm" />
-            {(row.orgUnitName || row.jobTitle) && (
-              <p className="truncate text-2xs text-slate-500 dark:text-slate-400">{[row.jobTitle, row.orgUnitName].filter(Boolean).join(' · ')}</p>
-            )}
-          </div>
-          <DayDetail day={toResolvedDay(row, day)} today={today} />
-          <Can permission={TA_SCHEDULE_EDIT_PERMISSION}>
-            <div className="mt-3 flex justify-end border-t border-slate-100 pt-2 dark:border-slate-800">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!day.hasEmployment}
-                title={day.hasEmployment ? 'Đổi ca của nhân viên trong ngày này' : 'Nhân viên không có quá trình công tác trong ngày này'}
-                onClick={() => onChangeShift(row, day)}
-              >
-                <Repeat className="mr-1 h-3.5 w-3.5" /> Đổi ca ngày này
-              </Button>
-            </div>
-          </Can>
-        </PopoverContent>
-      )}
-    </Popover>
   );
 }
 

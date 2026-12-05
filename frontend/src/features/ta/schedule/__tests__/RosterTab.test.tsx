@@ -246,7 +246,7 @@ describe('TaSchedulePage — Bảng phân ca', () => {
     expect(screen.getByRole('navigation', { name: 'Phân trang' })).toHaveTextContent('nhân viên');
   });
 
-  it('bấm ô mở popover chi tiết dùng chung; "Đổi ca ngày này" mở ngăn kéo điền sẵn nhân viên + ngày, lưu xong tải lại bảng', async () => {
+  it('bấm ô mở ngăn chi tiết ngày dùng chung; "Đổi ca ngày này" mở ngăn kéo điền sẵn nhân viên + ngày, lưu xong tải lại bảng', async () => {
     const getRoster = vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(paged(weekRows()));
     const bulk = vi.spyOn(taScheduleService, 'bulkUpsertDailyOverrides').mockResolvedValue({ created: 0, updated: 1 });
     wrap('/ta/schedule');
@@ -262,21 +262,25 @@ describe('TaSchedulePage — Bảng phân ca', () => {
     expect(detail).toHaveTextContent('Nhập Excel');
     expect(detail).toHaveTextContent('Hỗ trợ kho');
     expect(cell).toHaveAttribute('aria-expanded', 'true');
-    const popover = screen.getByTestId('ta-roster-popover');
-    expect(within(popover).getByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /02\/12/ })).toHaveTextContent('Nguyễn Văn A');
 
-    // Bấm sang ô khác: vẫn chỉ MỘT popover, nội dung đổi theo ô mới.
+    // Đóng rồi bấm ô khác: vẫn chỉ MỘT ngăn, nội dung đổi theo ô mới.
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('ta-roster-day-drawer')).toBeNull());
+    expect(cell).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(screen.getByTestId('ta-roster-cell-e2-2026-12-01'));
     await waitFor(() => expect(screen.getByTestId('ta-day-detail')).toHaveTextContent('Thứ 3, 01/12/2026'));
     expect(screen.getAllByTestId('ta-day-detail')).toHaveLength(1);
-    expect(within(screen.getByTestId('ta-roster-popover')).getByText('Trần Thị B')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /01\/12/ })).toHaveTextContent('Trần Thị B');
 
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('ta-roster-day-drawer')).toBeNull());
     fireEvent.click(screen.getByTestId('ta-roster-cell-e1-2026-12-02'));
     await waitFor(() => expect(screen.getByTestId('ta-day-detail')).toHaveTextContent('Thứ 4, 02/12/2026'));
-    fireEvent.click(within(screen.getByTestId('ta-roster-popover')).getByRole('button', { name: /Đổi ca ngày này/ }));
+    fireEvent.click(within(screen.getByTestId('ta-roster-day-drawer')).getByRole('button', { name: /Đổi ca ngày này/ }));
 
     // Ngăn kéo đổi ca: đúng 1 nhân viên × 1 ngày, đã điền sẵn.
-    const drawer = await screen.findByRole('dialog');
+    const drawer = await screen.findByRole('dialog', { name: /Đổi ca hàng loạt/ });
     expect(drawer).toHaveTextContent('Đổi ca hàng loạt');
     await waitFor(() => expect(within(drawer).getByRole('button', { name: 'Bỏ chọn Nguyễn Văn A (NV001)' })).toBeInTheDocument());
     expect((drawer.querySelector('#ta-bulk-override-from') as HTMLInputElement).value).toBe('02/12/2026');

@@ -197,6 +197,26 @@ export function rosterModeRequests(requests: readonly TaRosterRequest[], mode: R
     .map(({ r }) => r);
 }
 
+/**
+ * Thẻ một đơn trong ngăn chi tiết ngày: nhãn chính (loại đơn; đơn nghỉ là tên loại phép nếu người xem được xem, bị che thì
+ * "Nghỉ phép") + một dòng dữ liệu (giờ / buổi / số giờ). Trạng thái hiện bằng badge riêng nên không nằm ở đây.
+ */
+export function rosterRequestCard(r: TaRosterRequest): { label: string; detail: string } {
+  switch (r.requestType) {
+    case 'Leave':
+      return { label: r.leaveTypeName ?? 'Nghỉ phép', detail: leaveDetail(r) };
+    case 'Mission':
+      return { label: 'Công tác', detail: rosterRequestClockRange(r) ?? 'cả ngày' };
+    case 'Ot': {
+      const comp = r.compensation ? ROSTER_OT_COMPENSATION_LABELS[r.compensation] ?? r.compensation : null;
+      return { label: 'Tăng ca', detail: [rosterOtAmount(r), comp].filter(Boolean).join(' · ') };
+    }
+    case 'LateEarly':
+    default:
+      return { label: 'Vào trễ / ra sớm', detail: lateEarlyText(r).detail };
+  }
+}
+
 /** Tối đa 3 dấu hiệu theo thứ tự cố định; phần còn lại thành "+N". */
 export function rosterDayMarkers(requests: readonly TaRosterRequest[], mode: RosterMode): { markers: RosterMarker[]; overflow: number } {
   const list = rosterModeRequests(requests, mode);
