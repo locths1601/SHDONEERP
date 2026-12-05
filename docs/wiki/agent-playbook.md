@@ -15,7 +15,7 @@ read them explicitly; noted 2026-12-05).
 
 ## The three commands (from E01, as of `fdd6c1e`, 2026-12-05) — run from the repo root
 
-- New worktree: `powershell -NoProfile -ExecutionPolicy Bypass -File scriptsootstrap-worktree.ps1 -Database ShdOneErp_Lane_<ticket>`
+- New worktree: `powershell -NoProfile -ExecutionPolicy Bypass -File scriptsbootstrap-worktree.ps1 -Database ShdOneErp_Lane_<ticket>`
   (junctions `frontend/node_modules`, creates and migrates the lane database, prints the env var line).
 - Check everything: `powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 [-Backend|-Frontend] [-Database <name>] [-TempArtifacts]`
   (use `-TempArtifacts` in the main checkout while the owner's API is running).
