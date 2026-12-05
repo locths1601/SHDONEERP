@@ -72,4 +72,11 @@ public class TaScheduleReadService : ITaScheduleReadService
             q.PageNumber,
             q.PageSize
         }, cancellationToken: ct);
+
+    /// <summary>Mẫu ngày dùng được khi nhập đổi ca từ Excel (migration 20261205_0107): lọc theo quyền ta.schedule.import.</summary>
+    public Task<IReadOnlyList<TaDailyOverrideImportPatternDto>> GetImportPatternsAsync(CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureListAsync<TaDailyOverrideImportPatternDto>("sp_Ta_Schedule_ImportPattern_GetList", new
+        {
+            CurrentUserId = _currentUser.UserId
+        }, ct);
 }
