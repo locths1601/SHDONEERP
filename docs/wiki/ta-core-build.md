@@ -1,0 +1,40 @@
+# TA core build
+
+Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phép" — finish packages TA-2 … TA-5 of
+`docs/hrm/TA_CORE_SPEC_V1.md` §9 on top of TA-0/TA-1.
+
+## Status history
+
+- 2026-12-03 — spec approved, TA-DEC-01…10 decided (spec §11).
+- 2026-12-04 — TA-0: schema (33 `Ta_*` tables), module, permissions, feature registry (migrations 0098, 0099).
+- 2026-12-04/05 — TA-1: setup catalogs, schedule assignments, daily shift changes, resolver, roster, employee
+  calendar; backend review against `.claude/rules`; UI/UX upgrade; server-side sorting (migrations 0100–0103).
+  Recorded in spec §9.1–9.3. All of it is in baseline commit `22e117b`.
+- 2026-12-05 — coordinated build started: three exploration notes sets written, baseline committed on
+  `feature/ta-core`, tickets drafted (37 feature tickets + environment tickets).
+
+## Where things are
+
+- Tickets: `.scratch/ta-core/issues/`. Graph, lanes and waves: `ta-core/notes/03-ticket-graph.md` §0–1.
+- Codebase map and reusable pieces: `ta-core/notes/01-codebase-map.md`. Unused `Ta_*` tables: `02-schema-ta.md`.
+- Legacy engine: source copy `ta-core/notes/legacy-src/` (from the owner's Downloads folder, not in the repo),
+  pipeline `10-legacy-engine.md`, new design `11-engine-design.md`, 94 golden cases `12-golden-tests.md`.
+  Expected values in the golden cases were derived by hand on 2026-12-05; nothing had been run.
+- Decisions: [ta-business-decisions.md](ta-business-decisions.md). Migration numbers: [migration-ledger.md](migration-ledger.md).
+
+## Method
+
+- One integration branch, `feature/ta-core`. One ticket = one implementer subagent in its own worktree and branch,
+  test-first, merged by a separate step. Lanes own disjoint files; the engine-SQL lane is strictly serial.
+- Environment tickets (E-series) and prefactors T01–T03 land before feature tickets.
+- Roughly one in five subagent sessions gets a retro; sessions where something went wrong go first.
+
+## Findings that changed the plan (2026-12-05)
+
+- The Workflow Engine neither enforces assignees nor evaluates conditions; direct-manager and conditional approval
+  must be built in the request tickets (notes 01).
+- `dbo.GuidList` did not exist although the spec assumed it; the SP executor had no table-valued parameters and no
+  per-call timeout (prefactor T03).
+- `Ta_TimecardDays` had no column for công lễ; the holiday ticket adds one by migration.
+- No Excel library in the repo; a hand-written OpenXML helper is used (notes 01).
+- The seeded `LOG_STD` log windows are too narrow for half-day leave and missions (golden G5, G7).

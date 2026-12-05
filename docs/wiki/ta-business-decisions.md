@@ -1,0 +1,40 @@
+# TA — Product Owner decisions on attendance rules
+
+Dated decisions by the owner. The spec (`docs/hrm/TA_CORE_SPEC_V1.md` §11) holds TA-DEC-01…10 of 2026-12-03;
+this page records what was decided afterwards and where it was applied. Question tags (A#, Q-…) refer to
+`ta-core/notes/11-engine-design.md` §7 and `04-open-questions.md`.
+
+## 2026-12-05
+
+- **Shift time range excludes OT periods.** "Giờ ca" shows 08:00–17:30 for a shift with an OT period to 20:00.
+  Applied in migration `20261205_0101` (`22e117b`).
+- **Org-unit schedules inherit down the tree; nearest ancestor wins.** Tier order: daily override > employee >
+  org unit > branch > legal entity > global. Applied in `fn_Ta_ResolveSchedule` (`22e117b`).
+- **Công lễ.** A holiday whose scheduled shift defines hours or work-days still earns the shift's work credit; a
+  holiday on a scheduled day off earns none. Applied to roster and calendar totals (`holidayShiftCards`, `22e117b`);
+  the engine must apply the same.
+- **A1 — time inside an OT period without approved OT is NOT working time.** Golden G1 = 480 minutes, as the spec
+  says; the legacy engine gave 485.
+- **Q-HOL-1 / A5 — working on a holiday that has a shift:** the employee keeps the full công lễ; time worked adds
+  no normal work credit and is paid only through an approved OT request at the holiday rate.
+- **Q-COMP-1 / A4 — comp-off:** OT taken as comp-off is converted **multiplied by the OT rate** (90 minutes at
+  150 % = 135 minutes) and is NOT counted in the payable OT buckets. The owner chose this over the 1 : 1 the
+  exploration recommended.
+- **A7 — `CardCountIfMissingLog`** applies only when exactly one of check-in / check-out exists. No log at all =
+  absent, zero credit.
+
+## Defaults applied without asking (2026-12-05) — revisit if the owner objects
+
+- **A2 / G7** — a gap between the last log and the start of a mission counts as absent/early by the algorithm;
+  the spec's "Late/Early 0" holds only when the mission starts at the break end (golden case G7b).
+- **Q-OT-2** — OT on a day with no shift yields zero unless HR assigns a shift through a daily shift change,
+  consistent with decision D12 in the survey.
+- **A19** — nightly and event-driven runs need a real service user with the timecard permission; the engine
+  procedure stays fail-closed on a NULL user.
+- **Q-CORE** — no reference run of the legacy engine exists; parity is recorded as NOT_VERIFIED and the golden
+  tests are the proof until the owner supplies data.
+
+## Still open (2026-12-05)
+
+- **Q-UNIT-1** — org-unit level at which a period's timecards are approved (needed by the period-approval ticket).
+- Remaining "safe" defaults listed in `04-open-questions.md` are applied as `TBD – default applied`.

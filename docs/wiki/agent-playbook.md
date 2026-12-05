@@ -1,0 +1,70 @@
+# Agent playbook
+
+Facts an implementer needs before touching the repo. Each is dated; verify against the code if in doubt.
+Binding rules are in `.claude/rules/*.mdc` (Cursor format, so they are NOT auto-loaded into a Claude context —
+read them explicitly; noted 2026-12-05).
+
+## Layout (as of `22e117b`, 2026-12-05)
+
+- Backend `backend/` — .NET 10, `ShdOneErp.{Domain,Application,Infrastructure,Api,Tests}`. Writes through EF Core
+  (`IShdOneErpDbContext`), every business GET through stored procedures via `ISpExecutor` (Dapper).
+- Database `database/migrations/YYYYMMDD_NNNN_Name.sql` — hand-written, idempotent, immutable once applied to the
+  dev DB. Runner: `database/scripts/run-migrations.ps1 -Server localhost -Database <db> -IntegratedSecurity`.
+- Frontend `frontend/` — React 18, TS strict, Vite, Tailwind, TanStack Query. Features in `src/features/<name>`.
+- TA code: `backend/**/Ta/**`, `frontend/src/features/ta/**`, migrations 0098–0103.
+
+## Build and test
+
+- 2026-12-05: the owner's API process runs from the main checkout and locks its exe. In the MAIN checkout build
+  with `--artifacts-path <temp dir>`; a worktree has its own `bin/` and does not need that.
+- Backend: `dotnet build backend/ShdOneErp.Tests` then `dotnet test backend/ShdOneErp.Tests --no-build`.
+- Frontend (from `frontend/`): `npx tsc --noEmit -p .` and `npx vitest run <paths>`. On 2026-12-05 there was no
+  lint script, no CI and no pre-commit hook (see [environment-gaps.md](environment-gaps.md)).
+- Python is `python`, not `python3`. Shell tools: Git Bash and PowerShell 5.1 (no `&&` in PowerShell).
+
+## Databases
+
+- `ShdOneErpDb` — the owner's dev DB; migrations through 0103 applied on 2026-12-05.
+- SQL integration tests read `SHD_TEST_DB_CONNECTION_STRING`; without it six test files fell back to a hard-coded
+  connection to the dev DB (2026-12-05). They seed inside a transaction and roll back.
+- A disposable database works: on 2026-12-04/05 all 101 then-existing migrations replayed cleanly on an empty
+  `ShdOneErp_TaScratch` created with `CREATE DATABASE`, using the runner above. Drop with
+  `ALTER DATABASE x SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE x;`.
+- `sqlcmd` needs `-I` (QUOTED_IDENTIFIER) for TA tables and `-f 65001` for Vietnamese text. In Git Bash quote
+  Windows paths: `-i 'E:\…\file.sql'`.
+
+## Worktrees
+
+- A worktree has no `frontend/node_modules`. On 2026-12-05 the approach chosen was a directory junction to the main
+  checkout's folder (`cmd /c mklink /J frontend\node_modules E:\MyProject\SHDONEERP\frontend\node_modules`);
+  `node_modules` is git-ignored. Do not run `npm install` in a worktree.
+- A lane that adds a migration tests it on its own database (`ShdOneErp_Lane_<ticket>`), never on `ShdOneErpDb`.
+  Migration numbers are handed out in [migration-ledger.md](migration-ledger.md); never pick "next" yourself.
+
+## Preview servers and UI verification (2026-12-05)
+
+- `.claude/launch.json` (git-ignored) defines `backend-api-ta` (port 3196, built into the session scratchpad,
+  connection overridden to `ShdOneErpDb`) and `frontend-ta` (port 3117, Vite mode `tapreview`, env file
+  `frontend/.env.tapreview.local` with only `VITE_API_BASE_URL`).
+- Acceptance for any screen (rule 25): no page-level horizontal scroll at 1440×800, 1280×540, 900×600, 375×812
+  (`document.documentElement.scrollWidth === clientWidth`), ≥ 5 grid rows at 1280×540, dark mode readable.
+- The theme toggle is class-based (`localStorage shd-oneerp-theme-mode-pref`); emulating `prefers-color-scheme`
+  does nothing. Switch it back after checking.
+- When the preview pane is hidden, screenshots come back blank (`document.visibilityState === 'hidden'`); verify
+  through the DOM instead.
+
+## Traps met so far
+
+- 2026-12-05: after many rapid edits Vite served a stale module ("does not provide an export named …") and the
+  whole app rendered blank; restarting the dev server fixed it. Three Vite servers shared one dep cache.
+- 2026-12-05: sessions drop to `/login` because the SPA never calls the refresh endpoint (tokens last 60 minutes);
+  it was first misread as "API restart logs users out".
+- 2026-12-05: `FluentAssertions` on a Dapper `dynamic` row fails at runtime — cast first.
+- 2026-12-05: generating TS/C# through a Python heredoc turned `\n` inside string literals into real newlines.
+  Write files with the editor tools when they contain escapes.
+- 2026-12-05: `ROW_NUMBER`-free paging SPs need a stable tiebreaker (`[Id]`) or pages shuffle.
+- 2026-12-04: T-SQL variable names are case-insensitive (`@Le` vs `@LE` collide).
+- Guard test forbids `CONVERT(VARCHAR, RowVersion, 2)` in procedures; return `RowVersion` and let the DTO expose
+  `RowVersionBase64`.
+- `EmployeeNameTag` is mandatory wherever a person's name is shown; the employee lookup endpoint needs
+  `hrm.employee.view`.
