@@ -64,9 +64,13 @@ const format = (unit: DetailUnit, value: number | undefined): string =>
 
 /**
  * Các dòng của bảng chi tiết: giá trị hiệu lực (sửa tay nếu có, không thì bộ tính công) đặt cạnh giá trị bộ tính công.
- * Tổng OT của bộ tính công = tổng 10 mức OT của nó.
+ * Tổng OT của bộ tính công = tổng 10 mức OT của nó. Mặc định bỏ các chỉ số phụ bằng 0 ở cả hai cột; `includeAll` giữ đủ mọi
+ * chỉ số (hộp thoại sửa tay cần cả chỉ số đang bằng 0, vd. thêm OT mức 1 cho ngày bộ tính công không ghi OT).
  */
-export function buildTimecardDetailRows(detail: Pick<TaTimecardDayDetail, 'day' | 'effective' | 'overrides'>): TimecardDetailRow[] {
+export function buildTimecardDetailRows(
+  detail: Pick<TaTimecardDayDetail, 'day' | 'effective' | 'overrides'>,
+  options: { includeAll?: boolean } = {}
+): TimecardDetailRow[] {
   const effective = detail.effective as unknown as Record<string, number | undefined>;
   const engine = detail.day as unknown as Record<string, number | undefined>;
   const overrides = new Map(detail.overrides.map((o) => [o.fieldName, o]));
@@ -77,7 +81,7 @@ export function buildTimecardDetailRows(detail: Pick<TaTimecardDayDetail, 'day' 
     const effectiveValue = effective[camel(f.field)] ?? 0;
     const rawEngine = engineValue(f.field);
     const override = overrides.get(f.field) ?? null;
-    if (!f.always && !override && !effectiveValue && !rawEngine) return [];
+    if (!options.includeAll && !f.always && !override && !effectiveValue && !rawEngine) return [];
     return [
       {
         field: f.field,

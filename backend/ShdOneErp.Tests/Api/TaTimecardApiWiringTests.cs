@@ -97,7 +97,8 @@ public class TaTimecardApiWiringTests
     {
         var services = new ServiceCollection().AddTaModule(new ConfigurationBuilder().Build());
 
-        foreach (var contract in new[] { typeof(ITaTimecardEngine), typeof(ITaTimecardReadService), typeof(ITaTimecardCalculationService), typeof(ITaTimecardViewService) })
+        foreach (var contract in new[] { typeof(ITaTimecardEngine), typeof(ITaTimecardReadService), typeof(ITaTimecardCalculationService), typeof(ITaTimecardViewService),
+                     typeof(ITaTimecardOverrideService) })
             services.Should().ContainSingle(d => d.ServiceType == contract).Which.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
 

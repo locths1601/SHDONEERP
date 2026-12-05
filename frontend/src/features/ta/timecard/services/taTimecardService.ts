@@ -2,6 +2,7 @@ import { apiClient } from '@/lib/apiClient';
 import type { PagedData } from '@/types/api';
 import type {
   RecalculateTaTimecardRequest,
+  SetTaTimecardOverrideRequest,
   StartTaCalcRunRequest,
   TaCalcRun,
   TaCalcRunListItem,
@@ -10,6 +11,7 @@ import type {
   TaTimecardDayDetail,
   TaTimecardGridQuery,
   TaTimecardGridRow,
+  TaTimecardOverrideResult,
 } from '../types';
 
 const BASE_URL = '/ta/timecards';
@@ -40,4 +42,17 @@ export const taTimecardService = {
 
   /** Danh sách lần tính công của các pháp nhân được tính lại, mới nhất trước (quyền ta.timecard.manage). */
   getRuns: (q: TaCalcRunQuery) => apiClient.get<PagedData<TaCalcRunListItem>>(`${BASE_URL}/runs`, { ...q }),
+
+  /**
+   * Sửa tay một trường của ngày công (quyền ta.timecard.edit tại pháp nhân của ngày; lý do bắt buộc). Sửa tay cũ của trường bị thay
+   * và giữ làm lịch sử. 409 = ngày đã đổi từ lúc mở (vừa tính lại / người khác vừa sửa tay); TA_PERIOD_LOCKED = kỳ đã khóa.
+   */
+  setOverride: (dayId: string, payload: SetTaTimecardOverrideRequest) =>
+    apiClient.put<TaTimecardOverrideResult>(`${BASE_URL}/${dayId}/overrides`, payload),
+
+  /** Gỡ sửa tay đang hiệu lực của một trường → giá trị quay về giá trị bộ tính công (quyền ta.timecard.edit). */
+  removeOverride: (dayId: string, fieldName: string, rowVersionBase64: string) =>
+    apiClient.delete<TaTimecardOverrideResult>(
+      `${BASE_URL}/${dayId}/overrides/${encodeURIComponent(fieldName)}?rowVersion=${encodeURIComponent(rowVersionBase64)}`
+    ),
 };

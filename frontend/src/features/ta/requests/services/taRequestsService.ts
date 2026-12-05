@@ -30,11 +30,18 @@ import type {
   TaRequestCancelPayload,
   TaRequestDecisionPayload,
   TaRequestInboxItem,
+  CreateExplanationPayload,
+  CreateMyExplanationPayload,
+  TaExplanationDetail,
+  TaExplanationListItem,
+  TaExplanationQuery,
+  TaExplanationResult,
 } from '../types';
 
 const HR_URL = '/ta/leave-requests';
 const HR_MISSION_URL = '/ta/mission-requests';
 const HR_OT_URL = '/ta/ot-requests';
+const HR_EXPLANATION_URL = '/ta/explanations';
 const ME_URL = '/me/ta';
 
 const HR_URLS: Record<TaAttachmentRequestType, string> = { Leave: HR_URL, Mission: HR_MISSION_URL };
@@ -111,6 +118,20 @@ export const taOtRequestService = {
   cancel: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${HR_OT_URL}/${id}/cancel`, payload),
 };
 
+/**
+ * Đơn giải trình công — đường HR (mỗi endpoint có quyền `ta.explanation.*` riêng). Duyệt tạo log chấm công nguồn Giải trình;
+ * hủy đơn đã duyệt hủy luôn các log đó. Không có tệp đính kèm.
+ */
+export const taExplanationService = {
+  list: (q: TaExplanationQuery) => apiClient.get<PagedData<TaExplanationListItem>>(HR_EXPLANATION_URL, { ...q }),
+  get: (id: string) => apiClient.get<TaExplanationDetail>(`${HR_EXPLANATION_URL}/${id}`),
+  create: (payload: CreateExplanationPayload) => apiClient.post<TaExplanationResult>(HR_EXPLANATION_URL, payload),
+  submit: (id: string, rowVersionBase64: string) => apiClient.post<TaExplanationResult>(`${HR_EXPLANATION_URL}/${id}/submit`, { rowVersionBase64 }),
+  approve: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_EXPLANATION_URL}/${id}/approve`, payload),
+  reject: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_EXPLANATION_URL}/${id}/reject`, payload),
+  cancel: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${HR_EXPLANATION_URL}/${id}/cancel`, payload),
+};
+
 const fileForm = (file: File): FormData => {
   const form = new FormData();
   form.append('file', file);
@@ -155,6 +176,12 @@ export const myTaRequestService = {
   cancelOt: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/ot-requests/${id}/cancel`, payload),
   approveOt: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/ot-requests/${id}/approve`, payload),
   rejectOt: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/ot-requests/${id}/reject`, payload),
+  getExplanation: (id: string) => apiClient.get<TaExplanationDetail>(`${ME_URL}/explanations/${id}`),
+  createExplanation: (payload: CreateMyExplanationPayload) => apiClient.post<TaExplanationResult>(`${ME_URL}/explanations`, payload),
+  submitExplanation: (id: string, rowVersionBase64: string) => apiClient.post<TaExplanationResult>(`${ME_URL}/explanations/${id}/submit`, { rowVersionBase64 }),
+  cancelExplanation: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/explanations/${id}/cancel`, payload),
+  approveExplanation: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/explanations/${id}/approve`, payload),
+  rejectExplanation: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/explanations/${id}/reject`, payload),
   approvals: () => apiClient.get<TaRequestInboxItem[]>(`${ME_URL}/approvals`),
   approveLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/approve`, payload),
   rejectLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/reject`, payload),

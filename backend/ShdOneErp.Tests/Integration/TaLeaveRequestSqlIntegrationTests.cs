@@ -216,6 +216,8 @@ public class TaLeaveRequestSqlIntegrationTests
         public TaMissionRequestReadService MissionRead { get; }
         public TaOtRequestService Ot { get; }
         public TaOtRequestReadService OtRead { get; }
+        public TaExplanationService Explanation { get; }
+        public TaExplanationReadService ExplanationRead { get; }
         public TaRequestSharedReadService Shared { get; }
         public TaRequestAttachmentService Attachments { get; }
         /// <summary>Kho tệp giả: service lưu / mở tệp qua đây; dòng Doc_Documents do test tự chèn.</summary>
@@ -234,7 +236,8 @@ public class TaLeaveRequestSqlIntegrationTests
             var permissions = new Mock<IPermissionResolver>();
             permissions.Setup(p => p.HasPermissionAsync(HrUser, It.IsIn("ta.leave_request.view", "ta.leave_request.create", "ta.leave_request.approve",
                     "ta.mission_request.view", "ta.mission_request.create", "ta.mission_request.approve",
-                    "ta.ot_request.view", "ta.ot_request.create", "ta.ot_request.approve"),
+                    "ta.ot_request.view", "ta.ot_request.create", "ta.ot_request.approve",
+                    "ta.explanation.view", "ta.explanation.create", "ta.explanation.approve"),
                 LegalEntity, It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
             var sp = new TransactionSpExecutor(Connection, Transaction);
@@ -250,6 +253,8 @@ public class TaLeaveRequestSqlIntegrationTests
             MissionRead = new TaMissionRequestReadService(sp, currentUser.Object);
             Ot = new TaOtRequestService(context, kernel);
             OtRead = new TaOtRequestReadService(sp, currentUser.Object);
+            Explanation = new TaExplanationService(context, kernel);
+            ExplanationRead = new TaExplanationReadService(sp, currentUser.Object);
         }
 
         public static async Task<World> CreateAsync()
@@ -316,7 +321,8 @@ public class TaLeaveRequestSqlIntegrationTests
                   SELECT @HrGroup, p.[Id] FROM [dbo].[Identity_Permissions] p
                   WHERE p.[Code] IN ('ta.leave_request.view', 'ta.leave_request.create', 'ta.leave_request.approve',
                                      'ta.mission_request.view', 'ta.mission_request.create', 'ta.mission_request.approve',
-                                     'ta.ot_request.view', 'ta.ot_request.create', 'ta.ot_request.approve');
+                                     'ta.ot_request.view', 'ta.ot_request.create', 'ta.ot_request.approve',
+                                     'ta.explanation.view', 'ta.explanation.create', 'ta.explanation.approve');
 
                   INSERT INTO [dbo].[Party_Parties] ([Id],[PartyType],[Code]) VALUES (@EmpParty, 'Person', @Tag + 'N'), (@MgrParty, 'Person', @Tag + 'Q');
                   INSERT INTO [dbo].[Party_Persons] ([PartyId],[FirstName],[LastName]) VALUES (@EmpParty, N'Viên', N'NHÂN ' + @Tag), (@MgrParty, N'Lý', N'QUẢN ' + @Tag);

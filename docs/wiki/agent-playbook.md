@@ -140,6 +140,12 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
 
 ## Traps met so far
 
+- 2026-12-05 (T28 retro): the harness refuses some shell commands as too complex (heredoc `cat >`, `sed -i`,
+  loops over git). Create and edit files with the Write/Edit tools, run one plain git command per call, and commit
+  with `git commit -F <file>`; a PowerShell here-string commit failed once.
+- 2026-12-05 (T28 retro): an agent worktree may be created from `main`, which has no `.scratch/ta-core/`. The brief's
+  base-commit line (`git reset --hard feature/ta-core` if the base is missing) comes before reading anything.
+
 - 2026-12-05: Windows PowerShell 5.1 `Get-Content` reads UTF-8 files without a BOM as the ANSI code page, so a
   `(Get-Content f) -replace … | Set-Content -Encoding utf8 f` round trip mangles every Vietnamese character (it hit
   the tracker README and the migration ledger; repaired in `0713511`). Edit text files with the editor tools or

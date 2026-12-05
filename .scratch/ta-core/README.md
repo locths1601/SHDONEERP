@@ -30,6 +30,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [E01](issues/E01-test-lane-isolation-check-command.md) | Test and lane isolation with one check command | env | env | — | done `fdd6c1e` |
 | [E02](issues/E02-spa-token-refresh-agent-account.md) | SPA token refresh and dev-only agent account | env | env | — | done `0632f71` |
 | [E03](issues/E03-guardrails-agent-docs-guard-tests.md) | Guardrails: agent pointers, coding standards, guard tests, pre-commit check | env | env | E01, E02 | done `f80cf77` |
+| [E04](issues/E04-check-fails-fast-on-stale-lane-db.md) | check.ps1 fails fast on a stale lane database | env | env | E01 | ready-for-agent |
 | [T01](issues/01-prefactor-backend-ta-composition-seams.md) | Prefactor: backend TA composition seams | pre | all backend | — | done `484b1ab` |
 | [T02](issues/02-prefactor-frontend-ta-composition-seams.md) | Prefactor: frontend TA composition seams | pre | all frontend | — | done `713db67` |
 | [T03](issues/03-prefactor-sp-executor-table-parameters.md) | Prefactor: SP executor table parameters + per-call timeout, GUID list type | pre | platform | — | done `687c4de` |
@@ -57,11 +58,12 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T25](issues/25-engine-ot-phase.md) | Engine: OT phase | TA-4 | engine-sql | T24, T23, T14, T15 | done `a43fb49` |
 | [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | ready-for-agent |
 | [T27](issues/27-late-early-request-engine-threshold.md) | Late/early request + threshold shift in engine | TA-4 | requests + engine-sql | T19, T20 | ready-for-agent |
-| [T28](issues/28-attendance-explanation-to-logs.md) | Attendance explanation → logs | TA-4 | requests | T19, T18 | ready-for-agent |
+| [T28](issues/28-attendance-explanation-to-logs.md) | Attendance explanation → logs | TA-4 | requests | T19, T18 | done `8615090`; link placement left for T28b |
+| [T28b](issues/28b-explanation-link-placement.md) | Place the explanation link | TA-4 | logs + timecard | T28, T09, T33 | ready-for-agent |
 | [T29](issues/29-conditional-extra-approval-levels.md) | Conditional extra approval levels | TA-4 | requests | T22, T24 | ready-for-agent |
 | [T30](issues/30-periods-list-create-transitions-reopen.md) | Periods: list, create, transitions, reopen | TA-5 | periods | T16 | done `0f388d0` |
 | [T31](issues/31-period-lock-enforcement.md) | Period lock enforcement across the module | TA-5 | periods (alone) | T30, T06, T17, T19, T32 + every write ticket merged by then | ready-for-agent |
-| [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | ready-for-agent |
+| [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | done `9078f2b` |
 | [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | ready-for-agent |
 | [T34](issues/34-employee-confirmation-auto-confirm.md) | Employee confirmation and auto-confirm | TA-5 | periods | T30, T07 | ready-for-agent |
 | [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | implemented `659686b`; done when the owner answers Q-UNIT-1 |

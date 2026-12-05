@@ -322,3 +322,18 @@ export interface TaCalcRunListItem {
   failedBatch: number | null;
   batchCount: number | null;
 }
+
+// ------------------------------------------------------------------ Sửa tay — T32
+
+/** PUT /ta/timecards/{dayId}/overrides — `fieldName` = tên cột PascalCase, `rowVersionBase64` = phiên bản ngày công đang xem. */
+export interface SetTaTimecardOverrideRequest {
+  fieldName: string;
+  value: number;
+  reason: string;
+  rowVersionBase64: string;
+}
+
+export interface TaTimecardOverrideResult {
+  timecardDayId: string;
+  overrideId: string | null;
+}

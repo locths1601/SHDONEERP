@@ -16,15 +16,18 @@ public class TaTimecardController : ApiControllerBase
 {
     private const string ViewPolicy = "Permission:ta.timecard.view";
     private const string ManagePolicy = "Permission:ta.timecard.manage";
+    private const string EditPolicy = "Permission:ta.timecard.edit";
 
     private readonly ITaTimecardReadService _read;
     private readonly ITaTimecardViewService _view;
     private readonly ITaTimecardCalculationService _calculation;
     private readonly ITaCalcRunService _runs;
+    private readonly ITaTimecardOverrideService _overrides;
 
     public TaTimecardController(ITaTimecardReadService read, ITaTimecardViewService view, ITaTimecardCalculationService calculation,
-        ITaCalcRunService runs)
+        ITaCalcRunService runs, ITaTimecardOverrideService overrides)
     {
+        _overrides = overrides;
         _read = read;
         _view = view;
         _calculation = calculation;
@@ -72,4 +75,19 @@ public class TaTimecardController : ApiControllerBase
     [Authorize(Policy = ManagePolicy)]
     public async Task<IActionResult> GetRuns([FromQuery] TaCalcRunQuery q, CancellationToken ct)
         => FromResult(await _runs.GetRunsAsync(q, ct)); // Kiểm tra đầu vào: TaCalcRunQueryValidator
+
+    /// <summary>
+    /// HR sửa tay một trường số của ngày công (lý do bắt buộc, gửi kèm RowVersion của ngày đang xem). Sửa tay đang hiệu lực trước đó
+    /// của trường bị vô hiệu và giữ làm lịch sử; tính lại không ghi đè (D11). Quyền <c>ta.timecard.edit</c> tại pháp nhân của ngày.
+    /// </summary>
+    [HttpPut("{dayId:guid}/overrides")]
+    [Authorize(Policy = EditPolicy)]
+    public async Task<IActionResult> SetOverride(Guid dayId, [FromBody] SetTaTimecardOverrideRequest r, CancellationToken ct)
+        => FromResult(await _overrides.SetAsync(dayId, r, ct)); // Kiểm tra đầu vào: SetTaTimecardOverrideRequestValidator + entity
+
+    /// <summary>Gỡ sửa tay đang hiệu lực của một trường: giá trị hiệu lực quay về giá trị bộ tính công.</summary>
+    [HttpDelete("{dayId:guid}/overrides/{fieldName}")]
+    [Authorize(Policy = EditPolicy)]
+    public async Task<IActionResult> RemoveOverride(Guid dayId, string fieldName, [FromQuery] string? rowVersion, CancellationToken ct)
+        => FromResult(await _overrides.RemoveAsync(dayId, fieldName, rowVersion, ct));
 }

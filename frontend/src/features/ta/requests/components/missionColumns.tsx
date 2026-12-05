@@ -2,11 +2,13 @@ import type { Column } from '@/components/common';
 import { StatusBadge } from '@/components/common';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { formatUtcDateTime } from '@/lib/utils';
-import { MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
-import type { MyTaRequestListItem, TaLeaveUnit, TaMissionKind, TaMissionRequestListItem, TaMissionUnit, TaOtCompensation, TaRequestStatus } from '../types';
+import { EXPLANATION_MISSING_TYPE_LABELS, MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
+import type { MyTaRequestListItem, TaLeaveUnit, TaMissionKind, TaMissionRequestListItem, TaMissionUnit, TaExplanationMissingType, TaOtCompensation, TaRequestStatus } from '../types';
 import { formatLeaveRange, formatLeaveTotal } from '../utils/leave';
 import { formatMinutes, formatMissionCost, formatMissionRange, formatMissionTotal } from '../utils/mission';
 import { formatOtRange } from '../utils/ot';
+import { formatExplanationTimes } from '../utils/explanation';
+import { formatDateVi } from '../../shared';
 import { RequestStatusBadge } from './RequestStatusBadge';
 
 export const dash = <span className="text-xs text-slate-400 dark:text-slate-500">—</span>;
@@ -122,10 +124,14 @@ export function missionRequestColumns(): Column<TaMissionRequestListItem>[] {
 
 // ------------------------------------------------------------------ "Đơn của tôi": đơn nghỉ + công tác + làm thêm giờ chung một lưới
 
-/** Nội dung chính của một đơn: tên loại nghỉ, loại công tác kèm địa điểm, hoặc "Làm thêm giờ · hình thức". */
+/**
+ * Nội dung chính của một đơn: tên loại nghỉ, loại công tác kèm địa điểm, "Làm thêm giờ · hình thức" hoặc "Giải trình · phía
+ * bị thiếu" (sp_Ta_Request_GetMine trả phía bị thiếu ở `title` / `unit` và giờ đề xuất ở `startAt` / `endAt`).
+ */
 export const myRequestTitle = (r: MyTaRequestListItem): string => {
   if (r.requestType === 'Mission') return [MISSION_KIND_LABELS[r.title as TaMissionKind] ?? r.title, r.place].filter(Boolean).join(' · ');
   if (r.requestType === 'Ot') return `Làm thêm giờ · ${OT_COMPENSATION_LABELS[r.title as TaOtCompensation] ?? r.title ?? ''}`;
+  if (r.requestType === 'Explanation') return `Giải trình · ${EXPLANATION_MISSING_TYPE_LABELS[r.title as TaExplanationMissingType] ?? r.title ?? ''}`;
   return r.title ?? '';
 };
 
@@ -133,12 +139,18 @@ export const myRequestRange = (r: MyTaRequestListItem): string => {
   if (r.requestType === 'Mission')
     return formatMissionRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaMissionUnit | null, startAt: r.startAt, endAt: r.endAt });
   if (r.requestType === 'Ot') return formatOtRange({ workDate: r.fromDate, mode: r.unit, startAt: r.startAt, endAt: r.endAt, requestedMinutes: r.totalMinutes });
+  if (r.requestType === 'Explanation') {
+    const times = formatExplanationTimes({ workDate: r.fromDate, missingType: r.unit ?? '', proposedIn: r.startAt, proposedOut: r.endAt });
+    return [formatDateVi(r.fromDate), times].filter(Boolean).join(' · ');
+  }
   return formatLeaveRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaLeaveUnit | null, halfDaySession: r.halfDaySession });
 };
 
 export const myRequestTotal = (r: MyTaRequestListItem): string => {
   if (r.requestType === 'Mission') return formatMissionTotal(r.unit as TaMissionUnit | null, r.totalMinutes, r.dayCount);
   if (r.requestType === 'Ot') return formatMinutes(r.totalMinutes);
+  // Đơn giải trình không có số giờ / số ngày.
+  if (r.requestType === 'Explanation') return '—';
   return formatLeaveTotal(r.totalDays, r.totalMinutes, r.unit as TaLeaveUnit | null);
 };
 
