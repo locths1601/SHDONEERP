@@ -83,7 +83,8 @@ this page records what was decided afterwards and where it was applied. Question
 
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
-- Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.
+- Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135. 2026-12-05: spec §10 G9 fixed to +135; spec §9.4–9.7 now list every default applied by the build
+  (notes 12 and 04 live outside the repo and were not changed).
 - Notes 04 Q-OT-1 and notes 11 A6 disagree on workday night OT; tickets follow A6.
 
 ## Still open (2026-12-05)

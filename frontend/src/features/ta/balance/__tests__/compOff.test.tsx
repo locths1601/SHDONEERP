@@ -189,7 +189,7 @@ describe('TaCompOffLedgerPage — sổ nghỉ bù cho HR', () => {
     const ledger = vi.spyOn(taCompOffService, 'ledger').mockResolvedValue(LEDGER);
     wrap(<TaCompOffLedgerPage />, '/ta/comp-off-ledger');
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Xem sổ nghỉ bù của Nguyễn Văn A/ }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Xem sổ nghỉ bù của Nguyễn Văn A/ }));
     await waitFor(() => expect(ledger).toHaveBeenCalledWith('e1'));
     expect(await screen.findByText('Thu hồi phần ghi nhầm')).toBeInTheDocument();
   });

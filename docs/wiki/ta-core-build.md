@@ -105,6 +105,13 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   older than T09); `ExcelSheetInput` gained optional column types, and the timecard export's figure columns and
   totals row are numeric. T09's log export keeps dates/times as text, because the shared reader `ParseFile` reads
   date cells back without the time. Not opened in desktop Excel.
+- 2026-12-05 — E05 merged (no conflict). Root cause of the load-dependent frontend timeouts: every `findBy*`/`waitFor`
+  had Testing Library's default 1 s wait budget; E01's 20 s `testTimeout` was never the limit hit. Fix: one 15 s
+  budget in `frontend/src/test/testBudgets.ts`, applied in `setup.ts` through `@testing-library/react`; per-call
+  `timeout:` overrides removed; guard `testWaitBudget.test.ts` forbids them. Two runs at once plus a CPU burner:
+  1421/1421 both. A genuinely failing wait now takes 15 s to report.
+- 2026-12-05 — full check of `b85cc1a` (T26, T36, T29 merged) in the integration worktree: PASS, backend 2631
+  passed / 2 skipped, frontend 1435 passed.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
