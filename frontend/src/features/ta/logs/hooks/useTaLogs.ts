@@ -10,6 +10,7 @@ import type {
   MyTaAttendanceQuery,
   SaveTaEmployeeTimeProfileRequest,
   SetTaDeviceActiveRequest,
+  TaAttendanceLogExportQuery,
   TaAttendanceLogQuery,
   TaDeviceQuery,
   TaEmployeeTimeProfileQuery,
@@ -105,6 +106,17 @@ export const useDownloadTaLogImportTemplate = () =>
   useMutation({
     mutationFn: () => taLogService.downloadImportTemplate(),
     onError: taErrorToast('Không tải được file mẫu.', false),
+  });
+
+/**
+ * Xuất danh sách log đang lọc ra Excel (T09). Lỗi (thiếu quyền, vượt giới hạn số dòng…) báo bằng toast với thông điệp của
+ * máy chủ — không có form để hiện lỗi.
+ */
+export const useExportTaLogs = () =>
+  useMutation({
+    mutationFn: (q: TaAttendanceLogExportQuery) => taLogService.exportLogs(q),
+    onSuccess: () => toast.success('Đã xuất log chấm công ra Excel.'),
+    onError: taErrorToast('Không xuất được log chấm công.', false),
   });
 
 /** Lịch sử nhập log. Giữ trang trước trong lúc tải để lưới không chớp. */

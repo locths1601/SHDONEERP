@@ -103,6 +103,12 @@ export interface TaAttendanceLogQuery {
   pageSize: number;
 }
 
+/** GET /ta/logs/export (T09): cùng bộ lọc với danh sách, không phân trang / sắp xếp. Khoảng ngày bắt buộc — tên tệp mang nó. */
+export type TaAttendanceLogExportQuery = Omit<TaAttendanceLogQuery, 'sortBy' | 'sortOrder' | 'pageNumber' | 'pageSize' | 'fromDate' | 'toDate'> & {
+  fromDate: string;
+  toDate: string;
+};
+
 /** POST /ta/logs. `logTime` = giờ địa phương không kèm múi giờ, "yyyy-MM-ddTHH:mm:00". */
 export interface AddTaManualLogRequest {
   employeeId: string;
