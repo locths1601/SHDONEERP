@@ -34,6 +34,50 @@ public interface IMultipleResultReader
     Task<IReadOnlyList<T>> ReadListAsync<T>();
 }
 
+/// <summary>
+/// Tham số cho một lần gọi stored procedure khi một object ẩn danh là chưa đủ: thêm danh sách GUID truyền bằng
+/// tham số kiểu bảng <c>dbo.GuidList</c>. Truyền vào đối số <c>parameters</c> của mọi phương thức
+/// <see cref="ISpExecutor"/>; các lời gọi dùng object ẩn danh như cũ không đổi.
+/// </summary>
+public sealed class SpParameters
+{
+    private readonly Dictionary<string, IReadOnlyList<Guid>> _guidLists = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <param name="values">Các tham số vô hướng, viết như khi gọi trực tiếp (thường là object ẩn danh).</param>
+    public SpParameters(object? values = null) => Values = values;
+
+    public object? Values { get; }
+
+    /// <summary>Các danh sách GUID theo tên tham số (đã loại trùng, giữ thứ tự xuất hiện đầu tiên).</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<Guid>> GuidLists => _guidLists;
+
+    /// <summary>
+    /// Truyền <paramref name="ids"/> cho tham số <c>@name dbo.GuidList READONLY</c>. <c>null</c> hoặc rỗng = bảng không có dòng.
+    /// Giá trị trùng được bỏ vì kiểu bảng có khóa chính.
+    /// </summary>
+    public SpParameters AddGuidList(string name, IEnumerable<Guid>? ids)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Tên tham số không được rỗng.", nameof(name));
+        _guidLists[name.TrimStart('@')] = (ids ?? Enumerable.Empty<Guid>()).Distinct().ToList();
+        return this;
+    }
+
+    /// <summary>Thời gian chờ riêng của lần gọi này; <c>null</c> = mặc định của trình điều khiển (30 giây).</summary>
+    public TimeSpan? CommandTimeout { get; private set; }
+
+    /// <summary>
+    /// Đặt thời gian chờ lệnh cho riêng lần gọi này (phải lớn hơn 0). Trình điều khiển tính theo giây nguyên nên
+    /// phần lẻ được làm tròn lên.
+    /// </summary>
+    public SpParameters WithTimeout(TimeSpan timeout)
+    {
+        if (timeout <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(timeout), timeout, "Thời gian chờ phải lớn hơn 0.");
+        CommandTimeout = timeout;
+        return this;
+    }
+}
+
 public interface IUnitOfWork
 {
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
