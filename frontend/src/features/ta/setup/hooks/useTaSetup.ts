@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { createTaErrorToast } from '../../shared';
 import { TA_SETUP_FORM_ERROR_CODES } from '../constants';
 import { taSetupService } from '../services/taSetupService';
-import type { SaveTaLegalEntitySettingRequest, TaCatalogKey, TaSetupListFilter } from '../types';
+import type { SaveTaLegalEntitySettingRequest, TaCatalogKey, TaSetupListFilter, TaShiftSimulationRequest } from '../types';
 
 export const TA_SETUP_QUERY_KEY = ['ta-setup'] as const;
 
@@ -74,3 +74,12 @@ export const useSaveTaLegalEntitySetting = () => {
     onSettled: () => queryClient.invalidateQueries({ queryKey: TA_SETUP_QUERY_KEY }),
   });
 };
+
+/**
+ * Giả lập một ngày trên ca đã lưu. Không ghi dữ liệu nên không làm mới danh mục; lỗi hiển thị ngay trong ngăn kéo
+ * (lỗi theo trường dưới ô nhập, 403 / lỗi khác ở khối kết quả) nên không bật toast.
+ */
+export const useSimulateShift = () =>
+  useMutation({
+    mutationFn: ({ shiftId, body }: { shiftId: string; body: TaShiftSimulationRequest }) => taSetupService.simulateShift(shiftId, body),
+  });

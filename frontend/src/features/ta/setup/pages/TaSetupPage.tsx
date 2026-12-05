@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Copy, Edit2, Info, Plus, Power, RefreshCw, RotateCcw } from 'lucide-react';
+import { Calculator, Copy, Edit2, Info, Plus, Power, RefreshCw, RotateCcw } from 'lucide-react';
 import {
   Button,
   Can,
@@ -21,9 +21,10 @@ import { TA_CATALOGS, getTaCatalogDef } from '../catalogs';
 import { ConfirmConflictNote, TaScopeBadge, ALL_SCOPES, useRowConfirm } from '../../shared';
 import { TaCatalogDrawer } from '../components/TaCatalogDrawer';
 import { LegalEntitySettingsTab } from '../components/LegalEntitySettingsTab';
-import { TA_SETUP_MANAGE_PERMISSION as MANAGE_PERMISSION } from '../constants';
+import { ShiftSimulationDrawer } from '../components/ShiftSimulationDrawer';
+import { TA_SETUP_MANAGE_PERMISSION as MANAGE_PERMISSION, TA_SETUP_VIEW_PERMISSION as VIEW_PERMISSION } from '../constants';
 import { useChangeTaSetupStatus, useTaSetupItems } from '../hooks/useTaSetup';
-import type { TaAnyCatalogItem, TaCatalogKey, TaSetupTabKey } from '../types';
+import type { TaAnyCatalogItem, TaCatalogKey, TaSetupTabKey, TaShift } from '../types';
 
 const LE_SETTINGS_TAB = 'legal-entity-settings';
 
@@ -56,6 +57,8 @@ export const TaSetupPage: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<TaAnyCatalogItem | null>(null);
   const [copySource, setCopySource] = useState<TaAnyCatalogItem | null>(null);
+  const [simulationOpen, setSimulationOpen] = useState(false);
+  const [simulationShift, setSimulationShift] = useState<TaShift | null>(null);
 
   const { data: legalEntities = [] } = useQuery({
     queryKey: ['legal-entities-lookup'],
@@ -101,6 +104,12 @@ export const TaSetupPage: React.FC = () => {
   };
   // Chỉ danh mục ca: các danh mục khác còn cần xử lý riêng (vd. mã tham chiếu, dòng con) nên chưa bật.
   const canCopy = catalog.key === 'shifts';
+  // Giả lập một ngày: chỉ ca đã lưu (quyền xem cấu hình là đủ — giả lập không ghi gì).
+  const canSimulate = catalog.key === 'shifts';
+  const openSimulation = (item: TaAnyCatalogItem) => {
+    setSimulationShift(item as TaShift);
+    setSimulationOpen(true);
+  };
 
   // Ngừng dùng / kích hoạt lại: lỗi thường hiện toast (vd. HAS_DEPENDENT_RECORDS); 409 phiên bản thì tải lại
   // và giữ hộp thoại mở với dữ liệu mới nhất để người dùng xác nhận lại.
@@ -154,12 +163,20 @@ export const TaSetupPage: React.FC = () => {
     {
       key: 'actions',
       header: '',
-      width: '112px',
+      // Ca: 4 nút (Giả lập, Sao chép, Sửa, Ngừng dùng) trên một hàng.
+      width: canSimulate ? '144px' : '112px',
       align: 'right',
       stickyRight: true,
       render: (i) => (
-        <Can permission={MANAGE_PERMISSION}>
-          <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end gap-1">
+          {canSimulate && (
+            <Can permission={VIEW_PERMISSION}>
+              <Button variant="ghost" size="xs" className="w-7 px-0" title={`Giả lập ${i.name}`} aria-label={`Giả lập ${i.name}`} onClick={() => openSimulation(i)}>
+                <Calculator className="h-3.5 w-3.5" />
+              </Button>
+            </Can>
+          )}
+          <Can permission={MANAGE_PERMISSION}>
             {canCopy && (
               <Button variant="ghost" size="xs" className="w-7 px-0" title={`Sao chép ${i.name}`} aria-label={`Sao chép ${i.name}`} onClick={() => openCopy(i)}>
                 <Copy className="h-3.5 w-3.5" />
@@ -177,8 +194,8 @@ export const TaSetupPage: React.FC = () => {
                 <RotateCcw className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               </Button>
             )}
-          </div>
-        </Can>
+          </Can>
+        </div>
       ),
     },
   ];
@@ -325,6 +342,16 @@ export const TaSetupPage: React.FC = () => {
           catalog={catalog}
           item={liveEditingItem}
           copyFrom={copySource}
+          legalEntities={legalEntities}
+          defaultLegalEntityId={legalEntityId}
+        />
+      )}
+
+      {canSimulate && (
+        <ShiftSimulationDrawer
+          isOpen={simulationOpen}
+          onClose={() => setSimulationOpen(false)}
+          shift={simulationShift}
           legalEntities={legalEntities}
           defaultLegalEntityId={legalEntityId}
         />
