@@ -183,7 +183,8 @@ describe('TaSchedulePage — Bảng phân ca', () => {
 
   it('ô ngày: mã ca có màu + giờ + công, nghỉ, lễ, chưa gán, không công tác, làm bù, dấu đổi ca; tổng theo dòng', async () => {
     vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(paged(weekRows()));
-    wrap('/ta/schedule');
+    // Cột tổng "ngày · công" là cột tổng của chế độ Bảng phân ca (các chế độ khác đo thứ khác — RosterSummary.test).
+    wrap('/ta/schedule?mode=shifts');
 
     // Cột nhân viên dùng EmployeeNameTag (tên · mã · liên hệ nhanh) + đơn vị.
     expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
@@ -228,10 +229,13 @@ describe('TaSchedulePage — Bảng phân ca', () => {
     expect(screen.getByTestId('ta-roster-cell-e2-2026-12-05')).toHaveTextContent('Bù');
 
     // Tổng: A có 4 ngày ca thường (30/11, 01, 02, 04/12) + ngày lễ 03/12 có ca → tính công lễ (PO chốt 2026-12-05).
-    expect(screen.getByTestId('ta-roster-total-e1')).toHaveTextContent('5 ngày · 5 công · lễ 1');
+    expect(screen.getByTestId('ta-roster-total-e1')).toHaveAttribute('aria-label', '5 ngày · 5 công · lễ 1');
+    // Ô hiện nhãn gọn: "5 ngày" + một dòng phụ "5 công · lễ 1" (kiểu tuần còn đủ chỗ cho công lễ).
+    expect(screen.getByTestId('ta-roster-total-main-e1')).toHaveTextContent('5 ngày');
+    expect(screen.getByTestId('ta-roster-total-sub-e1')).toHaveTextContent('5 công · lễ 1');
     expect(screen.getByTestId('ta-roster-total-e1').getAttribute('title')).toContain('Trong đó công lễ: 1 công (1 ngày lễ có ca)');
     // B: 02, 04/12 + làm bù 05/12 (0,5 công) + lễ 03/12 có ca; 30/11 chưa vào làm, 01/12 chưa gán.
-    expect(screen.getByTestId('ta-roster-total-e2')).toHaveTextContent('4 ngày · 3,5 công · lễ 1');
+    expect(screen.getByTestId('ta-roster-total-e2')).toHaveAttribute('aria-label', '4 ngày · 3,5 công · lễ 1');
 
     // Chú giải liệt kê các ca có trên trang.
     const legend = screen.getByTestId('ta-roster-legend');
@@ -343,7 +347,7 @@ describe('TaSchedulePage — Bảng phân ca', () => {
     const getRoster = vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(
       paged([rosterRow(dates, {}, { '2026-12-02': { source: 'DailyOverride', overrideSource: 'Manual', overrideReason: null } })])
     );
-    wrap('/ta/schedule?view=month&from=2026-12-18');
+    wrap('/ta/schedule?view=month&from=2026-12-18&mode=shifts');
 
     await waitFor(() => expect(getRoster).toHaveBeenCalledWith(expect.objectContaining({ fromDate: '2026-12-01', toDate: '2026-12-31' })));
     expect(await screen.findByTestId('ta-roster-table')).toHaveAttribute('data-view', 'month');
@@ -358,8 +362,8 @@ describe('TaSchedulePage — Bảng phân ca', () => {
     // Cột tổng hẹp ở kiểu tháng: hai dòng "23 ngày" / "23 công", nhãn đọc được vẫn đủ một câu.
     const total = screen.getByTestId('ta-roster-total-e1');
     expect(total).toHaveAttribute('aria-label', '23 ngày · 23 công');
-    expect(total).toHaveTextContent('23 ngày');
-    expect(total).toHaveTextContent('23 công');
+    expect(screen.getByTestId('ta-roster-total-main-e1')).toHaveTextContent('23 ngày');
+    expect(screen.getByTestId('ta-roster-total-sub-e1')).toHaveTextContent('23 công');
   });
 
   it('phân trang, bộ lọc, tìm kiếm và sắp xếp gửi đúng tham số; đổi bộ lọc thì về trang 1', async () => {

@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { TaRosterDay, TaRosterRequest } from '../types';
+import type { TaRosterDay, TaRosterRequest, TaRosterRow, TaRosterShiftCount, TaRosterSummaryDay } from '../types';
+import { formatRosterTotals, rosterRowTotals } from '../utils/roster';
 import {
   ROSTER_MODE_OPTIONS,
+  ROSTER_SUMMARY_COLLAPSED_KEY,
   formatHoursShort,
   groupRosterRequests,
   parseRosterMode,
   resolveRosterMode,
   rosterDayHours,
   rosterDayMarkers,
+  rosterPersonTotals,
   rosterRequestKey,
+  rosterSummaryCell,
 } from '../utils/rosterOverlay';
 
 const day = (over: Partial<TaRosterDay> = {}): TaRosterDay => ({
@@ -160,5 +164,170 @@ describe('rosterOverlay — dấu hiệu trong ô', () => {
     expect(rosterDayMarkers(mixed, 'leave').overflow).toBe(0);
     expect(rosterDayMarkers(mixed, 'ot').markers.map((m) => m.kind)).toEqual(['Ot']);
     expect(rosterDayMarkers(mixed, 'shifts')).toEqual({ markers: [], overflow: 0 });
+  });
+});
+
+describe('rosterOverlay — cột tổng mỗi người', () => {
+  /**
+   * 30/11 – 06/12/2026: T2–T7 có giờ chuẩn 8h (6 ngày có ca), CN là ngày lễ (vẫn có giờ chuẩn — không tính).
+   * T2 phép cả ngày đã duyệt, T3 phép nửa ngày đã duyệt, T4 phép cả ngày chờ duyệt, CN phép trên ngày lễ (bỏ qua);
+   * T5, T6 công tác đã duyệt, T7 công tác chờ duyệt; OT đã duyệt 4h (T2) + 2h (T3), chờ duyệt 2h (T4).
+   */
+  const dates = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+  const personRow: TaRosterRow = {
+    employeeId: 'e1',
+    employeeCode: 'NV001',
+    employeeName: 'Nguyễn Văn A',
+    legalEntityId: 'le1',
+    days: dates.map((d, i) =>
+      day({
+        workDate: `${d}T00:00:00`,
+        isoDayOfWeek: i + 1,
+        shiftCardCount: 1,
+        ...(i === 6 ? { dayType: 'Holiday', holidayName: 'Lễ' } : {}),
+      })
+    ),
+  };
+  const at = (date: string, over: Partial<TaRosterRequest>) => req({ workDate: `${date}T00:00:00`, ...over });
+  const byKey = groupRosterRequests([
+    at('2026-11-30', { requestId: 'l1', unit: 'Day', minutes: 480 }),
+    at('2026-12-01', { requestId: 'l2', unit: 'HalfDay', halfDaySession: 'AM', minutes: 240 }),
+    at('2026-12-02', { requestId: 'l3', unit: 'Day', status: 'Submitted', minutes: 480 }),
+    at('2026-12-06', { requestId: 'l4', unit: 'Day', minutes: 480 }),
+    at('2026-12-03', { requestId: 'm1', requestType: 'Mission', minutes: 480 }),
+    at('2026-12-04', { requestId: 'm2', requestType: 'Mission', minutes: 480 }),
+    at('2026-12-05', { requestId: 'm3', requestType: 'Mission', status: 'Submitted', minutes: 480 }),
+    at('2026-11-30', { requestId: 'o1', requestType: 'Ot', minutes: 240 }),
+    at('2026-12-01', { requestId: 'o2', requestType: 'Ot', minutes: 120 }),
+    at('2026-12-02', { requestId: 'o3', requestType: 'Ot', status: 'Submitted', minutes: 120 }),
+  ]);
+
+  it('tổng hợp: ngày làm (trừ ngày nghỉ phép cả ngày) · ngày phép đã duyệt có phần lẻ (R10)', () => {
+    expect(rosterPersonTotals('overview', personRow, byKey).text).toBe('5 ngày làm · 1,5 ngày phép');
+  });
+
+  it('phân ca: đúng như cột tổng hôm nay', () => {
+    const t = rosterPersonTotals('shifts', personRow, byKey);
+    expect(t.text).toBe(formatRosterTotals(rosterRowTotals(personRow.days)));
+  });
+
+  it('ca & phép: ngày phép · ngày công tác đã duyệt', () => {
+    expect(rosterPersonTotals('leave', personRow, byKey).text).toBe('1,5 ngày phép · 2 ngày CT');
+  });
+
+  it('tăng ca: giờ OT đã duyệt · chờ duyệt; không có chờ duyệt thì bỏ phần chờ', () => {
+    expect(rosterPersonTotals('ot', personRow, byKey).text).toBe('6h OT · chờ 2h');
+    const approvedOnly = groupRosterRequests([at('2026-11-30', { requestId: 'o1', requestType: 'Ot', minutes: 240 })]);
+    expect(rosterPersonTotals('ot', personRow, approvedOnly).text).toBe('4h OT');
+  });
+
+  it('giờ làm việc: tổng giờ kế hoạch cả kỳ', () => {
+    expect(rosterPersonTotals('hours', personRow, byKey).text).toBe('36h');
+  });
+
+  it('nhãn gọn trên ô: một nhãn chính + tối đa một dòng phụ theo chế độ', () => {
+    const pick = (mode: Parameters<typeof rosterPersonTotals>[0], map = byKey) => {
+      const { main, sub, subNarrow } = rosterPersonTotals(mode, personRow, map);
+      return { main, sub, subNarrow };
+    };
+    expect(pick('overview')).toEqual({ main: '5 làm', sub: '1,5 phép', subNarrow: '1,5 phép' });
+    expect(pick('leave')).toEqual({ main: '1,5 phép', sub: '2 CT', subNarrow: '2 CT' });
+    expect(pick('ot')).toEqual({ main: '6h OT', sub: 'chờ 2h', subNarrow: 'chờ 2h' });
+    expect(pick('hours')).toEqual({ main: '36h', sub: null, subNarrow: null });
+    // Phân ca: công lễ chỉ ở dòng phụ kiểu tuần; cột hẹp chỉ còn số công (lễ trong tooltip / nhãn đọc được).
+    expect(pick('shifts')).toEqual({ main: '7 ngày', sub: '7 công · lễ 1', subNarrow: '7 công' });
+    // Giá trị 0 không thành dòng phụ.
+    const none = new Map<string, TaRosterRequest[]>();
+    expect(pick('overview', none)).toEqual({ main: '6 làm', sub: null, subNarrow: null });
+    expect(pick('leave', none)).toEqual({ main: '0 phép', sub: null, subNarrow: null });
+    expect(pick('ot', none)).toEqual({ main: '0h OT', sub: null, subNarrow: null });
+  });
+
+  // OT: 125 phút / ngày × 31 ngày = 64h35 (đã vượt trần OT tháng theo luật) — đủ làm trường hợp xấu nhất.
+  it('nhãn gọn vừa cột hẹp (~56px ≈ 9 ký tự) với số lớn nhất thực tế của một tháng', () => {
+    const month = Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+    const big: TaRosterRow = {
+      ...personRow,
+      days: month.map((d, i) => day({ workDate: `${d}T00:00:00`, isoDayOfWeek: (i % 7) + 1, shiftCardCount: 1.5 })),
+    };
+    const map = groupRosterRequests(
+      month.flatMap((d, i) => [
+        ...(i < 21 ? [at(d, { requestId: `l${i}`, unit: 'HalfDay', minutes: 240 })] : []),
+        at(d, { requestId: `m${i}`, requestType: 'Mission', minutes: 480 }),
+        at(d, { requestId: `o${i}`, requestType: 'Ot', minutes: 125 }),
+        at(d, { requestId: `p${i}`, requestType: 'Ot', status: 'Submitted', minutes: 125 }),
+      ])
+    );
+    for (const mode of ROSTER_MODE_OPTIONS.map((o) => o.value)) {
+      const { main, subNarrow } = rosterPersonTotals(mode, big, map);
+      expect(main.length, `${mode} main "${main}"`).toBeLessThanOrEqual(9);
+      if (subNarrow) expect(subNarrow.length, `${mode} sub "${subNarrow}"`).toBeLessThanOrEqual(9);
+    }
+    expect(rosterPersonTotals('overview', big, map).subNarrow).toBe('10,5 phép');
+  });
+
+  it('mỗi chế độ có tooltip giải thích (không rỗng)', () => {
+    for (const mode of ROSTER_MODE_OPTIONS.map((o) => o.value)) {
+      expect(rosterPersonTotals(mode, personRow, byKey).title.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('rosterOverlay — dòng tổng mỗi ngày', () => {
+  const sumDay = (over: Partial<TaRosterSummaryDay> = {}): TaRosterSummaryDay => ({
+    workDate: '2026-12-01T00:00:00',
+    scheduledCount: 12,
+    workingCount: 10,
+    onLeaveSureCount: 2,
+    missionCount: 1,
+    maybeAbsentCount: 2,
+    otApprovedMinutes: 360,
+    otPendingMinutes: 120,
+    plannedMinutes: 4800,
+    plannedMinutesAtRisk: 480,
+    ...over,
+  });
+  const shiftCounts: TaRosterShiftCount[] = [
+    { workDate: '2026-12-01T00:00:00', shiftCode: 'HC', count: 8 },
+    { workDate: '2026-12-01T00:00:00', shiftCode: 'CA2', count: 4 },
+    { workDate: '2026-12-02T00:00:00', shiftCode: 'HC', count: 9 },
+  ];
+
+  it('khoá nhớ thu gọn dòng tổng', () => {
+    expect(ROSTER_SUMMARY_COLLAPSED_KEY).toBe('shd.ta.roster.summaryCollapsed');
+  });
+
+  it('tổng hợp: số đi làm là nhãn chính, tooltip chia nhóm đầy đủ', () => {
+    const c = rosterSummaryCell('overview', sumDay(), shiftCounts);
+    expect(c.main).toBe('10');
+    expect(c.title).toBe('Có ca 12 · Đi làm 10 (công tác 1 · có thể vắng 2) · Nghỉ 2');
+    expect(c.sub).not.toBeNull();
+  });
+
+  it('tổng hợp: không nghỉ, không vắng, không công tác → không có dòng phụ', () => {
+    const c = rosterSummaryCell('overview', sumDay({ scheduledCount: 10, onLeaveSureCount: 0, missionCount: 0, maybeAbsentCount: 0 }), shiftCounts);
+    expect(c.main).toBe('10');
+    expect(c.sub).toBeNull();
+  });
+
+  it('giờ làm việc: giờ kế hoạch · có thể mất', () => {
+    const c = rosterSummaryCell('hours', sumDay(), shiftCounts);
+    expect(c.main).toBe('80h');
+    expect(c.sub).toBe('có thể −8h');
+    expect(rosterSummaryCell('hours', sumDay({ plannedMinutesAtRisk: 0 }), shiftCounts).sub).toBeNull();
+  });
+
+  it('tăng ca: giờ OT đã duyệt · chờ duyệt', () => {
+    const c = rosterSummaryCell('ot', sumDay(), shiftCounts);
+    expect(c.main).toBe('6h');
+    expect(c.sub).toBe('chờ 2h');
+    expect(rosterSummaryCell('ot', sumDay({ otPendingMinutes: 0 }), shiftCounts).sub).toBeNull();
+  });
+
+  it('phân ca: số người theo từng ca của đúng ngày đó', () => {
+    const c = rosterSummaryCell('shifts', sumDay(), shiftCounts);
+    expect(c.main).toBe('HC 8 · CA2 4');
+    expect(c.sub).toBeNull();
+    expect(rosterSummaryCell('shifts', sumDay({ workDate: '2026-12-02T00:00:00' }), shiftCounts).main).toBe('HC 9');
   });
 });

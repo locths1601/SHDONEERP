@@ -19,11 +19,12 @@ import { cn } from '@/lib/utils';
 import { orgUnitService } from '@/services/orgUnitService';
 import type { OrgUnitTreeItem } from '@/types/organization';
 import { ALL_SCOPES, dateOnly, toIsoDate, isTaForbidden, readServerSort, serverSortPatch, type ServerSortMap } from '../../shared';
-import { useTaRoster, useTaRosterRequests } from '../hooks/useTaSchedule';
-import type { TaRosterDay, TaRosterQuery, TaRosterRequest, TaRosterRequestsQuery, TaRosterRow } from '../types';
+import { useTaRoster, useTaRosterRequests, useTaRosterSummary } from '../hooks/useTaSchedule';
+import type { TaRosterDay, TaRosterQuery, TaRosterRequest, TaRosterRequestsQuery, TaRosterRow, TaRosterSummaryQuery } from '../types';
 import {
   ROSTER_MODE_OPTIONS,
   ROSTER_MODE_STORAGE_KEY,
+  ROSTER_SUMMARY_COLLAPSED_KEY,
   groupRosterRequests,
   resolveRosterMode,
   type RosterMode,
@@ -67,6 +68,21 @@ const MODE_LABEL = 'Chế độ bảng phân ca';
 const NO_REQUESTS_BY_KEY = new Map<string, TaRosterRequest[]>();
 
 const readStoredMode = (): string | null => window.localStorage.getItem(ROSTER_MODE_STORAGE_KEY);
+/** R9: dòng tổng mở mặc định; bộ nhớ bị chặn → mở. */
+const readSummaryCollapsed = (): boolean => {
+  try {
+    return window.localStorage.getItem(ROSTER_SUMMARY_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const storeSummaryCollapsed = (collapsed: boolean) => {
+  try {
+    window.localStorage.setItem(ROSTER_SUMMARY_COLLAPSED_KEY, collapsed ? '1' : '0');
+  } catch {
+    // Trình duyệt chặn bộ nhớ: vẫn thu gọn / mở trong phiên này.
+  }
+};
 const storeMode = (mode: RosterMode) => {
   try {
     window.localStorage.setItem(ROSTER_MODE_STORAGE_KEY, mode);
@@ -146,6 +162,25 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
     [legalEntityId, orgUnitId, searchTerm, range.from, range.to, sort.sortBy, sort.sortOrder, pageNumber, pageSize]
   );
   const { data, isLoading, isFetching, isError, error, refetch, isPlaceholderData } = useTaRoster(query);
+
+  // ---------------------------------------------------------------- Dòng tổng: cùng bộ lọc, KHÔNG phân trang / sắp xếp (đổi trang không gọi lại)
+  const summaryQuery = useMemo<TaRosterSummaryQuery>(
+    () => ({ legalEntityId, orgUnitId, searchTerm: searchTerm.trim() || undefined, fromDate: range.from, toDate: range.to }),
+    [legalEntityId, orgUnitId, searchTerm, range.from, range.to]
+  );
+  const {
+    data: summary,
+    isError: summaryFailed,
+    error: summaryError,
+    isPlaceholderData: summaryPlaceholder,
+    refetch: refetchSummary,
+  } = useTaRosterSummary(summaryQuery);
+  const summaryState = summaryFailed ? (isTaForbidden(summaryError) ? 'forbidden' : 'error') : summary === undefined ? 'loading' : 'ready';
+  const [summaryCollapsed, setSummaryCollapsed] = useState(readSummaryCollapsed);
+  const toggleSummary = () => {
+    storeSummaryCollapsed(!summaryCollapsed);
+    setSummaryCollapsed(!summaryCollapsed);
+  };
   const rows = useMemo(() => data?.items ?? [], [data]);
   const columns = useMemo(() => buildRosterColumns(range, rows, today), [range, rows, today]);
   const legendShifts = useMemo(() => collectRosterShifts(rows), [rows]);
@@ -446,6 +481,12 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
             sort={sort}
             onSortChange={sortChange}
             ariaLabel={gridLabel}
+            summary={summary}
+            summaryState={summaryState}
+            summaryStale={summaryPlaceholder}
+            onSummaryRetry={() => refetchSummary()}
+            summaryCollapsed={summaryCollapsed}
+            onSummaryToggle={toggleSummary}
           />
           <div className="shrink-0">
             <ServerPagination

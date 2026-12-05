@@ -1,5 +1,6 @@
-import { dateOnly } from '../../shared';
-import type { TaRosterDay, TaRosterRequest, TaRosterRequestType } from '../types';
+import { dateOnly, formatNumberVi } from '../../shared';
+import { describeRosterTotals, formatRosterTotals, rosterRowTotals, rosterTotalCards, rosterTotalDays } from './roster';
+import type { TaRosterDay, TaRosterRequest, TaRosterRequestType, TaRosterRow, TaRosterShiftCount, TaRosterSummaryDay } from '../types';
 
 /**
  * Roster tổng hợp (spec 2026-12-06-ta-roster-overlay §6.4): chế độ xem của bảng phân ca và cách vẽ đơn nghỉ / công tác /
@@ -228,3 +229,176 @@ export function rosterDayDots(requests: readonly TaRosterRequest[], mode: Roster
 /** Toàn văn mọi đơn của ô theo chế độ (kể cả phần "+N") — ghép vào nhãn đọc được và tooltip của ô. */
 export const describeRosterRequests = (requests: readonly TaRosterRequest[], mode: RosterMode): string[] =>
   rosterModeRequests(requests, mode).map((r) => rosterMarker(r, mode === 'leave').title);
+
+// ------------------------------------------------------------------ Cột tổng mỗi người & dòng tổng mỗi ngày
+
+/** Dòng tổng thu gọn hay mở (R9: mặc định mở). */
+export const ROSTER_SUMMARY_COLLAPSED_KEY = 'shd.ta.roster.summaryCollapsed';
+
+/** Tooltip tiêu đề cột Tổng: cột đang đo gì ở từng chế độ. */
+export const ROSTER_TOTAL_MEASURE: Record<RosterMode, string[]> = {
+  overview: ['Số ngày làm · số ngày nghỉ phép đã duyệt trong khoảng đang xem', 'Nghỉ nửa ngày / theo giờ vẫn tính là ngày làm; ngày phép tính phần lẻ (nửa ngày = 0,5)'],
+  shifts: ['Số ngày có ca và tổng công chuẩn trong khoảng đang xem', 'Ngày lễ có ca vẫn tính công (công lễ)'],
+  leave: ['Số ngày nghỉ phép · số ngày công tác đã duyệt trong khoảng đang xem', 'Ngày phép tính phần lẻ (nửa ngày = 0,5)'],
+  ot: ['Giờ OT đã duyệt · giờ OT chờ duyệt trong khoảng đang xem'],
+  hours: ['Tổng giờ kế hoạch cả kỳ (giờ chuẩn trừ phép đã duyệt)', 'Công tác không trừ, OT không cộng; ngày lễ 0 giờ'],
+};
+
+/** Ngày có ca bắt buộc (cùng định nghĩa `ScheduledCount` của dòng tổng): giờ chuẩn > 0 và không phải ngày lễ. */
+const isScheduledDay = (d: TaRosterDay): boolean => d.dayType !== 'Holiday' && (d.requiredMinutes ?? 0) > 0;
+
+const approvedLeaveMinutes = (requests: readonly TaRosterRequest[]): number =>
+  requests.reduce((sum, r) => (r.requestType === 'Leave' && r.status === 'Approved' ? sum + r.minutes : sum), 0);
+
+interface PersonTally {
+  /** Ngày có ca mà phép đã duyệt không phủ hết giờ chuẩn (nghỉ một phần vẫn là đi làm — như `WorkingCount`). */
+  workDays: number;
+  /** R10: Σ MIN(1, phút phép đã duyệt / giờ chuẩn) trên các ngày có ca. */
+  leaveDays: number;
+  missionDays: number;
+  otApproved: number;
+  otPending: number;
+  planned: number;
+  atRisk: number;
+}
+
+function tallyPerson(row: TaRosterRow, requestsByKey: Map<string, TaRosterRequest[]>): PersonTally {
+  const t: PersonTally = { workDays: 0, leaveDays: 0, missionDays: 0, otApproved: 0, otPending: 0, planned: 0, atRisk: 0 };
+  for (const d of row.days) {
+    const requests = requestsByKey.get(rosterRequestKey(row.employeeId, d.workDate)) ?? [];
+    if (isScheduledDay(d)) {
+      const ratio = Math.min(1, approvedLeaveMinutes(requests) / d.requiredMinutes);
+      t.leaveDays += ratio;
+      if (ratio < 1) t.workDays++;
+    }
+    if (requests.some((r) => r.requestType === 'Mission' && r.status === 'Approved')) t.missionDays++;
+    for (const r of requests) {
+      if (r.requestType !== 'Ot') continue;
+      if (r.status === 'Approved') t.otApproved += r.minutes;
+      else t.otPending += r.minutes;
+    }
+    const hours = rosterDayHours(d, requests);
+    t.planned += hours.plannedMinutes;
+    t.atRisk += hours.atRiskMinutes;
+  }
+  t.leaveDays = Math.round(t.leaveDays * 100) / 100;
+  return t;
+}
+
+/**
+ * Cột tổng của một người. `text` = toàn văn (nhãn đọc được, tooltip); `main` / `sub` = nhãn gọn hiển thị trên ô — một nhãn chính
+ * + tối đa một dòng phụ (Rule 25 §6), đủ ngắn cho cột 72px (2 tuần / tháng, ~56px chữ) với số 2 chữ số và phần lẻ ("10,5 phép").
+ * `subNarrow`: dòng phụ ở cột hẹp khi khác `sub` (chỉ phân ca: công lễ chỉ hiện ở kiểu tuần, cột hẹp để trong tooltip).
+ * `title` = giải thích cho tooltip.
+ */
+export interface RosterPersonTotals {
+  text: string;
+  title: string;
+  main: string;
+  sub: string | null;
+  subNarrow: string | null;
+}
+
+/** Cột tổng mỗi người theo chế độ (spec §6.4). */
+export function rosterPersonTotals(mode: RosterMode, row: TaRosterRow, requestsByKey: Map<string, TaRosterRequest[]>): RosterPersonTotals {
+  const n = formatNumberVi;
+  if (mode === 'shifts') {
+    const totals = rosterRowTotals(row.days);
+    const cards = `${n(rosterTotalCards(totals))} công`;
+    const sub = totals.holidayDays > 0 ? `${cards} · lễ ${n(totals.holidayCards)}` : cards;
+    return {
+      text: formatRosterTotals(totals),
+      title: `${ROSTER_TOTAL_MEASURE.shifts[0]} · ${describeRosterTotals(totals)}`,
+      main: `${n(rosterTotalDays(totals))} ngày`,
+      sub,
+      subNarrow: cards,
+    };
+  }
+  const t = tallyPerson(row, requestsByKey);
+  const leave = n(t.leaveDays);
+  const parts = (text: string, title: string, main: string, sub: string | null): RosterPersonTotals => ({ text, title, main, sub, subNarrow: sub });
+  switch (mode) {
+    case 'overview':
+      return parts(
+        `${n(t.workDays)} ngày làm · ${leave} ngày phép`,
+        ROSTER_TOTAL_MEASURE.overview.join(' · '),
+        `${n(t.workDays)} làm`,
+        t.leaveDays > 0 ? `${leave} phép` : null
+      );
+    case 'leave':
+      return parts(
+        `${leave} ngày phép · ${n(t.missionDays)} ngày CT`,
+        ROSTER_TOTAL_MEASURE.leave.join(' · '),
+        `${leave} phép`,
+        t.missionDays > 0 ? `${n(t.missionDays)} CT` : null
+      );
+    case 'ot': {
+      const pending = t.otPending > 0 ? `chờ ${formatHoursShort(t.otPending)}` : null;
+      return parts(
+        `${formatHoursShort(t.otApproved)} OT${pending ? ` · ${pending}` : ''}`,
+        ROSTER_TOTAL_MEASURE.ot.join(' · '),
+        `${formatHoursShort(t.otApproved)} OT`,
+        pending
+      );
+    }
+    case 'hours':
+    default:
+      return parts(
+        formatHoursShort(t.planned),
+        [...ROSTER_TOTAL_MEASURE.hours, ...(t.atRisk > 0 ? [`Có thể mất ${formatHoursShort(t.atRisk)} nếu phép chờ duyệt được duyệt`] : [])].join(' · '),
+        formatHoursShort(t.planned),
+        null
+      );
+  }
+}
+
+/** Ô dòng tổng của một ngày theo chế độ: nhãn chính + tối đa một dòng phụ (Rule 25 §6), toàn văn ở `title`. */
+export function rosterSummaryCell(
+  mode: RosterMode,
+  day: TaRosterSummaryDay,
+  shiftCounts: readonly TaRosterShiftCount[]
+): { main: string; sub: string | null; title: string } {
+  switch (mode) {
+    case 'shifts': {
+      const date = dateOnly(day.workDate);
+      const parts = shiftCounts
+        .filter((s) => dateOnly(s.workDate) === date && s.count > 0)
+        .map((s, i) => ({ s, i }))
+        .sort((a, b) => b.s.count - a.s.count || a.i - b.i)
+        .map(({ s }) => `${s.shiftCode} ${formatNumberVi(s.count)}`);
+      const main = parts.length ? parts.join(' · ') : '0';
+      return { main, sub: null, title: parts.length ? `Số người theo ca: ${main}` : 'Không ai có ca ngày này' };
+    }
+    case 'ot': {
+      const pending = day.otPendingMinutes > 0 ? `chờ ${formatHoursShort(day.otPendingMinutes)}` : null;
+      return {
+        main: formatHoursShort(day.otApprovedMinutes),
+        sub: pending,
+        title: `OT đã duyệt ${formatHoursShort(day.otApprovedMinutes)} · chờ duyệt ${formatHoursShort(day.otPendingMinutes)}`,
+      };
+    }
+    case 'hours': {
+      const risk = day.plannedMinutesAtRisk > 0 ? formatHoursShort(day.plannedMinutesAtRisk) : null;
+      return {
+        main: formatHoursShort(day.plannedMinutes),
+        sub: risk ? `có thể −${risk}` : null,
+        title: `Giờ kế hoạch ${formatHoursShort(day.plannedMinutes)}${risk ? ` · có thể mất ${risk} nếu phép chờ duyệt được duyệt` : ''}`,
+      };
+    }
+    case 'overview':
+    case 'leave':
+    default: {
+      const n = formatNumberVi;
+      const inner = [day.missionCount > 0 ? `công tác ${n(day.missionCount)}` : null, day.maybeAbsentCount > 0 ? `có thể vắng ${n(day.maybeAbsentCount)}` : null].filter(
+        Boolean
+      ) as string[];
+      const title = `Có ca ${n(day.scheduledCount)} · Đi làm ${n(day.workingCount)}${inner.length ? ` (${inner.join(' · ')})` : ''} · Nghỉ ${n(day.onLeaveSureCount)}`;
+      const subParts = [
+        day.onLeaveSureCount > 0 ? `Nghỉ ${n(day.onLeaveSureCount)}` : null,
+        day.maybeAbsentCount > 0 ? `có thể vắng ${n(day.maybeAbsentCount)}` : null,
+        day.missionCount > 0 ? `CT ${n(day.missionCount)}` : null,
+      ].filter(Boolean) as string[];
+      return { main: n(day.workingCount), sub: subParts.length ? subParts.join(' · ') : null, title };
+    }
+  }
+}
