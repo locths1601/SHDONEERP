@@ -40,7 +40,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T08](issues/08-devices-device-push-api.md) | Devices and device push API | TA-2 | logs | T05 | ready-for-agent |
 | [T09](issues/09-log-export.md) | Log export | TA-2 | logs | T05 | ready-for-agent |
 | [T10](issues/10-daily-override-excel-import.md) | Daily-override Excel import | TA-2 | schedule | T01, T02, E01, E02 | done `ced9bcd` |
-| [T11](issues/11-engine-walking-skeleton.md) | Engine walking skeleton: recalculate one employee end to end | TA-3 | engine-sql + timecard | T01, T02, T03, E01, E02 | ready-for-agent |
+| [T11](issues/11-engine-walking-skeleton.md) | Engine walking skeleton: recalculate one employee end to end | TA-3 | engine-sql + timecard | T01, T02, T03, E01, E02 | done `02079bd` |
 | [T12](issues/12-engine-log-windows-late-early-missing-log.md) | Engine: log windows, late/early, missing log | TA-3 | engine-sql | T11 | ready-for-agent |
 | [T13](issues/13-engine-card-count-rounding-exemption.md) | Engine: card-count modes, rounding, exemption | TA-3 | engine-sql | T12 | ready-for-agent |
 | [T14](issues/14-engine-overnight-night-minutes.md) | Engine: overnight shift and night minutes | TA-3 | engine-sql | T12 | ready-for-agent |
