@@ -371,6 +371,57 @@ public class TaRosterSummarySqlIntegrationTests
         day.Should().BeEquivalentTo(new { ScheduledCount = 1, WorkingCount = 1, OnLeaveSureCount = 0, MaybeAbsentCount = 0 });
     }
 
+    // ------------------------------------------------------------------ Chống lệch bộ lọc
+
+    /// <summary>
+    /// Bộ lọc nhân viên của dòng tổng là bản chép nguyên văn của roster (kế hoạch bắt buộc chép); sửa một bên mà quên bên kia thì
+    /// <c>EmployeeCount</c> lệch <c>@TotalCount</c> âm thầm. Test so định nghĩa ĐANG CHẠY của hai SP (<c>OBJECT_DEFINITION</c>):
+    /// migration nào phát lại SP sau này cũng được so, không phải đoán file nào mới nhất. Mỗi đoạn neo bằng đoạn mã có sẵn trong
+    /// cả hai thân (không cần thêm dấu vào roster), so sau khi bỏ chú thích <c>--</c> và gộp khoảng trắng; đoạn rỗng là lỗi.
+    /// </summary>
+    [RosterSummaryFact]
+    public async Task EmployeeFilter_IsTheRosterFilter_Verbatim()
+    {
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(TestDatabase.ConnectionString);
+        await conn.OpenAsync();
+        var roster = await conn.ExecuteScalarAsync<string?>("SELECT OBJECT_DEFINITION(OBJECT_ID(N'dbo.sp_Ta_Schedule_Roster_GetPaged'))");
+        var summary = await conn.ExecuteScalarAsync<string?>("SELECT OBJECT_DEFINITION(OBJECT_ID(N'dbo.sp_Ta_Schedule_RosterSummary_Get'))");
+        roster.Should().NotBeNullOrEmpty();
+        summary.Should().NotBeNullOrEmpty();
+
+        foreach (var (name, start, end) in FilterBlocks)
+        {
+            var fromRoster = Block(roster!, start, end);
+            var fromSummary = Block(summary!, start, end);
+            fromRoster.Should().NotBeNullOrWhiteSpace($"roster phải có đoạn '{name}' (neo '{start}' … '{end}')");
+            fromSummary.Should().NotBeNullOrWhiteSpace($"dòng tổng phải có đoạn '{name}' (neo '{start}' … '{end}')");
+            fromSummary.Should().Be(fromRoster, $"đoạn '{name}' của dòng tổng phải giống hệt roster, nếu không EmployeeCount ≠ @TotalCount");
+        }
+    }
+
+    /// <summary>Các đoạn tạo nên bộ lọc: (tên, neo đầu — lần xuất hiện đầu tiên, neo cuối — lần đầu sau neo đầu, tính cả neo).</summary>
+    private static readonly (string Name, string Start, string End)[] FilterBlocks =
+    {
+        ("search", "DECLARE @Search NVARCHAR(102)", "END;"),
+        ("employee ids", "DECLARE @Ids TABLE", "WHERE x.[Id] IS NOT NULL;"),
+        ("org unit tree", "DECLARE @Units TABLE", "INSERT @Units ([Id]) SELECT DISTINCT [Id] FROM tree;"),
+        ("employee FROM / WHERE", "FROM [dbo].[Hrm_Employees] e", "LIKE @Search);")
+    };
+
+    private static string? Block(string definition, string start, string end)
+    {
+        var code = string.Join('\n', definition.Split('\n').Select(line =>
+        {
+            var comment = line.IndexOf("--", StringComparison.Ordinal);
+            return comment < 0 ? line : line[..comment];
+        }));
+        var from = code.IndexOf(start, StringComparison.Ordinal);
+        if (from < 0) return null;
+        var to = code.IndexOf(end, from + start.Length, StringComparison.Ordinal);
+        if (to < 0) return null;
+        return System.Text.RegularExpressions.Regex.Replace(code[from..(to + end.Length)], @"\s+", " ").Trim();
+    }
+
     // ------------------------------------------------------------------ Hỗ trợ
 
     private static string Json(params Guid[] ids) => JsonSerializer.Serialize(ids);
