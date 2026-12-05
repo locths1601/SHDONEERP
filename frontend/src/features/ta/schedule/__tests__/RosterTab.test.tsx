@@ -183,7 +183,8 @@ describe('TaSchedulePage — Bảng phân ca', () => {
 
   it('ô ngày: mã ca có màu + giờ + công, nghỉ, lễ, chưa gán, không công tác, làm bù, dấu đổi ca; tổng theo dòng', async () => {
     vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(paged(weekRows()));
-    wrap('/ta/schedule');
+    // Cột tổng "ngày · công" là cột tổng của chế độ Bảng phân ca (các chế độ khác đo thứ khác — RosterSummary.test).
+    wrap('/ta/schedule?mode=shifts');
 
     // Cột nhân viên dùng EmployeeNameTag (tên · mã · liên hệ nhanh) + đơn vị.
     expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
@@ -343,7 +344,7 @@ describe('TaSchedulePage — Bảng phân ca', () => {
     const getRoster = vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(
       paged([rosterRow(dates, {}, { '2026-12-02': { source: 'DailyOverride', overrideSource: 'Manual', overrideReason: null } })])
     );
-    wrap('/ta/schedule?view=month&from=2026-12-18');
+    wrap('/ta/schedule?view=month&from=2026-12-18&mode=shifts');
 
     await waitFor(() => expect(getRoster).toHaveBeenCalledWith(expect.objectContaining({ fromDate: '2026-12-01', toDate: '2026-12-31' })));
     expect(await screen.findByTestId('ta-roster-table')).toHaveAttribute('data-view', 'month');

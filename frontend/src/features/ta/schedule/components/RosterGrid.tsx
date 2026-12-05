@@ -1,17 +1,15 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Skeleton } from '@/components/common';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
-import type { TaRosterDay, TaRosterRequest, TaRosterRow } from '../types';
+import type { TaRosterDay, TaRosterRequest, TaRosterRow, TaRosterSummary } from '../types';
 import { RequestStatusBadge } from '../../requests';
 import { formatNumberVi, excelCellTooltip, excelHeaderTooltip, formatOffsetRange } from '../../shared';
 import {
   describeRosterCell,
   describeRosterOverride,
-  describeRosterTotals,
-  formatRosterTotals,
   rosterCellKind,
   ROSTER_EMPLOYEE_LETTER,
   rosterDayCellTooltip,
@@ -35,12 +33,22 @@ import {
   rosterModeRequests,
   rosterMarker,
   rosterOtAmount,
+  rosterPersonTotals,
   rosterRequestKey,
+  ROSTER_TOTAL_MEASURE,
   type RosterMode,
 } from '../utils/rosterOverlay';
 import type { ServerSort } from '../../shared';
 import { OverrideCorner, ROSTER_HATCH, ShiftChip } from './RosterParts';
 import { RosterMarkerChip, RosterMarkerRow } from './RosterMarkers';
+import { RosterSummaryRow, type RosterSummaryState } from './RosterSummaryRow';
+import {
+  ROSTER_EMPLOYEE_COL as EMPLOYEE_COL,
+  ROSTER_EMPLOYEE_STICKY_LEFT as EMPLOYEE_STICKY_LEFT,
+  ROSTER_GRID_LINE as GRID_LINE,
+  ROSTER_ROW_NO_COL as ROW_NO_COL,
+  ROSTER_TOTAL_COL as TOTAL_COL,
+} from './rosterGridClasses';
 
 /** Khóa sắp xếp của cột nhân viên (ánh xạ sang cột server ở `RosterTab`). */
 export type RosterSortKey = 'employee' | 'code' | 'orgUnit';
@@ -69,6 +77,14 @@ interface RosterGridProps {
   sort: ServerSort;
   onSortChange: (next: { field: string; direction: 'asc' | 'desc' }) => void;
   ariaLabel: string;
+  /** Dòng tổng mỗi ngày cho cả tập đã lọc (hàng thứ hai của `<thead>`, R9). */
+  summary: TaRosterSummary | undefined;
+  summaryState: RosterSummaryState;
+  /** Dòng tổng còn là của bộ lọc / kỳ trước trong lúc tải lại. */
+  summaryStale?: boolean;
+  onSummaryRetry: () => void;
+  summaryCollapsed: boolean;
+  onSummaryToggle: () => void;
 }
 
 /**
@@ -77,15 +93,11 @@ interface RosterGridProps {
  * - cột tổng 148px ở kiểu tuần (một dòng, đủ chỗ cho "· lễ 0,5"), 72px ở 2 tuần / tháng (hai dòng) để nhường chỗ cho cột ngày;
  * - cột ngày chia đều phần còn lại nhưng không hẹp hơn 120 / 76 / 44px (tuần / 2 tuần / tháng): bảng có
  *   `min-width` = cột nhân viên + cột tổng + số ngày × bề rộng tối thiểu, hẹp hơn thì cuộn ngang TRONG thẻ.
- * `--roster-days` (số cột ngày) được gán trên <table>. Chuỗi lớp viết nguyên văn để Tailwind quét được.
+ * `--roster-days` (số cột ngày) được gán trên <table>. Chuỗi lớp viết nguyên văn để Tailwind quét được; lớp cột dùng chung với
+ * dòng tổng nằm ở `rosterGridClasses.ts` (cột # chỉ hiện từ md, cột nhân viên dính ngay sau nó).
  */
-const EMPLOYEE_COL = 'w-[148px] md:w-[240px]';
-/** Cột số dòng kiểu Excel (#) — chỉ hiện từ md; cột nhân viên dính ngay sau nó. */
-const ROW_NO_COL = 'hidden w-9 md:table-cell';
-const EMPLOYEE_STICKY_LEFT = 'left-0 md:left-9';
 /** Huy hiệu chữ cột (A, B, C…) — cùng kiểu với DataGrid dùng chung. */
 const LETTER_BADGE = 'select-none rounded bg-slate-200/70 px-1 font-mono text-[10px] font-bold leading-[14px] text-slate-600 dark:bg-slate-800 dark:text-slate-300';
-const TOTAL_COL: Record<RosterView, string> = { week: 'w-[148px]', '2weeks': 'w-[72px]', month: 'w-[72px]' };
 const TABLE_MIN_WIDTH: Record<RosterView, string> = {
   week: 'min-w-[calc(296px+var(--roster-days)*120px)] md:min-w-[calc(424px+var(--roster-days)*120px)]',
   '2weeks': 'min-w-[calc(220px+var(--roster-days)*76px)] md:min-w-[calc(348px+var(--roster-days)*76px)]',
@@ -98,7 +110,6 @@ const CELL_BOX: Record<RosterView, string> = {
   month: 'min-h-[30px] items-center px-0.5 short:min-h-[26px]',
 };
 
-const GRID_LINE = 'border-slate-200/80 dark:border-slate-800';
 const HEAD_BASE = 'sticky top-0 z-20 border-b border-r px-1 py-1 align-middle font-normal short:py-0.5';
 const HEAD_TONE = {
   normal: 'bg-slate-50 text-slate-600 dark:bg-slate-850 dark:text-slate-300',
@@ -129,12 +140,36 @@ const SORT_ITEMS: { key: RosterSortKey; label: string; shortLabel: string; what:
   { key: 'orgUnit', label: 'Đơn vị', shortLabel: 'ĐV', what: 'đơn vị' },
 ];
 
+type RosterHeadProps = Pick<
+  RosterGridProps,
+  'view' | 'mode' | 'columns' | 'sort' | 'onSortChange' | 'summary' | 'summaryState' | 'summaryStale' | 'onSummaryRetry' | 'summaryCollapsed' | 'onSummaryToggle'
+>;
+
 function RosterHead({
   view,
+  mode,
   columns,
   sort,
   onSortChange,
-}: Pick<RosterGridProps, 'view' | 'columns' | 'sort' | 'onSortChange'>) {
+  summary,
+  summaryState,
+  summaryStale,
+  onSummaryRetry,
+  summaryCollapsed,
+  onSummaryToggle,
+}: RosterHeadProps) {
+  // Dòng tổng dính ngay dưới hàng ngày: ĐO chiều cao hàng ngày (đổi theo md / short: / kiểu xem), không đoán hằng số.
+  const dayRowRef = useRef<HTMLTableRowElement>(null);
+  const [dayRowHeight, setDayRowHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = dayRowRef.current;
+    if (!el) return;
+    const measure = () => setDayRowHeight(el.getBoundingClientRect().height);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const cycle = (key: RosterSortKey) => {
     if (sort.columnKey !== key) onSortChange({ field: key, direction: 'asc' });
     else if (sort.direction === 'asc') onSortChange({ field: key, direction: 'desc' });
@@ -142,7 +177,7 @@ function RosterHead({
   };
   return (
     <thead>
-      <tr>
+      <tr ref={dayRowRef}>
         <th
           scope="col"
           title="Số dòng trong trang"
@@ -226,7 +261,8 @@ function RosterHead({
         })}
         <th
           scope="col"
-          title={excelHeaderTooltip(rosterTotalLetter(columns.length), 'Tổng', ['Số ngày có ca và tổng công chuẩn trong khoảng đang xem', 'Ngày lễ có ca vẫn tính công (công lễ)'])}
+          title={excelHeaderTooltip(rosterTotalLetter(columns.length), 'Tổng', ROSTER_TOTAL_MEASURE[mode])}
+          data-testid="ta-roster-total-head"
           className={cn(HEAD_BASE, GRID_LINE, HEAD_TONE.normal, TOTAL_COL[view], 'border-l px-2 text-right text-2xs font-semibold uppercase tracking-wide lg:right-0 lg:z-30')}
         >
           <span className={cn(LETTER_BADGE, 'mr-1 hidden md:inline short:hidden')} aria-hidden>
@@ -235,6 +271,18 @@ function RosterHead({
           Tổng
         </th>
       </tr>
+      <RosterSummaryRow
+        view={view}
+        mode={mode}
+        columns={columns}
+        summary={summary}
+        state={summaryState}
+        stale={summaryStale}
+        onRetry={onSummaryRetry}
+        collapsed={summaryCollapsed}
+        onToggle={onSummaryToggle}
+        top={dayRowHeight}
+      />
     </thead>
   );
 }
@@ -422,8 +470,10 @@ interface RosterRowProps {
 
 const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByKey, columns, today, activeDate, stackedName, rowNumber }: RosterRowProps) {
   const totals = useMemo(() => rosterRowTotals(row.days), [row.days]);
+  const person = useMemo(() => rosterPersonTotals(mode, row, requestsByKey), [mode, row, requestsByKey]);
   const orgTitle = [row.legalEntityName, row.branchName, row.orgUnitName, row.jobTitle].filter(Boolean).join(' · ');
-  const totalsText = formatRosterTotals(totals);
+  const totalsText = person.text;
+  const [totalsMain, ...totalsRest] = totalsText.split(' · ');
   return (
     <tr className="group" data-testid={`ta-roster-row-${row.employeeId}`}>
       <td
@@ -503,12 +553,18 @@ const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByK
           'whitespace-nowrap border-b border-l bg-white px-2 py-1 text-right align-middle text-2xs leading-tight tabular-nums text-slate-700 group-hover:bg-slate-50 short:py-0.5 lg:sticky lg:right-0 lg:z-10 dark:bg-slate-900 dark:text-slate-200 dark:group-hover:bg-slate-800',
           GRID_LINE
         )}
-        title={excelCellTooltip(`${rosterTotalLetter(columns.length)}${rowNumber}`, 'Tổng', totalsText, ['Số ngày có ca · tổng công chuẩn trong khoảng đang xem', describeRosterTotals(totals)])}
+        title={excelCellTooltip(`${rosterTotalLetter(columns.length)}${rowNumber}`, 'Tổng', totalsText, [ROSTER_TOTAL_MEASURE[mode][0], person.title])}
         aria-label={totalsText}
         data-testid={`ta-roster-total-${row.employeeId}`}
       >
         {view === 'week' ? (
-          totalsText
+          <span className="block truncate">{totalsText}</span>
+        ) : mode !== 'shifts' ? (
+          // Cột hẹp: nhãn chính + một dòng phụ ("4 ngày làm" / "1 ngày phép").
+          <>
+            <span className="block truncate font-medium">{totalsMain}</span>
+            {totalsRest.length > 0 && <span className="block truncate text-slate-500 dark:text-slate-400">{totalsRest.join(' · ')}</span>}
+          </>
         ) : (
           // Cột hẹp (2 tuần / tháng): tách hai dòng "22 ngày" / "22 công".
           <>
@@ -573,6 +629,12 @@ export function RosterGrid({
   sort,
   onSortChange,
   ariaLabel,
+  summary,
+  summaryState,
+  summaryStale,
+  onSummaryRetry,
+  summaryCollapsed,
+  onSummaryToggle,
 }: RosterGridProps) {
   // Cùng mốc `md` với độ rộng cột nhân viên (148px → 240px).
   const stackedName = !useMediaQuery('(min-width: 768px)');
@@ -592,7 +654,19 @@ export function RosterGrid({
         data-view={view}
         data-mode={mode}
       >
-        <RosterHead view={view} columns={columns} sort={sort} onSortChange={onSortChange} />
+        <RosterHead
+          view={view}
+          mode={mode}
+          columns={columns}
+          sort={sort}
+          onSortChange={onSortChange}
+          summary={summary}
+          summaryState={summaryState}
+          summaryStale={summaryStale}
+          onSummaryRetry={onSummaryRetry}
+          summaryCollapsed={summaryCollapsed}
+          onSummaryToggle={onSummaryToggle}
+        />
         {loading ? (
           <tbody>
             <SkeletonRows view={view} columns={columns} />
