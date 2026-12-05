@@ -52,7 +52,8 @@ dark mode) and cover behaviour with unit tests. Leave the viewport / dark-mode a
    applied, deviations from the ticket, what is unverified.
 3. Commit on your branch: conventional message, a body that says why, and the trailer
    `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-4. `git merge feature/ta-core`, resolve conflicts, re-run the check.
+4. `git merge feature/ta-core`, resolve conflicts, bring the lane database up to date (`lane-db.ps1 -Name ShdOneErp_Lane_<TICKET>`
+   again: `check.ps1` does not apply migrations, and merged migrations otherwise make unrelated tests fail), re-run the check.
 5. Drop your lane database: `powershell -NoProfile -ExecutionPolicy Bypass -File database/scripts/lane-db.ps1 -Name ShdOneErp_Lane_<TICKET> -Drop`.
 6. Report in under 150 words: branch, commit hash, check result with counts, defaults applied, deviations,
    what is unverified. Details belong in the ticket's Result section, not in the report.

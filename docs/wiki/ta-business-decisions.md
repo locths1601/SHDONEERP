@@ -48,6 +48,10 @@ this page records what was decided afterwards and where it was applied. Question
   `ta.log.create`, listed with `ta.log.view`; at most 1000 logs and 1 MB per push; a device's legal entity is fixed
   at creation.
 
+- **T32 (overrides), applied 2026-12-05, see ticket 32 `## Result`** — the recognised working value follows the
+  overridden components unless it is overridden itself; minutes 0–1440, cards 0–10 with 3 decimals; removing an
+  override needs no reason.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

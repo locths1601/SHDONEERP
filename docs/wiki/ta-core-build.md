@@ -48,6 +48,12 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — T08 merged in `8a4605a` (no conflict). Device push `POST api/v1/ta/logs/device-push` is
   `[AllowAnonymous]` + per-device key (`X-Device-Key`, SHA-256 stored only); the policy guard gained an
   `AnonymousByDesign` list that now names every anonymous action with a reason. No rate limit on the push.
+- 2026-12-05 — T32 merged in `523e34b` (no conflict); overrides implement `ITaTimecardDayDependent`, so an override
+  on an approved unit resets its approval (SQL test). Its branch had feature/ta-core only up to `c3df317` (before
+  T25), and its golden G17 added a 19:00 log because the OT phase was a stub then: re-check G17 on the merged tip.
+  It maps a locked period to HTTP 400; T31 (lock enforcement) should make one code for every TA write. It found
+  that `check.ps1` does not apply migrations: after merging, 32 tests failed until `lane-db.ps1` re-ran;
+  IMPLEMENTER §4 step 4 now says so.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
