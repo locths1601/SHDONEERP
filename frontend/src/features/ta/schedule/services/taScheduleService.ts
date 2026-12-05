@@ -13,7 +13,11 @@ import type {
   TaOverrideImportRowsRequest,
   TaResolvedScheduleDay,
   TaRosterQuery,
+  TaRosterRequest,
+  TaRosterRequestsQuery,
   TaRosterRow,
+  TaRosterSummary,
+  TaRosterSummaryQuery,
   TaScheduleAssignment,
   TaScheduleAssignmentQuery,
   UpdateTaDailyOverrideRequest,
@@ -93,4 +97,12 @@ export const taScheduleService = {
   /** `employeeIds` đi thành nhiều tham số lặp lại (`?employeeIds=a&employeeIds=b`) — ASP.NET gắn vào `List<Guid>`. */
   getRoster: ({ employeeIds, ...q }: TaRosterQuery) =>
     apiClient.get<PagedData<TaRosterRow>>(`${BASE_URL}/roster${employeeIdsQuery(employeeIds)}`, { ...q }),
+
+  /** Đơn nghỉ / công tác / OT / trễ-sớm (Submitted | Approved) của các nhân viên trên trang, một dòng / (đơn, ngày). */
+  getRosterRequests: ({ employeeIds, ...q }: TaRosterRequestsQuery) =>
+    apiClient.get<TaRosterRequest[]>(`${BASE_URL}/roster/requests${employeeIdsQuery(employeeIds)}`, { ...q }),
+
+  /** Dòng tổng theo ngày cho toàn bộ tập đã lọc (cùng bộ lọc với `getRoster`). */
+  getRosterSummary: ({ employeeIds, ...q }: TaRosterSummaryQuery) =>
+    apiClient.get<TaRosterSummary>(`${BASE_URL}/roster/summary${employeeIdsQuery(employeeIds)}`, { ...q }),
 };

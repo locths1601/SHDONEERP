@@ -19,8 +19,15 @@ import { cn } from '@/lib/utils';
 import { orgUnitService } from '@/services/orgUnitService';
 import type { OrgUnitTreeItem } from '@/types/organization';
 import { ALL_SCOPES, dateOnly, toIsoDate, isTaForbidden, readServerSort, serverSortPatch, type ServerSortMap } from '../../shared';
-import { useTaRoster } from '../hooks/useTaSchedule';
-import type { TaRosterDay, TaRosterQuery, TaRosterRow } from '../types';
+import { useTaRoster, useTaRosterRequests } from '../hooks/useTaSchedule';
+import type { TaRosterDay, TaRosterQuery, TaRosterRequest, TaRosterRequestsQuery, TaRosterRow } from '../types';
+import {
+  ROSTER_MODE_OPTIONS,
+  ROSTER_MODE_STORAGE_KEY,
+  groupRosterRequests,
+  resolveRosterMode,
+  type RosterMode,
+} from '../utils/rosterOverlay';
 import {
   ROSTER_VIEW_OPTIONS,
   buildRosterColumns,
@@ -53,6 +60,21 @@ const ORG_UNIT_SELECT_ID = 'ta-roster-org-unit';
 
 const PERIOD_NOUN: Record<RosterView, string> = { week: 'Tuần', '2weeks': 'Kỳ 2 tuần', month: 'Tháng' };
 
+/** Chế độ xem: nút chọn (nhãn ngắn) khi đủ chỗ, ô chọn (nhãn đầy đủ) khi hẹp — cùng một giá trị. */
+const MODE_CHOICES = ROSTER_MODE_OPTIONS.map(({ value, shortLabel }) => ({ value, label: shortLabel }));
+const MODE_SELECT_OPTIONS = ROSTER_MODE_OPTIONS.map(({ value, label }) => ({ value, label }));
+const MODE_LABEL = 'Chế độ bảng phân ca';
+const NO_REQUESTS_BY_KEY = new Map<string, TaRosterRequest[]>();
+
+const readStoredMode = (): string | null => window.localStorage.getItem(ROSTER_MODE_STORAGE_KEY);
+const storeMode = (mode: RosterMode) => {
+  try {
+    window.localStorage.setItem(ROSTER_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Trình duyệt chặn bộ nhớ: chế độ vẫn nằm trên URL, chỉ không được nhớ cho lần sau.
+  }
+};
+
 /**
  * Khung thẻ chứa lưới: cao theo viewport để hàng phân trang luôn trong tầm nhìn (phần phía trên thẻ ≈ 168px từ lg,
  * ≈ 210px dưới lg vì header trang xuống 2 hàng); màn thấp (≤ 800px) thì lấp gần trọn màn hình khi cuộn tới
@@ -83,7 +105,8 @@ interface Props {
 
 /**
  * Tab "Bảng phân ca": ma trận nhân viên × ngày với ca đã tính của từng ngày (cùng logic với bộ tính công).
- * Trạng thái nằm trên URL: `view` (week | 2weeks | month), `from` (ngày mốc), `le`, `ou`, `q`, `page`, `size`, `sort`, `dir`.
+ * Trạng thái nằm trên URL: `mode` (chế độ xem, nhớ thêm ở localStorage), `view` (week | 2weeks | month), `from` (ngày mốc), `le`, `ou`, `q`,
+ * `page`, `size`, `sort`, `dir`.
  */
 export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities, bulkOpen, onBulkClose }) => {
   // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
@@ -99,6 +122,14 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
   const rawSize = Number(params.get('size'));
   const pageSize = (PAGE_SIZES as readonly number[]).includes(rawSize) ? rawSize : DEFAULT_PAGE_SIZE;
   const sort = readServerSort(params, ROSTER_SORT);
+  // Chế độ: URL `mode=` → lựa chọn đã nhớ (đọc một lần, giữ trong state để đổi ngay cả khi URL không đổi) → Lịch tổng hợp.
+  const [storedMode, setStoredMode] = useState<string | null>(() => resolveRosterMode(null, readStoredMode));
+  const mode = resolveRosterMode(params.get('mode'), () => storedMode);
+  const changeMode = (next: RosterMode) => {
+    storeMode(next);
+    setStoredMode(next);
+    updateParams({ mode: next === 'overview' ? null : next });
+  };
 
   const query = useMemo<TaRosterQuery>(
     () => ({
@@ -122,6 +153,39 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
   const settledView = useRef(view);
   if (!isPlaceholderData) settledView.current = view;
   const gridView = isPlaceholderData ? settledView.current : view;
+
+  // ---------------------------------------------------------------- Đơn của các nhân viên trên trang (roster tổng hợp)
+  // Chỉ gọi khi trang đã ổn định (không gửi id trang cũ với kỳ mới) và chế độ cần đơn — "Bảng phân ca" không cần.
+  const requestsQuery = useMemo<TaRosterRequestsQuery>(
+    () => ({ employeeIds: rows.map((r) => r.employeeId), fromDate: range.from, toDate: range.to }),
+    [rows, range.from, range.to]
+  );
+  const usesRequests = mode !== 'shifts';
+  const {
+    data: requestList,
+    isError: requestsFailed,
+    isPlaceholderData: requestsPlaceholder,
+    refetch: refetchRequests,
+  } = useTaRosterRequests(requestsQuery, usesRequests && !isPlaceholderData);
+  /**
+   * Đơn của trang chưa về (lần đầu) hoặc còn là danh sách của kỳ / trang trước: ô (nhất là "Giờ làm việc") đang tính sai
+   * → lưới mờ + vạch tải + aria-busy như khi bảng đang tải. Làm mới nền cùng khoá thì dữ liệu vẫn đúng, không đánh dấu.
+   */
+  const requestsStale = usesRequests && rows.length > 0 && !requestsFailed && (requestsPlaceholder || requestList === undefined);
+  const gridStale = isPlaceholderData || requestsStale;
+  const requestsByKey = useMemo(
+    () => (mode === 'shifts' || !requestList ? NO_REQUESTS_BY_KEY : groupRosterRequests(requestList)),
+    [mode, requestList]
+  );
+  const requestsNotice =
+    requestsFailed && mode !== 'shifts' ? (
+      <span role="alert" className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-300">
+        Không tải được đơn nghỉ / OT của trang
+        <Button variant="link" size="xs" className="px-1" onClick={() => refetchRequests()}>
+          Thử lại
+        </Button>
+      </span>
+    ) : null;
 
   // ---------------------------------------------------------------- Tìm kiếm: gõ tại chỗ, đẩy lên URL sau một nhịp
   const [searchDraft, setSearchDraft] = useState(searchTerm);
@@ -233,6 +297,20 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
         className="flex h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 shadow-2xs short:h-10 dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 scrollbar-none">
+          {/* Chế độ xem đứng đầu: nút chọn từ 2xl, ô chọn dưới 2xl (một hàng toolbar — Rule 25 §5) */}
+          <div className="shrink-0" title={`Chế độ xem: ${ROSTER_MODE_OPTIONS.find((o) => o.value === mode)?.label ?? ''}`}>
+            <ChoiceButtons<RosterMode> ariaLabel={MODE_LABEL} size="sm" className="hidden 2xl:block" options={MODE_CHOICES} value={mode} onChange={changeMode} />
+            <div className="w-40 2xl:hidden">
+              <CustomSelect
+                options={MODE_SELECT_OPTIONS}
+                value={mode}
+                onChange={(next) => changeMode(resolveRosterMode(next, () => null))}
+                isClearable={false}
+                size="sm"
+                ariaLabel={MODE_LABEL}
+              />
+            </div>
+          </div>
           <ChoiceButtons<RosterView> ariaLabel="Kiểu xem bảng phân ca" size="sm" className="shrink-0" options={ROSTER_VIEW_OPTIONS} value={view} onChange={changeView} />
           <div className="flex shrink-0 items-center gap-1">
             <Button variant="outline" size="sm" className="w-8 px-0" aria-label={`${PERIOD_NOUN[view]} trước`} title={`${PERIOD_NOUN[view]} trước`} onClick={() => goPeriod(-1)}>
@@ -345,22 +423,24 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
       ) : (
         <section ref={viewportFit.ref} style={viewportFit.style} className={GRID_CARD} aria-label={gridLabel}>
           {/* Vạch báo đang tải lại (đổi trang / kỳ / bộ lọc) — luôn chiếm 2px nên không đẩy lưới */}
-          <div className={cn('h-0.5 shrink-0', isFetching && !isLoading ? 'animate-pulse bg-primary/70' : 'bg-transparent')} aria-hidden />
+          <div className={cn('h-0.5 shrink-0', (isFetching && !isLoading) || requestsStale ? 'animate-pulse bg-primary/70' : 'bg-transparent')} aria-hidden />
           {isLoading ? (
             <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-2.5 py-1 short:py-0.5 dark:border-slate-800">
               <Skeleton className="h-[18px] w-40" />
               <Skeleton className="h-[18px] w-56 max-w-[40%]" />
             </div>
           ) : (
-            <RosterLegend shifts={legendShifts} compactLabels={view === 'month'} />
+            <RosterLegend shifts={legendShifts} mode={mode} compactLabels={view === 'month'} notice={requestsNotice} />
           )}
           <RosterGrid
             view={gridView}
+            mode={mode}
+            requestsByKey={requestsByKey}
             columns={columns}
             rows={rows}
             today={today}
             loading={isLoading}
-            stale={isPlaceholderData}
+            stale={gridStale}
             active={active}
             onCellClick={handleCellClick}
             sort={sort}

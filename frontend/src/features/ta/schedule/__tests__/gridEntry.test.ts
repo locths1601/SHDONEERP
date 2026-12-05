@@ -27,6 +27,7 @@ const day = (workDate: string, code: string | null): TaRosterDay => ({
   hasEmployment: true,
   source: code ? 'OrgUnit' : 'None',
   requiredOneShift: true,
+  requiredMinutes: 0,
   dailyPatternCode: code,
   isCompensatoryWorkingDay: false,
 });

@@ -29,7 +29,7 @@ const row = (employeeId: string): TaRosterRow => ({
   employeeCode: employeeId.toUpperCase(),
   employeeName: `Nhân viên ${employeeId}`,
   legalEntityId: 'le1',
-  days: [{ workDate: `${D1}T00:00:00`, isoDayOfWeek: 1, hasEmployment: true, source: 'OrgUnit', requiredOneShift: true, dailyPatternCode: 'D_HC', isCompensatoryWorkingDay: false }],
+  days: [{ workDate: `${D1}T00:00:00`, isoDayOfWeek: 1, hasEmployment: true, source: 'OrgUnit', requiredOneShift: true, requiredMinutes: 0, dailyPatternCode: 'D_HC', isCompensatoryWorkingDay: false }],
 });
 
 describe('OverrideGridEntry — trần nhân viên trên lưới (T40)', () => {

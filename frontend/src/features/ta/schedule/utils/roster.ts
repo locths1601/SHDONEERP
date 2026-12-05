@@ -375,7 +375,8 @@ export function rosterCellValue(day: TaRosterDay): string {
 }
 
 /** Tooltip của ô ngày theo định dạng Excel của DataGrid, kèm ngày lễ / làm bù / nguồn lịch / đổi ca. */
-export function rosterDayCellTooltip(address: string, headerTitle: string, day: TaRosterDay): string {
+/** `extra`: dòng phụ thêm của roster tổng hợp (đơn trong ngày, giờ kế hoạch) — đứng sau nguồn lịch. */
+export function rosterDayCellTooltip(address: string, headerTitle: string, day: TaRosterDay, extra: readonly string[] = []): string {
   const kind = rosterCellKind(day);
   const scheduled = kind !== 'NotEmployed' && kind !== 'Unassigned';
   return excelCellTooltip(
@@ -386,6 +387,7 @@ export function rosterDayCellTooltip(address: string, headerTitle: string, day: 
       kind === 'Holiday' && `Ngày lễ${day.holidayName ? `: ${day.holidayName}` : ''}`,
       scheduled && day.isCompensatoryWorkingDay && 'Ngày làm bù',
       scheduled && (day.source === 'DailyOverride' ? describeRosterOverride(day) : `Nguồn lịch: ${RESOLVED_SOURCE_LABELS[day.source]?.long ?? day.source}`),
+      ...extra,
     ],
     'Bấm để xem chi tiết'
   );

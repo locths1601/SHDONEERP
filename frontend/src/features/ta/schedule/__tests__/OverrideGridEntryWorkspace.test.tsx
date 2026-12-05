@@ -60,6 +60,7 @@ const rosterRow = (employeeId: string, from: string, to: string): TaRosterRow =>
     hasEmployment: true,
     source: 'OrgUnit',
     requiredOneShift: true,
+    requiredMinutes: 0,
     dailyPatternCode: 'D_HC',
     isCompensatoryWorkingDay: false,
   })),

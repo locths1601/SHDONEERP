@@ -9,7 +9,10 @@ import { TA_SCHEDULE_EDIT_PERMISSION } from '../constants';
 import type { TaRosterDay, TaRosterRow } from '../types';
 import { asTaApiError } from '../../shared';
 import { shiftColor, shortShiftLabel, toResolvedDay, type RosterLegendShift } from '../utils/roster';
+import { ROSTER_KIND_LABELS, type RosterMode } from '../utils/rosterOverlay';
+import type { TaRosterRequestType } from '../types';
 import { DayDetail } from './ResolvedDayParts';
+import { RosterMarkerSwatch } from './RosterMarkers';
 
 /** Nền gạch chéo của ô "không có quá trình công tác" — dùng chung cho ô lưới và chú giải (đọc được ở cả sáng lẫn tối). */
 export const ROSTER_HATCH =
@@ -31,7 +34,7 @@ export function ShiftChip({ code, label, className }: { code: string; label?: st
   );
 }
 
-const LEGEND_MARKS: { key: string; label: string; swatch: React.ReactNode }[] = [
+const LEGEND_MARKS: LegendMark[] = [
   { key: 'off', label: 'Nghỉ', swatch: <span className="text-slate-400 dark:text-slate-500">Nghỉ</span> },
   {
     key: 'holiday',
@@ -75,15 +78,73 @@ export function OverrideCorner({ title, testId }: { title?: string; testId?: str
   );
 }
 
+interface LegendMark {
+  key: string;
+  label: string;
+  swatch?: React.ReactNode;
+  /** Ẩn chữ, chỉ còn mẫu (chữ vẫn có trong tooltip của chú giải). */
+  swatchOnly?: boolean;
+}
+
+const kindMark = (kind: TaRosterRequestType): LegendMark => ({
+  key: `kind-${kind}`,
+  label: ROSTER_KIND_LABELS[kind],
+  swatch: <RosterMarkerSwatch kind={kind} pending={false} label={ROSTER_KIND_LABELS[kind]} />,
+  swatchOnly: true,
+});
+const STATUS_MARKS = (kind: TaRosterRequestType): LegendMark[] => [
+  { key: 'approved', label: 'Đã duyệt', swatch: <RosterMarkerSwatch kind={kind} pending={false} label={ROSTER_KIND_LABELS[kind]} /> },
+  { key: 'pending', label: 'Chờ duyệt', swatch: <RosterMarkerSwatch kind={kind} pending label={ROSTER_KIND_LABELS[kind]} /> },
+];
+const HOURS_MARKS: LegendMark[] = [
+  { key: 'planned', label: 'Giờ kế hoạch (giờ chuẩn − phép đã duyệt)', swatch: <span className="font-semibold text-slate-700 dark:text-slate-200">8h</span> },
+  { key: 'risk', label: 'có thể −: mất nếu phép chờ duyệt được duyệt', swatch: <span className="font-medium text-amber-700 dark:text-amber-300">−2h</span> },
+  { key: 'holiday', label: 'Ngày lễ', swatch: <span className="font-semibold text-rose-600 dark:text-rose-300">Lễ</span> },
+  { key: 'zero', label: 'Không phải ngày làm', swatch: <span className="text-slate-400 dark:text-slate-500">0h</span> },
+];
+
+/** Ký hiệu của chú giải theo chế độ: ô ca như hôm nay + dấu hiệu đơn (nét liền / nét đứt) của chế độ đó. */
+function legendMarks(mode: RosterMode): LegendMark[] {
+  switch (mode) {
+    case 'overview':
+      return [...LEGEND_MARKS, ...(['Leave', 'Mission', 'Ot', 'LateEarly'] as const).map(kindMark), ...STATUS_MARKS('Leave')];
+    case 'leave':
+      return [...LEGEND_MARKS, kindMark('Leave'), kindMark('Mission'), ...STATUS_MARKS('Leave')];
+    case 'ot':
+      return [
+        ...LEGEND_MARKS,
+        ...STATUS_MARKS('Ot'),
+        { key: 'ot-comp', label: 'Trả lương / Nghỉ bù' },
+      ];
+    case 'hours':
+      return HOURS_MARKS;
+    default:
+      return LEGEND_MARKS;
+  }
+}
+
 /**
- * Chú giải một dòng: chip các ca có trên trang (mã — tên — giờ) + ký hiệu ô. Tràn thì cuộn ngang;
- * màn thấp chỉ còn chip / ký hiệu, toàn văn nằm ở tooltip.
+ * Chú giải một dòng: chip các ca có trên trang (mã — tên — giờ) + ký hiệu ô của chế độ đang xem. Tràn thì cuộn ngang;
+ * màn thấp chỉ còn chip / ký hiệu, toàn văn nằm ở tooltip. Chế độ "Giờ làm việc" không hiện ca nên không có chip ca.
+ * `compactLabels`: kiểu xem Tháng — chip hiện nhãn rút gọn như trong ô, kèm mã đầy đủ bên cạnh để đối chiếu.
+ * `notice`: cảnh báo đang xảy ra (vd. không tải được đơn) — đứng đầu dòng.
  */
-/** `compactLabels`: chế độ Tháng — chip hiện nhãn rút gọn như trong ô, kèm mã đầy đủ bên cạnh để đối chiếu. */
-export function RosterLegend({ shifts, compactLabels = false }: { shifts: RosterLegendShift[]; compactLabels?: boolean }) {
+export function RosterLegend({
+  shifts,
+  mode,
+  compactLabels = false,
+  notice,
+}: {
+  shifts: RosterLegendShift[];
+  mode: RosterMode;
+  compactLabels?: boolean;
+  notice?: React.ReactNode;
+}) {
+  const marks = legendMarks(mode);
+  const shownShifts = mode === 'hours' ? [] : shifts;
   const title = [
-    shifts.length ? `Ca: ${shifts.map((s) => s.text).join('; ')}` : null,
-    `Ký hiệu: ${LEGEND_MARKS.map((m) => m.label).join(', ')}`,
+    shownShifts.length ? `Ca: ${shownShifts.map((s) => s.text).join('; ')}` : null,
+    `Ký hiệu: ${marks.map((m) => m.label).join(', ')}`,
     'Bấm một ô để xem chi tiết',
   ]
     .filter(Boolean)
@@ -94,8 +155,10 @@ export function RosterLegend({ shifts, compactLabels = false }: { shifts: Roster
       title={title}
       aria-label="Chú giải bảng phân ca"
       data-testid="ta-roster-legend"
+      data-mode={mode}
     >
-      {shifts.map((s) => (
+      {notice}
+      {shownShifts.map((s) => (
         <span key={s.code} className="inline-flex shrink-0 items-center gap-1">
           <ShiftChip code={s.code} label={compactLabels ? shortShiftLabel(s.code) : undefined} />
           {compactLabels && shortShiftLabel(s.code) !== s.code && <span className="font-mono text-slate-600 dark:text-slate-300">{s.code}</span>}
@@ -108,13 +171,16 @@ export function RosterLegend({ shifts, compactLabels = false }: { shifts: Roster
           )}
         </span>
       ))}
-      {shifts.length > 0 && <span className="h-3 w-px shrink-0 bg-slate-200 dark:bg-slate-700" aria-hidden />}
-      {LEGEND_MARKS.map((m) => (
+      {shownShifts.length > 0 && <span className="h-3 w-px shrink-0 bg-slate-200 dark:bg-slate-700" aria-hidden />}
+      {marks.map((m) => (
         <span key={m.key} className="inline-flex shrink-0 items-center gap-1">
-          <span aria-hidden className="inline-flex items-center">
-            {m.swatch}
-          </span>
-          {m.key !== 'off' && <span className="short:hidden">{m.label}</span>}
+          {m.swatch && (
+            <span aria-hidden className="inline-flex items-center">
+              {m.swatch}
+            </span>
+          )}
+          {m.key !== 'off' && !m.swatchOnly && <span className="short:hidden">{m.label}</span>}
+          {m.swatchOnly && <span className="sr-only">{m.label}</span>}
         </span>
       ))}
       <span className="shrink-0 text-slate-400 short:hidden dark:text-slate-500">· Bấm một ô để xem chi tiết</span>

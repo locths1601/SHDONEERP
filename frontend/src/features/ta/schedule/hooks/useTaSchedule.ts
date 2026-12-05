@@ -7,6 +7,8 @@ import type {
   TaDailyOverrideQuery,
   TaOverrideImportRowsRequest,
   TaRosterQuery,
+  TaRosterRequestsQuery,
+  TaRosterSummaryQuery,
   TaScheduleAssignmentQuery,
   UpdateTaDailyOverrideRequest,
   UpdateTaScheduleAssignmentRequest,
@@ -64,6 +66,24 @@ export const useTaRoster = (q: TaRosterQuery, enabled = true) =>
   useQuery({
     queryKey: [...TA_SCHEDULE_QUERY_KEY, 'roster', q],
     queryFn: () => taScheduleService.getRoster(q),
+    placeholderData: keepPreviousData,
+    enabled: enabled && Boolean(q.fromDate && q.toDate),
+  });
+
+/** Đơn của các nhân viên trên trang roster; chỉ gọi khi có ít nhất một nhân viên. Làm mới cùng bảng (chung khoá gốc). */
+export const useTaRosterRequests = (q: TaRosterRequestsQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'roster-requests', q],
+    queryFn: () => taScheduleService.getRosterRequests(q),
+    placeholderData: keepPreviousData,
+    enabled: enabled && q.employeeIds.length > 0 && Boolean(q.fromDate && q.toDate),
+  });
+
+/** Dòng tổng theo ngày của roster (toàn bộ tập đã lọc). */
+export const useTaRosterSummary = (q: TaRosterSummaryQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'roster-summary', q],
+    queryFn: () => taScheduleService.getRosterSummary(q),
     placeholderData: keepPreviousData,
     enabled: enabled && Boolean(q.fromDate && q.toDate),
   });
