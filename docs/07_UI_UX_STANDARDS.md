@@ -5,7 +5,7 @@
 - Khung màu chủ đạo: Deep Navy / Slate Blue kết hợp Neutral Gray tạo cảm giác tin cậy và bền vững.
 - Hỗ trợ đầy đủ Light Mode và Dark Mode.
 - Tương thích tốt trên màn hình chuẩn 1920x1080 và 1366x768.
-- Responsive theo cả chiều rộng **và chiều cao** viewport (màn 1080p zoom 125–150%, laptop 1366x768): kiểm theo ma trận 1280×540 · 1440×800 · 900×600 · 375×812, dùng biến thể Tailwind `short:` (cao ≤ 800px) để nén khung trang. Chi tiết bắt buộc: `.cursor/rules/25-ui-ux-experience.mdc` mục 5.
+- Responsive theo cả chiều rộng **và chiều cao** viewport (màn 1080p zoom 125–150%, laptop 1366x768): kiểm theo ma trận 1280×540 · 1440×800 · 900×600 · 375×812, dùng biến thể Tailwind `short:` (cao ≤ 800px) để nén khung trang. Chi tiết bắt buộc: `.claude/rules/25-ui-ux-experience.md` mục 5.
 
 ## 2. Hệ thống Reusable Components (`frontend/src/components/common/`)
 1. `PageContainer`: Khung chuẩn cho từng trang gồm Tiêu đề, Breadcrumb, Action buttons.

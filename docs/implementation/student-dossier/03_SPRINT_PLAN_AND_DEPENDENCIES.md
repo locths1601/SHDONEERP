@@ -16,7 +16,7 @@
 **Mục tiêu:** Không code mới trước khi biết code hiện hữu.
 
 **Công việc**
-1. Đọc `.cursor/rules/*.mdc` thực tế.
+1. Đọc `.claude/rules/*.md` thực tế.
 2. Kiểm tra STU-01, ADM-01, Party360, Documents, Workflow, IdentityAccess, Organization.
 3. Tìm Reference Data/Lookup/Dictionary/System Configuration đã tồn tại.
 4. Kiểm tra schema, SQL migrations, Stored Procedures, APIs, UI, tests, logs.

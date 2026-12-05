@@ -291,4 +291,65 @@ describe('apiClient — giữ phiên đăng nhập khi access token hết hạn'
     expect(localStorage.getItem(ACCESS_KEY)).toBe('access-new');
     expect(window.location.href).toBe('http://localhost/ta/shifts');
   });
+
+  // Tải tệp (blob) đi qua `fetchRaw` thay vì `fetch` trần, nên cũng sống qua lúc access token hết hạn (ticket E03).
+  describe('fetchRaw — tải tệp nhị phân', () => {
+    it('token hết hạn → làm mới một lần → gọi lại và trả Response của tệp', async () => {
+      localStorage.setItem(ACCESS_KEY, 'access-old');
+      localStorage.setItem(REFRESH_KEY, 'refresh-1');
+      const api = installFakeApi({
+        acceptedAccess: 'access-new',
+        activeRefresh: 'refresh-1',
+        issue: { accessToken: 'access-new', refreshToken: 'refresh-2' },
+      });
+
+      const response = await apiClient.fetchRaw('/documents/7/download');
+
+      expect(response.ok).toBe(true);
+      expect(await response.json()).toEqual({ success: true, data: { path: '/documents/7/download' } });
+      expect(api.callsTo('/auth/refresh-token')).toHaveLength(1);
+      expect(api.callsTo('/documents/7/download').map((c) => c.token)).toEqual(['access-old', 'access-new']);
+      expect(localStorage.getItem(ACCESS_KEY)).toBe('access-new');
+      expect(window.location.href).toBe('http://localhost/ta/shifts');
+    });
+
+    it('phản hồi lỗi (403, 404…) được trả nguyên cho bên gọi tự đọc thông điệp, không ném lỗi, không làm mới', async () => {
+      localStorage.setItem(ACCESS_KEY, 'access-new');
+      localStorage.setItem(REFRESH_KEY, 'refresh-1');
+      const api = installFakeApi({ acceptedAccess: 'access-new', activeRefresh: 'refresh-1' });
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: false, error: { message: 'Không tìm thấy tệp.' } }), { status: 404 })));
+
+      const response = await apiClient.fetchRaw('/documents/7/download');
+
+      expect(response.status).toBe(404);
+      expect((await response.json()).error.message).toBe('Không tìm thấy tệp.');
+      expect(api.callsTo('/auth/refresh-token')).toHaveLength(0);
+      expect(events).toEqual([]);
+    });
+
+    it('chỉ gắn Authorization và header của bên gọi — không ép Content-Type JSON lên yêu cầu tải tệp', async () => {
+      localStorage.setItem(ACCESS_KEY, 'access-new');
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response('file', { status: 200 }));
+      vi.stubGlobal('fetch', fetchMock);
+
+      await apiClient.fetchRaw('/students/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      await apiClient.fetchRaw('/students/import/template');
+
+      expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{}', headers: { Authorization: 'Bearer access-new', 'Content-Type': 'application/json' } });
+      expect(fetchMock.mock.calls[1][1]?.headers).toEqual({ Authorization: 'Bearer access-new' });
+    });
+
+    it('làm mới thất bại → trả 401 cho bên gọi và phiên kết thúc như mọi request khác', async () => {
+      localStorage.setItem(ACCESS_KEY, 'access-old');
+      localStorage.setItem(REFRESH_KEY, 'refresh-dead');
+      installFakeApi({ acceptedAccess: 'access-new', activeRefresh: null });
+
+      const response = await apiClient.fetchRaw('/documents/7/download');
+
+      expect(response.status).toBe(401);
+      expect(events).toEqual([{ type: 'expired' }]);
+      expect(localStorage.getItem(ACCESS_KEY)).toBeNull();
+      expect(window.location.href).toBe('/login');
+    });
+  });
 });

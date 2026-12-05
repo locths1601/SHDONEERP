@@ -204,13 +204,9 @@ export const studentDirectoryService = {
   // ------------------------------------------------------------------
 
   exportStudents: async (payload: StudentExportRequest): Promise<void> => {
-    const token = localStorage.getItem('shd_access_token');
-    const response = await fetch(`${BASE_URL}${BASE_ENDPOINT}/export`, {
+    const response = await apiClient.fetchRaw(`${BASE_ENDPOINT}/export`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
 
@@ -235,10 +231,7 @@ export const studentDirectoryService = {
   },
 
   downloadImportTemplate: async (): Promise<void> => {
-    const token = localStorage.getItem('shd_access_token');
-    const response = await fetch(`${BASE_URL}${BASE_ENDPOINT}/import/template`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
+    const response = await apiClient.fetchRaw(`${BASE_ENDPOINT}/import/template`);
 
     if (!response.ok) {
       throw new Error('Không thể tải biểu mẫu nhập học viên.');
@@ -324,11 +317,7 @@ export const studentDirectoryService = {
   },
 
   downloadDocument: async (documentId: string, fileName: string): Promise<void> => {
-    const token = localStorage.getItem('shd_access_token');
-
-    const response = await fetch(`${BASE_URL}/students/documents/${documentId}/download`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
+    const response = await apiClient.fetchRaw(`/students/documents/${documentId}/download`);
 
     if (!response.ok) {
       const error = new Error('Không tải được tài liệu.');

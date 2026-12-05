@@ -52,7 +52,7 @@ Không tạo Student/Party/Document trùng lặp hoặc generic EAV để thay t
 
 ## 5. Technical Standards
 
-- Đọc `.cursor/rules/*.mdc` thực tế trong repository trước khi code.
+- Đọc `.claude/rules/*.md` thực tế trong repository trước khi code.
 - .NET 10, React 18, TypeScript strict, SQL Server theo stack hiện hữu.
 - Handwritten, versioned SQL migration.
 - Business GET qua SQL Server Stored Procedures.

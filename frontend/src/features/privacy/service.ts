@@ -1,5 +1,4 @@
-import { API_BASE_URL, apiClient } from '@/lib/apiClient';
-import { useAuthStore } from '@/stores/authStore';
+import { apiClient } from '@/lib/apiClient';
 import { fileNameFromDisposition } from './helpers';
 import type {
   ConsentEventDto,
@@ -17,14 +16,13 @@ import type {
 const BASE = '/privacy';
 
 /**
- * Tải tệp nhị phân từ API (apiClient chỉ đọc phong bì JSON). Lỗi phong bì `{ error: { code, message } }`
+ * Tải tệp nhị phân từ API qua `apiClient.fetchRaw`. Lỗi phong bì `{ error: { code, message } }`
  * được đọc ra để màn gọi báo toast; giữ `status` / `code` / `traceId` như lỗi của apiClient.
  */
 async function downloadApiFile(path: string, fallbackName: string): Promise<void> {
-  const token = useAuthStore.getState().accessToken ?? localStorage.getItem('shd_access_token');
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    res = await apiClient.fetchRaw(path);
   } catch {
     const err = new Error('Không thể kết nối đến máy chủ. Vui lòng thử lại.');
     (err as Error & { code?: string }).code = 'NETWORK_ERROR';

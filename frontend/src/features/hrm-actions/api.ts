@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { API_BASE_URL, apiClient } from '@/lib/apiClient';
+import { apiClient } from '@/lib/apiClient';
 import { hrmDate, hrmMoney, todayIso } from '@/lib/hrmFormat';
 import { notifyMutationError } from '@/lib/mutationError';
 
@@ -678,10 +678,7 @@ export interface ExcelMatrixImportResult {
 }
 
 async function downloadBinary(endpoint: string, init: RequestInit, fallbackFileName: string) {
-  const token = localStorage.getItem('shd_access_token');
-  const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE_URL}${endpoint}`, { ...init, headers });
+  const res = await apiClient.fetchRaw(endpoint, init);
   if (!res.ok) {
     let msg = 'Không tải được tệp.';
     try {

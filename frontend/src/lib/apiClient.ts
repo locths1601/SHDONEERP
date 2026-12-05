@@ -93,12 +93,18 @@ class ApiClient {
     return headers;
   }
 
-  /** Gửi request kèm access token hiện có; trả cả token đã dùng để biết token nào bị từ chối. */
-  private async send(url: string, options: RequestInit): Promise<{ response: Response; sentToken: string | null }> {
+  /**
+   * Gửi request kèm access token hiện có; trả cả token đã dùng để biết token nào bị từ chối.
+   * `jsonDefaults = false` (tải tệp): chỉ gắn Authorization, không ép header JSON.
+   */
+  private async send(url: string, options: RequestInit, jsonDefaults = true): Promise<{ response: Response; sentToken: string | null }> {
     const sentToken = localStorage.getItem(ACCESS_TOKEN_KEY);
     const defaultHeaders = this.getHeaders() as Record<string, string>;
-    if (options.body instanceof FormData) {
+    if (options.body instanceof FormData || !jsonDefaults) {
       delete defaultHeaders['Content-Type'];
+    }
+    if (!jsonDefaults) {
+      delete defaultHeaders['Accept'];
     }
     const headers = { ...defaultHeaders, ...options.headers };
     const response = await fetch(url, { ...options, headers });
@@ -168,20 +174,31 @@ class ApiClient {
     }
   }
 
-  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  /**
+   * Gửi request; access token hết hạn (401) thì làm mới một lần rồi gọi lại đúng request này. Chỉ khi việc
+   * làm mới bị từ chối thì phiên mới kết thúc (xem `exchangeRefreshToken`); lần gọi lại không lặp thêm.
+   */
+  private async sendKeepingSession(endpoint: string, options: RequestInit, jsonDefaults: boolean): Promise<Response> {
     const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
+    const first = await this.send(url, options, jsonDefaults);
+    if (first.response.status === 401 && !isSessionEndpoint(endpoint) && (await this.renewSession(first.sentToken))) {
+      return (await this.send(url, options, jsonDefaults)).response;
+    }
+    return first.response;
+  }
 
+  /**
+   * Gọi API và trả nguyên `Response` — cho nội dung không nằm trong phong bì JSON (tải tệp, blob).
+   * Cùng token và cùng cơ chế làm mới phiên với `request`; bên gọi tự kiểm `response.ok` và đọc thân.
+   * Mọi lệnh tải tệp phải đi qua đây, không gọi `fetch` trực tiếp (guard: `src/test/guards/ruleGuards.test.ts`).
+   */
+  fetchRaw(endpoint: string, options: RequestInit = {}): Promise<Response> {
+    return this.sendKeepingSession(endpoint, options, false);
+  }
+
+  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     try {
-      const first = await this.send(url, options);
-      let response = first.response;
-
-      // Access token hết hạn: làm mới một lần rồi gọi lại đúng request này. Chỉ khi việc làm mới
-      // bị từ chối thì phiên mới kết thúc (xem `exchangeRefreshToken`); lần gọi lại không lặp thêm.
-      if (response.status === 401 && !isSessionEndpoint(endpoint)) {
-        if (await this.renewSession(first.sentToken)) {
-          ({ response } = await this.send(url, options));
-        }
-      }
+      const response = await this.sendKeepingSession(endpoint, options, true);
 
       const json = await readEnvelope<T>(response);
 

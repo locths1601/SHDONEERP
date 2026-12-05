@@ -10,13 +10,13 @@ description: >-
 # ERP UI/UX Quality Assurance & Audit Runbook
 
 ## Source of Truth & `.claude/rules` Mapping
-Every UI QA pass in this repository MUST audit directly against these authoritative rules (`.claude/rules/*.mdc` always take precedence if updated):
-- **`.claude/rules/20-frontend-component-rules.mdc`**: Shared common components, `SideDrawer` 70%/100% scale (no custom width), semantic `StatusBadge`, unified `controlSize.ts` heights & `rounded-md`, `EmployeeNameTag` with employee code (no personal contact info), `FORM_GRID` / `FORM_SECTION` spacing.
-- **`.claude/rules/25-ui-ux-experience.mdc`**: All 6 mandatory UI states, ban `window.alert`/`window.confirm`, 2-Row Rule above DataGrids, full-width workspace, 4-viewport matrix (`1280×540`, `1440×800`, `900×600`, `375×812`), `short:` compression & `max-*` Tailwind variants, `absolute`-in-scroll-container check.
-- **`.claude/rules/30-bug-fix-protocol.mdc`**: RCA before fixing UI bugs, regression test where applicable, Frontend Quality Gate: `npx tsc --noEmit` (0 errors, no arbitrary `any`), clean build (`npm run build`).
-- **`.claude/rules/40-permission-codes.mdc`**: Verify `<Can permission="{module}.{resource}.{action}">` gates and strict independence of `.import`/`.export` from `.manage`.
-- **`.claude/rules/50-do-and-dont.mdc`**: Verify real API integration (no fake mock DONE), `rowversion` `409 Conflict` handling, `{ code, message, errors, traceId }` error rendering.
-- **`.claude/rules/60-shdoneerp-student-dossier-compliance.mdc`**: When auditing STU-01 / ADM-01 (`Party360` / `AdmissionVisa`), also verify R0 preflight, R3 Frontend & UX, R4 evidence + Git restrictions, and R5 Release Gate.
+Every UI QA pass in this repository MUST audit directly against these authoritative rules (`.claude/rules/*.md` always take precedence if updated):
+- **`.claude/rules/20-frontend-component-rules.md`**: Shared common components, `SideDrawer` 70%/100% scale (no custom width), semantic `StatusBadge`, unified `controlSize.ts` heights & `rounded-md`, `EmployeeNameTag` with employee code (no personal contact info), `FORM_GRID` / `FORM_SECTION` spacing.
+- **`.claude/rules/25-ui-ux-experience.md`**: All 6 mandatory UI states, ban `window.alert`/`window.confirm`, 2-Row Rule above DataGrids, full-width workspace, 4-viewport matrix (`1280×540`, `1440×800`, `900×600`, `375×812`), `short:` compression & `max-*` Tailwind variants, `absolute`-in-scroll-container check.
+- **`.claude/rules/30-bug-fix-protocol.md`**: RCA before fixing UI bugs, regression test where applicable, Frontend Quality Gate: `npx tsc --noEmit` (0 errors, no arbitrary `any`), clean build (`npm run build`).
+- **`.claude/rules/40-permission-codes.md`**: Verify `<Can permission="{module}.{resource}.{action}">` gates and strict independence of `.import`/`.export` from `.manage`.
+- **`.claude/rules/50-do-and-dont.md`**: Verify real API integration (no fake mock DONE), `rowversion` `409 Conflict` handling, `{ code, message, errors, traceId }` error rendering.
+- **`.claude/rules/60-shdoneerp-student-dossier-compliance.md`**: When auditing STU-01 / ADM-01 (`Party360` / `AdmissionVisa`), also verify R0 preflight, R3 Frontend & UX, R4 evidence + Git restrictions, and R5 Release Gate.
 
 Run this structured audit whenever finishing a new ERP screen, refactoring layout components, or investigating visual/UX bugs.
 
