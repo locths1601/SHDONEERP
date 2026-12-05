@@ -6,7 +6,7 @@
 
 **Lane:** balance   **Package:** TA-4
 
-**Status:** ready-for-agent
+**Status:** done — 91fa849
 
 **Read first:** notes 02 §C (entitlements), §E (S8); notes 01 §1 (import pattern); notes 04 (Q-BAL-1, Q-BAL-2, Q-BAL-3) · spec §3.4, §6 · rules `.claude/rules/15-…`, `20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
