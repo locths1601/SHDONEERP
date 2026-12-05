@@ -6,7 +6,7 @@
 
 **Lane:** engine-sql   **Package:** TA-3
 
-**Status:** ready-for-agent
+**Status:** done — 9f8eb97
 
 **Read first:** spec §4.1 (P4, ShiftAllowTimeRule, Late/Early) · notes 10 (phase 4, Late / Early — final, formula sheet); notes 11 §3 (P2 allowance, P4, P6), §7 (A3, A7, A11, A12); notes 12 cases G2, G4, §5 (M1–M6), O1–O3, LE1, LE2, Z1; notes 02 §B · wiki: `docs/wiki/ta-business-decisions.md` (A7), `docs/wiki/migration-ledger.md` · notes = exploration notes folder (location in the README, Sources)
 
