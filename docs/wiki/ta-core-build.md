@@ -91,6 +91,8 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   outside its lane: setup leave-type flag, a hook in `TaTimecardBatchWriter`, one policy allow-list line. Its
   posting tests were not written first. Under load three frontend tests timed out (its own, `GradeScalesPage`,
   otScreens) and passed alone: second sighting of load-dependent frontend timeouts (first: T35).
+- 2026-12-05 — full check of `508b52b` (T34, T28b, T27 merged) in the integration worktree: PASS, backend 2504
+  passed / 2 skipped, frontend 1400 passed (703 s under load).
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
