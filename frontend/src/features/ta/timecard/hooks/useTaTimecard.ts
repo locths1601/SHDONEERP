@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import { createTaErrorToast, isTaConcurrencyConflict } from '../../shared';
 import { TA_TIMECARD_FORM_ERROR_CODES, TA_TIMECARD_QUERY_KEY } from '../constants';
 import { taTimecardService } from '../services/taTimecardService';
-import type { RecalculateTaTimecardRequest, TaTimecardGridQuery } from '../types';
+import type { RecalculateTaTimecardRequest, StartTaCalcRunRequest, TaCalcRunQuery, TaTimecardGridQuery } from '../types';
+import { calcRunPollInterval } from '../utils/calcRuns';
 import { describeCalcRun, validateTimecardRange } from '../utils/timecard';
 
 const TIMECARD_DAYS_QUERY_KEY = [...TA_TIMECARD_QUERY_KEY, 'days'] as const;
@@ -61,6 +62,38 @@ export const useRecalculateTimecard = () => {
     onError: (err) => {
       if (isTaConcurrencyConflict(err)) void invalidateTimecard();
       reportError(err);
+    },
+  });
+};
+
+// ------------------------------------------------------------------ Tính lại nền + danh sách lần chạy — T17
+
+const CALC_RUNS_QUERY_KEY = [...TA_TIMECARD_QUERY_KEY, 'runs'] as const;
+
+/**
+ * Danh sách lần tính công. Còn lần chạy đang chờ / đang chạy thì tự làm mới mỗi 3 giây (tiến độ tăng sau mỗi lô); xong hết thì
+ * thôi. 403 là câu trả lời, không tự thử lại.
+ */
+export const useCalcRuns = (q: TaCalcRunQuery) =>
+  useQuery({
+    queryKey: [...CALC_RUNS_QUERY_KEY, q],
+    queryFn: () => taTimecardService.getRuns(q),
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) => calcRunPollInterval(query.state.data?.items),
+    retry: false,
+  });
+
+/**
+ * Xếp hàng một lần tính lại nền. Xong thì làm mới danh sách lần chạy (lần chạy mới hiện ở đầu, trạng thái "Đang chờ"); bảng
+ * công chỉ đổi khi worker xử lý xong, nên không làm mới lưới ở đây.
+ */
+export const useStartCalcRun = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: StartTaCalcRunRequest) => taTimecardService.startRun(payload),
+    onSuccess: () => {
+      toast.success('Đã xếp hàng tính lại. Tiến độ hiện ở danh sách lần chạy.');
+      return queryClient.invalidateQueries({ queryKey: CALC_RUNS_QUERY_KEY });
     },
   });
 };

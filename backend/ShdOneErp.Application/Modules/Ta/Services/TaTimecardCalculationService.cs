@@ -20,7 +20,8 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///  - Mỗi lần gọi ghi một dòng <c>Ta_CalcRuns</c>: trigger, phạm vi, số nhân viên / số ngày, thời gian, lỗi nếu có.
 ///  - Quyền: <c>ta.timecard.manage</c> VÀ <c>ta.timecard.view</c> tại pháp nhân được tính (engine tự chặn theo quyền xem, nên thiếu
 ///    quyền xem sẽ ra kết quả rỗng — từ chối thẳng cho rõ).
-/// Chưa làm ở T11 (ticket sau): chạy nền theo lô và chống hai lần chạy trùng nhau (T17), chặn kỳ đã khóa (T31).
+/// Lưu kết quả qua <see cref="TaTimecardBatchWriter"/> (khóa ghi theo pháp nhân, T17). Tính lại nền theo lô: <see cref="TaCalcRunService"/>.
+/// Chưa làm: chặn kỳ đã khóa (T31).
 /// </summary>
 public class TaTimecardCalculationService : ITaTimecardCalculationService
 {
@@ -106,51 +107,25 @@ public class TaTimecardCalculationService : ITaTimecardCalculationService
 
         try
         {
-            var result = await _engine.CalculateAsync(new TaTimecardEngineRequest(userId, legalEntityId, employeeIds, from, to), ct);
-            var dayRowCount = await ApplyAsync(run.Id, result.Days, employeeIds, from, to, ct);
-            run.Succeed(result.Days.Select(d => d.EmployeeId).Distinct().Count(), dayRowCount, DateTime.UtcNow, (int)stopwatch.ElapsedMilliseconds);
-            await _context.SaveChangesAsync(ct);   // ngày công và kết quả lần chạy được ghi trong cùng một lần lưu
-            return Result<TaCalcRunDto>.Ok(ToDto(run), $"Đã tính lại {dayRowCount} ngày công.");
+            // Tối đa 200 nhân viên (đã kiểm ở trên) = một lô; cùng đường ghi và cùng khóa pháp nhân với worker nền (T17).
+            var progress = await new TaTimecardBatchWriter(_context, _engine)
+                .WriteAsync(run, userId, employeeIds, default, ct);
+            run.Succeed(DateTime.UtcNow, (int)stopwatch.ElapsedMilliseconds);
+            await _context.SaveChangesAsync(ct);
+            return Result<TaCalcRunDto>.Ok(ToDto(run), $"Đã tính lại {progress.DayRowCount} ngày công.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Tính công thất bại (lần chạy {RunId}, pháp nhân {LegalEntityId}, {From}..{To}).", run.Id, legalEntityId, from, to);
             _context.ChangeTracker.Clear();   // bỏ mọi thay đổi ngày công dang dở; chỉ ghi lại trạng thái lần chạy
             var failed = await _context.TaCalcRuns.FirstAsync(r => r.Id == run.Id, ct);
-            failed.Fail(JsonSerializer.Serialize(new { type = ex.GetType().Name, message = ex.Message }, ErrorJsonOptions), DateTime.UtcNow, (int)stopwatch.ElapsedMilliseconds);
+            var message = $"Tính công thất bại. Hãy thử lại; nếu vẫn lỗi, báo quản trị kèm mã lần chạy {run.Id}.";
+            // Cùng dạng ErrorJson với worker nền (danh sách lần chạy đọc code / message; detail chỉ để tra cứu kỹ thuật).
+            failed.Fail(JsonSerializer.Serialize(new { code = "TA_CALC_FAILED", message, detail = new { type = ex.GetType().Name, message = ex.Message } },
+                ErrorJsonOptions), DateTime.UtcNow, (int)stopwatch.ElapsedMilliseconds);
             await _context.SaveChangesAsync(ct);
-            return Fail("TA_CALC_FAILED", $"Tính công thất bại. Hãy thử lại; nếu vẫn lỗi, báo quản trị kèm mã lần chạy {run.Id}.");
+            return Fail("TA_CALC_FAILED", message);
         }
-    }
-
-    /// <summary>Ghi kết quả engine vào các entity đang theo dõi (chưa SaveChanges). Trả số ngày công đang hiệu lực mà engine tính ra.</summary>
-    private async Task<int> ApplyAsync(Guid runId, IReadOnlyList<TaTimecardEngineDayRow> rows, List<Guid> employeeIds,
-        DateOnly from, DateOnly to, CancellationToken ct)
-    {
-        // Gồm cả dòng đã xoá mềm: khóa (nhân viên, ngày) là duy nhất nên dòng xoá mềm phải được hồi sinh, không thêm mới.
-        var existing = (await _context.TaTimecardDays
-                .Where(d => employeeIds.Contains(d.EmployeeId) && d.WorkDate >= from && d.WorkDate <= to)
-                .ToListAsync(ct))
-            .ToDictionary(d => (d.EmployeeId, d.WorkDate));
-
-        var now = DateTime.UtcNow;
-        var effective = 0;
-        foreach (var row in rows)
-        {
-            var key = (row.EmployeeId, DateOnly.FromDateTime(row.WorkDate));
-            existing.TryGetValue(key, out var day);
-
-            if (TaCalculationStatuses.IsNotEffective(row.CalculationStatus))
-            {
-                day?.SoftDelete(runId, now);
-                continue;
-            }
-
-            effective++;
-            if (day != null) day.ApplyCalculation(row, runId, now);
-            else _context.TaTimecardDays.Add(new TaTimecardDay(key.EmployeeId, key.Item2, row, runId, now));
-        }
-        return effective;
     }
 
     private static TaCalcRunDto ToDto(TaCalcRun run) => new()
