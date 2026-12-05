@@ -46,7 +46,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T14](issues/14-engine-overnight-night-minutes.md) | Engine: overnight shift and night minutes | TA-3 | engine-sql | T12 | done `f8117b0` |
 | [T15](issues/15-engine-holiday-cong-le.md) | Engine: holiday and "công lễ" | TA-3 | engine-sql | T13 | done `73f0881` |
 | [T16](issues/16-timecard-grid-day-drawer.md) | Monthly timecard grid and day drawer | TA-3 | timecard | T11 | done `378ba59` |
-| [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | ready-for-agent |
+| [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | done `eb320ca` |
 | [T18](issues/18-recalculate-when-logs-change.md) | Recalculate when logs change | TA-3 | timecard | T17, T05 | ready-for-agent |
 | [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | done `15f54c4` |
 | [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | ready-for-agent |
