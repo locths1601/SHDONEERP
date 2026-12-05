@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Ban, Fingerprint, MapPinOff, Plus, RefreshCw } from 'lucide-react';
+import { Ban, FileUp, Fingerprint, MapPinOff, Plus, RefreshCw } from 'lucide-react';
 import { Button, Can, ConfirmDialog, CustomSelect, DatePicker, FilterChip, InlineFilterChips, Textarea } from '@/components/common';
 import { DataGrid, type Column } from '@/components/common/DataGrid';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
@@ -16,12 +16,20 @@ import {
   useRowConfirm,
   type ServerSortMap,
 } from '../../shared';
-import { LOG_SOURCE_LABELS, LOG_STATUS_LABELS, TA_LOG_CREATE_PERMISSION, TA_LOG_DELETE_PERMISSION, VOID_REASON_MAX_LENGTH } from '../constants';
+import {
+  LOG_SOURCE_LABELS,
+  LOG_STATUS_LABELS,
+  TA_LOG_CREATE_PERMISSION,
+  TA_LOG_DELETE_PERMISSION,
+  TA_LOG_IMPORT_PERMISSION,
+  VOID_REASON_MAX_LENGTH,
+} from '../constants';
 import { useTaAttendanceLogs, useVoidTaLog } from '../hooks/useTaLogs';
 import type { TaAttendanceLogQuery, TaAttendanceLogRow, TaLogSortBy, TaLogSource, TaLogStatus } from '../types';
 import { formatLogTimeVi } from '../utils/logTime';
 import { AddLogDrawer } from './AddLogDrawer';
 import { LogSourceBadge, LogStatusBadge, OutOfZoneBadge } from './LogBadges';
+import { LogImportDrawer } from './LogImportDrawer';
 
 /** Cột của lưới → cột sắp xếp phía server (sp_Ta_Log_GetPaged, migration 0118). */
 const LOG_SORT: Readonly<Record<string, TaLogSortBy>> & ServerSortMap = {
@@ -96,6 +104,7 @@ export const LogsTab: React.FC<Props> = ({ params, updateParams, legalEntities }
   }, [data, isPlaceholderData, pageNumber]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   // Hủy log: lý do là bắt buộc. 409 = người khác vừa hủy trước → tải lại, không cần hủy nữa.
   const voidMutation = useVoidTaLog();
@@ -374,6 +383,20 @@ export const LogsTab: React.FC<Props> = ({ params, updateParams, legalEntities }
             <Button variant="outline" size="sm" className="w-8 shrink-0 px-0" title="Làm mới log chấm công" aria-label="Làm mới log chấm công" onClick={() => refetch()}>
               <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             </Button>
+            {/* Quyền nhập độc lập với quyền thêm log (rule 40): nút chỉ hiện khi có ta.log.import. */}
+            <Can permission={TA_LOG_IMPORT_PERMISSION}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                title="Nhập log chấm công từ tệp Excel / CSV"
+                aria-label="Nhập từ tệp"
+                onClick={() => setImporting(true)}
+              >
+                <FileUp className="h-3.5 w-3.5 xl:mr-1.5" />
+                <span className="hidden xl:inline">Nhập từ tệp</span>
+              </Button>
+            </Can>
             {addButton}
           </>
         }
@@ -407,6 +430,7 @@ export const LogsTab: React.FC<Props> = ({ params, updateParams, legalEntities }
       />
 
       <AddLogDrawer isOpen={adding} onClose={() => setAdding(false)} legalEntityId={legalEntityId} defaultEmployeeId={employeeId} />
+      <LogImportDrawer isOpen={importing} onClose={() => setImporting(false)} legalEntities={legalEntities} defaultLegalEntityId={legalEntityId} />
 
       <ConfirmDialog
         isOpen={Boolean(voidTarget)}

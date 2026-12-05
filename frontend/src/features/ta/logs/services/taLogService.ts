@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/apiClient';
+import { downloadApiFile } from '@/features/hrm-offboarding/api';
 import type { PagedData } from '@/types/api';
 import type {
   AddTaManualLogRequest,
@@ -7,10 +8,23 @@ import type {
   TaAttendanceLogRow,
   TaEmployeeTimeProfileQuery,
   TaEmployeeTimeProfileRow,
+  TaLogImportBatchQuery,
+  TaLogImportBatchRow,
+  TaLogImportCommitResult,
+  TaLogImportPreview,
   VoidTaAttendanceLogRequest,
 } from '../types';
+import { LOG_IMPORT_TEMPLATE_NAME } from '../constants';
 
 const BASE_URL = '/ta/logs';
+const IMPORT_URL = `${BASE_URL}/import`;
+
+const importForm = (file: File, legalEntityId: string): FormData => {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('legalEntityId', legalEntityId);
+  return form;
+};
 
 export const taLogService = {
   // ---------------------------------------------------------------- Hồ sơ chấm công
@@ -29,4 +43,16 @@ export const taLogService = {
 
   /** Hủy (void) một log kèm lý do; dòng log vẫn còn. Đã hủy trước đó → 409 CONCURRENCY_CONFLICT. */
   voidLog: (id: string, payload: VoidTaAttendanceLogRequest) => apiClient.post<void>(`${BASE_URL}/${id}/void`, payload),
+
+  // ---------------------------------------------------------------- Nhập log từ tệp (quyền ta.log.import)
+  downloadImportTemplate: () => downloadApiFile(`${IMPORT_URL}/template`, LOG_IMPORT_TEMPLATE_NAME),
+
+  /** Đọc tệp và xét từng dòng theo mã chấm công của pháp nhân đã chọn; không ghi gì. */
+  previewImport: (file: File, legalEntityId: string) => apiClient.upload<TaLogImportPreview>(`${IMPORT_URL}/preview`, importForm(file, legalEntityId)),
+
+  /** Lưu CHÍNH tệp đã xem trước: máy chủ xét lại rồi ghi một đợt nhập và các log nhận được. Không còn dòng nào nhập được → 400 NOTHING_TO_IMPORT. */
+  commitImport: (file: File, legalEntityId: string) => apiClient.upload<TaLogImportCommitResult>(`${IMPORT_URL}/commit`, importForm(file, legalEntityId)),
+
+  /** Lịch sử nhập log, mới nhất trước — trong các pháp nhân người dùng được nhập. */
+  listImportBatches: (q: TaLogImportBatchQuery) => apiClient.get<PagedData<TaLogImportBatchRow>>(`${IMPORT_URL}/batches`, { ...q }),
 };

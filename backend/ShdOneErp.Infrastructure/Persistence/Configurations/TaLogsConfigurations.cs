@@ -37,5 +37,21 @@ public class TaAttendanceLogConfiguration : IEntityTypeConfiguration<TaAttendanc
         builder.Ignore(x => x.DomainEvents);
         builder.HasIndex(x => new { x.EmployeeId, x.LogTime });
         builder.HasIndex(x => new { x.LegalEntityId, x.LogTime });
+        // Mỗi nhân viên, mỗi phút chỉ một log CÒN HIỆU LỰC (migration 20261205_0129); log đã hủy không tính.
+        builder.HasIndex(x => new { x.EmployeeId, x.LogTime }, TaAttendanceLog.ActiveMinuteIndexName).IsUnique().HasFilter("[Status] = N'Active'");
+        // FK_Ta_AttendanceLogs_Import: khai báo để EF ghi đợt nhập TRƯỚC các log của nó trong cùng một lần lưu.
+        builder.HasOne<TaLogImportBatch>().WithMany().HasForeignKey(x => x.ImportBatchId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class TaLogImportBatchConfiguration : IEntityTypeConfiguration<TaLogImportBatch>
+{
+    public void Configure(EntityTypeBuilder<TaLogImportBatch> builder)
+    {
+        builder.ToTable("Ta_LogImportBatches");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.FileName).HasMaxLength(TaLogImportBatch.FileNameMaxLength).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.HasIndex(x => new { x.LegalEntityId, x.CreatedAtUtc });
     }
 }

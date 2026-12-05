@@ -14,5 +14,6 @@ internal sealed class TaLogsRegistration : ITaAreaRegistration
         services.AddScoped<ITaLogsReadService, TaLogsReadService>();
         services.AddScoped<ITaLogsProfileWriteService, TaLogsProfileWriteService>();
         services.AddScoped<ITaLogsWriteService, TaLogsWriteService>();
+        services.AddScoped<ITaLogsImportService, TaLogsImportService>();
     }
 }

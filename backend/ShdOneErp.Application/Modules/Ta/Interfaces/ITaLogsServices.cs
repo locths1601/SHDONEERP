@@ -11,6 +11,9 @@ public interface ITaLogsReadService
 
     /// <summary>Log chấm công (kể cả log đã hủy), mới nhất trước.</summary>
     Task<PagedResult<TaAttendanceLogRowDto>> GetLogsAsync(TaAttendanceLogQuery query, CancellationToken ct = default);
+
+    /// <summary>Lịch sử nhập log từ tệp, mới nhất trước. Phạm vi: pháp nhân mà người dùng có <c>ta.log.import</c> (không phải quyền xem).</summary>
+    Task<PagedResult<TaLogImportBatchRowDto>> GetImportBatchesAsync(TaLogImportBatchQuery query, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -43,4 +46,24 @@ public interface ITaLogsWriteService
     /// <c>CONCURRENCY_CONFLICT</c> (log đã được hủy trước đó).
     /// </summary>
     Task<Result> VoidAsync(Guid logId, VoidTaAttendanceLogRequest request, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Nhập log chấm công từ tệp Excel / CSV (mỗi dòng: mã chấm công × thời gian). Quyền <c>ta.log.import</c> tại pháp nhân
+/// đã chọn — độc lập với mọi quyền log khác (rule 40). Xem trước không ghi gì; lưu tạo một đợt nhập và các log nguồn
+/// "Import". Dòng không nhận được chỉ bị bỏ qua và được báo theo dòng. Lỗi cả tệp: <c>FORBIDDEN</c>,
+/// <c>LEGAL_ENTITY_REQUIRED</c>, <c>LEGAL_ENTITY_NOT_FOUND</c>, <c>INVALID_FILE</c>, <c>FILE_TOO_LARGE</c>,
+/// <c>TEMPLATE_MISMATCH</c>, <c>EMPTY_FILE</c>, <c>TOO_MANY_ROWS</c>.
+/// </summary>
+public interface ITaLogsImportService
+{
+    Task<Result<ShdOneErp.Application.Modules.Hrm.Legal.DownloadedFile>> TemplateAsync(CancellationToken ct = default);
+
+    Task<Result<TaLogImportPreviewDto>> PreviewAsync(ShdOneErp.Application.Modules.Hrm.Legal.IUploadedFile file, Guid legalEntityId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Đọc lại và xét lại chính tệp đã xem trước rồi mới ghi — không tin danh sách dòng do trình duyệt gửi lại.
+    /// Không còn dòng nào nhập được (vd. tệp đã được nhập trước đó) → <c>NOTHING_TO_IMPORT</c>, không tạo đợt nhập.
+    /// </summary>
+    Task<Result<TaLogImportCommitResultDto>> CommitAsync(ShdOneErp.Application.Modules.Hrm.Legal.IUploadedFile file, Guid legalEntityId, CancellationToken ct = default);
 }
