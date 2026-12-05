@@ -35,7 +35,7 @@ public class UserGroupServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_WhenUserLacksPermission_ReturnsUnauthorized()
+    public async Task CreateAsync_WhenUserLacksPermission_ReturnsForbidden()
     {
         using var context = CreateInMemoryDbContext();
         _currentUserMock.Setup(u => u.UserId).Returns(Guid.NewGuid());
@@ -56,7 +56,7 @@ public class UserGroupServiceTests
         var result = await service.CreateAsync(request);
 
         result.Success.Should().BeFalse();
-        result.ErrorCode.Should().Be("UNAUTHORIZED");
+        result.ErrorCode.Should().Be("FORBIDDEN");
     }
 
     [Fact]

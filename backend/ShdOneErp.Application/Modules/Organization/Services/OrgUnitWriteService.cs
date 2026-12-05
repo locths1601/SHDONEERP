@@ -30,7 +30,7 @@ public class OrgUnitWriteService : IOrgUnitWriteService
     public async Task<Result<Guid>> CreateAsync(CreateOrgUnitRequest request, CancellationToken cancellationToken = default)
     {
         if (!await HasPermissionAsync("org.unit.manage", request.LegalEntityId, cancellationToken))
-            return Result<Guid>.Fail("UNAUTHORIZED", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
+            return Result<Guid>.Fail("FORBIDDEN", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
 
         // 1. Kiểm tra Pháp nhân tồn tại
         var legalEntityExists = await _context.LegalEntities
@@ -120,7 +120,7 @@ public class OrgUnitWriteService : IOrgUnitWriteService
             return Result.Fail("NOT_FOUND", "Không tìm thấy đơn vị tổ chức.");
 
         if (!await HasPermissionAsync("org.unit.manage", entity.LegalEntityId, cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
 
         // Kiểm tra Concurrency Token
         var clientRowVersion = Convert.FromBase64String(request.RowVersionBase64);
@@ -161,7 +161,7 @@ public class OrgUnitWriteService : IOrgUnitWriteService
             return Result.Fail("NOT_FOUND", "Không tìm thấy đơn vị tổ chức.");
 
         if (!await HasPermissionAsync("org.unit.manage", entity.LegalEntityId, cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
 
         // Concurrency Check
         var clientRowVersion = Convert.FromBase64String(request.RowVersionBase64);
@@ -256,7 +256,7 @@ public class OrgUnitWriteService : IOrgUnitWriteService
             return Result.Fail("NOT_FOUND", "Không tìm thấy đơn vị tổ chức.");
 
         if (!await HasPermissionAsync("org.unit.manage", entity.LegalEntityId, cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền quản lý cơ cấu tổ chức (org.unit.manage) trong pháp nhân này.");
 
         // Kiểm tra có đơn vị con trực thuộc không
         var hasChildren = await _context.OrgUnits

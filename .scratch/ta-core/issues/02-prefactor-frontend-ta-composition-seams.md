@@ -6,7 +6,7 @@
 
 **Lane:** all frontend   **Package:** pre
 
-**Status:** ready-for-agent
+**Status:** done — `2e6a53d`, merged `713db67` (2026-12-05); visual parity not yet checked in a browser
 
 **Read first:** notes 01 §8 (approvals page), §11 (feature/menu registry), §12 (TA conventions); notes 03 §0 · wiki: `docs/wiki/agent-playbook.md` (Preview servers and UI verification) · rules `.claude/rules/20-frontend-component-rules.mdc`, `25-ui-ux-experience.mdc` · notes = exploration notes folder (location in the README, Sources)
 

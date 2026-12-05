@@ -52,6 +52,21 @@ read them explicitly; noted 2026-12-05).
 Still shared after T01: base DTOs in `TaSetupDtos.cs`, `Modules/Ta/Shared`, the spec status section, migration
 numbers, the dev seed script.
 
+## Adding a frontend TA area (recipe from T02, as of `2e6a53d`, 2026-12-05)
+
+1. Create `frontend/src/features/ta/<area>/` with `types.ts`, `constants.ts`, `services/`, `hooks/` (own query
+   key), `components/`, `pages/`, `__tests__/`, and an `index.ts` exporting what other areas may use.
+2. Add `area.ts`: `export default defineTaArea({ key, screens: [{ path: 'ta/x', permission, page, nav? }] })`.
+   `nav: { group: 'ta' | 'me', order, label, icon, keywords }`; `order` = `System_Features.SortOrder` of
+   migration 0099.
+3. Import only from `'../shared'` and `'../<otherArea>'` (their `index.ts`), never deeper.
+4. Form error codes per area: `createTaErrorToast(<AREA>_FORM_ERROR_CODES)`.
+5. Do not edit `App.tsx`, `navigation.tsx`, `registry.ts`, `features/ta/index.ts` or the root `types.ts`.
+6. `__tests__/boundaries.test.ts` enforces the `index.ts`, `area.ts` and import rules.
+
+Still shared after T02: `shared/index.ts`, `shared/areaContract.ts` (no `section` / `anyPermissions`), the `order`
+numbers, and the `/approvals` page, which had no TA tab slot on that date.
+
 ## Stored-procedure executor (as of `687c4de`, 2026-12-05)
 
 - `ISpExecutor` signatures did not change in T03. To pass a GUID list or a timeout, give the existing `parameters`
@@ -68,6 +83,18 @@ numbers, the dev seed script.
   `node_modules` is git-ignored. Do not run `npm install` in a worktree.
 - A lane that adds a migration tests it on its own database (`ShdOneErp_Lane_<ticket>`), never on `ShdOneErpDb`.
   Migration numbers are handed out in [migration-ledger.md](migration-ledger.md); never pick "next" yourself.
+
+## Signing in as an agent (as of `0632f71`, 2026-12-05)
+
+- Dev-only account `dev-agent-ui`, member of ADMINISTRATORS (the implementer chose that over a restricted group),
+  created on `ShdOneErpDb` on 2026-12-05 by `database/scripts/seed-dev-agent-account.sql`. The seed refuses to run
+  without `-v ThisIsADevDatabase="<exact database name>"`; re-running it re-enables a disabled account.
+- Its test credentials are in `database/scripts/seed-dev-agent-account.env.example` (keys `SHD_DEV_AGENT_USERNAME`,
+  `SHD_DEV_AGENT_PASSWORD`). Read them from that file when signing in on localhost; never paste them into chat,
+  commits or reports.
+- 2026-12-05: on an empty lane database two `AssetSqlIntegrationTests` fail because they need demo data.
+- 2026-12-05 (E02, unrequested): `UnauthorizedAccessException` is answered with 403 instead of 401; cross-tab
+  session sync was added. Check these in the code review of the integration branch.
 
 ## Preview servers and UI verification (2026-12-05)
 
