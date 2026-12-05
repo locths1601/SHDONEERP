@@ -31,6 +31,9 @@ that `check.ps1` runs; each has a baseline list of old violations that may only 
 - Baseline on 2026-12-05 (E01 report, worktree): backend 1365 passed / 2 skipped on a lane database; frontend 921
   passed. vitest `testTimeout` was raised to 20 s because 5 s timeouts failed under machine load.
 
+- 2026-12-05 (E04, `289f731`): `check.ps1 -Database <db>` first compares migration files with the database and stops
+  in seconds if it is behind; `database/scripts/migration-status.ps1` runs that comparison alone.
+
 ## Build and test
 
 - 2026-12-05: the owner's API process runs from the main checkout and locks its exe. In the MAIN checkout build
