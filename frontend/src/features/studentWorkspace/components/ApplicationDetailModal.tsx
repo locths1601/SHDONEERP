@@ -365,10 +365,10 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
   );
 
   const footer = (
-    <div className="flex w-full min-w-0 items-center justify-between gap-3">
-      <p className="hidden min-w-0 truncate text-xs text-slate-500 dark:text-slate-400 sm:block">
-        Hồ sơ tuyển sinh được lưu trữ bảo mật và tuân thủ chính sách Data Scope đa công ty.
-      </p>
+    <div
+      className="flex w-full min-w-0 items-center justify-between gap-3"
+      title="Hồ sơ tuyển sinh được lưu trữ bảo mật và tuân thủ chính sách Data Scope đa công ty."
+    >
       <Button variant="outline" size="md" onClick={onClose} className="ml-auto shrink-0">
         Đóng
       </Button>
@@ -455,15 +455,15 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
         <section className="space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h3
+                className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100"
+                title="Mỗi hạng mục yêu cầu đính kèm file scan hợp lệ và được chuyên viên đối soát ký xác nhận"
+              >
                 <FileText className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
                 <span className="min-w-0 truncate">
                   Checklist thẩm định Visa ({application.checklistItems.length} hạng mục)
                 </span>
               </h3>
-              <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
-                Mỗi hạng mục yêu cầu đính kèm file scan hợp lệ và được chuyên viên đối soát ký xác nhận
-              </p>
             </div>
             <Can permission={PERM.dossierUpload}>
               <Button

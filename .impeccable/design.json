@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: SHD OneERP",
+  "extensions": {
+    "colorMeta": {
+      "shd-red": { "role": "primary", "displayName": "SHD Logo Red", "canonical": "#D92528", "tonalRamp": ["#3A0A0B", "#5E1112", "#8A181A", "#B41F22", "#D92528", "#E8696B", "#F3AEAF", "#FCEBEB"] },
+      "shd-red-night": { "role": "primary", "displayName": "SHD Logo Red (dark mode)", "canonical": "#EF4447" },
+      "coral": { "role": "secondary", "displayName": "SHD Coral", "canonical": "#E86245", "tonalRamp": ["#3D150C", "#632315", "#8E331F", "#BB4429", "#E86245", "#EF8E78", "#F6BFB2", "#FDEEEA"] },
+      "coral-night": { "role": "secondary", "displayName": "SHD Coral (dark mode)", "canonical": "#F27254" },
+      "indigo-field": { "role": "tertiary", "displayName": "Indigo Field", "canonical": "rgb(92 108 196)", "tonalRamp": ["#171B36", "#262D58", "#363F7C", "#4855A1", "#5C6CC4", "#8995D5", "#B9C0E6", "#ECEEF8"] },
+      "cool-ground": { "role": "neutral", "displayName": "Cool Ground", "canonical": "#EDEFF4", "tonalRamp": ["#1D2027", "#343843", "#4F5462", "#6D7382", "#9095A3", "#B6BAC5", "#D6D9E1", "#EDEFF4"] },
+      "night-ground": { "role": "neutral", "displayName": "Night Ground", "canonical": "#0B0C11" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#18181B" },
+      "ink-night": { "role": "neutral", "displayName": "Ink (dark mode)", "canonical": "#F4F4F6" },
+      "slate-ink": { "role": "neutral", "displayName": "Slate Ink", "canonical": "#4C576A" },
+      "slate-ink-night": { "role": "neutral", "displayName": "Slate Ink (dark mode)", "canonical": "#AEB5C4" },
+      "sidebar-heading": { "role": "neutral", "displayName": "Sidebar Heading", "canonical": "#0F172A" },
+      "sidebar-text": { "role": "neutral", "displayName": "Sidebar Text", "canonical": "#2B3445" },
+      "glass-white": { "role": "neutral", "displayName": "Glass Pane", "canonical": "rgb(255 255 255 / 0.55)" },
+      "glass-white-focal": { "role": "neutral", "displayName": "Focal Glass Pane", "canonical": "rgb(255 255 255 / 0.46)" },
+      "glass-white-strong": { "role": "neutral", "displayName": "Glass Fallback", "canonical": "rgb(255 255 255 / 0.76)" },
+      "glass-night": { "role": "neutral", "displayName": "Night Glass Pane", "canonical": "rgb(22 24 33 / 0.46)" },
+      "glass-night-strong": { "role": "neutral", "displayName": "Night Glass Fallback", "canonical": "rgb(26 28 38 / 0.72)" },
+      "glass-rim": { "role": "neutral", "displayName": "Glass Rim", "canonical": "rgb(255 255 255 / 0.75)" },
+      "glass-edge": { "role": "neutral", "displayName": "Specular Edge", "canonical": "rgb(255 255 255 / 0.95)" },
+      "glass-divider": { "role": "neutral", "displayName": "Hairline Divider", "canonical": "rgb(30 35 60 / 0.07)" },
+      "glass-fill": { "role": "neutral", "displayName": "Tile Fill", "canonical": "rgb(255 255 255 / 0.5)" },
+      "glass-fill-hover": { "role": "neutral", "displayName": "Tile Fill Hover", "canonical": "rgb(255 255 255 / 0.85)" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Home greeting only; 20px on phones, 18px on short viewports." },
+      "figure": { "displayName": "Figure", "purpose": "The four figures in the greeting slab; tabular." },
+      "title": { "displayName": "Title", "purpose": "Panel headers, shortcut names, today-task text." },
+      "body": { "displayName": "Body", "purpose": "Row text, hints, quick-action labels." },
+      "label": { "displayName": "Label", "purpose": "Secondary hints, counts, chip text." },
+      "nav-group": { "displayName": "Nav Group", "purpose": "Uppercase menu group headings only." }
+    },
+    "shadows": [
+      { "name": "pane", "value": "inset 0 1px 0 rgb(255 255 255 / 0.95), 0 18px 40px -26px rgb(40 30 60 / 0.35), 0 2px 6px -3px rgb(40 30 60 / 0.12)", "purpose": "Every glass panel (light). Dark: 0 18px 40px -24px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.35)." },
+      { "name": "pane-focal", "value": "inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.75), 0 28px 60px -30px rgb(60 20 40 / 0.45), 0 4px 12px -4px rgb(60 20 40 / 0.14)", "purpose": "The greeting slab only." },
+      { "name": "tile-lift", "value": "inset 0 1px 0 rgb(255 255 255 / 0.95), 0 6px 16px -10px rgb(30 20 50 / 0.35)", "purpose": "Glass tile hover." },
+      { "name": "coral-glow", "value": "0 6px 16px -8px rgb(232 98 69 / 0.8)", "purpose": "The primary quick action." },
+      { "name": "solid-fallback", "value": "0 1px 2px rgb(15 23 42 / 0.04)", "purpose": "glass-panel under a solid preset." }
+    ],
+    "motion": [
+      { "name": "glass-frost-in", "value": "0.9s cubic-bezier(0.16, 1, 0.3, 1) both", "purpose": "Focal slab frosts in once on load (blur 2px to full); removed under prefers-reduced-motion." },
+      { "name": "ambient-shift", "value": "background-position 1.2s ease", "purpose": "Ambient light layer when the daypart changes." },
+      { "name": "state", "value": "0.15s ease", "purpose": "Row, tile and cell background on hover." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" },
+      { "name": "short", "value": "(max-height: 800px)" }
+    ],
+    "blur": [
+      { "name": "shell", "value": "blur(24px) saturate(1.6)" },
+      { "name": "pane", "value": "blur(20px) saturate(1.5)" },
+      { "name": "pane-focal", "value": "blur(28px) saturate(1.7)" }
+    ],
+    "dayparts": [
+      { "name": "morning", "hours": "05-11", "sun": "26% 9%", "core": "rgb(255 214 200 / 0.8)", "bandAngle": "132deg" },
+      { "name": "midday", "hours": "11-14", "sun": "50% 6%", "core": "rgb(255 190 170 / 0.78)", "bandAngle": "100deg" },
+      { "name": "afternoon", "hours": "14-18", "sun": "70% 26%", "core": "rgb(255 150 110 / 0.78)", "bandAngle": "104deg" },
+      { "name": "evening", "hours": "18-05", "sun": "60% 88%", "core": "rgb(240 120 120 / 0.62)", "bandAngle": "76deg" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Quick Action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one coral action in the greeting slab.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" y1=\"8\" x2=\"19\" y2=\"14\"/><line x1=\"22\" y1=\"11\" x2=\"16\" y2=\"11\"/></svg>Nhập nhanh học viên</a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: #E86245; color: #fff; font: 500 12px/1 ui-sans-serif, system-ui, sans-serif; text-decoration: none; box-shadow: 0 6px 16px -8px rgb(232 98 69 / 0.8); transition: background-color 0.15s ease; } .ds-btn-primary:hover { background: #CA5539; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #D92528; }"
+    },
+    {
+      "name": "Glass Secondary Action",
+      "kind": "button",
+      "refersTo": "button-glass",
+      "description": "Secondary quick actions and icon buttons on glass.",
+      "html": "<div class=\"ds-ground\"><a class=\"ds-btn-glass\" href=\"#\">Hồ sơ học viên</a></div>",
+      "css": ".ds-ground { padding: 16px; background: radial-gradient(circle at 30% 10%, rgb(255 168 140 / 0.75), rgb(217 37 40 / 0.3) 46%, transparent 72%), #EDEFF4; } .ds-btn-glass { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 6px; background: rgb(255 255 255 / 0.5); border: 1px solid rgb(255 255 255 / 0.75); color: #18181B; font: 500 12px/1 ui-sans-serif, system-ui, sans-serif; text-decoration: none; transition: background-color 0.15s ease, box-shadow 0.15s ease; } .ds-btn-glass:hover { background: rgb(255 255 255 / 0.85); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 6px 16px -10px rgb(30 20 50 / 0.35); } .ds-btn-glass:focus-visible { outline: none; box-shadow: 0 0 0 2px #D92528; }"
+    },
+    {
+      "name": "Glass Panel",
+      "kind": "card",
+      "refersTo": "glass-panel",
+      "description": "Every home block: 44px header with icon chip, hairline rows inside.",
+      "html": "<div class=\"ds-ground\"><section class=\"ds-panel\"><header class=\"ds-panel-head\"><span class=\"ds-chip-icon\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg></span><h2>Việc cần xử lý</h2></header><a class=\"ds-row\" href=\"#\">Hồ sơ học viên quá hạn<span class=\"ds-count\">7</span></a><a class=\"ds-row\" href=\"#\">Đến hạn nộp trong 7 ngày<span class=\"ds-count ds-warn\">3</span></a></section></div>",
+      "css": ".ds-ground { padding: 16px; background: radial-gradient(circle at 30% 10%, rgb(255 168 140 / 0.75), rgb(217 37 40 / 0.3) 46%, transparent 72%), radial-gradient(60% 60% at 100% 0%, rgb(92 108 196 / 0.3), transparent 70%), #EDEFF4; } .ds-panel { border-radius: 16px; background: rgb(255 255 255 / 0.55); border: 1px solid rgb(255 255 255 / 0.75); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 18px 40px -26px rgb(40 30 60 / 0.35), 0 2px 6px -3px rgb(40 30 60 / 0.12); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5); font-family: ui-sans-serif, system-ui, sans-serif; overflow: hidden; } .ds-panel-head { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-bottom: 1px solid rgb(30 35 60 / 0.07); } .ds-panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: #18181B; } .ds-chip-icon { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: #FDF0F0; color: #D92528; } .ds-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid rgb(30 35 60 / 0.07); font-size: 13px; font-weight: 500; color: #18181B; text-decoration: none; transition: background-color 0.15s ease; } .ds-row:hover { background: rgb(255 255 255 / 0.5); } .ds-row:focus-visible { outline: 2px solid #D92528; outline-offset: -2px; } .ds-count { min-width: 28px; text-align: center; border-radius: 9999px; padding: 2px 8px; font-size: 12px; font-weight: 700; background: #E11D48; color: #fff; font-variant-numeric: tabular-nums; } .ds-warn { background: #FEF3C7; color: #92400E; }"
+    },
+    {
+      "name": "Greeting Slab",
+      "kind": "custom",
+      "refersTo": "glass-panel-focal",
+      "description": "The one focal pane: daypart greeting, attention line, and a hairline-divided figure strip.",
+      "html": "<div class=\"ds-ground\"><section class=\"ds-slab\"><div class=\"ds-slab-top\"><h1>Chào buổi chiều, Minh</h1><p>Thứ Bảy, 05/12/2026 · Có <b>3</b> nhóm việc cần chú ý hôm nay</p></div><div class=\"ds-strip\"><button class=\"ds-cell\"><span class=\"ds-cell-label\">Tổng học viên</span><span class=\"ds-figure\">70</span></button><button class=\"ds-cell\"><span class=\"ds-cell-label\">Học viên mới 30 ngày</span><span class=\"ds-figure\">0</span></button><button class=\"ds-cell\"><span class=\"ds-cell-label\">Có visa · Đã bay</span><span class=\"ds-figure\">22 · 22</span></button></div></section></div>",
+      "css": ".ds-ground { padding: 16px; background: radial-gradient(circle 30% at 70% 26%, rgb(255 150 110 / 0.78), rgb(232 98 69 / 0.36) 46%, transparent 72%), linear-gradient(104deg, transparent 30%, rgb(255 255 255 / 0.55) 38%, rgb(255 255 255 / 0.12) 46%, transparent 53%), #EDEFF4; } .ds-slab { border-radius: 16px; overflow: hidden; background: rgb(255 255 255 / 0.46); border: 1px solid rgb(255 255 255 / 0.95); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.75), 0 28px 60px -30px rgb(60 20 40 / 0.45), 0 4px 12px -4px rgb(60 20 40 / 0.14); backdrop-filter: blur(28px) saturate(1.7); -webkit-backdrop-filter: blur(28px) saturate(1.7); font-family: ui-sans-serif, system-ui, sans-serif; } .ds-slab-top { padding: 16px 20px 14px; } .ds-slab-top h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; color: #18181B; } .ds-slab-top p { margin: 4px 0 0; font-size: 12px; color: #4C576A; } .ds-slab-top b { color: #18181B; } .ds-strip { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid rgb(30 35 60 / 0.07); } .ds-cell { display: block; text-align: left; padding: 12px 20px; background: transparent; border: 0; border-left: 1px solid rgb(30 35 60 / 0.07); cursor: pointer; transition: background-color 0.15s ease; } .ds-cell:first-child { border-left: 0; } .ds-cell:hover { background: rgb(255 255 255 / 0.5); } .ds-cell:focus-visible { outline: 2px solid #D92528; outline-offset: -2px; } .ds-cell-label { display: block; font-size: 12px; font-weight: 500; color: #4C576A; } .ds-figure { display: block; margin-top: 4px; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.025em; color: #18181B; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Module Shortcut Tile",
+      "kind": "custom",
+      "refersTo": "module-tile",
+      "description": "One glass tile per permitted module on the home page.",
+      "html": "<div class=\"ds-ground\"><a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M22 10v6M2 10l10-5 10 5-10 5z\"/><path d=\"M6 12v5c3 3 9 3 12 0v-5\"/></svg></span><span><span class=\"ds-tile-name\">Học viên</span><span class=\"ds-tile-sub\">4 chức năng</span></span></a></div>",
+      "css": ".ds-ground { padding: 16px; background: radial-gradient(circle at 30% 10%, rgb(255 168 140 / 0.75), rgb(217 37 40 / 0.3) 46%, transparent 72%), #EDEFF4; } .ds-tile { display: inline-flex; align-items: center; gap: 10px; min-width: 180px; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 0.5); border: 1px solid rgb(255 255 255 / 0.75); text-decoration: none; font-family: ui-sans-serif, system-ui, sans-serif; transition: background-color 0.15s ease, box-shadow 0.15s ease; } .ds-tile:hover { background: rgb(255 255 255 / 0.85); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 6px 16px -10px rgb(30 20 50 / 0.35); } .ds-tile:focus-visible { outline: none; box-shadow: 0 0 0 2px #D92528; } .ds-tile-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: #FDF0F0; color: #D92528; } .ds-tile-name { display: block; font-size: 13px; font-weight: 600; color: #18181B; } .ds-tile-sub { display: block; font-size: 11px; color: #4C576A; }"
+    },
+    {
+      "name": "Glass Menu",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Rail badge plus function list; active item is near-opaque white with red text.",
+      "html": "<div class=\"ds-ground\"><nav class=\"ds-nav\"><div class=\"ds-rail\"><span class=\"ds-rail-badge\">LV</span></div><div class=\"ds-list\"><span class=\"ds-group\">Của tôi</span><a class=\"ds-item ds-active\" href=\"#\">Tổng quan điều hành</a><a class=\"ds-item\" href=\"#\">Chờ tôi duyệt</a><a class=\"ds-item\" href=\"#\">Đơn nghỉ việc chờ tôi</a></div></nav></div>",
+      "css": ".ds-ground { padding: 16px; background: radial-gradient(circle at 20% 10%, rgb(255 168 140 / 0.75), rgb(217 37 40 / 0.3) 46%, transparent 72%), #EDEFF4; } .ds-nav { display: flex; width: 260px; border: 1px solid rgb(30 35 60 / 0.07); border-radius: 12px; overflow: hidden; font-family: ui-sans-serif, system-ui, sans-serif; backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); } .ds-rail { width: 56px; padding: 8px 0; display: flex; justify-content: center; background: rgb(255 255 255 / 0.28); border-right: 1px solid rgb(30 35 60 / 0.07); } .ds-rail-badge { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; background: #D92528; color: #fff; font-size: 11px; font-weight: 700; } .ds-list { flex: 1; padding: 8px; background: rgb(255 255 255 / 0.5); } .ds-group { display: block; padding: 4px 8px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #556074; } .ds-item { display: flex; align-items: center; min-height: 32px; padding: 4px 8px 4px 10px; border-radius: 8px; font-size: 12.5px; color: #2B3445; text-decoration: none; transition: background-color 0.15s ease; } .ds-item:hover { background: rgb(255 255 255 / 0.62); color: #0F172A; } .ds-item:focus-visible { outline: 2px solid #D92528; outline-offset: -2px; } .ds-active { background: rgb(255 255 255 / 0.92); color: #D92528; font-weight: 600; box-shadow: inset 0 0 0 1px rgb(30 35 60 / 0.07), 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 12px -6px rgb(15 23 42 / 0.12); }"
+    },
+    {
+      "name": "Glass Chip",
+      "kind": "chip",
+      "refersTo": "module-tile",
+      "description": "Pill chips on glass for 'Đang ổn' items and group counts.",
+      "html": "<div class=\"ds-ground\"><span class=\"ds-chip\">Giấy tờ sắp hết hạn</span> <span class=\"ds-chip\">3 nhóm</span></div>",
+      "css": ".ds-ground { padding: 16px; background: #EDEFF4; } .ds-chip { display: inline-block; padding: 2px 8px; border-radius: 9999px; background: rgb(255 255 255 / 0.5); border: 1px solid rgb(255 255 255 / 0.75); font: 400 11px/16px ui-sans-serif, system-ui, sans-serif; color: rgb(24 24 27 / 0.8); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Glass Over the Working Day",
+    "overview": "The app shell (two-column menu, header) and the home page are panes of frosted glass floating over a light field. The field is the SHD brand: a cool pale ground lit by a soft red-coral light source with an indigo counterweight and a fine grain. That light source moves with the time of day (morning high and cool, midday overhead, afternoon low and coral, evening low and deep indigo), and the home greeting is worded from the same clock, so chrome and copy agree about when it is.\n\nGlass is reserved for chrome and summary. Work screens (lists, grids, forms, drawers) stay dense and legible under the binding rules in `.claude/rules/20-frontend-component-rules.md` and `.claude/rules/25-ui-ux-experience.md`; this file records the visual world and does not restate those rules. The material is a theme switch, not a hard dependency: the default preset \"SHD Kính Mờ\" (`shd-glass`) sets `material: 'glass'`, which writes `html[data-material='glass']`; the other thirteen presets in Theme Studio are solid, and every glass class falls back to an opaque card for them.\n\nDensity stays calm and high: 12-13px working text, 44px panel headers, hairline dividers instead of nested boxes, and one focal slab on the home page instead of a row of identical KPI cards.",
+    "keyCharacteristics": [
+      "Cool pale ground (light) or near-black ground (dark), never pure white behind glass.",
+      "SHD red marks where you are; coral marks the one thing to do.",
+      "Glass panes carry a white rim, a brighter specular top edge and a soft, low-contrast drop shadow.",
+      "Ambient light follows the daypart; nothing else in the world moves on its own.",
+      "Solid presets reuse the same markup and render as flat cards."
+    ],
+    "rules": [
+      { "name": "The Two Reds Rule", "body": "Red says \"you are here\", coral says \"do this\". Never swap them, and never put a coral button and a red button side by side.", "section": "colors" },
+      { "name": "The Ground Is Never White Rule", "body": "Glass only reads as glass over the lit cool ground. A glass pane on `#FFFFFF` is a grey card; if the ambient layer is absent, the material is solid.", "section": "colors" },
+      { "name": "The Tabular Rule", "body": "Every figure, count and percentage uses `tabular-nums` so columns of numbers align.", "section": "typography" },
+      { "name": "The One Focal Pane Rule", "body": "Exactly one pane per screen gets the focal treatment (brighter rim, deeper shadow, stronger blur). Everything else is an ordinary pane.", "section": "elevation" },
+      { "name": "The Light Moves, Panes Don't Rule", "body": "The ambient light changes with the daypart (`resolveDaypart()` in `frontend/src/lib/daypart.ts`: 05-11 morning, 11-14 midday, 14-18 afternoon, otherwise evening). The only entrance motion is the focal slab frosting in once on load (0.9s, `cubic-bezier(0.16, 1, 0.3, 1)`, blur 2px to full). Nothing else animates on its own.", "section": "elevation" },
+      { "name": "The Graceful Glass Rule", "body": "Without `backdrop-filter` support, or under `prefers-reduced-transparency`, panes switch to `glass-white-strong` (76%). Under `prefers-reduced-motion` the frost-in is removed.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** put new home or shell surfaces in `.glass-panel` (16px radius) and lists inside them as `.glass-row` hairline rows, so solid presets keep working without extra code.",
+      "**Do** keep exactly one `.glass-panel-focal` per screen.",
+      "**Do** use SHD red for location and state, and coral only for the primary action.",
+      "**Do** use `tabular-nums` for every number.",
+      "**Do** read the daypart from `resolveDaypart()` for anything that depends on the time of day.",
+      "**Do** check text contrast on glass against both the lightest and the darkest point of the ambient light, in light and dark mode."
+    ],
+    "donts": [
+      "**Don't** put glass on work screens (grids, forms, drawers, modals); they stay solid under rules 20 and 25.",
+      "**Don't** put a glass pane over a plain white ground.",
+      "**Don't** nest glass panes inside glass panes; use tiles or hairline rows inside a pane.",
+      "**Don't** add ambient or looping motion beyond the daypart light and the single frost-in.",
+      "**Don't** build the home page's figures as a row of identical boxed KPI cards; they share one strip in the focal pane, divided by hairlines."
+    ]
+  }
+}

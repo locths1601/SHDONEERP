@@ -213,7 +213,7 @@ export function DataGrid<T extends { id?: string | number }>({
   hideToolbarSearch = true,
   toolbarExtraLeft,
   toolbarExtraRight,
-  showColumnLetters = true,
+  showColumnLetters = false,
   groupBy,
   onGroupByChange,
   visibleColumnIds,

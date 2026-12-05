@@ -201,8 +201,8 @@ export const DuplicateRulesPage: React.FC = () => {
       minWidth: '220px',
       render: (r) => (
         <div className="min-w-0">
-          <div className="font-medium text-slate-800 dark:text-slate-100">{r.name}</div>
-          <div className="font-mono text-xs text-slate-500">{r.code}</div>
+          {/* Rule 25 §6: mã nội bộ của quy tắc chuyển vào tooltip. */}
+          <div className="font-medium text-slate-800 dark:text-slate-100" title={`Mã quy tắc: ${r.code}`}>{r.name}</div>
         </div>
       ),
     },

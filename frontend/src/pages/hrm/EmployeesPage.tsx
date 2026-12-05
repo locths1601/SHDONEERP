@@ -463,6 +463,18 @@ export const EmployeesPage: React.FC = () => {
   /** Lưới Bảng hiển thị (kể cả khi đang tải / lọc ra 0 dòng) → toolbar nằm trong lưới; ô tìm không bị gắn lại khi gõ. */
   const gridIntegrated = !isCardView && !isError && (isLoading || items.length > 0 || isFiltering);
 
+  const pagination = (
+    <ServerPagination
+      page={query.page ?? 1}
+      pageSize={query.pageSize ?? 25}
+      totalItems={paged?.totalItems ?? 0}
+      isFetching={isFetching}
+      itemLabel="nhân sự"
+      onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
+      onPageSizeChange={(pageSize) => setFilters((f) => ({ ...f, pageSize, page: 1 }))}
+    />
+  );
+
   return (
     <PageContainer
       title="Danh sách nhân sự"
@@ -563,6 +575,7 @@ export const EmployeesPage: React.FC = () => {
         ) : (
           <HrmDataTable<EmployeeItem>
             fit
+            footer={pagination}
             gridStorageKey="hrm_employees_directory"
             toolbarExtraLeft={toolbarLeft}
             toolbarExtraRight={toolbarRight}
@@ -685,17 +698,8 @@ export const EmployeesPage: React.FC = () => {
                 .catch((err) => toast.error(err?.message || 'Không tải được file mẫu Excel.'))
             }
           />
-          <div className="border-t border-slate-100 px-4 py-2 dark:border-slate-800">
-            <ServerPagination
-              page={query.page ?? 1}
-              pageSize={query.pageSize ?? 25}
-              totalItems={paged?.totalItems ?? 0}
-              isFetching={isFetching}
-              itemLabel="nhân sự"
-              onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
-              onPageSizeChange={(pageSize) => setFilters((f) => ({ ...f, pageSize, page: 1 }))}
-            />
-          </div>
+          {/* Dạng bảng: phân trang nằm trong chân lưới (prop footer). Dạng thẻ: phân trang riêng dưới danh sách. */}
+          {isCardView && <div className="border-t border-slate-100 px-4 py-2 dark:border-slate-800">{pagination}</div>}
       </div>
 
       {record && (

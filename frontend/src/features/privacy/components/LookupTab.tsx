@@ -228,8 +228,9 @@ export const LookupTab: React.FC = () => {
         </Button>
       </form>
       {inputError && <span className="hidden md:inline text-xs text-rose-600 dark:text-rose-400 truncate shrink min-w-0">{inputError}</span>}
-      <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-slate-500 shrink-0 ml-auto" title="Sổ đồng ý chỉ ghi thêm — sự kiện không sửa / xóa được">
-        <Lock className="w-3 h-3" /> Sự kiện đồng ý không sửa/xóa được
+      <span className="inline-flex items-center text-slate-400 shrink-0 ml-auto" title="Sổ đồng ý chỉ ghi thêm — sự kiện không sửa / xóa được">
+        <Lock className="w-3 h-3" aria-hidden />
+        <span className="sr-only">Sự kiện đồng ý không sửa/xóa được (chỉ ghi thêm).</span>
       </span>
     </div>
   );
@@ -262,9 +263,6 @@ export const LookupTab: React.FC = () => {
   } else {
     body = (
       <div className="space-y-3 min-w-0">
-        <p className="xl:hidden flex items-center gap-1.5 text-[11px] text-slate-500" title="Sổ đồng ý chỉ ghi thêm — sự kiện không sửa / xóa được">
-          <Lock className="w-3 h-3 shrink-0" /> <span className="truncate">Sự kiện đồng ý không sửa/xóa được (chỉ ghi thêm).</span>
-        </p>
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 min-w-0">
           <Panel title="Trạng thái hiện hành" meta={`${states.length} dòng`}>
             {states.length === 0 ? (

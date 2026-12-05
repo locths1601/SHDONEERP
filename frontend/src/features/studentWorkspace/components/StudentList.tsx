@@ -161,10 +161,16 @@ export const StudentList: React.FC<StudentListProps> = ({ onCreateClick }) => {
         filterType: 'text',
         render: (r) => (
           <div className="min-w-0">
-            <p className="truncate font-semibold text-slate-900 dark:text-slate-100" title={r.fullName}>
+            <p
+              className="truncate font-semibold text-slate-900 dark:text-slate-100"
+              title={`${r.fullName} · ${r.nationality || 'Việt Nam'}`}
+            >
               {r.fullName}
             </p>
-            <p className="truncate text-[11px] text-slate-400">{r.nationality || 'Việt Nam'}</p>
+            {/* Rule 25 §6: quốc tịch mặc định (Việt Nam) không lặp ở mọi dòng — chỉ hiện khi khác mặc định. */}
+            {r.nationality && r.nationality !== 'Việt Nam' && (
+              <p className="truncate text-[11px] text-slate-400">{r.nationality}</p>
+            )}
           </div>
         ),
       },

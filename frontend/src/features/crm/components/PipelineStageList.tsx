@@ -115,9 +115,10 @@ export const PipelineStageList: React.FC<Props> = ({ stages, selectedCode, readO
 
   return (
     <section className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col min-h-0 lg:max-h-[calc(100dvh-200px)] short:lg:max-h-[calc(100dvh-120px)] overflow-hidden">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 dark:border-slate-800">
-        <h2 className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 flex-1 min-w-0 truncate">
+      <div className="relative flex items-center gap-2 px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+        <h2 className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 flex-1 min-w-0 truncate" title={readOnly ? undefined : 'Thành công / Thất bại luôn nằm cuối danh sách.'}>
           Giai đoạn <span className="text-slate-500 font-normal tabular-nums">({stages.length}/{CRM_PIPELINE_LIMITS.maxStages})</span>
+          {!readOnly && <span className="sr-only">Thành công / Thất bại luôn nằm cuối danh sách.</span>}
         </h2>
         {!readOnly && (
           <button
@@ -159,7 +160,6 @@ export const PipelineStageList: React.FC<Props> = ({ stages, selectedCode, readO
         </DndContext>
         {stages.length === 0 && <p className="p-3 text-xs text-slate-500">Chưa có giai đoạn nào.</p>}
       </div>
-      {!readOnly && <p className="px-3 py-1.5 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500">Thành công / Thất bại luôn nằm cuối danh sách.</p>}
     </section>
   );
 };

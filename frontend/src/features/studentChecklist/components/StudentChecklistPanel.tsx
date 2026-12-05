@@ -312,7 +312,10 @@ export const StudentChecklistPanel: React.FC<Props> = ({ partyId, canManage }) =
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">{data.progressPercent ?? 0}%</span>
-                    <span className="text-slate-500">
+                    <span
+                      className="text-slate-500"
+                      title={`Mức tiến độ: ${Object.values(PROGRESS_LEVEL_LABELS).slice(1).join(' · ')}. Hạng mục "Nếu có" chỉ tính khi chuyển khỏi trạng thái "Không áp dụng".`}
+                    >
                       <strong className="text-slate-800 dark:text-slate-200">{data.passedItems ?? 0}</strong>/{data.countedItems ?? 0} hạng mục đạt
                     </span>
                   </div>
@@ -450,9 +453,6 @@ export const StudentChecklistPanel: React.FC<Props> = ({ partyId, canManage }) =
               )}
             </div>
           )}
-          <p className="text-[11px] text-slate-400">
-            Mức tiến độ: {Object.values(PROGRESS_LEVEL_LABELS).slice(1).join(' · ')}. Hạng mục "Nếu có" chỉ tính khi chuyển khỏi trạng thái "Không áp dụng".
-          </p>
         </>
       )}
     </div>
@@ -529,7 +529,12 @@ const ChecklistItemRow: React.FC<RowProps> = ({ item, canManage, isEditing, onEd
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="min-w-0 flex-1 basis-56">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-medium text-[13px] text-slate-900 dark:text-slate-100">{item.documentName}</span>
+                <span
+                  className="font-medium text-[13px] text-slate-900 dark:text-slate-100"
+                  title={item.fileNamePattern ? `Tên file: ${item.fileNamePattern}` : undefined}
+                >
+                  {item.documentName}
+                </span>
                 <StatusBadge status={item.requirementLevel} label={REQUIREMENT_LEVEL_LABELS[item.requirementLevel]}
                   tone={REQUIREMENT_TONE[item.requirementLevel]} size="sm" />
                 {item.submissionTiming === 'Later' && (
@@ -537,7 +542,6 @@ const ChecklistItemRow: React.FC<RowProps> = ({ item, canManage, isEditing, onEd
                 )}
               </div>
               {item.requirement && <p className="text-[11px] text-slate-500 mt-0.5 break-words">{item.requirement}</p>}
-              {item.fileNamePattern && <p className="text-[10px] text-slate-400 mt-0.5 font-mono break-all">Tên file: {item.fileNamePattern}</p>}
             </div>
 
             <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end sm:shrink-0 sm:text-right">

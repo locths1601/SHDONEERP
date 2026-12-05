@@ -14,25 +14,41 @@ import {
 } from '../themeEngine';
 
 describe('themeEngine & SHD default brand theme', () => {
-  it('mặc định là SHD Đỏ Chuẩn: nền trắng, điểm nhấn đỏ logo (#D92528), nút đỏ cam nhạt (#E86245)', () => {
+  it('mặc định là SHD Kính Mờ: khung kính, điểm nhấn đỏ logo (#D92528), nút đỏ cam nhạt (#E86245)', () => {
     const preset = getPresetById(DEFAULT_THEME_PRESET_ID);
-    expect(preset.id).toBe('shd-crimson');
+    expect(preset.id).toBe('shd-glass');
+    expect(preset.material).toBe('glass');
     expect(preset.defaultMode).toBe('light');
-    expect(preset.colors.background).toBe('#FFFFFF');
     expect(preset.colors.accent).toBe('#D92528');
     expect(preset.colors.button).toBe('#E86245');
-    expect(preset.colors.sidebar).toBe('#FFFFFF');
 
-    const tokens = computeThemeTokens(preset.colors, 'light');
+    const tokens = computeThemeTokens(preset.colors, 'light', undefined, 'glass');
     expect(tokens.pageIsDark).toBe(false);
-    expect(tokens.sidebarIsDark).toBe(false);
     expect(tokens.cssVars['--brand-accent']).toBe('#D92528');
     expect(tokens.cssVars['--brand-button']).toBe('#E86245');
+    // Khung trong suốt để nền ánh sáng hiện qua; menu & thẻ là kính bán trong suốt
+    expect(tokens.cssVars['--app-bg']).toBe('transparent');
+    expect(tokens.cssVars['--sidebar-bg']).toMatch(/^rgb\(255 255 255 \/ 0\.\d+\)$/);
+    expect(tokens.cssVars['--glass-bg']).toBeDefined();
+    // Đỏ SHD làm chữ mục menu đang mở trên kính sáng vẫn đạt WCAG AA
+    expect(getContrastRatio(tokens.cssVars['--sidebar-active-fg'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    // Chữ phụ trên kính sáng (nền hiệu dụng gần #F3F4F8) đạt AA
+    expect(getContrastRatio(tokens.cssVars['--sidebar-muted'], '#F3F4F8')).toBeGreaterThanOrEqual(4.5);
+
+    const dark = computeThemeTokens(preset.darkColors, 'dark', undefined, 'glass');
+    expect(dark.cssVars['--sidebar-bg']).toMatch(/^rgb\(/);
+    expect(getContrastRatio(dark.cssVars['--sidebar-muted'], '#14161D')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('SHD Đỏ Chuẩn (phẳng) giữ nguyên nền trắng và menu đặc', () => {
+    const preset = getPresetById('shd-crimson');
+    expect(preset.material ?? 'solid').toBe('solid');
+    const tokens = computeThemeTokens(preset.colors, 'light');
     expect(tokens.cssVars['--app-bg']).toBe('#FFFFFF');
     expect(tokens.cssVars['--sidebar-bg']).toBe('#FFFFFF');
+    expect(tokens.cssVars['--glass-bg']).toBeUndefined();
     expect(tokens.cssVars['--primary-foreground']).toBe(hexToHslTriplet('#FFFFFF'));
     expect(tokens.cssVars['--btn-primary-foreground']).toBe(hexToHslTriplet('#FFFFFF'));
-    // SHD Red #D92528 trên nền trắng đạt chuẩn WCAG AA (>= 4.5:1)
     expect(tokens.accentContrastOnPage).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -51,7 +67,7 @@ describe('themeEngine & SHD default brand theme', () => {
     expect(isDarkColor(tokens.cssVars['--sidebar-heading-fg'])).toBe(false);
   });
 
-  it('toàn bộ 13 preset đều hợp lệ và sinh đủ biến CSS cho cả chế độ Sáng và Tối', () => {
+  it('toàn bộ preset đều hợp lệ và sinh đủ biến CSS cho cả chế độ Sáng và Tối', () => {
     expect(THEME_PRESETS.length).toBeGreaterThanOrEqual(12);
     const ids = THEME_PRESETS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);

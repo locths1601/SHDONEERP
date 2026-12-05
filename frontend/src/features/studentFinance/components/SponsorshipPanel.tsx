@@ -36,10 +36,13 @@ export const SponsorshipPanel: React.FC<Props> = ({ partyId, canManage }) => {
   return (
     <section aria-labelledby="sponsorship-title" className="space-y-2">
       <div>
-        <h3 id="sponsorship-title" className="text-sm font-semibold text-slate-800 dark:text-slate-100">Tài chính bảo lãnh</h3>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Xác định người bảo lãnh và nguồn thu nhập trước khi chuyển hồ sơ sang giai đoạn nộp trường.
-        </p>
+        <h3
+          id="sponsorship-title"
+          className="text-sm font-semibold text-slate-800 dark:text-slate-100"
+          title="Xác định người bảo lãnh và nguồn thu nhập trước khi chuyển hồ sơ sang giai đoạn nộp trường."
+        >
+          Tài chính bảo lãnh
+        </h3>
       </div>
       {isLoading ? (
         <BlockSkeleton blocks={2} />

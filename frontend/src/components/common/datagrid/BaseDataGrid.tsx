@@ -253,7 +253,7 @@ export function BaseDataGrid<T = any>({
   allowHistory = true,
   editOnSingleClick = false,
   gridRef,
-  showColumnLetters = true,
+  showColumnLetters = false,
   onInsertRowAbove,
   onInsertRowBelow,
   onDeleteRow,
@@ -2436,12 +2436,15 @@ export function BaseDataGrid<T = any>({
           className={`shrink-0 z-20 ${compact ? 'px-3 py-1.5' : 'px-4 py-2'} border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-nowrap items-center justify-between gap-2 sm:gap-3 min-w-0 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400 shadow-xs`}
         >
           {footerSummary ? (
-            footerSummary({
-              totalRecords: data.length,
-              filteredRecords: filteredData.length,
-              selectedCount: selectedIds.length,
-              data,
-            })
+            // Chân tuỳ biến (thường là ServerPagination): trải hết chiều ngang, bỏ viền/đệm riêng vì chân lưới đã có.
+            <div className="w-full min-w-0 [&>nav]:border-t-0 [&>nav]:p-0">
+              {footerSummary({
+                totalRecords: data.length,
+                filteredRecords: filteredData.length,
+                selectedCount: selectedIds.length,
+                data,
+              })}
+            </div>
           ) : (
             <>
               {/* 1 hàng duy nhất: nhãn phụ ẩn theo breakpoint (giữ title), chữ dài tự cắt "…" */}
@@ -2478,9 +2481,9 @@ export function BaseDataGrid<T = any>({
                 )}
                 {(pinnedColumnIds.left.length > 0 || (pinnedColumnIds.right?.length || 0) > 0) && (
                   <>
-                    <span className="hidden xl:inline shrink-0" aria-hidden="true">•</span>
+                    {/* Rule 25 mục 6: trạng thái cố định cột đã thấy trên lưới — chỉ để cho trình đọc màn hình. */}
                     <span
-                      className="hidden xl:inline truncate min-w-0 text-slate-500 dark:text-slate-400 tabular-nums"
+                      className="sr-only"
                       title={`Đang cố định: ${pinnedColumnIds.left.length + (pinnedColumnIds.right?.length || 0)} cột`}
                     >
                       Đang cố định: {pinnedColumnIds.left.length + (pinnedColumnIds.right?.length || 0)} cột

@@ -232,7 +232,7 @@ export const Sidebar: React.FC = () => {
         aria-current={active ? 'page' : undefined}
         className={`group/item relative flex items-center gap-2 min-h-[32px] pl-2.5 pr-2 py-1 rounded-lg text-[12.5px] leading-snug transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           active
-            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--sidebar-active-bar)]'
+            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)] font-semibold shadow-[0_1px_2px_rgb(15_23_42/0.06),0_4px_12px_-6px_rgb(15_23_42/0.12)] ring-1 ring-inset ring-[var(--sidebar-border)]'
             : 'text-[var(--sidebar-fg)] font-normal hover:text-[var(--sidebar-hover-fg)] hover:bg-[var(--sidebar-hover-bg)]'
         }`}
       >
@@ -443,7 +443,7 @@ export const Sidebar: React.FC = () => {
       )}
 
       <aside
-        className={`flex flex-row border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] select-none overflow-hidden ${asideCls}`}
+        className={`glass-shell flex flex-row border-r border-[var(--sidebar-border)] text-[var(--sidebar-fg)] select-none overflow-hidden ${asideCls}`}
         aria-label="Menu chức năng"
         aria-hidden={!isDesktop && !isMobileOpen ? true : undefined}
         {...(!isDesktop && !isMobileOpen ? ({ inert: '' } as Record<string, string>) : {})}
@@ -517,12 +517,9 @@ export const Sidebar: React.FC = () => {
             {/* Tiêu đề phân hệ đang chọn */}
             <div className="h-14 short:h-12 shrink-0 px-3 border-b border-[var(--sidebar-border)]/70 flex items-center justify-between gap-1.5">
               <div className="min-w-0 leading-tight">
-                <h2 className="text-[13px] font-bold text-[var(--sidebar-heading-fg)] truncate">
+                <h2 className="text-[13px] font-bold text-[var(--sidebar-heading-fg)] truncate" title={`${activeRail.label} — ${activeRail.subtitle}`}>
                   {activeRail.label}
                 </h2>
-                <p className="text-[10.5px] text-[var(--sidebar-muted)] truncate mt-0.5 short:hidden">
-                  {activeRail.subtitle}
-                </p>
               </div>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -600,14 +597,9 @@ export const Sidebar: React.FC = () => {
             {/* Chân cột phải tinh gọn */}
             <div className="shrink-0 px-3 py-2 border-t border-[var(--sidebar-border)]/70 flex items-center gap-2">
               <ShdLogo variant="full" size="sm" className="h-5" />
-              <div className="min-w-0 leading-tight">
-                <span className="text-[10.5px] font-semibold text-[var(--sidebar-heading-fg)] block truncate">
-                  OneERP
-                </span>
-                <span className="text-[9.5px] text-[var(--sidebar-muted)] block truncate">
-                  Tập đoàn Giáo dục SHD
-                </span>
-              </div>
+              <span className="min-w-0 truncate text-[10.5px] font-semibold text-[var(--sidebar-heading-fg)]" title="OneERP — Tập đoàn Giáo dục SHD">
+                OneERP
+              </span>
             </div>
           </div>
         )}

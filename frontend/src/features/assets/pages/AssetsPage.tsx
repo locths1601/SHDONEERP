@@ -337,7 +337,6 @@ export const AssetsPage: React.FC = () => {
       title="Danh sách tài sản"
       subtitle="Quản lý vòng đời tài sản, công cụ dụng cụ, cấp phát và thu hồi theo pháp nhân."
       breadcrumbs={[{ label: 'Tài sản' }]}
-      headerMeta={<span className="text-xs text-muted-foreground tabular-nums">({totalItems} mục)</span>}
       actions={
         <div className="flex items-center gap-2 lg:flex-nowrap">
           <Button type="button" size="sm" variant="outline" onClick={toggleKpi} title="Bật/tắt thống kê nhanh">
@@ -384,7 +383,7 @@ export const AssetsPage: React.FC = () => {
             />
             <StatCard
               label="Cho mượn / Quá hạn"
-              value={`${summary?.onLoanCount ?? 0} (${summary?.overdueLoanCount ?? 0} trễ)`}
+              value={`${summary?.onLoanCount ?? 0}${(summary?.overdueLoanCount ?? 0) > 0 ? ` (${summary?.overdueLoanCount} trễ)` : ''}`}
               color={(summary?.overdueLoanCount ?? 0) > 0 ? 'red' : 'orange'}
               onClick={() => setQuery({ ...query, overdueOnly: true, status: undefined, pageNumber: 1 })}
             />
@@ -417,7 +416,6 @@ export const AssetsPage: React.FC = () => {
           keyExtractor={(r) => r.id}
           gridStorageKey="assets_registry_list"
           defaultRowHeight="normal"
-          showColumnLetters
           enableExcelMode
           enableConditionalFormatting
           enablePagination={false}

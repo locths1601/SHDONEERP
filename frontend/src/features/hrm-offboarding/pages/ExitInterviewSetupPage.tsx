@@ -534,10 +534,13 @@ const TemplateEditor: React.FC<TemplateEditorProps> = ({ template, onDirtyChange
         <div>
           <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Câu hỏi ({draft.questions.length})</h3>
-              <p className="text-xs text-slate-500">
-                Lưu khi câu hỏi thay đổi sẽ phát hành phiên bản biểu mẫu mới; phiếu đã phát vẫn giữ nguyên bộ câu hỏi lúc phát.
-              </p>
+              {/* Rule 25 §6: ghi chú tĩnh về phiên bản → tooltip của tiêu đề nhóm */}
+              <h3
+                className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+                title="Lưu khi câu hỏi thay đổi sẽ phát hành phiên bản biểu mẫu mới; phiếu đã phát vẫn giữ nguyên bộ câu hỏi lúc phát."
+              >
+                Câu hỏi ({draft.questions.length})
+              </h3>
             </div>
             {(metricsQuery.isError || catalogsQuery.isError) && (
               <Button size="sm" variant="outline" onClick={() => { void metricsQuery.refetch(); void catalogsQuery.refetch(); }}>
@@ -685,10 +688,13 @@ const MetricsTab: React.FC = () => {
     <section className={`${panelCls} min-w-0 p-3`}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Chỉ tiêu chuẩn{metrics.length > 0 && <span className="ml-1 font-normal text-slate-500">({metrics.length})</span>}</h2>
-          <p className="truncate text-xs text-slate-500" title="Gắn câu hỏi của mẫu vào chỉ tiêu để báo cáo gộp được giữa các mẫu / phiên bản.">
-            Gắn câu hỏi của mẫu vào chỉ tiêu để báo cáo gộp được giữa các mẫu / phiên bản.
-          </p>
+          {/* Rule 25 §6: mô tả tĩnh của thẻ → tooltip của tiêu đề */}
+          <h2
+            className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+            title="Gắn câu hỏi của mẫu vào chỉ tiêu để báo cáo gộp được giữa các mẫu / phiên bản."
+          >
+            Chỉ tiêu chuẩn{metrics.length > 0 && <span className="ml-1 font-normal text-slate-500">({metrics.length})</span>}
+          </h2>
         </div>
         <Button size="sm" onClick={() => setEditing('new')} aria-label="Thêm chỉ tiêu" title="Thêm chỉ tiêu">
           <Plus className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Thêm chỉ tiêu</span>

@@ -255,7 +255,8 @@ export function Modal({
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 short:py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-            <div className="min-w-0 pr-3">
+            {/* Rule 25 mục 6: mô tả không thành dòng chữ — tooltip khi trỏ vào tiêu đề, trình đọc màn hình vẫn đọc (sr-only). */}
+            <div className="relative min-w-0 pr-3" title={description || undefined}>
               {typeof title === 'string' ? (
                 <h2 id={titleId} className="text-base sm:text-lg short:text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
                   {title}
@@ -264,7 +265,7 @@ export function Modal({
                 <div id={titleId}>{title}</div>
               )}
               {description && (
-                <p id={descId} className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                <p id={descId} className="sr-only">
                   {description}
                 </p>
               )}

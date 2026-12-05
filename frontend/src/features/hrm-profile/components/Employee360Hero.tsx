@@ -277,10 +277,13 @@ export const Employee360Hero: React.FC<Employee360HeroProps> = ({
                   </span>
                 )}
                 {master.hireDate && (
-                  <span className="inline-flex items-center gap-1 tabular-nums text-slate-500 dark:text-slate-400">
+                  <span
+                    className="inline-flex items-center gap-1 tabular-nums text-slate-500 dark:text-slate-400"
+                    title={tenure ? `Ngày vào làm · thâm niên ${tenure}` : 'Ngày vào làm'}
+                  >
                     <CalendarDays className="h-3 w-3 shrink-0 text-slate-400" />
+                    {/* Thâm niên đã là giá trị chính của thẻ "Thâm niên & Vị trí" ngay dưới → chỉ để ở tooltip */}
                     <span>{formatDate(master.hireDate)}</span>
-                    {tenure && <span>({tenure})</span>}
                   </span>
                 )}
                 {master.directManagerFullName && (

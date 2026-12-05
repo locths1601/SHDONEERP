@@ -366,13 +366,17 @@ export const StudentCardProfileGrid: React.FC<StudentCardProfileGridProps> = ({
                         {row.fullName}
                       </button>
 
-                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {demoParts.length > 0 ? demoParts.join(' · ') : 'Chưa cập nhật nhân khẩu học'}
-                      </div>
-
-                      {(row.educationLevelName || row.degreeName) && (
-                        <div className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                          {[row.educationLevelName, row.degreeName].filter(Boolean).join(' · ')}
+                      {/* Rule 25 §6: một dòng phụ duy nhất; học vấn chuyển vào tooltip, bỏ câu "Chưa cập nhật" khi trống. */}
+                      {(demoParts.length > 0 || row.educationLevelName || row.degreeName) && (
+                        <div
+                          className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate"
+                          title={[demoParts.join(' · '), [row.educationLevelName, row.degreeName].filter(Boolean).join(' · ')]
+                            .filter(Boolean)
+                            .join(' — ')}
+                        >
+                          {demoParts.length > 0
+                            ? demoParts.join(' · ')
+                            : [row.educationLevelName, row.degreeName].filter(Boolean).join(' · ')}
                         </div>
                       )}
                     </div>
@@ -483,10 +487,8 @@ export const StudentCardProfileGrid: React.FC<StudentCardProfileGridProps> = ({
                               <strong className="text-rose-600 dark:text-rose-400">
                                 {row.dossierOverdueItems} mục quá hạn
                               </strong>
-                            ) : row.dossierCurrentStage ? (
-                              row.dossierCurrentStage
                             ) : (
-                              'Đang theo dõi'
+                              row.dossierCurrentStage ?? null
                             )}
                           </span>
                           {/* Cảnh báo ngoại lệ */}

@@ -128,11 +128,12 @@ export const PipelineTransitionPanel: React.FC<PanelProps> = ({ transitionMode, 
       {strict ? (
         <>
           <TransitionMatrix {...matrix} />
-          <p className="text-[11px] text-slate-500 flex items-start gap-1">
-            <Info className="w-3 h-3 mt-0.5 shrink-0" />
+          {/* Giải thích tĩnh chuyển vào tooltip; chỉ giữ số chuyển ước tính (Rule 25 mục 6). */}
+          <p className="relative text-[11px] text-slate-500 flex items-start gap-1" title={'Cột đánh số theo danh sách giai đoạn. "→ Thất bại" luôn được phép từ mọi giai đoạn chưa kết thúc.'}>
+            <Info className="w-3 h-3 mt-0.5 shrink-0" aria-hidden />
             <span>
-              Cột đánh số theo danh sách giai đoạn. "→ Thất bại" luôn được phép từ mọi giai đoạn chưa kết thúc. Khoảng <span className="tabular-nums font-medium">{estimatedTransitions}</span> chuyển sau
-              biên dịch.
+              <span className="sr-only">Cột đánh số theo danh sách giai đoạn. "→ Thất bại" luôn được phép từ mọi giai đoạn chưa kết thúc. </span>
+              Khoảng <span className="tabular-nums font-medium">{estimatedTransitions}</span> chuyển sau biên dịch.
             </span>
           </p>
         </>

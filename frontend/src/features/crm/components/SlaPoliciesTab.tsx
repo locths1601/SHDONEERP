@@ -15,16 +15,23 @@ const TierCell: React.FC<{ row: SlaPolicyRow; tier: PriorityTier; matrix: SlaPol
   const p = inherited ? effectivePolicy(matrix, null, tier) : own ?? effectivePolicy(matrix, null, tier);
   const reclaim = p.reclaimAfterMinutes != null ? `thu hồi +${formatMinutesVi(p.reclaimAfterMinutes)}` : 'không thu hồi';
   return (
-    <div className="min-w-0 leading-tight py-0.5" title={`Cảnh báo ${formatWarnPercents(p.warnAtPercents)} · ${reclaim}`}>
+    <div className="relative min-w-0 leading-tight py-0.5" title={`Cảnh báo ${formatWarnPercents(p.warnAtPercents)} · ${reclaim}`}>
       <div className="flex items-center gap-1.5 min-w-0">
         <span className={inherited ? 'text-[13px] tabular-nums text-slate-400 italic' : 'text-[13px] tabular-nums font-medium text-slate-800 dark:text-slate-100'}>
           {formatMinutesVi(p.firstResponseMinutes)}
         </span>
         {inherited && <span className="text-[10px] text-slate-400 whitespace-nowrap">{own && !own.isActive ? '(ghi đè tắt)' : '(mặc định)'}</span>}
       </div>
-      <div className="text-[11px] text-slate-500 truncate">
-        {formatWarnPercents(p.warnAtPercents)} · {reclaim}
-      </div>
+      {/* Ô kế thừa: cảnh báo / thu hồi lặp lại dòng mặc định hệ thống — chỉ giữ trong title (Rule 25 mục 6). */}
+      {inherited ? (
+        <span className="sr-only">
+          {formatWarnPercents(p.warnAtPercents)} · {reclaim}
+        </span>
+      ) : (
+        <div className="text-[11px] text-slate-500 truncate">
+          {formatWarnPercents(p.warnAtPercents)} · {reclaim}
+        </div>
+      )}
     </div>
   );
 };
@@ -74,7 +81,9 @@ export const SlaPoliciesTab: React.FC<{ canManage: boolean }> = ({ canManage }) 
       accessorFn: (r) => (r.isSystem ? 'Mặc định' : `${SLA_TIERS.filter((t) => r.tiers[t]?.isActive).length}/3`),
       render: (r) =>
         r.isSystem ? (
-          <span className="text-[12px] text-slate-500">Toàn hệ thống</span>
+          <span className="text-[13px] text-slate-400" title="Toàn hệ thống">
+            —<span className="sr-only">Toàn hệ thống</span>
+          </span>
         ) : (
           <span className="text-[13px] tabular-nums">{SLA_TIERS.filter((t) => r.tiers[t]?.isActive).length}/3 mức</span>
         ),

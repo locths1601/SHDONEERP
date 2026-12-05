@@ -87,6 +87,17 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — T27 merged (no conflict); 0168 re-issues only `sp_Ta_Timecard_Calc_Allowance`; G3 passes and the
   golden catalogue's pending list is empty. Like 0112, 0125, 0141 and 0153, its 0167 grants `hrm.employee.view` to
   groups holding the request type's permissions (Q-PERM-2 default, owner not yet asked to confirm).
+- 2026-12-05 — T26 merged in `87b7143` (no conflict); G9 earns +135 (`TaBalanceCompOffConversionTests`). Small edits
+  outside its lane: setup leave-type flag, a hook in `TaTimecardBatchWriter`, one policy allow-list line. Its
+  posting tests were not written first. Under load three frontend tests timed out (its own, `GradeScalesPage`,
+  otScreens) and passed alone: second sighting of load-dependent frontend timeouts (first: T35).
+- 2026-12-05 — full check of `508b52b` (T34, T28b, T27 merged) in the integration worktree: PASS, backend 2504
+  passed / 2 skipped, frontend 1400 passed (703 s under load).
+- 2026-12-05 — T36 merged in `9adc950` (no conflict): "Xuất Excel" on the timecard toolbar and
+  `GET api/v1/ta/payroll-feed` (locked periods only) from one data object, both behind `ta.timecard.export`. Defaults:
+  Q-EXPORT flat table, one OT column per level-and-rate pair; Q-HOL-3 công lễ in its own column and included in
+  "Công được hưởng"; A24 normal and night minutes only on required non-holiday days. Cells are text because T09's
+  xlsx helper writes strings only: follow-up T36b. No audit entry (environment-gaps #10).
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.

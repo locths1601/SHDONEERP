@@ -150,12 +150,12 @@ export const RepeatableGroupConfigModal: React.FC<RepeatableGroupConfigModalProp
               <Table className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3
+                className="text-base font-bold text-slate-900 dark:text-white"
+                title="Tạo sub-grid nhiều dòng trong Drawer và sinh cột tóm tắt kèm editor trên Lưới nhập nhanh Excel"
+              >
                 Cấu hình Nhóm lặp nhiều dòng (Repeatable Grid)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tạo sub-grid nhiều dòng trong Drawer và sinh cột tóm tắt kèm editor trên Lưới nhập nhanh Excel
-              </p>
             </div>
           </div>
           <button

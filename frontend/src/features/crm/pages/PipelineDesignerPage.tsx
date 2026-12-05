@@ -463,9 +463,11 @@ export const PipelineDesignerPage: React.FC = () => {
             {TRANSITION_MODE_META[draft.transitionMode === 'Strict' ? 'Strict' : 'Free'].label}
           </span>
         ) : (
-          <ChoiceButtons<CrmTransitionMode> ariaLabel="Chế độ chuyển giai đoạn" size="sm" value={draft.transitionMode as CrmTransitionMode} onChange={setMode} options={MODE_OPTIONS} className="shrink-0" />
+          <span className="shrink-0" title={TRANSITION_MODE_META[draft.transitionMode === 'Strict' ? 'Strict' : 'Free'].hint}>
+            <ChoiceButtons<CrmTransitionMode> ariaLabel="Chế độ chuyển giai đoạn" size="sm" value={draft.transitionMode as CrmTransitionMode} onChange={setMode} options={MODE_OPTIONS} className="shrink-0" />
+          </span>
         )}
-        <span className="hidden lg:inline text-[11px] text-slate-500 truncate min-w-0 max-w-[340px]">{TRANSITION_MODE_META[draft.transitionMode === 'Strict' ? 'Strict' : 'Free'].hint}</span>
+        {/* Mô tả chế độ là câu tĩnh — chỉ ở title của nút chọn chế độ (Rule 25 mục 6). */}
         <div className="flex-1 min-w-0 flex items-center gap-1.5 justify-end">
           {readOnly ? (
             draft.changeNote && (

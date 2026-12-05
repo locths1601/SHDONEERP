@@ -68,10 +68,6 @@ export const StudentAvatarViewerModal: React.FC<StudentAvatarViewerModalProps> =
       contentClassName="p-0"
       footer={
         <>
-          <p className="mr-auto hidden min-w-0 items-center gap-1.5 truncate text-xs text-slate-500 sm:flex dark:text-slate-400">
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-blue-500" aria-hidden="true" />
-            <span className="truncate">Tỷ lệ đề xuất: 1:1 (Vuông)</span>
-          </p>
           {hasImage ? (
             <>
               <Button variant="outline" onClick={handleOpenNewTab} icon={<ExternalLink className="h-4 w-4" />}>

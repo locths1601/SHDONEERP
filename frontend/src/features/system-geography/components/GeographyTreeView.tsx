@@ -162,7 +162,9 @@ export const GeographyTreeView: React.FC<GeographyTreeViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0 ml-2">
-            <span className="font-mono text-[11px] text-slate-400">v{node.versionNo ?? 1}</span>
+            {(node.versionNo ?? 1) > 1 && (
+              <span className="font-mono text-[11px] text-slate-400" title="Phiên bản hiệu lực">v{node.versionNo}</span>
+            )}
             <Can permission={GEOGRAPHY_PERMISSIONS.manage}>
               <button
                 type="button"

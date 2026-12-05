@@ -161,7 +161,6 @@ export const AssetRequestsPage: React.FC = () => {
       title="Đề xuất & Duyệt cấp phát"
       subtitle="Tiếp nhận yêu cầu cấp phát/mượn tài sản từ nhân sự, phê duyệt và xuất kho theo phiếu."
       breadcrumbs={[{ label: 'Tài sản', href: '/assets' }, { label: 'Đề xuất cấp phát' }]}
-      headerMeta={<span className="text-xs text-muted-foreground tabular-nums">({totalItems} phiếu)</span>}
       actions={
         <Can permission={ASSET_PERMISSIONS.requestCreate}>
           <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
@@ -191,7 +190,6 @@ export const AssetRequestsPage: React.FC = () => {
           keyExtractor={(r) => r.id}
           gridStorageKey="assets_requests_list"
           defaultRowHeight="normal"
-          showColumnLetters
           enableExcelMode
           enablePagination={false}
           loading={isLoading}

@@ -121,8 +121,9 @@ export const NotificationPreferencesPage: React.FC = () => {
 
         <section className={cn(FORM_SECTION, 'p-0 overflow-hidden')} aria-label="Kênh nhận theo sự kiện">
           <header className="flex items-center gap-2 px-4 py-2.5 short:py-2 border-b border-slate-200/80 dark:border-slate-800">
-            <h3 className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">Kênh nhận theo sự kiện</h3>
-            <span className="text-xs text-slate-500 truncate">Mặc định theo cấu hình hệ thống; sự kiện bắt buộc không tắt được.</span>
+            <h3 className="text-[13px] font-semibold text-slate-800 dark:text-slate-100" title="Mặc định theo cấu hình hệ thống; sự kiện bắt buộc không tắt được.">
+              Kênh nhận theo sự kiện
+            </h3>
           </header>
           {form.events.length === 0 ? (
             <EmptyState icon={<SlidersHorizontal className="w-6 h-6" />} title="Chưa có sự kiện thông báo nào đang bật" description="Quản trị viên bật sự kiện ở màn Sự kiện thông báo." />
@@ -150,7 +151,7 @@ export const NotificationPreferencesPage: React.FC = () => {
                           <tr key={r.eventCode} className="border-b border-slate-100 dark:border-slate-800">
                             <td className="px-4 py-1.5">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="truncate text-slate-800 dark:text-slate-100" title={r.name}>
+                                <span className="truncate text-slate-800 dark:text-slate-100" title={`${r.name} (${r.eventCode})`}>
                                   {r.name}
                                 </span>
                                 {r.isMandatory && (
@@ -160,7 +161,6 @@ export const NotificationPreferencesPage: React.FC = () => {
                                 )}
                                 {isOverridden(r) && <span className="text-[10px] text-blue-600 dark:text-sky-400 shrink-0">Đã tùy chỉnh</span>}
                               </div>
-                              <div className="text-[11px] font-mono text-slate-500">{r.eventCode}</div>
                             </td>
                             <td className="px-3 py-1.5">
                               <SeverityBadge severity={r.severity} />

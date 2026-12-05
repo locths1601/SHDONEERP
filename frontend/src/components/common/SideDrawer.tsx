@@ -28,6 +28,15 @@ export interface SideDrawerProps {
 }
 
 /** Rule 20: < md luôn full màn hình; từ md theo lựa chọn chung của người dùng (70% | 100%). */
+/** Chữ thuần của một ReactNode (để làm tooltip cho phụ đề truyền vào dạng JSX). */
+function nodeText(node: React.ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).join('');
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) return nodeText(node.props.children);
+  return '';
+}
+
 const SCALE_CLASSES = {
   '70': 'w-full max-w-none sm:max-w-none md:w-[70vw] md:max-w-[70vw]',
   '100': 'w-full max-w-none sm:max-w-none md:w-screen md:max-w-none',
@@ -111,7 +120,8 @@ export function SideDrawer({
                         {icon}
                       </div>
                     )}
-                    <div className="min-w-0 text-left">
+                    {/* Rule 25 mục 6: phụ đề không thành dòng chữ — tooltip khi trỏ vào tiêu đề, trình đọc màn hình vẫn đọc (sr-only). */}
+                    <div className="relative min-w-0 text-left" title={subtitle ? nodeText(subtitle) || undefined : undefined}>
                       {typeof title === 'string' ? (
                         <SheetTitle className="text-base short:text-sm font-bold text-foreground truncate">
                           {title}
@@ -120,7 +130,7 @@ export function SideDrawer({
                         title
                       )}
                       {subtitle && (
-                        <SheetDescription asChild className="text-xs text-muted-foreground truncate mt-0.5 short:hidden">
+                        <SheetDescription asChild className="sr-only">
                           <div>{subtitle}</div>
                         </SheetDescription>
                       )}

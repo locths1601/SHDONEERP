@@ -168,6 +168,7 @@ public class TaLeaveTypeDto : TaConfigItemDto
 {
     public string PayType { get; set; } = TaLeavePayTypes.Paid;
     public bool DeductBalance { get; set; }
+    public bool DebitsCompOff { get; set; }
     public bool AllowDay { get; set; }
     public bool AllowHalfDay { get; set; }
     public bool AllowHour { get; set; }
@@ -406,6 +407,8 @@ public interface ITaLeaveTypeFields
 {
     string PayType { get; }
     bool DeductBalance { get; }
+    /// <summary>Trừ sổ nghỉ bù thay quỹ phép (T26).</summary>
+    bool DebitsCompOff { get; }
     bool AllowDay { get; }
     bool AllowHalfDay { get; }
     bool AllowHour { get; }
@@ -418,6 +421,7 @@ public class CreateTaLeaveTypeRequest : TaCreateRequestBase, ITaLeaveTypeFields
 {
     public string PayType { get; set; } = TaLeavePayTypes.Paid;
     public bool DeductBalance { get; set; }
+    public bool DebitsCompOff { get; set; }
     public bool AllowDay { get; set; } = true;
     public bool AllowHalfDay { get; set; } = true;
     public bool AllowHour { get; set; }
@@ -430,6 +434,7 @@ public class UpdateTaLeaveTypeRequest : TaUpdateRequestBase, ITaLeaveTypeFields
 {
     public string PayType { get; set; } = TaLeavePayTypes.Paid;
     public bool DeductBalance { get; set; }
+    public bool DebitsCompOff { get; set; }
     public bool AllowDay { get; set; } = true;
     public bool AllowHalfDay { get; set; } = true;
     public bool AllowHour { get; set; }

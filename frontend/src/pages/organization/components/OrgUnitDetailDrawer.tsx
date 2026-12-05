@@ -372,7 +372,10 @@ export const OrgUnitDetailDrawer: React.FC<OrgUnitDetailDrawerProps> = ({
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-border bg-muted/40 p-3">
+                  <div
+                    className="rounded-xl border border-border bg-muted/40 p-3"
+                    title={canViewPositions ? undefined : 'Định biên chức danh — theo phân quyền HRM'}
+                  >
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Định biên chức danh
                     </div>
@@ -381,16 +384,21 @@ export const OrgUnitDetailDrawer: React.FC<OrgUnitDetailDrawerProps> = ({
                         ? `${positionSummary.totalOccupied}/${positionSummary.hasUnlimited ? '∞' : positionSummary.totalQuota || 0}`
                         : '—'}
                     </div>
-                    <div className="text-[11px] text-muted-foreground tabular-nums">
-                      {canViewPositions
-                        ? positionSummary.fillPct != null
+                    {canViewPositions ? (
+                      <div className="text-[11px] text-muted-foreground tabular-nums">
+                        {positionSummary.fillPct != null
                           ? `Lấp đầy ${positionSummary.fillPct}% · ${positions.length} chức vụ`
-                          : `${positions.length} chức vụ`
-                        : 'Theo phân quyền HRM'}
-                    </div>
+                          : `${positions.length} chức vụ`}
+                      </div>
+                    ) : (
+                      <span className="sr-only">Theo phân quyền HRM</span>
+                    )}
                   </div>
 
-                  <div className="rounded-xl border border-border bg-muted/40 p-3">
+                  <div
+                    className="rounded-xl border border-border bg-muted/40 p-3"
+                    title={`Cấp L${enrichedNode ? enrichedNode.level : 0}`}
+                  >
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Trưởng đơn vị
                     </div>
@@ -404,21 +412,18 @@ export const OrgUnitDetailDrawer: React.FC<OrgUnitDetailDrawerProps> = ({
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-muted-foreground tabular-nums">
-                      Cấp L{enrichedNode ? enrichedNode.level : 0}
-                    </div>
                   </div>
                 </div>
 
                 {/* Thông tin định danh & quản trị */}
                 <div className="rounded-xl border border-border bg-card p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <h3
+                      className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                      title={`Thứ tự hiển thị: ${detail.sortOrder}`}
+                    >
                       Hồ sơ Đơn vị tổ chức
                     </h3>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      Thứ tự: {detail.sortOrder}
-                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-xs">
@@ -725,12 +730,12 @@ export const OrgUnitDetailDrawer: React.FC<OrgUnitDetailDrawerProps> = ({
                           </span>
                         </div>
 
-                        <div className="text-muted-foreground">
-                          Lý do:{' '}
-                          <span className="font-medium text-foreground">
-                            {hist.changeReason || '—'}
-                          </span>
-                        </div>
+                        {hist.changeReason && (
+                          <div className="text-muted-foreground">
+                            Lý do:{' '}
+                            <span className="font-medium text-foreground">{hist.changeReason}</span>
+                          </div>
+                        )}
 
                         <div className="text-[11px] text-muted-foreground pt-1.5 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 tabular-nums">
                           <span>Người thực hiện: {hist.actorUsername || 'Hệ thống'}</span>

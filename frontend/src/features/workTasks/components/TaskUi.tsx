@@ -242,7 +242,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               'inline-flex items-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
-              size === 'sm' ? 'h-7 short:h-6 px-2.5 text-[12px]' : 'h-8 short:h-7 px-3 text-[13px]',
+              size === 'sm' ? 'h-[21px] short:h-[18px] px-2 text-[11px]' : 'h-6 short:h-[21px] px-2.5 text-xs',
               active
                 ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-700'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

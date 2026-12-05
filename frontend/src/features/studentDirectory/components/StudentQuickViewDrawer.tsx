@@ -31,6 +31,13 @@ import { StudentFinanceTab } from '../../studentFinance/components/StudentFinanc
 import { cn } from '@/lib/utils';
 import { getApplicationStatusMeta } from '@/features/studentWorkspace/utils/dossierInsights';
 
+/** Rule 25 §6: ô trống hiện "—" mờ thay vì lặp "Chưa cập nhật" ở mọi ô (giữ nghĩa trong tooltip + sr-only). */
+const NOT_SET = (
+  <span className="text-slate-400 dark:text-slate-500 font-normal" title="Chưa cập nhật">
+    —<span className="sr-only">Chưa cập nhật</span>
+  </span>
+);
+
 interface StudentQuickViewDrawerProps {
   partyId: string | null;
   isOpen: boolean;
@@ -187,7 +194,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                       Số điện thoại chính
                     </span>
                     <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-                      {profile.primaryPhone || 'Chưa cập nhật'}
+                      {profile.primaryPhone || NOT_SET}
                     </span>
                   </div>
                   <div>
@@ -195,7 +202,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                       Email liên hệ
                     </span>
                     <span className="font-medium text-slate-800 dark:text-slate-200">
-                      {profile.primaryEmail || 'Chưa cập nhật'}
+                      {profile.primaryEmail || NOT_SET}
                     </span>
                   </div>
                   <div>
@@ -203,7 +210,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                       Tỉnh/Thành thường trú
                     </span>
                     <span className="text-slate-800 dark:text-slate-200">
-                      {profile.permanentAddress?.provinceName || 'Chưa cập nhật'}
+                      {profile.permanentAddress?.provinceName || NOT_SET}
                     </span>
                   </div>
                   <div>
@@ -211,7 +218,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                       Địa chỉ chi tiết thường trú
                     </span>
                     <span className="text-slate-800 dark:text-slate-200">
-                      {[profile.permanentAddress?.detail, profile.permanentAddress?.wardName].filter(Boolean).join(', ') || 'Chưa cập nhật'}
+                      {[profile.permanentAddress?.detail, profile.permanentAddress?.wardName].filter(Boolean).join(', ') || NOT_SET}
                     </span>
                   </div>
                 </div>
@@ -229,7 +236,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                       Trình độ văn hóa
                     </span>
                     <span className="font-medium text-slate-800 dark:text-slate-200">
-                      {profile.educationLevelName || 'Chưa cập nhật'}
+                      {profile.educationLevelName || NOT_SET}
                     </span>
                   </div>
                   <div>
@@ -237,7 +244,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                       Trường đã / đang học
                     </span>
                     <span className="font-medium text-slate-800 dark:text-slate-200">
-                      {profile.schoolName || 'Chưa cập nhật'}
+                      {profile.schoolName || NOT_SET}
                     </span>
                   </div>
                 </div>
@@ -262,7 +269,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                   ].map(([label, value]) => (
                     <div key={label as string}>
                       <span className="text-slate-500 dark:text-slate-400 block text-[11px]">{label}</span>
-                      <span className="font-medium text-slate-800 dark:text-slate-200">{value || 'Chưa cập nhật'}</span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">{value || NOT_SET}</span>
                     </div>
                   ))}
                 </div>
@@ -384,14 +391,16 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                         ) : (
                           <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
                         )}
-                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                        <span
+                          className="font-medium text-slate-800 dark:text-slate-200"
+                          title={`Trọng số: ${crit.weight}đ`}
+                        >
                           {crit.label}
                         </span>
-                        <span className="text-[10px] text-slate-400">({crit.weight}đ)</span>
                       </div>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         {crit.completed ? (
-                          'Đạt'
+                          <span className="sr-only">Đạt</span>
                         ) : (
                           <span className="italic text-rose-500">Chưa có</span>
                         )}

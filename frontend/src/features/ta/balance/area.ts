@@ -1,10 +1,12 @@
-import { PiggyBank, Wallet } from 'lucide-react';
+import { Clock, Hourglass, PiggyBank, Wallet } from 'lucide-react';
 import { defineTaArea } from '../shared';
 import { TA_LEAVE_BALANCE_VIEW_PERMISSION } from './constants';
+import { MyCompOffPage } from './pages/MyCompOffPage';
 import { MyLeaveBalancePage } from './pages/MyLeaveBalancePage';
+import { TaCompOffLedgerPage } from './pages/TaCompOffLedgerPage';
 import { TaLeaveBalancePage } from './pages/TaLeaveBalancePage';
 
-/** TA-4: Quỹ phép — khai báo / nhập quỹ và số dư (HR) + quỹ của tôi (tự phục vụ). Sổ nghỉ bù thêm ở T26. */
+/** TA-4: Quỹ phép — khai báo / nhập quỹ và số dư (HR) + quỹ của tôi (tự phục vụ); sổ nghỉ bù (T26) cho HR và tự phục vụ. */
 export default defineTaArea({
   key: 'balance',
   screens: [
@@ -31,6 +33,31 @@ export default defineTaArea({
         label: 'Quỹ phép của tôi',
         icon: PiggyBank,
         keywords: 'quy phep cua toi so ngay phep con lai phep nam leave balance',
+      },
+    },
+    {
+      // Quyền xem chung với quỹ phép (ta.leave_balance.view); điều chỉnh cần ta.leave_balance.edit.
+      path: 'ta/comp-off-ledger',
+      permission: TA_LEAVE_BALANCE_VIEW_PERMISSION,
+      page: TaCompOffLedgerPage,
+      nav: {
+        group: 'ta',
+        order: 61,
+        label: 'Sổ nghỉ bù',
+        icon: Hourglass,
+        keywords: 'so nghi bu ot nghi bu comp off ledger he so ot het han dieu chinh',
+      },
+    },
+    {
+      path: 'me/comp-off',
+      permission: null,
+      page: MyCompOffPage,
+      nav: {
+        group: 'me',
+        order: 31,
+        label: 'Sổ nghỉ bù của tôi',
+        icon: Clock,
+        keywords: 'so nghi bu cua toi ot nghi bu con lai comp off',
       },
     },
   ],

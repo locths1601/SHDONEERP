@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Gauge, Plus, Save } from 'lucide-react';
+import { Gauge, Info, Plus, Save } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/common/DataGrid';
 import { Button } from '@/components/common/Button';
 import { CustomSelect } from '@/components/common/CustomSelect';
@@ -218,7 +218,16 @@ export const QuotasTab: React.FC<{ canManage: boolean }> = ({ canManage }) => {
           const u = quotaUsage(r);
           return u.tone === 'danger' || u.tone === 'warning' ? { isWarning: true } : null;
         }}
-        toolbarExtraLeft={<span className="hidden md:inline text-xs text-slate-500 whitespace-nowrap">Tính theo ngày (giờ Việt Nam); tin bị chặn không tính vào hạn mức.</span>}
+        toolbarExtraLeft={
+          <span
+            className="hidden md:inline-flex items-center text-slate-400"
+            title="Tính theo ngày (giờ Việt Nam); tin bị chặn không tính vào hạn mức."
+            aria-label="Tính theo ngày (giờ Việt Nam); tin bị chặn không tính vào hạn mức."
+            role="note"
+          >
+            <Info className="w-3.5 h-3.5" aria-hidden />
+          </span>
+        }
         toolbarExtraRight={
           canManage ? (
             <Button size="sm" icon={Plus} onClick={() => setCreating(true)} title="Thêm hạn mức" aria-label="Thêm hạn mức">

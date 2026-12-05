@@ -76,7 +76,11 @@ const FactCell: React.FC<{ label: string; value?: React.ReactNode; mono?: boolea
     <div className="text-2xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</div>
     <div className={`mt-0.5 truncate text-sm font-medium text-slate-800 dark:text-slate-100 ${mono ? 'font-mono tabular-nums' : ''}`}>
       {value === undefined || value === null || value === '' ? (
-        <span className="font-normal italic text-slate-400 dark:text-slate-500">Chưa cập nhật</span>
+        // Rule 25 §6: không lặp "Chưa cập nhật" ở mọi ô — chỉ hiện "—" mờ, nghĩa để ở tooltip / trình đọc màn hình
+        <span className="font-normal text-slate-400 dark:text-slate-500" title="Chưa cập nhật">
+          <span aria-hidden="true">—</span>
+          <span className="sr-only">Chưa cập nhật</span>
+        </span>
       ) : (
         value
       )}
@@ -520,9 +524,15 @@ export const EmployeeOverview360: React.FC<EmployeeOverview360Props> = ({
           </div>
           {!resigned && (
             <Can permission="hrm.action.create">
-              <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-                Đổi đơn vị, vị trí, quản lý hoặc lương qua <strong>Ghi nhận thay đổi</strong> để lưu quyết định.
-                <Button size="sm" variant="outline" className="mt-2 w-full" onClick={() => onRecordChange()}>
+              <div className="mt-3">
+                {/* Rule 25 §6: câu hướng dẫn tĩnh → tooltip của nút */}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => onRecordChange()}
+                  title="Đổi đơn vị, vị trí, quản lý hoặc lương qua Ghi nhận thay đổi để lưu quyết định"
+                >
                   Ghi nhận thay đổi
                 </Button>
               </div>

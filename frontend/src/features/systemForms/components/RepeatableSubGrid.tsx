@@ -82,13 +82,13 @@ export function RepeatableSubGrid<T extends Record<string, any>>({
           {title && (
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
               <BookOpen className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-              <span>
+              <span title={description || undefined}>
                 {title} ({items.length}
                 {maxRows ? `/${maxRows}` : ''})
               </span>
             </div>
           )}
-          {description && (
+          {description && !title && (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>
           )}
         </div>

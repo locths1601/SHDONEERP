@@ -15,6 +15,9 @@ export type ThemeRadius = 'sharp' | 'default' | 'rounded' | 'pill';
 /** Mật độ hiển thị giao diện. */
 export type ThemeDensity = 'compact' | 'comfortable' | 'spacious';
 
+/** Chất liệu bề mặt khung ứng dụng: phẳng (đặc) hoặc kính mờ (glassmorphism). */
+export type ThemeMaterial = 'solid' | 'glass';
+
 /** Phân nhóm bộ giao diện trong Theme Studio. */
 export type ThemePresetCategory = 'brand' | 'enterprise' | 'modern' | 'dark';
 
@@ -56,10 +59,12 @@ export interface ThemePreset {
   defaultMode: ThemeMode;
   /** Bo góc gợi ý của preset (mặc định `'default'`). */
   defaultRadius?: ThemeRadius;
+  /** Chất liệu khung (menu, đầu trang, trang chủ). Mặc định `'solid'`. */
+  material?: ThemeMaterial;
 }
 
 /** Mã preset mặc định toàn hệ thống (dựa theo logo SHD). */
-export const DEFAULT_THEME_PRESET_ID = 'shd-crimson';
+export const DEFAULT_THEME_PRESET_ID = 'shd-glass';
 
 /** Cấu hình bo góc & mật độ mặc định. */
 export const DEFAULT_APPEARANCE: ThemeAppearanceConfig = {
@@ -92,18 +97,40 @@ export const THEME_CATEGORY_LABELS: Record<ThemePresetCategory | 'all', string> 
 };
 
 /**
- * Thư viện 13 bộ giao diện hiện đại (lấy cảm hứng từ logo SHD, TweakCN, Radix Colors,
+ * Thư viện 14 bộ giao diện (lấy cảm hứng từ logo SHD, TweakCN, Radix Colors,
  * Catppuccin, Nord và Tokyo Night).
- * Mặc định: **SHD Đỏ Chuẩn** — nền trắng `#FFFFFF`, điểm nhấn đỏ logo `#D92528`,
- * nút hành động đỏ cam nhạt `#E86245`.
+ * Mặc định: **SHD Kính Mờ** — khung kính mờ trên nền ánh sáng thương hiệu, điểm nhấn đỏ logo
+ * `#D92528`, nút hành động đỏ cam nhạt `#E86245`.
  */
 export const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'shd-glass',
+    name: 'SHD Kính Mờ',
+    description: 'Menu & trang chủ kính mờ trên nền ánh đỏ SHD, đổi sắc theo giờ trong ngày',
+    category: 'brand',
+    badge: 'Mặc định',
+    colors: {
+      accent: '#D92528',
+      button: '#E86245',
+      background: '#EDEFF4',
+      sidebar: '#F6F7FA',
+    },
+    darkColors: {
+      accent: '#EF4447',
+      button: '#F27254',
+      background: '#0B0C11',
+      sidebar: '#14161D',
+    },
+    defaultMode: 'light',
+    defaultRadius: 'default',
+    material: 'glass',
+  },
   {
     id: 'shd-crimson',
     name: 'SHD Đỏ Chuẩn',
     description: 'Nền trắng tinh khiết, điểm nhấn đỏ logo SHD, nút đỏ cam nhạt',
     category: 'brand',
-    badge: 'Mặc định',
+    badge: 'Phẳng',
     colors: {
       accent: '#D92528',
       button: '#E86245',

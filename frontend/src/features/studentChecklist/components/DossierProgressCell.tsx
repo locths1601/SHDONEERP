@@ -35,7 +35,7 @@ interface CellProps {
 
 /**
  * Cột "Tiến độ hồ sơ" trên danh sách học viên — tối đa 2 dòng:
- * dòng 1: thanh tiến độ · % · đạt/tổng · mức; dòng 2: số quá hạn · giai đoạn · cảnh báo phụ.
+ * dòng 1: thanh tiến độ · % · mức (đạt/tổng trong tooltip); dòng 2: số quá hạn · giai đoạn · cảnh báo phụ.
  */
 export const DossierProgressCell: React.FC<CellProps> = ({
   level, percent, passed, total, overdue, currentStage, nextDueDate, overdueItemsCsv, templateName, extras,
@@ -69,7 +69,7 @@ export const DossierProgressCell: React.FC<CellProps> = ({
           <div className={`h-full ${LEVEL_TONE[lv].bar}`} style={{ width: `${pct}%` }} />
         </div>
         <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 tabular-nums">{pct}%</span>
-        <span className="text-[10px] text-slate-400 tabular-nums">{passed ?? 0}/{total ?? 0}</span>
+        {/* Rule 25 §6: "đạt/tổng" lặp lại phần trăm — đã có trong tooltip của ô. */}
         <DossierProgressBadge level={lv} />
       </div>
       <div className="mt-0.5 flex items-center gap-1.5 min-w-0 text-[11px] leading-4 text-slate-500 dark:text-slate-400">

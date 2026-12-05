@@ -345,8 +345,9 @@ export const DecisionTypesPage: React.FC = () => {
       {legalEntityId && (
         <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-slate-500"
           title='Ô có nhãn "Riêng" đang khác cấu hình chung. Chọn lại đúng giá trị chung để bỏ phần riêng.'>
+          {/* Rule 25 §6: chú giải tĩnh chỉ ở tooltip + trình đọc màn hình */}
           <Info className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden 2xl:inline">Nhãn "Riêng" = khác cấu hình chung</span>
+          <span className="sr-only">Nhãn "Riêng" = khác cấu hình chung</span>
         </span>
       )}
     </div>

@@ -391,9 +391,8 @@ export const TemplateDetailDrawer: React.FC<Props> = ({ templateId, onClose }) =
         <section className={FORM_SECTION} aria-label="Lịch sử phiên bản">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-slate-500" />
-            <h3 className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">Lịch sử phiên bản</h3>
+            <h3 className="text-[13px] font-semibold text-slate-800 dark:text-slate-100" title="Bản đã duyệt không sửa được — sửa sẽ tạo phiên bản mới.">Lịch sử phiên bản</h3>
             <span className="text-[11px] text-slate-500 tabular-nums">{t.versions.length}</span>
-            <span className="ml-auto text-[11px] text-slate-500 hidden sm:inline">Bản đã duyệt không sửa được — sửa sẽ tạo phiên bản mới.</span>
           </div>
           {t.versions.length === 0 ? (
             <p className="text-xs text-slate-500">Chưa có phiên bản.</p>

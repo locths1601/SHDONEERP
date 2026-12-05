@@ -80,22 +80,22 @@ export const TodayTasksPanel: React.FC<{ className?: string }> = ({ className })
   const tasks = data ? visibleTasks(data.items) : [];
 
   return (
-    <section className={cn('rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900', className)}
+    <section className={cn('glass-panel rounded-2xl', className)}
       aria-labelledby="today-tasks-title">
-      <header className="flex h-11 items-center gap-2 border-b border-slate-100 px-3 dark:border-slate-800 sm:px-4">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"><ListTodo className="h-3.5 w-3.5" /></span>
-        <h2 id="today-tasks-title" className="text-sm font-semibold text-slate-800 dark:text-slate-100">Việc cần làm hôm nay</h2>
+      <header className="glass-divider flex h-11 items-center gap-2 border-b px-3 sm:px-4">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-soft text-primary"><ListTodo className="h-3.5 w-3.5" /></span>
+        <h2 id="today-tasks-title" className="text-[13px] font-semibold text-foreground">Việc cần làm hôm nay</h2>
       </header>
       {isLoading ? (
-        <div className="grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />)}
+        <div className="grid gap-2 p-3 sm:grid-cols-2">
+          {[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-foreground/5" />)}
         </div>
       ) : tasks.length === 0 ? (
-        <p className="flex items-center gap-1.5 px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+        <p className="flex items-center gap-1.5 px-4 py-3 text-xs text-muted-foreground">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Không có việc nào đang chờ bạn.
         </p>
       ) : (
-        <ul className="grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-x-4 overflow-hidden px-2 py-1.5 sm:grid-cols-2 [&>li:last-child>a]:border-b-0">
           {tasks.map((t) => {
             const v = TODAY_TASKS[t.code];
             const urgent = t.urgentCount > 0 && v.urgent ? v.urgent(t.urgentCount) : null;
@@ -103,15 +103,14 @@ export const TodayTasksPanel: React.FC<{ className?: string }> = ({ className })
             return (
               <li key={t.code}>
                 <Link to={v.href(data!.today.slice(0, 10))}
-                  className={cn('flex min-h-12 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors hover:border-blue-300 hover:bg-blue-50/40 dark:hover:bg-slate-800/60',
-                    allUrgent || urgent ? 'border-rose-200 dark:border-rose-900' : 'border-slate-200 dark:border-slate-700')}>
+                  className="glass-row -mb-px flex min-h-12 items-center gap-2.5 border-b px-2 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                   <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
-                    allUrgent || urgent ? 'bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300' : 'bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300')}>{v.icon}</span>
+                    allUrgent || urgent ? 'bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300' : 'bg-primary-soft text-primary')}>{v.icon}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-slate-800 dark:text-slate-100">{v.text(t.count)}</span>
+                    <span className="block font-medium text-foreground">{v.text(t.count)}</span>
                     {urgent && <span className="block text-xs font-medium text-rose-600 dark:text-rose-400">{urgent}</span>}
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </Link>
               </li>
             );

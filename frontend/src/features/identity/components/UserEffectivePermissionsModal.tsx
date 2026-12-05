@@ -36,10 +36,12 @@ export const UserEffectivePermissionsModal: React.FC<UserEffectivePermissionsMod
               <UserCheck className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Tra cứu Quyền hiệu lực & Phạm vi dữ liệu người dùng</h2>
-              <p className="text-xs text-slate-500">
-                Kiểm toán Direct GBAC: Phân giải quyền thực tế được gán qua các nhóm thành viên kèm Scope cụ thể.
-              </p>
+              <h2
+                className="text-base font-bold text-slate-900"
+                title="Kiểm toán Direct GBAC: Phân giải quyền thực tế được gán qua các nhóm thành viên kèm Scope cụ thể."
+              >
+                Tra cứu Quyền hiệu lực & Phạm vi dữ liệu người dùng
+              </h2>
             </div>
           </div>
           <button

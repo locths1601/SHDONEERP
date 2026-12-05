@@ -354,3 +354,244 @@
     }
   }
 }
+
+/*
+ * Chất liệu khung "SHD Kính Mờ" (preset mặc định, html[data-material='glass']).
+ * Nền: ánh sáng thương hiệu (đỏ SHD, đỏ cam, chàm) đổi sắc theo giờ trong ngày (data-daypart do MainLayout đặt).
+ * Bề mặt: menu, đầu trang và thẻ trang chủ là kính mờ nổi trên nền đó. Preset phẳng dùng cùng class nhưng ra thẻ đặc.
+ */
+@layer components {
+  .app-ambient {
+    display: none;
+  }
+  /*
+   * Nền luôn lạnh (#EDEFF4) với một trường chàm làm đối trọng; buổi trong ngày chỉ đổi
+   * vị trí, độ cao và sắc của "nguồn sáng" ấm (--sun-*) và dải sáng chéo (--band-angle).
+   * Nguồn sáng có lõi sáng, mép rõ, đặt sao cho mép rơi dưới tấm kính chào và cột menu.
+   */
+  html[data-material='glass'] .app-ambient {
+    --amb-ground: #edeff4;
+    --amb-indigo: rgb(92 108 196 / 0.3);
+    --amb-warm: rgb(232 98 69 / 0.22);
+    --sun-x: 34%;
+    --sun-y: 10%;
+    --sun-core: rgb(255 168 140 / 0.75);
+    --sun-mid: rgb(217 37 40 / 0.34);
+    --band-angle: 118deg;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transition: background-position 1.2s ease;
+    background:
+      radial-gradient(circle 15vw at var(--sun-x) var(--sun-y), var(--sun-core), var(--sun-mid) 46%, transparent 72%),
+      linear-gradient(var(--band-angle), transparent 30%, rgb(255 255 255 / 0.55) 38%, rgb(255 255 255 / 0.12) 46%, transparent 53%),
+      radial-gradient(48vw 56vh at 100% 8%, var(--amb-indigo), transparent 70%),
+      radial-gradient(56vw 54vh at 0% 100%, var(--amb-warm), transparent 72%),
+      radial-gradient(40vw 46vh at 96% 100%, rgb(92 108 196 / 0.16), transparent 70%),
+      var(--amb-ground);
+  }
+  /* Hạt mịn để kính "bắt" được ánh sáng thay vì trông như lớp nhựa phẳng. */
+  html[data-material='glass'] .app-ambient::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Sáng: nguồn sáng cao, nhỏ, lạnh hơn; dải sáng dốc. */
+  html[data-material='glass'] .app-ambient[data-daypart='morning'] {
+    --sun-x: 6%;
+    --sun-y: 2%;
+    --sun-core: rgb(255 214 200 / 0.7);
+    --sun-mid: rgb(217 37 40 / 0.26);
+    --amb-indigo: rgb(108 146 222 / 0.36);
+    --band-angle: 132deg;
+  }
+  /* Trưa: nguồn sáng đỉnh đầu. */
+  html[data-material='glass'] .app-ambient[data-daypart='midday'] {
+    --sun-x: 50%;
+    --sun-y: -6%;
+    --sun-core: rgb(255 190 170 / 0.6);
+    --band-angle: 100deg;
+  }
+  /* Chiều: nguồn sáng hạ thấp sang phải, ấm đỏ cam. */
+  html[data-material='glass'] .app-ambient[data-daypart='afternoon'] {
+    --sun-x: 99%;
+    --sun-y: 40%;
+    --sun-core: rgb(255 150 110 / 0.6);
+    --sun-mid: rgb(232 98 69 / 0.28);
+    --band-angle: 104deg;
+  }
+  /* Tối: nguồn sáng sát mép dưới, chàm sâu. */
+  html[data-material='glass'] .app-ambient[data-daypart='evening'] {
+    --sun-x: 60%;
+    --sun-y: 88%;
+    --sun-core: rgb(240 120 120 / 0.62);
+    --sun-mid: rgb(150 60 140 / 0.3);
+    --amb-indigo: rgb(75 79 168 / 0.38);
+    --band-angle: 76deg;
+  }
+  html.dark[data-material='glass'] .app-ambient {
+    --amb-ground: #0b0c11;
+    --amb-indigo: rgb(84 96 210 / 0.36);
+    --amb-warm: rgb(232 98 69 / 0.24);
+    --sun-core: rgb(255 92 80 / 0.62);
+    --sun-mid: rgb(217 37 40 / 0.36);
+  }
+  html.dark[data-material='glass'] .app-ambient[data-daypart='morning'] {
+    --sun-core: rgb(255 120 110 / 0.55);
+    --amb-indigo: rgb(80 130 230 / 0.36);
+  }
+  html.dark[data-material='glass'] .app-ambient[data-daypart='afternoon'] {
+    --sun-core: rgb(255 120 80 / 0.6);
+    --sun-mid: rgb(232 98 69 / 0.36);
+  }
+  html.dark[data-material='glass'] .app-ambient[data-daypart='evening'] {
+    --amb-ground: #09090f;
+    --sun-core: rgb(230 80 120 / 0.5);
+    --sun-mid: rgb(150 60 150 / 0.34);
+    --amb-indigo: rgb(84 78 210 / 0.42);
+  }
+  html.dark[data-material='glass'] .app-ambient::after {
+    opacity: 0.07;
+  }
+  /* Dải sáng chéo dịu hơn trong nền tối. */
+  html.dark[data-material='glass'] .app-ambient {
+    background:
+      radial-gradient(circle 15vw at var(--sun-x) var(--sun-y), var(--sun-core), var(--sun-mid) 46%, transparent 72%),
+      linear-gradient(var(--band-angle), transparent 30%, rgb(255 255 255 / 0.07) 38%, rgb(255 255 255 / 0.02) 46%, transparent 53%),
+      radial-gradient(48vw 56vh at 100% 8%, var(--amb-indigo), transparent 70%),
+      radial-gradient(56vw 54vh at 0% 100%, var(--amb-warm), transparent 72%),
+      var(--amb-ground);
+  }
+
+  /* Khung (menu, đầu trang): chỉ làm mờ phía sau, màu nền lấy từ biến --sidebar-* / --app-header-*. */
+  html[data-material='glass'] .glass-shell {
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  /* Thẻ trang chủ. Preset phẳng: thẻ đặc như cũ. */
+  .glass-panel {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  }
+  html[data-material='glass'] .glass-panel {
+    background-color: var(--glass-bg);
+    border-color: var(--glass-rim);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+
+  /* Tấm kính chính (lời chào): cùng độ nổi với các thẻ khác, chỉ khác ở lớp kính trong hơn một chút. */
+  html[data-material='glass'] .glass-panel-focal {
+    background-color: var(--glass-bg-focal, var(--glass-bg));
+  }
+
+  /* Dòng trong danh sách (việc cần xử lý, việc hôm nay): không viền riêng, chỉ vạch chia và tô khi trỏ. */
+  .glass-row {
+    border-color: hsl(var(--border));
+    border-radius: 0;
+    transition: background-color 0.15s ease;
+  }
+  :is(a, button, li, tr).glass-row:hover {
+    background-color: hsl(var(--muted) / 0.7);
+  }
+  html[data-material='glass'] .glass-row {
+    border-color: var(--glass-divider);
+  }
+  html[data-material='glass'] :is(a, button, li, tr).glass-row:hover {
+    background-color: var(--glass-fill);
+  }
+
+  /* Ô con trong thẻ (lối tắt, chỉ số phụ). */
+  .glass-tile {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  a.glass-tile:hover,
+  button.glass-tile:hover {
+    background-color: hsl(var(--muted));
+  }
+  html[data-material='glass'] .glass-tile {
+    background-color: var(--glass-fill);
+    border-color: var(--glass-rim);
+  }
+  html[data-material='glass'] a.glass-tile:hover,
+  html[data-material='glass'] button.glass-tile:hover {
+    background-color: var(--glass-fill-hover);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 16px -10px rgb(30 20 50 / 0.35);
+  }
+
+  .glass-divider {
+    border-color: hsl(var(--border));
+  }
+  html[data-material='glass'] .glass-divider {
+    border-color: var(--glass-divider);
+  }
+
+  /* Danh sách trong thẻ kính (màn báo cáo / tổng quan): vạch chia mảnh giữa các dòng. */
+  .glass-divide > :not(:first-child) {
+    border-top: 1px solid hsl(var(--border));
+  }
+  html[data-material='glass'] .glass-divide > :not(:first-child) {
+    border-top-color: var(--glass-divider);
+  }
+
+  /* Dải tiêu đề bảng, vùng mở rộng của dòng: lõm hơn thẻ một bậc, vẫn nhìn xuyên được. */
+  .glass-well {
+    background-color: hsl(var(--muted) / 0.55);
+  }
+  html[data-material='glass'] .glass-well {
+    background-color: rgb(30 35 60 / 0.04);
+  }
+  html.dark[data-material='glass'] .glass-well {
+    background-color: rgb(255 255 255 / 0.04);
+  }
+
+  /* Khoảnh khắc chuyển động duy nhất: tấm kính chào "đóng băng" dần khi mở trang chủ. */
+  @keyframes glass-frost-in {
+    from {
+      -webkit-backdrop-filter: blur(2px) saturate(1);
+      backdrop-filter: blur(2px) saturate(1);
+      background-color: rgb(255 255 255 / 0.2);
+    }
+  }
+  html[data-material='glass'] .glass-frost-in {
+    animation: glass-frost-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-material='glass'] .glass-panel {
+      background-color: var(--glass-bg-strong);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-material='glass'] .glass-frost-in {
+      animation: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    html[data-material='glass'] .glass-panel {
+      background-color: var(--glass-bg-strong);
+    }
+  }
+}
+
+@layer components {
+  /* Ô chỉ số trong tấm kính chào: không viền riêng, chỉ sáng lên khi trỏ chuột. */
+  .glass-cell {
+    transition: background-color 0.15s ease;
+  }
+  button.glass-cell:hover {
+    background-color: hsl(var(--muted) / 0.7);
+  }
+  html[data-material='glass'] button.glass-cell:hover {
+    background-color: var(--glass-fill);
+  }
+}

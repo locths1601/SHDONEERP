@@ -75,22 +75,27 @@ export const ExitInterviewReportPage: React.FC = () => {
 
         {isLoading ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />)}
+            {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-900/[0.06] dark:bg-white/[0.06]" />)}
           </div>
         ) : isError ? (
-          <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="glass-panel rounded-xl">
             <QueryErrorState error={error} onRetry={() => refetch()} title="Không tải được báo cáo phân tích nghỉ việc" />
           </div>
         ) : r && s ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Kpi label="Số người nghỉ" value={s.leftCount.toLocaleString('vi-VN')} hint={`${s.voluntaryCount} tự nguyện`} />
-              <Kpi label="Tỷ lệ nghỉ đáng tiếc" value={pct(r.regrettableRate)} hint={`${s.regrettableCount} người`} tone={(r.regrettableRate ?? 0) >= 30 ? 'warn' : undefined} />
+              {/* Rule 25 §6: dòng phụ chỉ hiện phần khác 0 — "0 từ chối · 0 miễn" không thành chữ */}
+              <Kpi label="Số người nghỉ" value={s.leftCount.toLocaleString('vi-VN')} hint={s.voluntaryCount > 0 ? `${s.voluntaryCount} tự nguyện` : undefined} />
+              <Kpi label="Tỷ lệ nghỉ đáng tiếc" value={pct(r.regrettableRate)} hint={s.regrettableCount > 0 ? `${s.regrettableCount} người` : undefined} tone={(r.regrettableRate ?? 0) >= 30 ? 'warn' : undefined} />
               <Kpi label="Tỷ lệ trả lời phiếu" value={pct(r.responseRate)} hint={`${s.interviewAnswered}/${Math.max(0, s.interviewRequired - s.interviewWaived)} phiếu cần trả lời`} />
-              <Kpi label="Phiếu chưa xong" value={s.interviewOpen.toLocaleString('vi-VN')} hint={`${s.interviewDeclined} từ chối · ${s.interviewWaived} miễn`} />
+              <Kpi
+                label="Phiếu chưa xong"
+                value={s.interviewOpen.toLocaleString('vi-VN')}
+                hint={[s.interviewDeclined > 0 ? `${s.interviewDeclined} từ chối` : '', s.interviewWaived > 0 ? `${s.interviewWaived} miễn` : ''].filter(Boolean).join(' · ') || undefined}
+              />
             </div>
             {s.leftCount === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+              <div className="glass-panel rounded-xl">
                 <EmptyState
                   icon={<BarChart3 className="h-6 w-6" />}
                   title="Chưa có dữ liệu nghỉ việc trong kỳ"
@@ -130,7 +135,7 @@ export const ExitInterviewReportPage: React.FC = () => {
 };
 
 const Kpi: React.FC<{ label: string; value: string; hint?: string; tone?: 'warn' }> = ({ label, value, hint, tone }) => (
-  <div className={`rounded-xl border bg-white p-4 short:p-3 shadow-2xs dark:bg-slate-900 ${tone === 'warn' ? 'border-amber-300 dark:border-amber-800/80' : 'border-slate-200 dark:border-slate-800'}`}>
+  <div className={`glass-panel rounded-xl p-4 short:p-3 ${tone === 'warn' ? 'ring-1 ring-inset ring-amber-400/60 dark:ring-amber-700/70' : ''}`}>
     <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
     <p className={`mt-1 text-2xl short:text-xl font-semibold tabular-nums ${tone === 'warn' ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}`}>{value}</p>
     {hint && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
@@ -138,7 +143,7 @@ const Kpi: React.FC<{ label: string; value: string; hint?: string; tone?: 'warn'
 );
 
 const Panel: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+  <section className="glass-panel rounded-xl p-4">
     <h2 className="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</h2>
     {children}
   </section>
@@ -147,7 +152,7 @@ const Panel: React.FC<{ title: string; children: React.ReactNode }> = ({ title, 
 const Meter: React.FC<{ value: number; max: number; tone?: 'blue' | 'rose' | 'emerald' }> = ({ value, max, tone = 'blue' }) => {
   const fill = tone === 'rose' ? 'bg-rose-500' : tone === 'emerald' ? 'bg-emerald-500' : 'bg-blue-600 dark:bg-sky-500';
   return (
-    <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="presentation">
+    <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10" role="presentation">
       <div className={`h-full rounded-full ${fill}`} style={{ width: `${max > 0 ? Math.min(100, (100 * value) / max) : 0}%` }} />
     </div>
   );

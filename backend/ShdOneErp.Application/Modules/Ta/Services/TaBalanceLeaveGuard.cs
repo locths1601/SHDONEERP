@@ -34,6 +34,7 @@ public class TaLeaveBalanceGuard : ITaLeaveBalanceGuard
 
     public async Task<Result?> CheckAsync(TaLeaveRequest request, TaLeaveType leaveType, CancellationToken ct = default)
     {
+        if (leaveType.DebitsCompOff) return await CheckCompOffAsync(request, ct);
         if (!leaveType.DeductBalance) return null;
         var requested = TaLeaveUsage.Of(request, pending: true);
         if (requested.Count == 0) return null;
@@ -70,6 +71,40 @@ public class TaLeaveBalanceGuard : ITaLeaveBalanceGuard
                     + $"(đã trừ đơn đã duyệt và đơn đang chờ duyệt), đơn này cần {Vi(shortfall.RequestedDays)} ngày.");
         }
         return null;
+    }
+
+    /// <summary>
+    /// Đơn nghỉ trừ sổ nghỉ bù (T26, Q-COMP-2 — TBD – default applied: chặn khi không đủ; đơn chờ duyệt giữ chỗ như Q-BAL-1).
+    /// Dùng được = Σ sổ (mọi dòng, kể cả dòng đã hết hạn — v1 chỉ cảnh báo) − phút của các đơn nghỉ bù khác đang chờ duyệt hoặc đã
+    /// duyệt mà tính công chưa ghi dòng dùng nghỉ bù cho ngày đó. Cùng công thức với <c>fn_Ta_CompOff_Pending</c> (migration 0162).
+    /// </summary>
+    private async Task<Result?> CheckCompOffAsync(TaLeaveRequest request, CancellationToken ct)
+    {
+        var requested = request.Intervals.Sum(i => i.Minutes);
+        if (requested <= 0) return null;
+
+        var ledger = await _context.TaCompOffLedger.AsNoTracking()
+            .Where(e => e.EmployeeId == request.EmployeeId)
+            .Select(e => new { e.Minutes, e.SourceType, e.SourceId, e.EntryDate })
+            .ToListAsync(ct);
+        var posted = ledger.Where(e => e.SourceType == TaCompOffSourceTypes.LeaveUse && e.SourceId.HasValue)
+            .Select(e => (e.SourceId!.Value, e.EntryDate)).ToHashSet();
+
+        var compOffTypes = _context.TaLeaveTypes.Where(t => t.DebitsCompOff).Select(t => t.Id);
+        var others = await _context.TaLeaveRequests.AsNoTracking().Include(x => x.Intervals)
+            .Where(x => x.EmployeeId == request.EmployeeId && x.Id != request.Id && compOffTypes.Contains(x.LeaveTypeId)
+                        && (x.Status == TaRequestStatuses.Submitted || x.Status == TaRequestStatuses.Approved))
+            .ToListAsync(ct);
+        var reserved = others.Sum(o => o.Intervals
+            .Where(i => o.Status == TaRequestStatuses.Submitted || !posted.Contains((o.Id, i.WorkDate)))
+            .Sum(i => i.Minutes));
+
+        var available = ledger.Sum(e => e.Minutes) - reserved;
+        return requested <= available
+            ? null
+            : Result.Fail("COMP_OFF_BALANCE_EXCEEDED",
+                $"Sổ nghỉ bù không đủ: còn {Math.Max(available, 0).ToString("N0", ViCulture)} phút (đã trừ đơn nghỉ bù đã duyệt và đang chờ duyệt), "
+                + $"đơn này cần {requested.ToString("N0", ViCulture)} phút.");
     }
 
     /// <summary>Số ngày viết kiểu Việt Nam (0,125) bất kể culture của máy chủ.</summary>

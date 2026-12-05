@@ -71,7 +71,7 @@ export const OpportunityChecklistCard: React.FC<{ opportunity: CrmOpportunityDto
           {groups.map((g) => (
             <section key={g.templateId}>
               <h4 className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1 truncate" title={g.templateCode}>
-                {g.templateName} <span className="font-mono font-normal text-slate-400">{g.templateCode}</span>
+                {g.templateName}
               </h4>
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {g.items.map((it) => {

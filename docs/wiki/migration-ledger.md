@@ -56,7 +56,7 @@ re-issue a returned number.
 
 | 0159 | T34 | employee confirmation and auto-confirm | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0160 returned unused, retired) |
 
-| 0161–0162 | T26 | comp-off ledger | 2026-12-05 | handed out |
+| 0161–0162 | T26 | comp-off ledger | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
 | 0163 | T09 | log export | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0164 returned unused, retired) |
 
@@ -66,4 +66,6 @@ re-issue a returned number.
 
 | 0169–0170 | T29 | conditional extra approval levels | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0171**.
+| 0171 | T36 | Excel export and payroll feed | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0172 returned unused, retired) |
+
+Next free number on 2026-12-05: **0173**.

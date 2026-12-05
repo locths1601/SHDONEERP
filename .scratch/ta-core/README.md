@@ -31,6 +31,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [E02](issues/E02-spa-token-refresh-agent-account.md) | SPA token refresh and dev-only agent account | env | env | — | done `0632f71` |
 | [E03](issues/E03-guardrails-agent-docs-guard-tests.md) | Guardrails: agent pointers, coding standards, guard tests, pre-commit check | env | env | E01, E02 | done `f80cf77` |
 | [E04](issues/E04-check-fails-fast-on-stale-lane-db.md) | check.ps1 fails fast on a stale lane database | env | env | E01 | done `289f731` |
+| [E05](issues/E05-frontend-tests-time-out-under-load.md) | Frontend unit tests time out under load | env | env | E01 | ready-for-agent |
 | [T01](issues/01-prefactor-backend-ta-composition-seams.md) | Prefactor: backend TA composition seams | pre | all backend | — | done `484b1ab` |
 | [T02](issues/02-prefactor-frontend-ta-composition-seams.md) | Prefactor: frontend TA composition seams | pre | all frontend | — | done `713db67` |
 | [T03](issues/03-prefactor-sp-executor-table-parameters.md) | Prefactor: SP executor table parameters + per-call timeout, GUID list type | pre | platform | — | done `687c4de` |
@@ -56,7 +57,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | done `4785245` |
 | [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | done `762b2e9` |
 | [T25](issues/25-engine-ot-phase.md) | Engine: OT phase | TA-4 | engine-sql | T24, T23, T14, T15 | done `a43fb49` |
-| [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | ready-for-agent |
+| [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | done `4844082` |
 | [T27](issues/27-late-early-request-engine-threshold.md) | Late/early request + threshold shift in engine | TA-4 | requests + engine-sql | T19, T20 | done `3a35423` |
 | [T28](issues/28-attendance-explanation-to-logs.md) | Attendance explanation → logs | TA-4 | requests | T19, T18 | done `8615090` (link placed by T28b) |
 | [T28b](issues/28b-explanation-link-placement.md) | Place the explanation link | TA-4 | logs + timecard | T28, T09, T33 | done `ede8c77` |
@@ -67,7 +68,8 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | done `0598e4b` |
 | [T34](issues/34-employee-confirmation-auto-confirm.md) | Employee confirmation and auto-confirm | TA-5 | periods | T30, T07 | done `290708c` |
 | [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | implemented `659686b`; done when the owner answers Q-UNIT-1 |
-| [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | ready-for-agent |
+| [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | done `2613a69` |
+| [T36b](issues/36b-numeric-cells-in-ta-excel-exports.md) | Numbers as numeric cells in TA Excel exports | TA-5 | timecard | T09, T36 | ready-for-agent |
 | [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | done `93f4784` |
 
 **Frontier on 2026-12-05 after E01, E02, T01, T02, T03: T04, T10, T11, T19, T37, E03.**

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, CalendarRange, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { CalendarCheck, CalendarRange, ChevronLeft, ChevronRight, FileDown, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   Button,
+  Can,
   CustomSelect,
   EmptyState,
   FilterChip,
@@ -18,9 +20,9 @@ import { cn } from '@/lib/utils';
 import { orgUnitService } from '@/services/orgUnitService';
 import type { OrgUnitTreeItem } from '@/types/organization';
 import { ALL_SCOPES, currentMonth, formatMonthVi, monthRange, readServerSort, serverSortPatch, shiftMonth, toIsoDate, type ServerSortMap } from '../../shared';
-import { TIMECARD_GRID_DEFAULT_PAGE_SIZE, TIMECARD_GRID_PAGE_SIZES } from '../constants';
+import { TA_TIMECARD_EXPORT_PERMISSION, TIMECARD_GRID_DEFAULT_PAGE_SIZE, TIMECARD_GRID_PAGE_SIZES } from '../constants';
 import { PeriodFilterSelect, periodDateRange, periodOptionLabel, useTaPeriod, type TaPeriod } from '../../periods';
-import { useTimecardGrid } from '../hooks/useTaTimecard';
+import { useExportTimecardSummary, useTimecardGrid } from '../hooks/useTaTimecard';
 import type { TaTimecardGridQuery, TaTimecardGridSortBy } from '../types';
 import { buildTimecardColumns, normalizeTimecardMonth } from '../utils/timecardGrid';
 import { TimecardDayDrawer } from './TimecardDayDrawer';
@@ -245,6 +247,19 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
     () => [{ value: ALL_SCOPES, label: 'Mọi pháp nhân' }, ...legalEntities.map((le) => ({ value: le.id, label: le.name }))],
     [legalEntities]
   );
+  // Xuất Excel tổng hợp công (T36): theo KỲ đang xem — tệp là tổng hợp một kỳ, chưa chọn kỳ thì nhắc chọn, không gọi máy chủ.
+  const exportMutation = useExportTimecardSummary();
+  const exportTitle = period
+    ? `Xuất tổng hợp công theo nhân viên của kỳ ${period.code} ra Excel${period.status === 'Locked' ? '' : ' — kỳ chưa khóa, số liệu tạm'}`
+    : 'Chọn một kỳ công để xuất tổng hợp công ra Excel';
+  const startExport = () => {
+    if (!period) {
+      toast.warning('Chọn một kỳ công trước khi xuất — tệp Excel là tổng hợp công theo nhân viên của một kỳ.');
+      return;
+    }
+    exportMutation.mutate({ periodId: period.id, periodCode: period.code });
+  };
+
   const gridLabel = `Bảng công ${monthPhrase}`;
   const sortChange = (next: { field: string; direction: 'asc' | 'desc' }) => updateParams(serverSortPatch(next, TIMECARD_SORT));
 
@@ -337,7 +352,22 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
             </InlineFilterChips>
           )}
         </div>
-        <div className="flex shrink-0 items-center border-l border-slate-100 pl-2 dark:border-slate-800">
+        <div className="flex shrink-0 items-center gap-1.5 border-l border-slate-100 pl-2 dark:border-slate-800">
+          <Can permission={TA_TIMECARD_EXPORT_PERMISSION}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0 px-2"
+              title={exportTitle}
+              aria-label="Xuất Excel tổng hợp công"
+              aria-busy={exportMutation.isPending}
+              disabled={exportMutation.isPending || waitingForPeriod}
+              onClick={startExport}
+            >
+              <FileDown className={cn('h-3.5 w-3.5 xl:mr-1.5', exportMutation.isPending && 'animate-pulse')} />
+              <span className="hidden xl:inline">Xuất Excel</span>
+            </Button>
+          </Can>
           <Button variant="outline" size="sm" className="w-8 px-0" title="Làm mới bảng công" aria-label="Làm mới bảng công" onClick={() => refetch()}>
             <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
           </Button>

@@ -231,13 +231,13 @@ export const FeatureDetailDrawer: React.FC<FeatureDetailDrawerProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <h4
+                    className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2"
+                    title="Mỗi tính năng định nghĩa các hành động cụ thể và liên kết tới mã quyền kiểm soát truy cập"
+                  >
                     <Key className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                     Hành động & Ánh xạ Mã quyền (GBAC)
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Mỗi tính năng định nghĩa các hành động cụ thể và liên kết tới mã quyền kiểm soát truy cập
-                  </p>
                 </div>
                 <Can permission="system.feature.manage">
                   <Button

@@ -100,7 +100,6 @@ export const ReconciliationTab: React.FC = () => {
           <span className="hidden lg:inline">Xoá lọc</span>
         </Button>
       )}
-      <span className="ml-auto text-xs text-slate-500 tabular-nums whitespace-nowrap shrink-0 pl-2">{summary.total.toLocaleString('vi-VN')} lead</span>
     </div>
   );
 
@@ -130,7 +129,9 @@ export const ReconciliationTab: React.FC = () => {
   else
     body = (
       <div className={cn('grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 min-w-0', q.isFetching && 'opacity-70 transition-opacity')}>
-        <Panel title="Theo trạng thái đồng ý" meta={`${summary.total.toLocaleString('vi-VN')} lead`}>
+        <Panel
+          title={<span title='"Chưa rõ" không bao giờ được coi là đồng ý — không liên lạc tiếp thị khi chưa có sự kiện Đồng ý.'>Theo trạng thái đồng ý</span>}
+          meta={`${summary.total.toLocaleString('vi-VN')} lead`}>
           <MiniTable>
             <thead>
               <tr>
@@ -157,7 +158,6 @@ export const ReconciliationTab: React.FC = () => {
               ))}
             </tbody>
           </MiniTable>
-          <p className="px-3 py-2 text-[11px] text-slate-500">"Chưa rõ" không bao giờ được coi là đồng ý — không liên lạc tiếp thị khi chưa có sự kiện Đồng ý.</p>
         </Panel>
         <Panel title="Theo nguồn" meta={`${sources.rows.length} nguồn`}>
           <MiniTable className="max-h-[calc(100dvh-260px)] short:max-h-[calc(100dvh-120px)] overflow-y-auto">
