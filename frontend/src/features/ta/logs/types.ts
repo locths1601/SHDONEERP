@@ -277,3 +277,70 @@ export interface TaWebCheckInResult {
   logId: string;
   logTime: string;
 }
+
+// ---------------------------------------------------------------- Thiết bị chấm công (T08)
+
+/** Một thiết bị (GET /ta/logs/devices). Không bao giờ chứa khóa API hay hash của khóa — chỉ biết đã có khóa hay chưa. */
+export interface TaDeviceRow {
+  id: string;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  branchId: string | null;
+  branchName: string | null;
+  serial: string;
+  name: string;
+  hasApiKey: boolean;
+  /** Lần cuối thiết bị đẩy log (UTC); null = chưa đẩy lần nào. */
+  lastSeenAtUtc: string | null;
+  isActive: boolean;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
+  rowVersionBase64: string | null;
+}
+
+export type TaDeviceSortBy = 'Name' | 'Serial' | 'LegalEntityName' | 'BranchName' | 'LastSeenAtUtc' | 'IsActive' | 'CreatedAtUtc';
+
+export interface TaDeviceQuery {
+  legalEntityId?: string;
+  /** Tên hoặc số sê-ri. */
+  searchTerm?: string;
+  /** Bỏ trống = mọi trạng thái. */
+  isActive?: boolean;
+  sortBy?: TaDeviceSortBy;
+  sortOrder?: 'ASC' | 'DESC';
+  pageNumber: number;
+  pageSize: number;
+}
+
+/** POST /ta/logs/devices. Pháp nhân không đổi được sau khi tạo. */
+export interface CreateTaDeviceRequest {
+  legalEntityId: string;
+  branchId: string | null;
+  serial: string;
+  name: string;
+}
+
+/** PUT /ta/logs/devices/{id}. Không đụng tới khóa. */
+export interface UpdateTaDeviceRequest {
+  branchId: string | null;
+  serial: string;
+  name: string;
+  rowVersionBase64: string | null;
+}
+
+/** POST /ta/logs/devices/{id}/status. */
+export interface SetTaDeviceActiveRequest {
+  isActive: boolean;
+  rowVersionBase64: string | null;
+}
+
+/**
+ * Khóa vừa cấp — máy chủ trả về DUY NHẤT một lần (tạo thiết bị / tạo lại khóa) và không lưu khóa gốc. Chỉ giữ trong state của
+ * hộp thoại hiện khóa; không đưa vào cache của TanStack Query, URL hay localStorage.
+ */
+export interface TaDeviceKeyIssued {
+  deviceId: string;
+  apiKey: string;
+  /** Header máy gửi khóa: "X-Device-Key". */
+  headerName: string;
+}
