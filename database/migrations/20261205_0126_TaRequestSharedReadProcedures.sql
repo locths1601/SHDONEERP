@@ -104,7 +104,7 @@ BEGIN
         SELECT N'Leave' AS [RequestType], r.[Id], r.[LeaveTypeName] AS [Title], CAST(NULL AS NVARCHAR(300)) AS [Place],
                r.[FromDate], r.[ToDate], r.[Unit], r.[HalfDaySession],
                CAST(NULL AS DATETIME2(0)) AS [StartAt], CAST(NULL AS DATETIME2(0)) AS [EndAt],
-               r.[TotalMinutes], r.[TotalDays], r.[Reason], r.[Status], r.[SubmittedAtUtc],
+               r.[TotalMinutes], r.[TotalDays], CAST(NULL AS INT) AS [DayCount], r.[Reason], r.[Status], r.[SubmittedAtUtc],
                r.[DecidedByUserId], r.[DecidedByName], r.[ApproverUserId], r.[ApproverName], r.[CreatedAtUtc], r.[RowVersion]
         FROM [dbo].[fn_Ta_LeaveRequest_List]() r
         WHERE (@RequestType IS NULL OR @RequestType = N'Leave')
@@ -115,7 +115,7 @@ BEGIN
         SELECT N'Mission', m.[Id], m.[MissionKind], m.[Location],
                m.[FromDate], m.[ToDate], m.[Unit], CAST(NULL AS NVARCHAR(2)),
                m.[StartAt], m.[EndAt],
-               m.[TotalMinutes], CAST(NULL AS DECIMAL(6,3)), m.[Purpose], m.[Status], m.[SubmittedAtUtc],
+               m.[TotalMinutes], CAST(NULL AS DECIMAL(6,3)), m.[DayCount], m.[Purpose], m.[Status], m.[SubmittedAtUtc],
                m.[DecidedByUserId], m.[DecidedByName], m.[ApproverUserId], m.[ApproverName], m.[CreatedAtUtc], m.[RowVersion]
         FROM [dbo].[fn_Ta_MissionRequest_List]() m
         WHERE (@RequestType IS NULL OR @RequestType = N'Mission')
@@ -127,7 +127,7 @@ BEGIN
     SELECT @TotalCount = COUNT(1) FROM #mine;
 
     SELECT [RequestType], [Id], [Title], [Place], [FromDate], [ToDate], [Unit], [HalfDaySession], [StartAt], [EndAt],
-           [TotalMinutes], [TotalDays], [Reason], [Status], [SubmittedAtUtc],
+           [TotalMinutes], [TotalDays], [DayCount], [Reason], [Status], [SubmittedAtUtc],
            [DecidedByUserId], [DecidedByName], [ApproverUserId], [ApproverName], [CreatedAtUtc], [RowVersion]
     FROM #mine
     ORDER BY [FromDate] DESC, [CreatedAtUtc] DESC, [Id]

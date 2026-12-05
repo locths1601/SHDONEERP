@@ -158,6 +158,8 @@ public class MyTaRequestListItemDto
     public int TotalMinutes { get; set; }
     /// <summary>Số ngày quy đổi của đơn nghỉ; đơn công tác: NULL.</summary>
     public decimal? TotalDays { get; set; }
+    /// <summary>Số ngày công có khoảng công tác; đơn nghỉ: NULL.</summary>
+    public int? DayCount { get; set; }
     /// <summary>Lý do nghỉ / mục đích công tác.</summary>
     public string? Reason { get; set; }
     public string Status { get; set; } = string.Empty;

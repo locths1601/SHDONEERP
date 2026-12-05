@@ -1,10 +1,14 @@
 import type { StatusTone } from '@/components/common';
 import { TA_REFERENCE_ERROR_CODES } from '../shared';
-import type { TaHalfDaySession, TaLeaveUnit, TaRequestStatus, TaRequestType } from './types';
+import type { TaHalfDaySession, TaLeaveUnit, TaListedRequestType, TaMissionKind, TaMissionUnit, TaRequestStatus, TaRequestType } from './types';
 
 export const TA_LEAVE_REQUEST_VIEW_PERMISSION = 'ta.leave_request.view';
 export const TA_LEAVE_REQUEST_CREATE_PERMISSION = 'ta.leave_request.create';
 export const TA_LEAVE_REQUEST_APPROVE_PERMISSION = 'ta.leave_request.approve';
+
+export const TA_MISSION_REQUEST_VIEW_PERMISSION = 'ta.mission_request.view';
+export const TA_MISSION_REQUEST_CREATE_PERMISSION = 'ta.mission_request.create';
+export const TA_MISSION_REQUEST_APPROVE_PERMISSION = 'ta.mission_request.approve';
 
 /** Mã lỗi backend mà form lập đơn / hộp thoại duyệt – hủy tự hiển thị (không bật thêm toast). */
 export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
@@ -28,6 +32,18 @@ export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
   'REQUEST_NOT_DRAFT',
   'REQUEST_ALREADY_CLOSED',
   'WORKFLOW_TERMINATED',
+  // Đơn công tác
+  'MISSION_OVERLAP',
+  'INVALID_MISSION_KIND',
+  'INVALID_MISSION_UNIT',
+  'MULTI_DAY_REQUIRES_RANGE',
+  'LOCATION_REQUIRED',
+  'COUNTRY_REQUIRED',
+  'INVALID_COUNTRY_CODE',
+  'CURRENCY_REQUIRED',
+  'INVALID_CURRENCY_CODE',
+  'INVALID_COST',
+  'TOO_MANY_ATTACHMENTS',
 ]);
 
 export const REQUEST_STATUS_LABELS: Record<TaRequestStatus, string> = {
@@ -81,3 +97,41 @@ export const HISTORY_ACTION_LABELS: Record<string, string> = {
 export const MAX_ATTACHMENTS = 10;
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx';
+
+// ------------------------------------------------------------------ Đơn công tác / làm việc từ xa (T22)
+
+export const MISSION_KIND_LABELS: Record<TaMissionKind, string> = {
+  Domestic: 'Công tác trong nước',
+  Overseas: 'Công tác nước ngoài',
+  Wfh: 'Làm việc từ xa',
+};
+
+export const MISSION_KIND_OPTIONS = (Object.keys(MISSION_KIND_LABELS) as TaMissionKind[]).map((value) => ({ value, label: MISSION_KIND_LABELS[value] }));
+
+export const MISSION_UNIT_LABELS: Record<TaMissionUnit, string> = {
+  Day: 'Cả ngày',
+  MultiDay: 'Nhiều ngày',
+  HalfDay: 'Nửa ngày',
+  Hour: 'Theo giờ',
+};
+
+export const MISSION_UNITS = Object.keys(MISSION_UNIT_LABELS) as TaMissionUnit[];
+
+/** Loại tiền chọn được cho chi phí dự kiến (ISO 4217). Backend nhận mọi mã 3 chữ cái. */
+export const MISSION_CURRENCY_OPTIONS = ['VND', 'USD', 'EUR', 'JPY', 'KRW', 'CNY', 'SGD', 'THB', 'AUD', 'GBP'].map((value) => ({ value, label: value }));
+
+/** Loại đơn đã có màn lập / xem — dùng cho bộ lọc loại đơn của "Đơn của tôi" và hộp chờ duyệt. */
+export const LISTED_REQUEST_TYPES: TaListedRequestType[] = ['Leave', 'Mission'];
+
+export const LISTED_REQUEST_TYPE_OPTIONS = LISTED_REQUEST_TYPES.map((value) => ({ value, label: REQUEST_TYPE_LABELS[value] }));
+
+/** Đường dẫn màn danh sách của HR theo loại đơn. */
+export const HR_REQUEST_PATHS: Record<TaListedRequestType, string> = {
+  Leave: '/ta/requests',
+  Mission: '/ta/mission-requests',
+};
+
+export const HR_REQUEST_VIEW_PERMISSIONS: Record<TaListedRequestType, string> = {
+  Leave: TA_LEAVE_REQUEST_VIEW_PERMISSION,
+  Mission: TA_MISSION_REQUEST_VIEW_PERMISSION,
+};

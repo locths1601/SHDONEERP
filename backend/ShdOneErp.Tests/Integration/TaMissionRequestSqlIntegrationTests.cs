@@ -81,7 +81,7 @@ public class TaMissionRequestSqlIntegrationTests
         mine.TotalItems.Should().Be(1);
         mine.Items[0].Should().BeEquivalentTo(new
         {
-            RequestType = "Mission", Id = id, Title = "Domestic", Place = "Chi nhánh Đà Nẵng", Unit = "MultiDay", TotalMinutes = 1920, Status = "Submitted",
+            RequestType = "Mission", Id = id, Title = "Domestic", Place = "Chi nhánh Đà Nẵng", Unit = "MultiDay", TotalMinutes = 1920, DayCount = (int?)4, TotalDays = (decimal?)null, Status = "Submitted",
             StartAt = (DateTime?)Mon.AddHours(8), EndAt = (DateTime?)Mon.AddDays(4).AddHours(17), ApproverUserId = (Guid?)world.ManagerUser
         });
         (await world.Shared.GetMineAsync(new MyTaRequestQuery { RequestType = "Leave", Status = "Submitted" })).Items.Select(x => x.Id).Should().Equal(leaveId);
