@@ -46,6 +46,9 @@ const writeCollapsedSections = (state: Record<string, boolean>) => {
   }
 };
 
+/** Khoá thu gọn cả một nhóm (vd. "Công việc", "Của tôi") — chung kho localStorage với phân mục con. */
+const groupCollapseKey = (groupKey: string) => `group:${groupKey}`;
+
 interface ResolvedRail extends NavRail {
   groups: NavGroup[];
   itemCount: number;
@@ -149,25 +152,29 @@ export const Sidebar: React.FC = () => {
     [visibleRails, selectedRailKey],
   );
 
-  // Tự mở phân mục con (vd. "Thiết lập" trong HRM) nếu route hiện tại nằm trong phân mục đó.
-  const activeSectionKey = useMemo(() => {
+  // Nhóm và phân mục con (vd. "Thiết lập" trong HRM) chứa route hiện tại: tự mở khi điều hướng tới, người dùng vẫn thu gọn lại được.
+  const { activeGroupKey, activeSectionKey } = useMemo(() => {
     for (const g of visibleGroups) {
       const hit = g.items.find((i) => i.href === activeHref);
-      if (hit?.section) return `${g.key}:${hit.section}`;
+      if (hit) return { activeGroupKey: groupCollapseKey(g.key), activeSectionKey: hit.section ? `${g.key}:${hit.section}` : null };
     }
-    return null;
+    return { activeGroupKey: null, activeSectionKey: null };
   }, [visibleGroups, activeHref]);
 
   useEffect(() => {
-    if (activeSectionKey && collapsedSections[activeSectionKey]) {
-      setCollapsedSections((prev) => {
-        const next = { ...prev, [activeSectionKey]: false };
-        writeCollapsedSections(next);
-        return next;
+    const keys = [activeGroupKey, activeSectionKey].filter((k): k is string => Boolean(k));
+    if (keys.length === 0) return;
+    setCollapsedSections((prev) => {
+      // Phân mục chưa từng bấm vẫn có thể đang thu gọn theo mặc định ("Thiết lập") — ghi rõ "mở" cho mọi khoá.
+      if (keys.every((k) => prev[k] === false)) return prev;
+      const next = { ...prev };
+      keys.forEach((k) => {
+        next[k] = false;
       });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSectionKey]);
+      writeCollapsedSections(next);
+      return next;
+    });
+  }, [activeGroupKey, activeSectionKey]);
 
   // Cuộn mục đang mở vào tầm nhìn trong cột phải.
   const navRef = useRef<HTMLElement>(null);
@@ -187,7 +194,6 @@ export const Sidebar: React.FC = () => {
 
   const isSectionCollapsed = (groupKey: string, sectionName: string, isLargeGroup: boolean): boolean => {
     const sk = `${groupKey}:${sectionName}`;
-    if (sk === activeSectionKey) return false;
     const saved = collapsedSections[sk];
     if (saved !== undefined) return saved;
     // Nhóm dài (HRM 21 mục): mặc định thu gọn phân mục "Thiết lập" để khung làm việc vừa gọn trong 1 màn hình.
@@ -195,7 +201,10 @@ export const Sidebar: React.FC = () => {
   };
 
   const toggleSection = (groupKey: string, sectionName: string, currentlyCollapsed: boolean) => {
-    const sk = `${groupKey}:${sectionName}`;
+    toggleCollapseKey(`${groupKey}:${sectionName}`, currentlyCollapsed);
+  };
+
+  const toggleCollapseKey = (sk: string, currentlyCollapsed: boolean) => {
     setCollapsedSections((prev) => {
       const next = { ...prev, [sk]: !currentlyCollapsed };
       writeCollapsedSections(next);
@@ -254,6 +263,10 @@ export const Sidebar: React.FC = () => {
   const renderGroupContent = (group: NavGroup, showGroupHeader: boolean, forceExpandSections = false) => {
     const hasSections = group.items.some((i) => Boolean(i.section));
     const isLargeGroup = group.items.length > 12;
+    // Nhóm có tiêu đề (phân hệ nhiều nhóm, vd. Làm việc: Công việc + Của tôi) thu gọn được cả nhóm; khi tìm kiếm luôn mở.
+    const groupCollapsible = showGroupHeader && !forceExpandSections;
+    const groupCollapsed = groupCollapsible && collapsedSections[groupCollapseKey(group.key)] === true;
+    const groupBodyId = `rail-grp-${group.key}`;
 
     // Gom các mục liền kề cùng `section` thành từng khối để có thể thu gọn từng phân mục dài (như Thiết lập HRM).
     const blocks: { section?: string; items: NavItem[] }[] = [];
@@ -272,88 +285,107 @@ export const Sidebar: React.FC = () => {
         data-tour={group.key === 'crm-sales' ? 'crm-nav-group' : undefined}
         className={showGroupHeader ? 'pt-2.5 first:pt-0.5' : 'pt-0.5'}
       >
-        {showGroupHeader && (
-          <div className="px-2 pb-1 flex items-center justify-between gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--sidebar-muted)] truncate">
-              {group.label}
-            </span>
-            <span className="text-[10px] font-medium tabular-nums text-[var(--sidebar-muted)]/75">
-              {group.items.length}
-            </span>
-          </div>
-        )}
-
-        <div className="space-y-0.5">
-          {blocks.map((block, bIdx) => {
-            if (!hasSections || !block.section) {
-              return <React.Fragment key={`blk-${bIdx}`}>{block.items.map(renderNavLink)}</React.Fragment>;
-            }
-
-            const collapsible = isLargeGroup && !forceExpandSections;
-            const collapsed = collapsible && isSectionCollapsed(group.key, block.section, isLargeGroup);
-            const hasActiveInBlock = block.items.some((i) => i.href === activeHref);
-            const sectionId = `rail-sec-${group.key}-${bIdx}`;
-
-            return (
-              <div key={`sec-${block.section}`} className={bIdx > 0 ? 'pt-2' : 'pt-0.5'}>
-                {collapsible ? (
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(group.key, block.section!, collapsed)}
-                    aria-expanded={!collapsed}
-                    aria-controls={sectionId}
-                    className={`w-full flex items-center justify-between gap-1 px-2 py-1 rounded-md text-[10.5px] font-semibold uppercase tracking-[0.06em] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer ${
-                      hasActiveInBlock
-                        ? 'text-[var(--sidebar-active-fg)]'
-                        : 'text-[var(--sidebar-muted)] hover:text-[var(--sidebar-heading-fg)] hover:bg-[var(--sidebar-hover-bg)]'
-                    }`}
-                  >
-                    <span className="truncate">{block.section}</span>
-                    <span className="flex items-center gap-1 shrink-0">
-                      {collapsed && (
-                        <span className="text-[9.5px] tabular-nums px-1.5 py-0.2 rounded-full bg-[var(--sidebar-icon-badge-bg)] text-[var(--sidebar-muted)]">
-                          {block.items.length}
-                        </span>
-                      )}
-                      <ChevronDown
-                        className={`w-3 h-3 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
-                      />
-                    </span>
-                  </button>
-                ) : (
-                  <div
-                    role="presentation"
-                    className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--sidebar-muted)] truncate"
-                  >
-                    {block.section}
-                  </div>
-                )}
-
-                {!collapsed && (
-                  <div id={sectionId} className="space-y-0.5 mt-0.5">
-                    {block.items.map(renderNavLink)}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {group.key === 'crm-sales' && !q && (
+        {showGroupHeader &&
+          (groupCollapsible ? (
             <button
               type="button"
-              onClick={() => {
-                if (!isDesktop) setMobileOpen(false);
-                restartTour(CRM_TOUR_KEYS.overview);
-              }}
-              className="group/item relative flex items-center gap-2 min-h-[32px] w-full pl-2.5 pr-2 py-1 rounded-lg text-[12.5px] leading-snug text-[var(--sidebar-muted)] hover:text-[var(--sidebar-hover-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer mt-1"
+              onClick={() => toggleCollapseKey(groupCollapseKey(group.key), groupCollapsed)}
+              aria-expanded={!groupCollapsed}
+              aria-controls={groupBodyId}
+              title={groupCollapsed ? `Mở rộng nhóm ${group.label}` : `Thu gọn nhóm ${group.label}`}
+              className="w-full px-2 pb-1 flex items-center justify-between gap-1.5 rounded-md text-[var(--sidebar-muted)] hover:text-[var(--sidebar-heading-fg)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
-              <span className="flex items-center justify-center shrink-0 [&>svg]:w-[15px] [&>svg]:h-[15px]">
-                <CircleHelp />
+              <span className="text-[10px] font-bold uppercase tracking-[0.08em] truncate">{group.label}</span>
+              <span className="flex items-center gap-1 shrink-0">
+                <span className="text-[10px] font-medium tabular-nums opacity-75">{group.items.length}</span>
+                <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${groupCollapsed ? '-rotate-90' : ''}`} />
               </span>
-              <span className="truncate">Xem lại hướng dẫn CRM</span>
             </button>
-          )}
-        </div>
+          ) : (
+            <div className="px-2 pb-1 flex items-center justify-between gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--sidebar-muted)] truncate">
+                {group.label}
+              </span>
+              <span className="text-[10px] font-medium tabular-nums text-[var(--sidebar-muted)]/75">
+                {group.items.length}
+              </span>
+            </div>
+          ))}
+
+        {!groupCollapsed && (
+          <div id={groupBodyId} className="space-y-0.5">
+            {blocks.map((block, bIdx) => {
+              if (!hasSections || !block.section) {
+                return <React.Fragment key={`blk-${bIdx}`}>{block.items.map(renderNavLink)}</React.Fragment>;
+              }
+
+              // Mọi phân mục con đều thu gọn được (trừ khi đang tìm kiếm — khi đó mở hết để thấy kết quả).
+              const collapsible = !forceExpandSections;
+              const collapsed = collapsible && isSectionCollapsed(group.key, block.section, isLargeGroup);
+              const hasActiveInBlock = block.items.some((i) => i.href === activeHref);
+              const sectionId = `rail-sec-${group.key}-${bIdx}`;
+
+              return (
+                <div key={`sec-${block.section}`} className={bIdx > 0 ? 'pt-2' : 'pt-0.5'}>
+                  {collapsible ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(group.key, block.section!, collapsed)}
+                      aria-expanded={!collapsed}
+                      aria-controls={sectionId}
+                      className={`w-full flex items-center justify-between gap-1 px-2 py-1 rounded-md text-[10.5px] font-semibold uppercase tracking-[0.06em] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer ${
+                        hasActiveInBlock
+                          ? 'text-[var(--sidebar-active-fg)]'
+                          : 'text-[var(--sidebar-muted)] hover:text-[var(--sidebar-heading-fg)] hover:bg-[var(--sidebar-hover-bg)]'
+                      }`}
+                    >
+                      <span className="truncate">{block.section}</span>
+                      <span className="flex items-center gap-1 shrink-0">
+                        {collapsed && (
+                          <span className="text-[9.5px] tabular-nums px-1.5 py-0.2 rounded-full bg-[var(--sidebar-icon-badge-bg)] text-[var(--sidebar-muted)]">
+                            {block.items.length}
+                          </span>
+                        )}
+                        <ChevronDown
+                          className={`w-3 h-3 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
+                        />
+                      </span>
+                    </button>
+                  ) : (
+                    <div
+                      role="presentation"
+                      className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--sidebar-muted)] truncate"
+                    >
+                      {block.section}
+                    </div>
+                  )}
+
+                  {!collapsed && (
+                    <div id={sectionId} className="space-y-0.5 mt-0.5">
+                      {block.items.map(renderNavLink)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {group.key === 'crm-sales' && !q && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isDesktop) setMobileOpen(false);
+                  restartTour(CRM_TOUR_KEYS.overview);
+                }}
+                className="group/item relative flex items-center gap-2 min-h-[32px] w-full pl-2.5 pr-2 py-1 rounded-lg text-[12.5px] leading-snug text-[var(--sidebar-muted)] hover:text-[var(--sidebar-hover-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer mt-1"
+              >
+                <span className="flex items-center justify-center shrink-0 [&>svg]:w-[15px] [&>svg]:h-[15px]">
+                  <CircleHelp />
+                </span>
+                <span className="truncate">Xem lại hướng dẫn CRM</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   };

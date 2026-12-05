@@ -189,6 +189,50 @@ describe('Sidebar', () => {
     expect(screen.getByText('Lead')).toBeInTheDocument();
   });
 
+  it('thu gọn / mở lại cả nhóm bằng tiêu đề nhóm; trạng thái được ghi nhớ khi mở lại menu', () => {
+    const { unmount } = renderAt('/');
+    const tasksHeader = screen.getByRole('button', { name: /^Công việc/ });
+    expect(tasksHeader).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Danh sách công việc')).toBeInTheDocument();
+
+    fireEvent.click(tasksHeader);
+    expect(tasksHeader).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Danh sách công việc')).not.toBeInTheDocument();
+    expect(screen.getByText('Chờ tôi duyệt')).toBeInTheDocument();
+
+    unmount();
+    renderAt('/');
+    expect(screen.queryByText('Danh sách công việc')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Công việc/ }));
+    expect(screen.getByText('Danh sách công việc')).toBeInTheDocument();
+  });
+
+  it('mọi phân mục con thu gọn được, kể cả ở nhóm ngắn như "Của tôi"', () => {
+    renderAt('/');
+    const section = screen.getByRole('button', { name: /^Đơn từ/ });
+    fireEvent.click(section);
+    expect(section).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Đơn nghỉ việc của tôi')).not.toBeInTheDocument();
+    expect(screen.getByText('Công của tôi')).toBeInTheDocument();
+  });
+
+  it('điều hướng tới một mục trong nhóm / phân mục đang thu gọn thì tự mở ra', () => {
+    localStorage.setItem(
+      'shd_sidebar_collapsed_sections_v1',
+      JSON.stringify({ 'group:me': true, 'me:Lộ trình thăng tiến': true }),
+    );
+    renderAt('/me/career');
+    expect(screen.getByRole('link', { name: 'Lộ trình của tôi' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /^Của tôi/ })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('đang tìm kiếm thì bỏ qua thu gọn để thấy hết kết quả', () => {
+    localStorage.setItem('shd_sidebar_collapsed_sections_v1', JSON.stringify({ 'group:tasks': true }));
+    renderAt('/');
+    fireEvent.change(screen.getByLabelText('Tìm chức năng trong menu'), { target: { value: 'cong viec dinh ky' } });
+    expect(screen.getByText('Công việc định kỳ')).toBeInTheDocument();
+  });
+
   it('ô tìm nhanh trong cột phải tìm xuyên suốt toàn bộ phân hệ', () => {
     renderAt('/');
     const input = screen.getByLabelText('Tìm chức năng trong menu');
