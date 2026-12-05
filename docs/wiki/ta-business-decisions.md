@@ -67,6 +67,11 @@ this page records what was decided afterwards and where it was applied. Question
   auto-confirmed at the due date; due date = today + ConfirmationDays (3 if unset); one answer per employee; when
   HR moves the period on, remaining pending rows are auto-confirmed (an open dispute still blocks).
 
+- **T27 (late/early), applied 2026-12-05, see ticket 27 `## Result`** — reason required only for "Other"; at most
+  366 days per request; overlapping approved requests add up; a day with no late/early rule gets the request
+  minutes alone; holidays unaffected; past dates and cancelling as for leave (Q-LEAVE-1). Q-PERM-2: every TA
+  request type's migration grants `hrm.employee.view` to the groups holding that type's permissions.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

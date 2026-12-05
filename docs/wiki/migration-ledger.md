@@ -62,6 +62,8 @@ re-issue a returned number.
 
 | 0165–0166 | T33 | nightly calculation job | 2026-12-05 | both returned unused, retired |
 
-| 0167–0168 | T27 | late/early request + engine threshold | 2026-12-05 | handed out |
+| 0167–0168 | T27 | late/early request + engine threshold | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
-Next free number on 2026-12-05: **0169**.
+| 0169–0170 | T29 | conditional extra approval levels | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0171**.
