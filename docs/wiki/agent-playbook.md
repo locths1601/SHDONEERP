@@ -109,6 +109,18 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
 - 2026-12-05 (E02, unrequested): `UnauthorizedAccessException` is answered with 403 instead of 401; cross-tab
   session sync was added. Check these in the code review of the integration branch.
 
+## UI verifier subagent (first used 2026-12-05)
+
+- A subagent CAN drive the built-in browser (`mcp__Claude_Browser__*`). On 2026-12-05 one signed in as
+  `dev-agent-ui`, checked session refresh, T02 parity and the four viewports in about six minutes, changing no file.
+- The coordinator starts and restarts the preview servers (they belong to the coordinator's session); the verifier
+  only navigates. Only one verifier at a time: there is one browser pane.
+- The pane may hold the owner's own session in `localStorage`. The verifier of 2026-12-05 stashed it and put it
+  back without using it; every verifier must leave the owner's session as it found it.
+- Pattern that worked for E02: corrupt only `shd_access_token`, navigate, and read the network log for
+  401 → `POST /auth/refresh-token` 200 → retries 200. A permission denial was simulated with an in-page fetch stub
+  because the agent account is an administrator; no real server 403 was exercised.
+
 ## Preview servers and UI verification (2026-12-05)
 
 - `.claude/launch.json` (git-ignored) defines `backend-api-ta` (port 3196, built into the session scratchpad,
