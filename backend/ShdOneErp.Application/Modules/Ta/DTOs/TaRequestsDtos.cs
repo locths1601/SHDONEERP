@@ -89,6 +89,11 @@ public class TaRequestInboxItemDto
     public DateTime? SubmittedAtUtc { get; set; }
     /// <summary>true = đơn được giao đích danh cho bạn; false = đơn chưa có người duyệt, bạn thấy vì có quyền duyệt thay.</summary>
     public bool AssignedToMe { get; set; }
+    /// <summary>T29: cấp đang chờ quyết định (1 = quản lý trực tiếp) trên tổng số cấp đã chốt lúc gửi; đơn một cấp = 1 / 1.</summary>
+    public int ApprovalLevel { get; set; } = 1;
+    public int ApprovalLevelCount { get; set; } = 1;
+    /// <summary>Mô tả cấp đang chờ (vd. "Nghỉ trên 3 ngày"); NULL với đơn một cấp.</summary>
+    public string? ApprovalLevelName { get; set; }
     public byte[]? RowVersion { get; set; }
     public string? RowVersionBase64 => RowVersion != null ? Convert.ToBase64String(RowVersion) : null;
 }

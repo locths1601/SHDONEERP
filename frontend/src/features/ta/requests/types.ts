@@ -107,6 +107,10 @@ export interface TaRequestInboxItem {
   submittedAtUtc: string | null;
   assignedToMe: boolean;
   rowVersionBase64: string | null;
+  /** Cấp duyệt hiện tại / số cấp của đơn (T29) — đơn một cấp: 1/1. Tên cấp: mô tả điều kiện của cấp bổ sung (cấp 1: null). */
+  approvalLevel?: number;
+  approvalLevelCount?: number;
+  approvalLevelName?: string | null;
 }
 
 export interface TaRequestAttachment {
@@ -612,4 +616,56 @@ export interface TaLateEarlyQuery {
   sortOrder?: string;
   pageNumber: number;
   pageSize: number;
+}
+
+// ------------------------------------------------------------------ Cấp duyệt bổ sung theo điều kiện (T29)
+// Khớp backend: api/v1/ta/approval-levels (TaRequestsApprovalLevelDtos.cs).
+
+export type TaApprovalCondition = 'Always' | 'LeaveDaysAbove' | 'MissionOverseas' | 'OtMonthHoursAbove';
+
+export interface TaApprovalLevelRule {
+  id: string;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  requestType: TaListedRequestType;
+  conditionType: TaApprovalCondition;
+  /** Ngày (nghỉ) hoặc giờ (OT trong tháng); null với điều kiện không cần ngưỡng. */
+  threshold: number | null;
+  /** null = người có quyền duyệt thay của pháp nhân (Phòng Nhân sự). */
+  approverEmployeeId: string | null;
+  approverEmployeeCode: string | null;
+  approverName: string | null;
+  /** Người duyệt đã chọn không còn tài khoản đang hoạt động — đơn mới chuyển cấp này cho người có quyền duyệt thay. */
+  approverHasNoAccount: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  note: string | null;
+  /** Người đăng nhập có ta.setup.manage tại pháp nhân của quy tắc. */
+  canManage: boolean;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
+  rowVersionBase64: string | null;
+}
+
+export interface TaApprovalLevelRuleQuery {
+  legalEntityId?: string;
+  requestType?: string;
+  isActive?: boolean;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface SaveTaApprovalLevelRulePayload {
+  legalEntityId: string;
+  requestType: TaListedRequestType;
+  conditionType: TaApprovalCondition;
+  threshold: number | null;
+  approverEmployeeId: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  note: string | null;
+  rowVersionBase64: string | null;
 }

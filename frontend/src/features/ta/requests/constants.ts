@@ -1,6 +1,7 @@
 import type { StatusTone } from '@/components/common';
 import { TA_REFERENCE_ERROR_CODES } from '../shared';
 import type {
+  TaApprovalCondition,
   TaExplanationMissingType,
   TaHalfDaySession,
   TaLateEarlyReasonType,
@@ -88,6 +89,16 @@ export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
   'INVALID_MINUTES',
   'MINUTES_REQUIRED',
   'INVALID_REASON_TYPE',
+  // Cấp duyệt bổ sung (T29): lỗi về ô của form cấu hình
+  'LEGAL_ENTITY_REQUIRED',
+  'REQUEST_TYPE_INVALID',
+  'CONDITION_INVALID',
+  'CONDITION_NOT_FOR_TYPE',
+  'THRESHOLD_REQUIRED',
+  'THRESHOLD_OUT_OF_RANGE',
+  'SORT_ORDER_OUT_OF_RANGE',
+  'NOTE_TOO_LONG',
+  'APPROVER_NO_ACCOUNT',
 ]);
 
 export const REQUEST_STATUS_LABELS: Record<TaRequestStatus, string> = {
@@ -134,6 +145,8 @@ export const HALF_DAY_SESSION_LABELS: Record<TaHalfDaySession, string> = {
 export const HISTORY_ACTION_LABELS: Record<string, string> = {
   Submit: 'Gửi duyệt',
   Approve: 'Duyệt',
+  // T29: duyệt một cấp chưa phải cấp cuối — đơn chuyển sang người duyệt cấp sau.
+  ApproveLevel: 'Duyệt cấp (chuyển cấp sau)',
   Reject: 'Từ chối',
   Cancel: 'Hủy',
 };
@@ -253,3 +266,24 @@ export const LATE_EARLY_MAX_MINUTES = 480;
 /** Một đơn phủ tối đa 366 ngày — như backend. */
 export const LATE_EARLY_MAX_DAYS = 366;
 export const LATE_EARLY_REASON_MAX_LENGTH = 1000;
+
+// ------------------------------------------------------------------ Cấp duyệt bổ sung theo điều kiện (T29)
+
+/** Điều kiện thêm cấp duyệt — khớp TaApprovalConditions (backend) và CHECK của Ta_ApprovalLevelRules (migration 0169). */
+export const APPROVAL_CONDITION_LABELS: Record<TaApprovalCondition, string> = {
+  Always: 'Mọi đơn',
+  LeaveDaysAbove: 'Nghỉ trên N ngày',
+  MissionOverseas: 'Công tác nước ngoài',
+  OtMonthHoursAbove: 'OT trong tháng trên N giờ',
+};
+
+/** Loại đơn mà điều kiện áp dụng; điều kiện không có ở đây ("Mọi đơn") dùng cho mọi loại đơn. */
+export const APPROVAL_CONDITION_REQUEST_TYPE: Partial<Record<TaApprovalCondition, TaListedRequestType>> = {
+  LeaveDaysAbove: 'Leave',
+  MissionOverseas: 'Mission',
+  OtMonthHoursAbove: 'Ot',
+};
+
+export const APPROVAL_THRESHOLD_MAX = 9999;
+export const APPROVAL_SORT_ORDER_MAX = 99;
+export const APPROVAL_NOTE_MAX_LENGTH = 500;

@@ -21,10 +21,18 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 /// trạng thái instance (như HRM): engine kiểm <c>requiredPermission</c> của bước nên sẽ chặn quản lý trực tiếp — người
 /// được giao nhưng không có quyền HR. <c>requiredPermission</c> trong định nghĩa vẫn giữ để endpoint workflow chung
 /// không cho người ngoài HR tác động vào instance của TA.
+///
+/// Cấp bổ sung (TA-DEC-04, T29): lúc gửi, <see cref="ITaApprovalLevelPlanner"/> trả các cấp mà đơn khớp điều kiện; chuỗi cấp
+/// (quản lý trực tiếp + các cấp đó) được CHỐT vào <see cref="TaRequestApprovalStep"/>. Duyệt một cấp chưa phải cấp cuối =
+/// hành động <c>ApproveLevel</c> (instance sang <c>PendingExtraApproval</c>, giao người duyệt cấp sau); cấp cuối = <c>Approve</c>.
+/// Đơn một cấp không có dòng bước nào — y như T19.
 /// </summary>
 public class TaApprovalKernel : ITaApprovalKernel
 {
     private const string ApproveAction = "Approve";
+    /// <summary>Duyệt một cấp chưa phải cấp cuối — transition có ở phiên bản 2 của quy trình (migration 20261205_0169).</summary>
+    public const string ApproveLevelAction = "ApproveLevel";
+    private const string DirectManagerLevel = "Quản lý trực tiếp";
     private const string RejectAction = "Reject";
     private const string CancelAction = "Cancel";
     private const string CancelledState = "Cancelled";
@@ -35,15 +43,18 @@ public class TaApprovalKernel : ITaApprovalKernel
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITaCurrentEmployeeResolver _employeeResolver;
     private readonly IWorkflowExecutionService _workflow;
+    private readonly ITaApprovalLevelPlanner _levels;
 
+    /// <param name="levels">Bộ lập cấp bổ sung; bỏ trống = bộ mặc định đọc <c>Ta_ApprovalLevelRules</c> qua cùng DbContext.</param>
     public TaApprovalKernel(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
-        ITaCurrentEmployeeResolver employeeResolver, IWorkflowExecutionService workflow)
+        ITaCurrentEmployeeResolver employeeResolver, IWorkflowExecutionService workflow, ITaApprovalLevelPlanner? levels = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _employeeResolver = employeeResolver;
         _workflow = workflow;
+        _levels = levels ?? new TaApprovalLevelPlanner(context);
     }
 
     // ------------------------------------------------------------------ Lập đơn
@@ -86,7 +97,13 @@ public class TaApprovalKernel : ITaApprovalKernel
 
         if (typeChecks != null && await typeChecks(ct) is { } typeError) return Fail<TaApprovalRouting>(typeError);
 
-        var approverUserId = await ResolveApproverAsync(request.EmployeeId, ct);
+        var (approverUserId, ownerUserId) = await ResolveApproverAsync(request.EmployeeId, ct);
+        var chain = await PlanChainAsync(request, approverUserId, ownerUserId, ct);
+        if (chain.Count > 1 && !await SupportsExtraLevelsAsync(type, ct))
+            return Fail<TaApprovalRouting>("APPROVAL_LEVELS_UNSUPPORTED",
+                $"{type.DisplayName} cần {chain.Count} cấp duyệt nhưng quy trình duyệt đang dùng chỉ có một cấp. Hãy báo quản trị hệ thống.");
+
+        var levelsNote = chain.Count > 1 ? $" ({chain.Count} cấp duyệt)" : string.Empty;
         var started = await _workflow.PrepareStartAsync(new StartWorkflowRequest
         {
             WorkflowCode = type.WorkflowCode,
@@ -95,14 +112,55 @@ public class TaApprovalKernel : ITaApprovalKernel
             EntityId = request.Id.ToString(),
             AssignedUserId = approverUserId,
             InitialComment = approverUserId.HasValue
-                ? $"Gửi duyệt {Lower(type)} tới quản lý trực tiếp"
-                : $"Gửi duyệt {Lower(type)} tới người có quyền duyệt (không tìm được quản lý trực tiếp có tài khoản)"
+                ? $"Gửi duyệt {Lower(type)} tới quản lý trực tiếp{levelsNote}"
+                : $"Gửi duyệt {Lower(type)} tới người có quyền duyệt (không tìm được quản lý trực tiếp có tài khoản){levelsNote}"
         }, ct);
         if (!started.Success || started.Data == null)
             return Fail<TaApprovalRouting>(started.ErrorCode ?? "WORKFLOW_START_FAILED", started.Message ?? "Không khởi tạo được quy trình duyệt.");
 
         request.MarkSubmitted(started.Data.InstanceId, userId);
+        if (chain.Count > 1)
+        {
+            for (var i = 0; i < chain.Count; i++)
+                _context.TaRequestApprovalSteps.Add(new TaRequestApprovalStep(started.Data.InstanceId, request.RequestType, request.Id, i + 1,
+                    chain[i].RuleId == Guid.Empty ? null : chain[i].RuleId, chain[i].Description, chain[i].ApproverUserId));
+        }
         return Result<TaApprovalRouting>.Ok(new TaApprovalRouting(started.Data.InstanceId, approverUserId));
+    }
+
+    /// <summary>
+    /// Chuỗi cấp của đơn: cấp 1 quản lý trực tiếp, rồi các cấp bổ sung khớp điều kiện. Người duyệt cấp bổ sung là chủ đơn →
+    /// cấp đó chuyển cho người có quyền duyệt thay; đã là người duyệt của một cấp trước → không thêm lần nữa.
+    /// </summary>
+    private async Task<List<TaPlannedApprovalLevel>> PlanChainAsync(TaRequestBase request, Guid? directManagerUserId, Guid? ownerUserId, CancellationToken ct)
+    {
+        var chain = new List<TaPlannedApprovalLevel> { new(Guid.Empty, DirectManagerLevel, directManagerUserId) };
+        foreach (var level in await _levels.PlanAsync(request, ct))
+        {
+            var approver = level.ApproverUserId == ownerUserId ? null : level.ApproverUserId;
+            if (approver.HasValue && chain.Any(c => c.ApproverUserId == approver)) continue;
+            chain.Add(level with { ApproverUserId = approver });
+        }
+        return chain;
+    }
+
+    /// <summary>Phiên bản quy trình mà instance mới sẽ ghim có hành động duyệt chuyển cấp (phiên bản 2 trở đi).</summary>
+    private async Task<bool> SupportsExtraLevelsAsync(TaRequestTypeDescriptor type, CancellationToken ct)
+    {
+        var definition = await _context.WorkflowDefinitions.AsNoTracking()
+            .Where(d => d.Code == type.WorkflowCode && d.IsActive)
+            .OrderByDescending(d => d.Version)
+            .Select(d => new { d.Id, d.Version, d.DefinitionJson })
+            .FirstOrDefaultAsync(ct);
+        if (definition == null) return false;
+        var json = await _context.WorkflowDefinitionVersions.AsNoTracking()
+                       .Where(v => v.DefinitionId == definition.Id && v.Version == definition.Version && v.Status == PublishedStatus)
+                       .Select(v => v.DefinitionJson)
+                       .FirstOrDefaultAsync(ct)
+                   ?? definition.DefinitionJson;
+        var schema = WorkflowStateMachineParser.ParseAndValidate(json);
+        return schema.FindTransition(schema.InitialState, ApproveLevelAction) is { } forward
+               && schema.FindTransition(forward.ToState, ApproveAction) != null;
     }
 
     /// <summary>
@@ -110,7 +168,7 @@ public class TaApprovalKernel : ITaApprovalKernel
     /// không có thì <c>DirectManagerEmployeeId</c> trên hồ sơ. Trả NULL (→ người có quyền duyệt của pháp nhân, Q-APPR-1) khi
     /// không có quản lý, quản lý chưa có tài khoản / tài khoản bị vô hiệu, hoặc quản lý chính là chủ đơn.
     /// </summary>
-    private async Task<Guid?> ResolveApproverAsync(Guid employeeId, CancellationToken ct)
+    private async Task<(Guid? Approver, Guid? Owner)> ResolveApproverAsync(Guid employeeId, CancellationToken ct)
     {
         var today = TaClock.Today().ToDateTime(TimeOnly.MinValue);
         var employee = await _context.Employees.AsNoTracking().Where(e => e.Id == employeeId)
@@ -121,12 +179,13 @@ public class TaApprovalKernel : ITaApprovalKernel
             .Select(w => w.ReportingManagerEmployeeId)
             .FirstOrDefaultAsync(ct);
         var managerId = assignedManagerId ?? employee?.DirectManagerEmployeeId;
-        if (managerId == null || managerId == employeeId) return null;
+        var owner = employee?.UserId;
+        if (managerId == null || managerId == employeeId) return (null, owner);
 
         var managerUserId = await _context.Employees.AsNoTracking().Where(e => e.Id == managerId && !e.IsDeleted)
             .Select(e => e.UserId).FirstOrDefaultAsync(ct);
-        if (managerUserId == null || managerUserId == employee?.UserId) return null;
-        return await _context.Users.AsNoTracking().AnyAsync(u => u.Id == managerUserId && u.IsActive, ct) ? managerUserId : null;
+        if (managerUserId == null || managerUserId == owner) return (null, owner);
+        return (await _context.Users.AsNoTracking().AnyAsync(u => u.Id == managerUserId && u.IsActive, ct) ? managerUserId : null, owner);
     }
 
     // ------------------------------------------------------------------ Duyệt / từ chối
@@ -150,13 +209,26 @@ public class TaApprovalKernel : ITaApprovalKernel
         if (ownerUserId == userId)
             return Result.Fail("FORBIDDEN", "Bạn không thể tự duyệt đơn của chính mình.");
 
+        // 3. Đơn nhiều cấp: mỗi cấp một người — ai đã quyết định một cấp không quyết định tiếp cấp sau (kể cả HR duyệt thay).
+        var steps = instance == null
+            ? new List<TaRequestApprovalStep>()
+            : await _context.TaRequestApprovalSteps.Where(s => s.WorkflowInstanceId == instance.Id).OrderBy(s => s.LevelNo).ToListAsync(ct);
+        if (steps.Any(s => s.DecidedByUserId == userId))
+            return Result.Fail("FORBIDDEN", "Bạn đã quyết định một cấp trước của đơn này; cấp sau phải do người khác quyết định.");
+
         if (TaRowVersion.Check(request.RowVersion, decision.RowVersionBase64) is { } stale) return stale;
         if (request.Status != TaRequestStatuses.Submitted)
             return Result.Fail("REQUEST_NOT_PENDING", "Đơn không còn ở trạng thái chờ duyệt.");
         if (instance?.Definition == null || instance.Status != WorkflowStatus.Pending)
             return Result.Fail("WORKFLOW_TERMINATED", "Quy trình duyệt của đơn đã kết thúc. Hãy hủy đơn và lập đơn mới.");
 
-        var action = approve ? ApproveAction : RejectAction;
+        var current = steps.FirstOrDefault(s => s.Status == TaApprovalStepStatuses.Pending);
+        if (steps.Count > 0 && current == null)
+            return Result.Fail("WORKFLOW_TERMINATED", "Quy trình duyệt của đơn đã kết thúc. Hãy hủy đơn và lập đơn mới.");
+        var next = current == null ? null : steps.FirstOrDefault(s => s.LevelNo == current.LevelNo + 1);
+        var forward = approve && next != null;
+
+        var action = forward ? ApproveLevelAction : approve ? ApproveAction : RejectAction;
         var schema = WorkflowStateMachineParser.ParseAndValidate(await SchemaJsonAsync(instance, ct));
         var transition = schema.FindTransition(instance.CurrentState, action);
         if (transition == null)
@@ -169,10 +241,19 @@ public class TaApprovalKernel : ITaApprovalKernel
 
         // --- Mọi kiểm tra đã đạt: từ đây mới thay đổi entity ---
         var fromState = instance.CurrentState;
-        // Giữ người được giao trên instance đã kết thúc để lịch sử còn biết đơn từng được giao cho ai.
-        instance.TransitionTo(transition.ToState, transition.TargetStatus, userId, action, nextAssignedUserId: instance.AssignedUserId,
+        // Chuyển cấp: giao người duyệt cấp sau. Kết thúc: giữ người được giao để lịch sử còn biết đơn từng được giao cho ai.
+        instance.TransitionTo(transition.ToState, transition.TargetStatus, userId, action,
+            nextAssignedUserId: forward ? next!.ApproverUserId : instance.AssignedUserId,
             comments: comment, workflowCode: instance.Definition.Code);
         _context.WorkflowHistories.Add(new WorkflowHistory(instance.Id, action, fromState, transition.ToState, userId, comment));
+        current?.Decide(approve, userId);
+
+        if (forward)
+        {
+            next!.Activate();
+            request.MarkLevelApproved(userId);
+            return Result.Ok($"Đã duyệt cấp {current!.LevelNo}/{steps.Count}; {Lower(type)} chuyển tới cấp {next.LevelNo} ({next.Description}).");
+        }
         if (approve) request.MarkApproved(userId, comment);
         else request.MarkRejected(userId, comment!);
         return Result.Ok(approve ? $"Đã duyệt {Lower(type)}." : $"Đã từ chối {Lower(type)}.");
@@ -211,6 +292,8 @@ public class TaApprovalKernel : ITaApprovalKernel
                 if (instance.Status == WorkflowStatus.Pending)
                     instance.Cancel(userId, reason, instance.Definition?.Code ?? type.WorkflowCode);
                 _context.WorkflowHistories.Add(new WorkflowHistory(instance.Id, CancelAction, fromState, CancelledState, userId, reason));
+                foreach (var step in await _context.TaRequestApprovalSteps.Where(s => s.WorkflowInstanceId == instance.Id).ToListAsync(ct))
+                    step.CancelIfOpen();
             }
         }
         request.MarkCancelled(userId, reason);
