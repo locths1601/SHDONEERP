@@ -49,11 +49,11 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | done `eb320ca` |
 | [T18](issues/18-recalculate-when-logs-change.md) | Recalculate when logs change | TA-3 | timecard | T17, T05 | done `3004b44` |
 | [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | done `15f54c4` |
-| [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | ready-for-agent |
+| [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | done `cdf1b44` |
 | [T21](issues/21-leave-balance-mvp.md) | Leave balance MVP | TA-4 | balance | T19 | done `91fa849` |
 | [T22](issues/22-mission-request.md) | Mission request | TA-4 | requests | T19 | done `4eb1808` |
-| [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | ready-for-agent |
-| [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | ready-for-agent |
+| [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | done `4785245` |
+| [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | done `762b2e9` |
 | [T25](issues/25-engine-ot-phase.md) | Engine: OT phase | TA-4 | engine-sql | T24, T23, T14, T15 | ready-for-agent |
 | [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | ready-for-agent |
 | [T27](issues/27-late-early-request-engine-threshold.md) | Late/early request + threshold shift in engine | TA-4 | requests + engine-sql | T19, T20 | ready-for-agent |

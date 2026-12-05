@@ -37,9 +37,9 @@ re-issue a returned number.
 
 | 0139 | T07 | web check-in and "Công của tôi" | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0140 returned unused, retired) |
 
-| 0141–0142 | T24 | OT request | 2026-12-05 | handed out |
+| 0141–0142 | T24 | OT request | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
-| 0143–0144 | T20 | engine: leave phase + recalculation on decision | 2026-12-05 | handed out |
+| 0143 | T20 | engine: leave phase + HolidayCard (Q-HOL-2 default) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0144 returned unused, retired) |
 | 0145 | T18 | recalculate when logs change (`TaCalcLogChanges`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0146 returned unused, retired) |
 
 | 0147–0148 | T35 | unit approval of the period | 2026-12-05 | handed out |
@@ -48,4 +48,10 @@ re-issue a returned number.
 
 | 0151–0152 | T32 | manual overrides | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0153**.
+| 0153–0154 | T28 | attendance explanation → logs | 2026-12-05 | handed out |
+
+| 0155 | T23 | engine: mission phase | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0156 returned unused, retired) |
+
+| 0157–0158 | T25 | engine: OT phase | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0159**.

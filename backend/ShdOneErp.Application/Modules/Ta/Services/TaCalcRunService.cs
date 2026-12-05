@@ -119,7 +119,7 @@ public class TaCalcRunService : ITaCalcRunService, ITaCalcRunQueue
     }
 
     public async Task<Guid> EnqueueSystemRunAsync(string trigger, Guid legalEntityId, IReadOnlyCollection<Guid>? employeeIds, DateOnly fromDate,
-        DateOnly toDate, CancellationToken ct = default)
+        DateOnly toDate, Guid? runId = null, CancellationToken ct = default)
     {
         if (!SystemTriggers.Contains(trigger))
             throw new ArgumentException($"Lần chạy hệ thống chỉ nhận trigger {string.Join(", ", SystemTriggers)}.", nameof(trigger));
@@ -128,11 +128,23 @@ public class TaCalcRunService : ITaCalcRunService, ITaCalcRunQueue
         if (toDate.DayNumber - fromDate.DayNumber + 1 > MaxDays)
             throw new ArgumentException($"Khoảng ngày tối đa {MaxDays} ngày.", nameof(toDate));
 
+        if (runId is { } fixedId && await _context.TaCalcRuns.AsNoTracking().AnyAsync(r => r.Id == fixedId, ct))
+            return fixedId;
+
         var ids = employeeIds?.Where(id => id != Guid.Empty).Distinct().ToList();
         var run = TaCalcRun.Queue(trigger, legalEntityId, fromDate, toDate, requestedByUserId: null,
-            TaCalcRunParameters.For(ids, null, fromDate, toDate).ToJson(), DateTime.UtcNow);
+            TaCalcRunParameters.For(ids, null, fromDate, toDate).ToJson(), DateTime.UtcNow, runId);
         _context.TaCalcRuns.Add(run);
-        await _context.SaveChangesAsync(ct);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (runId is not null)
+        {
+            // Hai lần xử lý cùng sự kiện chạy song song: khóa chính chặn lần thứ hai — coi như đã xếp hàng.
+            _context.TaCalcRuns.Remove(run);   // dòng Added → bỏ theo dõi
+            if (!await _context.TaCalcRuns.AsNoTracking().AnyAsync(r => r.Id == run.Id, ct)) throw;
+        }
         return run.Id;
     }
 

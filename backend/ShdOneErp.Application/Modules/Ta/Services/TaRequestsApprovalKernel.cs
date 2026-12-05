@@ -263,5 +263,5 @@ public class TaApprovalKernel : ITaApprovalKernel
     private static string Lower(TaRequestTypeDescriptor type) => char.ToLowerInvariant(type.DisplayName[0]) + type.DisplayName[1..];
 
     private static Result<T> Fail<T>(string code, string message) => Result<T>.Fail(code, message);
-    private static Result<T> Fail<T>(Result error) => Result<T>.Fail(error.ErrorCode!, error.Message!);
+    private static Result<T> Fail<T>(Result error) => Result<T>.Fail(error.ErrorCode!, error.Message!, error.Details);
 }

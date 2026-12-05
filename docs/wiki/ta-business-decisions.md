@@ -34,6 +34,11 @@ this page records what was decided afterwards and where it was applied. Question
 - **Q-CORE** — no reference run of the legacy engine exists; parity is recorded as NOT_VERIFIED and the golden
   tests are the proof until the owner supplies data.
 
+- **T23 (mission), applied 2026-12-05 by the implementer, see ticket 23 `## Result`** — Day and MultiDay
+  missions follow the shift as it stands that day, HalfDay and Hour missions keep their saved times; a Saturday
+  mission without a daily shift change counts nothing (D12); a mission on a holiday or optional day is ignored, as
+  leave is. The holiday rule was the implementer's own call and changes pay: ask the owner.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

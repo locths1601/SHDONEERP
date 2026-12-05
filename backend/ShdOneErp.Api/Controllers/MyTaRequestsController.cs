@@ -21,9 +21,12 @@ public class MyTaRequestsController : ApiControllerBase
     private readonly ITaMissionRequestReadService _missionRead;
     private readonly ITaMissionRequestService _missionWrite;
     private readonly ITaMyRequestReadService _mine;
+    private readonly ITaOtRequestReadService _otRead;
+    private readonly ITaOtRequestService _otWrite;
 
     public MyTaRequestsController(ITaLeaveRequestReadService leaveRead, ITaLeaveRequestService leaveWrite, ITaRequestInboxReadService inbox,
-        ITaRequestAttachmentService attachments, ITaMissionRequestReadService missionRead, ITaMissionRequestService missionWrite, ITaMyRequestReadService mine)
+        ITaRequestAttachmentService attachments, ITaMissionRequestReadService missionRead, ITaMissionRequestService missionWrite, ITaMyRequestReadService mine,
+        ITaOtRequestReadService otRead, ITaOtRequestService otWrite)
     {
         _leaveRead = leaveRead;
         _leaveWrite = leaveWrite;
@@ -32,11 +35,13 @@ public class MyTaRequestsController : ApiControllerBase
         _missionRead = missionRead;
         _missionWrite = missionWrite;
         _mine = mine;
+        _otRead = otRead;
+        _otWrite = otWrite;
     }
 
     // ---------------------------------------------------------------- Đơn của tôi (mọi loại đơn)
 
-    /// <summary>Đơn TA của chính người đăng nhập — đơn nghỉ và đơn công tác chung một danh sách, lọc theo <c>requestType</c>.</summary>
+    /// <summary>Đơn TA của chính người đăng nhập — đơn nghỉ, công tác và làm thêm giờ chung một danh sách, lọc theo <c>requestType</c>.</summary>
     [HttpGet("requests")]
     public async Task<IActionResult> GetMyRequests([FromQuery] MyTaRequestQuery q, CancellationToken ct)
         => ApiOk(await _mine.GetMineAsync(q, ct));
@@ -122,6 +127,36 @@ public class MyTaRequestsController : ApiControllerBase
     public async Task<IActionResult> CancelMyMissionRequest(Guid id, [FromBody] TaRequestCancelRequest r, CancellationToken ct)
         => FromResult(await _missionWrite.CancelAsync(id, TaRequestActor.Self, r, ct));
 
+    // ---------------------------------------------------------------- Đơn làm thêm giờ của tôi
+
+    /// <summary>Lựa chọn khi lập đơn OT cho chính mình: nghỉ bù có bật không, được đăng ký bổ sung tới ngày nào.</summary>
+    [HttpGet("ot-request-options")]
+    public async Task<IActionResult> GetMyOtRequestOptions(CancellationToken ct)
+        => ApiOk(await _otRead.GetOptionsAsync(null, ct));
+
+    /// <summary>Chi tiết đơn OT (kèm lũy kế tháng): chủ đơn, người duyệt được giao hoặc người có quyền duyệt thay mới xem được.</summary>
+    [HttpGet("ot-requests/{id:guid}")]
+    public async Task<IActionResult> GetOtRequest(Guid id, CancellationToken ct)
+    {
+        var detail = await _otRead.GetByIdAsync(id, TaRequestActor.Self, ct);
+        return detail == null ? ApiError("NOT_FOUND", "Không tìm thấy đơn làm thêm giờ.", StatusCodes.Status404NotFound) : ApiOk(detail);
+    }
+
+    [HttpPost("ot-requests")]
+    public async Task<IActionResult> CreateMyOtRequest([FromBody] CreateMyTaOtRequestRequest r, CancellationToken ct)
+    {
+        var result = await _otWrite.CreateMineAsync(r, ct);
+        return result.Success ? ApiCreated($"/api/v1/me/ta/ot-requests/{result.Data!.Id}", result.Data, result.Message) : FromResult(result);
+    }
+
+    [HttpPost("ot-requests/{id:guid}/submit")]
+    public async Task<IActionResult> SubmitMyOtRequest(Guid id, [FromBody] TaRequestSubmitRequest r, CancellationToken ct)
+        => FromResult(await _otWrite.SubmitAsync(id, TaRequestActor.Self, r, ct));
+
+    [HttpPost("ot-requests/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelMyOtRequest(Guid id, [FromBody] TaRequestCancelRequest r, CancellationToken ct)
+        => FromResult(await _otWrite.CancelAsync(id, TaRequestActor.Self, r, ct));
+
     // ---------------------------------------------------------------- Chờ tôi duyệt
 
     /// <summary>Đơn TA đang chờ người đăng nhập duyệt (mọi loại đơn) — tab TA của màn "Chờ tôi duyệt".</summary>
@@ -144,4 +179,12 @@ public class MyTaRequestsController : ApiControllerBase
     [HttpPost("approvals/mission-requests/{id:guid}/reject")]
     public async Task<IActionResult> RejectMissionRequest(Guid id, [FromBody] TaRequestDecisionRequest r, CancellationToken ct)
         => FromResult(await _missionWrite.RejectAsync(id, r, ct));
+
+    [HttpPost("approvals/ot-requests/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveOtRequest(Guid id, [FromBody] TaRequestDecisionRequest r, CancellationToken ct)
+        => FromResult(await _otWrite.ApproveAsync(id, r, ct));
+
+    [HttpPost("approvals/ot-requests/{id:guid}/reject")]
+    public async Task<IActionResult> RejectOtRequest(Guid id, [FromBody] TaRequestDecisionRequest r, CancellationToken ct)
+        => FromResult(await _otWrite.RejectAsync(id, r, ct));
 }

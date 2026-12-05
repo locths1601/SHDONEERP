@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Briefcase, CalendarOff, FileText, RefreshCw } from 'lucide-react';
+import { Briefcase, CalendarOff, Clock, FileText, RefreshCw } from 'lucide-react';
 import { Button, CustomSelect, DataGrid } from '@/components/common';
 import { ALL_SCOPES } from '../../shared';
 import { LISTED_REQUEST_TYPES, LISTED_REQUEST_TYPE_OPTIONS, REQUEST_STATUS_OPTIONS, REQUEST_TYPE_LABELS } from '../constants';
@@ -11,6 +11,8 @@ import { LeaveRequestFormDrawer } from './LeaveRequestFormDrawer';
 import { MissionRequestDetailDrawer } from './MissionRequestDetailDrawer';
 import { MissionRequestFormDrawer } from './MissionRequestFormDrawer';
 import { myRequestColumns } from './missionColumns';
+import { OtRequestDetailDrawer } from './OtRequestDetailDrawer';
+import { OtRequestFormDrawer } from './OtRequestFormDrawer';
 
 const COLUMNS = myRequestColumns();
 
@@ -18,7 +20,7 @@ const asListedType = (value: string | null): TaListedRequestType | undefined =>
   LISTED_REQUEST_TYPES.find((t) => t === value);
 
 /**
- * "Đơn của tôi": đơn nghỉ và đơn công tác của chính người đăng nhập trong MỘT danh sách (lọc theo loại đơn, trạng thái) +
+ * "Đơn của tôi": đơn nghỉ, đơn công tác và đơn làm thêm giờ của chính người đăng nhập trong MỘT danh sách (lọc theo loại đơn, trạng thái) +
  * tạo đơn + xem / gửi / hủy. Tự chứa (lưới, form, chi tiết) để đặt được làm một tab của màn "Công của tôi" (T07) —
  * trạng thái lọc và đơn đang mở nằm trên URL với tiền tố `lr`.
  */
@@ -54,6 +56,13 @@ export const MyRequestsPanel: React.FC = () => {
     <Button size="sm" className="shrink-0" onClick={() => setCreateType('Mission')} title="Tạo đơn công tác" aria-label="Tạo đơn công tác">
       <Briefcase className="h-4 w-4 sm:mr-1.5" />
       <span className="hidden sm:inline">Tạo đơn công tác</span>
+    </Button>
+  );
+
+  const createOt = (
+    <Button size="sm" className="shrink-0" onClick={() => setCreateType('Ot')} title="Tạo đơn làm thêm giờ" aria-label="Tạo đơn làm thêm giờ">
+      <Clock className="h-4 w-4 sm:mr-1.5" />
+      <span className="hidden sm:inline">Tạo đơn OT</span>
     </Button>
   );
 
@@ -113,6 +122,7 @@ export const MyRequestsPanel: React.FC = () => {
             </Button>
             {createLeave}
             {createMission}
+            {createOt}
           </>
         }
         emptyIcon={<FileText className="h-6 w-6" />}
@@ -121,7 +131,7 @@ export const MyRequestsPanel: React.FC = () => {
             ? `Không có ${requestType ? REQUEST_TYPE_LABELS[requestType].toLowerCase() : 'đơn'} nào${status ? ' ở trạng thái này' : ''}`
             : 'Bạn chưa có đơn nào'
         }
-        emptyDescription={hasFilter ? 'Chọn loại đơn hoặc trạng thái khác để xem các đơn còn lại.' : 'Tạo đơn nghỉ hoặc đơn công tác để gửi quản lý trực tiếp duyệt.'}
+        emptyDescription={hasFilter ? 'Chọn loại đơn hoặc trạng thái khác để xem các đơn còn lại.' : 'Tạo đơn nghỉ, đơn công tác hoặc đơn làm thêm giờ để gửi quản lý trực tiếp duyệt.'}
         emptyAction={
           hasFilter ? (
             <Button size="sm" variant="outline" onClick={() => update({ lrType: null, lrStatus: null, lrPage: null })}>
@@ -131,6 +141,7 @@ export const MyRequestsPanel: React.FC = () => {
             <div className="flex flex-wrap items-center justify-center gap-2">
               {createLeave}
               {createMission}
+              {createOt}
             </div>
           )
         }
@@ -140,6 +151,8 @@ export const MyRequestsPanel: React.FC = () => {
       <MissionRequestFormDrawer isOpen={createType === 'Mission'} onClose={() => setCreateType(null)} scope="me" />
       <LeaveRequestDetailDrawer requestId={openType === 'Leave' ? openId : null} onClose={closeDetail} scope="me" />
       <MissionRequestDetailDrawer requestId={openType === 'Mission' ? openId : null} onClose={closeDetail} scope="me" />
+      <OtRequestFormDrawer isOpen={createType === 'Ot'} onClose={() => setCreateType(null)} scope="me" />
+      <OtRequestDetailDrawer requestId={openType === 'Ot' ? openId : null} onClose={closeDetail} scope="me" />
     </>
   );
 };

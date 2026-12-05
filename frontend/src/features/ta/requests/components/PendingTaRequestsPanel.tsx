@@ -5,13 +5,14 @@ import { BlockSkeleton, Button, CustomSelect, EmptyState, QueryErrorState, Statu
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { formatUtcDateTime } from '@/lib/utils';
 import { ALL_SCOPES } from '../../shared';
-import { LISTED_REQUEST_TYPES, MISSION_KIND_LABELS, REQUEST_TYPE_LABELS } from '../constants';
-import { useDecideLeaveRequest, useDecideMissionRequest, usePendingTaRequests } from '../hooks/useTaRequests';
-import type { TaListedRequestType, TaMissionKind, TaRequestInboxItem } from '../types';
+import { LISTED_REQUEST_TYPES, MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
+import { useDecideLeaveRequest, useDecideMissionRequest, useDecideOtRequest, usePendingTaRequests } from '../hooks/useTaRequests';
+import type { TaListedRequestType, TaMissionKind, TaOtCompensation, TaRequestInboxItem } from '../types';
 import { formatLeaveRange, formatLeaveTotal } from '../utils/leave';
 import { formatMinutes } from '../utils/mission';
 import { LeaveRequestDetailDrawer } from './LeaveRequestDetailDrawer';
 import { MissionRequestDetailDrawer } from './MissionRequestDetailDrawer';
+import { OtRequestDetailDrawer } from './OtRequestDetailDrawer';
 import { RequestActionDialog } from './RequestActionDialog';
 
 /** Số đơn TA đang chờ người đăng nhập duyệt — dùng cho số đếm trên tab của hộp "Chờ tôi duyệt". */
@@ -19,8 +20,14 @@ export const usePendingTaRequestCount = (): number => usePendingTaRequests().dat
 
 const rangeOf = (item: TaRequestInboxItem) => formatLeaveRange({ fromDate: item.fromDate, toDate: item.toDate, unit: null, halfDaySession: null });
 
-/** Tóm tắt một dòng của đơn chờ duyệt: đơn nghỉ = loại nghỉ · ngày · số ngày; đơn công tác = loại công tác · ngày · giờ. */
+/**
+ * Tóm tắt một dòng của đơn chờ duyệt: đơn nghỉ = loại nghỉ · ngày · số ngày; đơn công tác = loại công tác · ngày · giờ;
+ * đơn làm thêm giờ = hình thức · ngày · số giờ.
+ */
 export function inboxSummary(item: TaRequestInboxItem): string {
+  if (item.requestType === 'Ot') {
+    return [OT_COMPENSATION_LABELS[item.title as TaOtCompensation] ?? item.title, rangeOf(item), item.totalMinutes ? formatMinutes(item.totalMinutes) : null].filter(Boolean).join(' · ');
+  }
   if (item.requestType === 'Mission') {
     return [MISSION_KIND_LABELS[item.title as TaMissionKind] ?? item.title, rangeOf(item), item.totalMinutes ? formatMinutes(item.totalMinutes) : null].filter(Boolean).join(' · ');
   }
@@ -30,13 +37,14 @@ export function inboxSummary(item: TaRequestInboxItem): string {
 const asListedType = (value: string | null): TaListedRequestType | undefined => LISTED_REQUEST_TYPES.find((t) => t === value);
 
 /**
- * Tab "Đơn chấm công" của hộp "Chờ tôi duyệt": đơn TA (nghỉ, công tác) được giao cho bạn và đơn chưa có người duyệt mà bạn
+ * Tab "Đơn chấm công" của hộp "Chờ tôi duyệt": đơn TA (nghỉ, công tác, làm thêm giờ) được giao cho bạn và đơn chưa có người duyệt mà bạn
  * có quyền duyệt thay. Lọc theo loại đơn (giữ trên URL: `taType`); duyệt / từ chối ngay trên dòng hoặc mở chi tiết.
  */
 export const PendingTaRequestsPanel: React.FC = () => {
   const { data: items = [], isLoading, isError, error, refetch } = usePendingTaRequests();
   const decideLeave = useDecideLeaveRequest('me');
   const decideMission = useDecideMissionRequest('me');
+  const decideOt = useDecideOtRequest('me');
   const [params, setParams] = useSearchParams();
   const typeFilter = asListedType(params.get('taType'));
   const [open, setOpen] = useState<{ type: TaListedRequestType; id: string } | null>(null);
@@ -50,13 +58,14 @@ export const PendingTaRequestsPanel: React.FC = () => {
   };
 
   // Mỗi loại đơn duyệt qua endpoint của mình (cùng nhân duyệt phía sau).
-  const decide = dialog?.item.requestType === 'Mission' ? decideMission : decideLeave;
+  const decide = dialog?.item.requestType === 'Mission' ? decideMission : dialog?.item.requestType === 'Ot' ? decideOt : decideLeave;
   // Sau một lần xung đột phiên bản danh sách được tải lại: lần bấm tiếp theo phải dùng phiên bản dòng MỚI của đơn.
   const liveItem = dialog ? (items.find((i) => i.requestId === dialog.item.requestId && i.requestType === dialog.item.requestType) ?? dialog.item) : null;
 
   const ask = (kind: 'approve' | 'reject', item: TaRequestInboxItem) => {
     decideLeave.reset();
     decideMission.reset();
+    decideOt.reset();
     setDialog({ kind, item });
   };
 
@@ -72,7 +81,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
         <EmptyState
           icon={<ClipboardCheck className="h-6 w-6" />}
           title="Không có đơn chấm công nào chờ bạn duyệt"
-          description="Đơn nghỉ và đơn công tác của nhân viên do bạn quản lý trực tiếp sẽ hiện ở đây khi họ gửi duyệt."
+          description="Đơn nghỉ, đơn công tác và đơn làm thêm giờ của nhân viên do bạn quản lý trực tiếp sẽ hiện ở đây khi họ gửi duyệt."
         />
       ) : (
         <div className="space-y-2">
@@ -115,7 +124,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <StatusBadge status={item.requestType} label={REQUEST_TYPE_LABELS[item.requestType] ?? item.requestType} tone={item.requestType === 'Mission' ? 'purple' : 'info'} size="sm" />
+                        <StatusBadge status={item.requestType} label={REQUEST_TYPE_LABELS[item.requestType] ?? item.requestType} tone={listed ? REQUEST_TYPE_TONES[listed] : 'info'} size="sm" />
                         <EmployeeNameTag employeeId={item.employeeId} name={item.employeeName ?? item.employeeCode} code={item.employeeCode} nameClassName="text-sm" />
                         {!item.assignedToMe && <StatusBadge status="Unassigned" label="Chưa có người duyệt" tone="warning" size="sm" />}
                       </div>
@@ -149,6 +158,7 @@ export const PendingTaRequestsPanel: React.FC = () => {
 
       <LeaveRequestDetailDrawer requestId={open?.type === 'Leave' ? open.id : null} onClose={() => setOpen(null)} scope="me" />
       <MissionRequestDetailDrawer requestId={open?.type === 'Mission' ? open.id : null} onClose={() => setOpen(null)} scope="me" />
+      <OtRequestDetailDrawer requestId={open?.type === 'Ot' ? open.id : null} onClose={() => setOpen(null)} scope="me" />
 
       <RequestActionDialog
         kind={dialog?.kind ?? null}

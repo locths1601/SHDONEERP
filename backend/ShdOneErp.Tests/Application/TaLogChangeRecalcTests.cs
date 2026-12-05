@@ -202,8 +202,12 @@ public class TaLogChangeRecalcTests
 
     // ------------------------------------------------------------------ Qua outbox thật: log ghi bằng EF ⇒ message ⇒ handler
 
-    [Fact]
-    public async Task ALogSavedThroughEf_ReachesTheHandlerThroughTheOutbox_AndReprocessingTheMessageQueuesNoSecondRun()
+    /// <summary>Mỗi đường ghi log của khu vực log (tay T05, import T06, web check-in T07) — cùng sự kiện, cùng kết quả.</summary>
+    [Theory]
+    [InlineData("Manual")]
+    [InlineData("Import")]
+    [InlineData("Web")]
+    public async Task ALogSavedThroughEf_ReachesTheHandlerThroughTheOutbox_AndReprocessingTheMessageQueuesNoSecondRun(string writer)
     {
         var db = Guid.NewGuid().ToString();
         var hrUser = new Mock<ICurrentUser>();
@@ -215,7 +219,14 @@ public class TaLogChangeRecalcTests
         // Ghi log như khu vực log làm (factory của entity phát sự kiện; interceptor ghi outbox trong cùng lần lưu).
         await using (var write = new ShdOneErpDbContext(writeOptions))
         {
-            write.TaAttendanceLogs.Add(TaAttendanceLog.CreateManual(employee, _le, new DateTime(2099, 3, 10, 1, 30, 0), Guid.NewGuid()));
+            var at = new DateTime(2099, 3, 10, 1, 30, 0);
+            write.TaAttendanceLogs.Add(writer switch
+            {
+                "Manual" => TaAttendanceLog.CreateManual(employee, _le, at, Guid.NewGuid()),
+                "Import" => TaAttendanceLog.CreateImported(employee, _le, at, Guid.NewGuid(), Guid.NewGuid()),
+                "Web" => TaAttendanceLog.CreateWeb(employee, _le, at, Guid.NewGuid()),
+                _ => throw new ArgumentOutOfRangeException(nameof(writer)),
+            });
             await write.SaveChangesAsync();
         }
 
