@@ -20,7 +20,8 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0119 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0120 returned unused, retired) |
 | 0127 | T13 | engine: card-count modes, rounding, exemption | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0128 returned unused, retired) |
 | 0131 | T14 | engine: night minutes (`sp_Ta_Timecard_Calc_Night`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0132 returned unused, retired) |
-| 0133–0134 | T15 | engine: holiday and công lễ | 2026-12-05 | handed out |
+| 0133 | T15 | engine: holiday and công lễ (`Ta_TimecardDays.HolidayCardCount`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
+| 0134 | T15 follow-up | timecard grid reads show `HolidayCardCount` | 2026-12-05 | handed out |
 | 0135–0136 | T17 | background recalculation and run tracking | 2026-12-05 | handed out |
 | 0137–0138 | T30 | periods: list, create, transitions, reopen | 2026-12-05 | handed out |
 | 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; not yet applied to `ShdOneErpDb` (0122 returned unused, retired) |
