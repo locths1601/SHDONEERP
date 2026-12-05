@@ -7,4 +7,5 @@ namespace ShdOneErp.Infrastructure.Persistence;
 public partial class ShdOneErpDbContext
 {
     public DbSet<TaLeaveRequest> TaLeaveRequests => Set<TaLeaveRequest>();
+    public DbSet<TaMissionRequest> TaMissionRequests => Set<TaMissionRequest>();
 }

@@ -23,5 +23,13 @@ internal sealed class TaRequestsRegistration : ITaAreaRegistration
         // Đơn nghỉ
         services.AddScoped<ITaLeaveRequestReadService, TaLeaveRequestReadService>();
         services.AddScoped<ITaLeaveRequestService, TaLeaveRequestService>();
+
+        // Đơn công tác
+        services.AddScoped<ITaMissionRequestReadService, TaMissionRequestReadService>();
+        services.AddScoped<ITaMissionRequestService, TaMissionRequestService>();
+
+        // Mọi loại đơn: "đơn của tôi" và tệp đính kèm của một đơn
+        services.AddScoped<ITaMyRequestReadService, TaRequestSharedReadService>();
+        services.AddScoped<ITaRequestAttachmentListReader, TaRequestSharedReadService>();
     }
 }

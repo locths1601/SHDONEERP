@@ -31,6 +31,8 @@ public class ControllerActionPolicyGuardTests
     private const string TaDecide = "TA self-service, only the assigned approver or a holder of the type's approve permission decides; anyone else is refused: ";
     private const string LeaveService = "TaRequestsLeaveServiceTests.";
     private const string LeaveSql = "TaLeaveRequestSqlIntegrationTests.";
+    private const string MissionService = "TaRequestsMissionServiceTests.";
+    private const string MissionSql = "TaMissionRequestSqlIntegrationTests.";
 
     /// <summary>
     /// Actions that any signed-in user may call, by a recorded decision. Key: <c>Controller.Action</c>.
@@ -43,6 +45,17 @@ public class ControllerActionPolicyGuardTests
         ["AuthController.Logout"] = "acts on the caller's own session: revokes the caller's own refresh token",
         ["EmployeeContactCardController.ByEmployee"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
         ["EmployeeContactCardController.ByUser"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
+        ["MyTaRequestsController.ApproveMissionRequest"] = TaDecide + MissionService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
+        ["MyTaRequestsController.CancelMyMissionRequest"] = TaOwn + MissionService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesMission_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.CreateMyMissionRequest"] = TaOwn + MissionService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",
+        ["MyTaRequestsController.DownloadRequestAttachment"] = "TA self-service, a file opens only for the owner, the assigned approver or an approve-permission holder of that request: "
+            + MissionSql + "Attachments_AreListedAndOpenedOnlyForThoseWhoMaySeeTheRequest",
+        ["MyTaRequestsController.GetMissionRequest"] = TaOwn + MissionSql + "AnotherEmployee_SeesNothingOfSomeoneElsesMission_ThroughSelfService",
+        ["MyTaRequestsController.GetMyRequests"] = TaOwn + MissionSql + "AnotherEmployee_SeesNothingOfSomeoneElsesMission_ThroughSelfService",
+        ["MyTaRequestsController.GetRequestAttachments"] = "TA self-service, attachments are listed only for the owner, the assigned approver or an approve-permission holder of that request: "
+            + MissionSql + "Attachments_AreListedAndOpenedOnlyForThoseWhoMaySeeTheRequest",
+        ["MyTaRequestsController.RejectMissionRequest"] = TaDecide + MissionService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
+        ["MyTaRequestsController.SubmitMyMissionRequest"] = TaOwn + MissionService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesMission_ThroughTheSelfServicePath",
         ["MyTaRequestsController.ApproveLeaveRequest"] = TaDecide + LeaveService + "Approve_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
         ["MyTaRequestsController.CancelMyLeaveRequest"] = TaOwn + LeaveService + "AnotherEmployee_CannotCancelSomeoneElsesRequest_ThroughTheSelfServicePath",
         ["MyTaRequestsController.CreateMyLeaveRequest"] = TaOwn + LeaveService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",

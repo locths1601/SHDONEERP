@@ -116,7 +116,7 @@ public class TaRequestsLeaveServiceTests
     {
         var kernel = new TaApprovalKernel(_c, _currentUser.Object, _permissions.Object, new TaCurrentEmployeeResolver(_c, _currentUser.Object),
             new WorkflowExecutionService(_c, _currentUser.Object, _permissions.Object));
-        var attachments = new TaRequestAttachmentService(_c, _currentUser.Object, kernel, _storage.Object);
+        var attachments = new TaRequestAttachmentService(_c, _currentUser.Object, kernel, _storage.Object, Mock.Of<ITaRequestAttachmentListReader>());
         return new TaLeaveRequestService(_c, kernel, attachments, _schedule);
     }
 

@@ -101,7 +101,7 @@ public class TaRequestsWorkflowOwnershipTests
     private TaLeaveRequestService Leave()
     {
         var kernel = new TaApprovalKernel(_c, _currentUser.Object, _permissions.Object, new TaCurrentEmployeeResolver(_c, _currentUser.Object), Engine());
-        return new TaLeaveRequestService(_c, kernel, new TaRequestAttachmentService(_c, _currentUser.Object, kernel, Mock.Of<IDocumentStorageService>()), new OfficeHours());
+        return new TaLeaveRequestService(_c, kernel, new TaRequestAttachmentService(_c, _currentUser.Object, kernel, Mock.Of<IDocumentStorageService>(), Mock.Of<ITaRequestAttachmentListReader>()), new OfficeHours());
     }
 
     private async Task<TaLeaveRequest> SubmittedAsync()
