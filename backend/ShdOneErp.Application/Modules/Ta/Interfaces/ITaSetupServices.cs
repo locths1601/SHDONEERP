@@ -39,22 +39,3 @@ public interface ITaSetupWriteService
     Task<Result> SaveLegalEntitySettingAsync(Guid legalEntityId, SaveTaLegalEntitySettingRequest request, CancellationToken ct = default);
     Task<Result> ChangeStatusAsync(string catalogKey, Guid id, bool activate, ChangeTaStatusRequest request, CancellationToken ct = default);
 }
-
-public interface ITaScheduleReadService
-{
-    Task<PagedResult<TaScheduleAssignmentDto>> GetAssignmentsAsync(TaScheduleAssignmentQuery query, CancellationToken ct = default);
-    Task<PagedResult<TaDailyOverrideDto>> GetDailyOverridesAsync(TaDailyOverrideQuery query, CancellationToken ct = default);
-    Task<IReadOnlyList<TaResolvedScheduleDayDto>> GetResolvedAsync(TaResolvedScheduleQuery query, CancellationToken ct = default);
-    Task<PagedResult<TaRosterRowDto>> GetRosterAsync(TaRosterQuery query, CancellationToken ct = default);
-}
-
-/// <summary>Ghi gán lịch / đổi ca theo ngày. Quyền ta.schedule.edit theo pháp nhân của đối tượng.</summary>
-public interface ITaScheduleWriteService
-{
-    Task<Result<Guid>> CreateAssignmentAsync(CreateTaScheduleAssignmentRequest request, CancellationToken ct = default);
-    Task<Result> UpdateAssignmentAsync(Guid id, UpdateTaScheduleAssignmentRequest request, CancellationToken ct = default);
-    Task<Result> DeleteAssignmentAsync(Guid id, string rowVersionBase64, CancellationToken ct = default);
-    Task<Result<BulkUpsertTaDailyOverridesResult>> BulkUpsertDailyOverridesAsync(BulkUpsertTaDailyOverridesRequest request, CancellationToken ct = default);
-    Task<Result> UpdateDailyOverrideAsync(Guid id, UpdateTaDailyOverrideRequest request, CancellationToken ct = default);
-    Task<Result> DeleteDailyOverrideAsync(Guid id, string rowVersionBase64, CancellationToken ct = default);
-}

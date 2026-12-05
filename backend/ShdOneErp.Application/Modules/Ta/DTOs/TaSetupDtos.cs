@@ -1,4 +1,3 @@
-using System.Text.Json;
 using ShdOneErp.Domain.Entities.Ta;
 
 namespace ShdOneErp.Application.Modules.Ta.DTOs;
@@ -28,14 +27,6 @@ public class TaSetupListQuery
     public Guid? LegalEntityId { get; set; }
     public bool IncludeInactive { get; set; }
     public string? SearchTerm { get; set; }
-}
-
-internal static class TaJson
-{
-    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
-
-    public static List<T> ParseList<T>(string? json)
-        => string.IsNullOrWhiteSpace(json) ? new List<T>() : JsonSerializer.Deserialize<List<T>>(json, Options) ?? new List<T>();
 }
 
 // ------------------------------------------------------------------ Đọc
