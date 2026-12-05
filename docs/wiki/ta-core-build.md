@@ -34,6 +34,12 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   passed / 2 skipped (frontend not re-run; T20 touched no frontend file).
 - 2026-12-05 — T23 merged in `c57bfa2` (no conflict). Backend check of `829c311` in the integration worktree:
   PASS, 2183 passed / 2 skipped.
+- 2026-12-05 — T35 merged in `863f09a`, status "implemented": done only when the owner answers Q-UNIT-1 (the
+  notes-04 default sits alone in `TaUnitApprovalPolicy`; notes 02 S13 proposes another). Its approval reset runs
+  from `SavingChanges` (`TaPeriodsApprovalResetOnSave`), so writes through `ExecuteUpdate` or raw SQL do not reset
+  approvals; T32's override entities must implement `ITaTimecardDayDependent`. The T19 approval kernel is typed to
+  requests, so T35 has its own service. Its first check failed once in `GradeScalesPage.test.tsx` (outside TA) and
+  passed on rerun: a flaky frontend test, not yet investigated.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
