@@ -277,11 +277,8 @@ public class TaTimecardCalculationSqlIntegrationTests
 
         await app.RecalculateAsync(employee, Holiday);
 
-        // Thủ tục đọc ngày công (0109, lane timecard) chưa trả cột mới — đọc thẳng bảng lưu.
-        var stored = await f.Connection.QuerySingleAsync<(string DayType, decimal HolidayCardCount, decimal WorkingCardCount, decimal RecognizedCardCount)>(
-            "SELECT [DayType], [HolidayCardCount], [WorkingCardCount], [RecognizedCardCount] FROM [dbo].[Ta_TimecardDays] WHERE [EmployeeId] = @Emp AND [WorkDate] = @Date",
-            new { Emp = employee, Date = Holiday.ToDateTime(TimeOnly.MinValue) }, f.Transaction);
-        stored.Should().Be(("Holiday", 1.000m, 0m, 1.000m));
+        var stored = await app.DayAsync(employee, Holiday);
+        (stored.DayType, stored.HolidayCardCount, stored.WorkingCardCount, stored.RecognizedCardCount).Should().Be(("Holiday", 1.000m, 0m, 1.000m));
     }
 
     // ------------------------------------------------------------------ Dữ liệu sửa tay
