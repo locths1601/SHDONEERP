@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using ShdOneErp.Domain.Entities.Identity;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -13,10 +14,8 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class HrmContactCardSqlIntegrationTests
 {
-    private static string Resolve() => HrActionSqlIntegrationTests.Resolve();
-
     private static ShdOneErpDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
 
     private static readonly string[] AllowedColumns =
     {

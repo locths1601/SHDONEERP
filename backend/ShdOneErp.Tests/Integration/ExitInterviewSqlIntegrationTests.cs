@@ -16,6 +16,7 @@ using ShdOneErp.Domain.Entities.Organization;
 using ShdOneErp.Domain.Enums;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Tests.Application;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -28,15 +29,10 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class ExitInterviewSqlIntegrationTests
 {
-    private const string ConnectionString = "Server=localhost;Database=ShdOneErpDb;User Id=sa;Password=ssa;TrustServerCertificate=True;";
-
-    private static string Resolve() =>
-        Environment.GetEnvironmentVariable("SHD_TEST_DB_CONNECTION_STRING") is { Length: > 0 } s ? s : ConnectionString;
-
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task ExitInterview_IssueSubmit_ReadProcedures_OnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         if (!await context.Database.SqlQueryRaw<int>("SELECT COUNT(1) AS [Value] FROM sys.objects WHERE name = 'sp_Hrm_ExitInterview_GetReport'").AnyAsync(v => v > 0))
             return; // DB chưa chạy migration 0065 / 0066
         if (!await context.ExitInterviewTemplates.AnyAsync(t => t.Code == "STD")) return;

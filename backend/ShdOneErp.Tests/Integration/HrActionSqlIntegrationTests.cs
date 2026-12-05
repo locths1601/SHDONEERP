@@ -11,6 +11,7 @@ using ShdOneErp.Domain.Entities.Organization;
 using ShdOneErp.Domain.Enums;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Tests.Application;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -23,26 +24,13 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class HrActionSqlIntegrationTests
 {
-    private const string ConnectionString = "Server=localhost;Database=ShdOneErpDb;User Id=sa;Password=ssa;TrustServerCertificate=True;";
-
-    internal static string Resolve() =>
-        Environment.GetEnvironmentVariable("SHD_TEST_DB_CONNECTION_STRING") is { Length: > 0 } s ? s : ConnectionString;
-
     public sealed class DatabaseFactAttribute : FactAttribute
     {
         public DatabaseFactAttribute()
         {
-            try
-            {
-                using var probe = new Microsoft.Data.SqlClient.SqlConnection(Resolve());
-                probe.Open();
-                using var cmd = new Microsoft.Data.SqlClient.SqlCommand("SELECT COUNT(1) FROM Wf_Definitions WHERE Code = 'HRM_ACTION_APPROVAL'", probe);
-                if ((int)cmd.ExecuteScalar()! == 0) Skip = "DB chưa chạy migration 0048 (HRM_ACTION_APPROVAL).";
-            }
-            catch (Exception ex)
-            {
-                Skip = $"Không kết nối được SQL Server: {ex.Message}";
-            }
+            Skip = TestDatabase.SkipReason(
+                "SELECT COUNT(1) FROM Wf_Definitions WHERE Code = 'HRM_ACTION_APPROVAL'",
+                "DB chưa chạy migration 0048 (HRM_ACTION_APPROVAL).");
         }
     }
 
@@ -75,7 +63,7 @@ public class HrActionSqlIntegrationTests
     [DatabaseFact]
     public async Task SubmitApproveCancelCorrect_WorkOnSqlServer_InsideRolledBackTransaction()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         await using var tx = await context.Database.BeginTransactionAsync();
         // Người lập / người duyệt phải là người dùng có thật (khóa ngoại tới Identity_Users)
         var users = await context.Users.OrderBy(u => u.CreatedAtUtc).Select(u => u.Id).Take(2).ToListAsync();
@@ -177,7 +165,7 @@ public class HrActionSqlIntegrationTests
     [DatabaseFact]
     public async Task E3_CompensationWithAmendmentSource_AndAutoNumberedRenewal_WorkOnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         if (!await context.PayComponentTypes.AnyAsync(t => t.Code == "PC_THAM_NIEN")) return; // DB chưa chạy migration 0050
         await using var tx = await context.Database.BeginTransactionAsync();
         var creator = await context.Users.OrderBy(u => u.CreatedAtUtc).Select(u => u.Id).FirstAsync();

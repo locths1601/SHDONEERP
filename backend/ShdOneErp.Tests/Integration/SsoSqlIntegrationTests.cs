@@ -9,6 +9,7 @@ using ShdOneErp.Application.Modules.Hrm.Accounts;
 using ShdOneErp.Application.Modules.Identity.Sso;
 using ShdOneErp.Domain.Entities.Identity;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -17,10 +18,8 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class SsoSqlIntegrationTests
 {
-    private static string Resolve() => HrActionSqlIntegrationTests.Resolve();
-
     private static ShdOneErpDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
 
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task ExternalLogin_SavesAndShowsInReadProcedures_UniquePerSubject()

@@ -1,6 +1,6 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Domain;
@@ -15,9 +15,6 @@ public class StoredProcedureRowVersionGuardTests
 {
     private static readonly Regex ProcHeader = new(@"CREATE\s+(?:OR\s+ALTER\s+)?PROCEDURE\s+(?:\[dbo\]\.)?\[?(\w+)\]?", RegexOptions.IgnoreCase);
     private static readonly Regex BrokenRowVersion = new(@"CONVERT\s*\(\s*N?VARCHAR\s*\(\s*\d+\s*\)\s*,\s*(?:\w+\.)?\[?RowVersion\]?\s*,\s*[12]\s*\)", RegexOptions.IgnoreCase);
-
-    private static string MigrationsDir([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "database", "migrations"));
 
     /// <summary>
     /// Regression (QA 22/11/2026 — BUG-KPI-01): KPI "Top 3 Salesman" bỏ sót Sales đang Thử việc vì SP chỉ đếm Status = 'Active'.
@@ -48,7 +45,7 @@ public class StoredProcedureRowVersionGuardTests
     /// <summary>Tên SP -> (file, thân định nghĩa) của lần định nghĩa MỚI NHẤT (file sắp theo tên = thứ tự chạy).</summary>
     private static Dictionary<string, (string File, string Body)> LatestDefinitions()
     {
-        var dir = MigrationsDir();
+        var dir = RepoPaths.Migrations;
         Directory.Exists(dir).Should().BeTrue($"không tìm thấy thư mục migrations: {dir}");
 
         var latest = new Dictionary<string, (string File, string Body)>(StringComparer.OrdinalIgnoreCase);

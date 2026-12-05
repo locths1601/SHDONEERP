@@ -10,10 +10,12 @@ using ShdOneErp.Application.Modules.Asset;
 using ShdOneErp.Application.Modules.Hrm.Offboarding;
 using ShdOneErp.Domain.Entities.Asset;
 using ShdOneErp.Domain.Entities.Hrm;
+using ShdOneErp.Domain.Entities.Identity;
 using ShdOneErp.Domain.Entities.Organization;
 using ShdOneErp.Domain.Entities.Party;
 using ShdOneErp.Domain.Enums;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -21,11 +23,6 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class AssetSqlIntegrationTests
 {
-    private const string ConnectionString = "Server=localhost;Database=ShdOneErpDb;User Id=sa;Password=ssa;TrustServerCertificate=True;";
-
-    private static string Resolve() =>
-        Environment.GetEnvironmentVariable("SHD_TEST_DB_CONNECTION_STRING") is { Length: > 0 } s ? s : ConnectionString;
-
     private sealed class NoopAssetRead : IAssetReadService
     {
         public Task<IReadOnlyList<AssetCategoryDto>> GetCategoriesAsync(bool includeInactive, CancellationToken ct = default)
@@ -46,16 +43,28 @@ public class AssetSqlIntegrationTests
             => Task.FromResult<AssetRequestDetailDto?>(null);
     }
 
+    /// <summary>
+    /// Mỗi test tự tạo người dùng của mình (rollback cùng transaction), KHÔNG mượn user có sẵn trong DB:
+    /// trên database vừa migrate, user duy nhất là admin và đã gắn sẵn hồ sơ nhân viên SHD-EMP-001 ở pháp nhân khác,
+    /// nên "hồ sơ nhân viên của tôi" trả về hồ sơ nào là ngẫu nhiên và test lúc đỏ lúc xanh.
+    /// </summary>
+    private static Guid AddOwnUser(ShdOneErpDbContext context, string username)
+    {
+        var user = new User(username, $"{username}@test.local", "x", $"Asset test {username}");
+        context.Users.Add(user);
+        return user.Id;
+    }
+
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task AssetLifecycle_Concurrency_InterCompany_And_SpMasking_WorkOnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         if (!await context.Database.SqlQueryRaw<int>("SELECT COUNT(1) AS [Value] FROM sys.tables WHERE name = 'Ast_Assets'").AnyAsync(v => v > 0))
             return;
 
         await using var tx = await context.Database.BeginTransactionAsync();
-        var actor = await context.Users.OrderBy(u => u.CreatedAtUtc).Select(u => u.Id).FirstOrDefaultAsync();
-        if (actor == Guid.Empty) return;
+        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var actor = AddOwnUser(context, $"asta{suffix}");
 
         var currentUser = new Mock<ICurrentUser>();
         currentUser.Setup(u => u.UserId).Returns(actor);
@@ -74,7 +83,6 @@ public class AssetSqlIntegrationTests
 
         var service = new AssetWriteService(context, currentUser.Object, perms.Object, new NoopAssetRead());
 
-        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var leA = new LegalEntity($"AA{suffix}", $"Asset Corp A {suffix}", status: EntityStatus.Active);
         var leB = new LegalEntity($"AB{suffix}", $"Asset Corp B {suffix}", status: EntityStatus.Active);
         context.LegalEntities.AddRange(leA, leB);
@@ -219,15 +227,14 @@ public class AssetSqlIntegrationTests
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task AssetRequestWorkflow_CreateApproveFulfill_And_SelfApprovalBlocked_OnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         if (!await context.Database.SqlQueryRaw<int>("SELECT COUNT(1) AS [Value] FROM sys.tables WHERE name = 'Ast_AssetRequests'").AnyAsync(v => v > 0))
             return;
 
         await using var tx = await context.Database.BeginTransactionAsync();
-        var users = await context.Users.OrderBy(u => u.CreatedAtUtc).Select(u => u.Id).Take(2).ToListAsync();
-        if (users.Count == 0) return;
-        var requesterUserId = users[0];
-        var approverUserId = users.Count > 1 ? users[1] : users[0];
+        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var requesterUserId = AddOwnUser(context, $"astr{suffix}");
+        var approverUserId = AddOwnUser(context, $"astp{suffix}");
 
         var reqUser = new Mock<ICurrentUser>();
         reqUser.Setup(u => u.UserId).Returns(requesterUserId);
@@ -241,8 +248,7 @@ public class AssetSqlIntegrationTests
 
         var requesterSvc = new AssetWriteService(context, reqUser.Object, perms.Object, new NoopAssetRead());
 
-        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-        var le = new LegalEntity($"AR{suffix}", $"Asset Req Corp {suffix}", status: EntityStatus.Active);
+        var le =new LegalEntity($"AR{suffix}", $"Asset Req Corp {suffix}", status: EntityStatus.Active);
         context.LegalEntities.Add(le);
 
         var party = new Party(PartyType.Person, $"PR-{suffix}");
@@ -295,10 +301,10 @@ public class AssetSqlIntegrationTests
         selfApprove.Success.Should().BeFalse();
         selfApprove.ErrorCode.Should().Be("FORBIDDEN");
 
-        // 3. Approver approves (if DB only had 1 user, simulate admin/distinct approver)
+        // 3. A distinct, non-admin approver approves
         var appUser = new Mock<ICurrentUser>();
         appUser.Setup(u => u.UserId).Returns(approverUserId);
-        appUser.Setup(u => u.IsAdmin).Returns(approverUserId == requesterUserId);
+        appUser.Setup(u => u.IsAdmin).Returns(false);
         var approverSvc = new AssetWriteService(context, appUser.Object, perms.Object, new NoopAssetRead());
 
         var approveRes = await approverSvc.ApproveRequestAsync(reqEntity.Id, new DecideAssetRequestDto

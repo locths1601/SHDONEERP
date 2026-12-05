@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using Dapper;
@@ -14,6 +13,7 @@ using ShdOneErp.Infrastructure.Authentication;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures;
 using ShdOneErp.Infrastructure.Services;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Infrastructure;
@@ -40,21 +40,7 @@ public class DevAgentAccountSeedTests
 
     // ------------------------------------------------------------------ đọc file của repo
 
-    /// <summary>Đường dẫn file nguồn này lúc biên dịch — vẫn đúng khi build ra ngoài repo (<c>--artifacts-path</c>).</summary>
-    private static string SourceDirectory([CallerFilePath] string sourceFile = "") => Path.GetDirectoryName(sourceFile) ?? string.Empty;
-
-    private static string RepoFile(string relativePath)
-    {
-        foreach (var start in new[] { SourceDirectory(), AppContext.BaseDirectory, Directory.GetCurrentDirectory() }.Where(Directory.Exists))
-        {
-            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
-            {
-                var candidate = Path.Combine(dir.FullName, relativePath.Replace('/', Path.DirectorySeparatorChar));
-                if (File.Exists(candidate)) return candidate;
-            }
-        }
-        throw new FileNotFoundException($"Không tìm thấy '{relativePath}' khi đi ngược từ thư mục nguồn / thư mục build lên gốc repo.");
-    }
+    private static string RepoFile(string relativePath) => RepoPaths.PathTo(relativePath.Split('/'));
 
     private static (string Username, string Password) ExampleCredentials()
     {

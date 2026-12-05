@@ -13,6 +13,7 @@ using ShdOneErp.Domain.Entities.Organization;
 using ShdOneErp.Domain.Enums;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Tests.Application;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -25,11 +26,6 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class OffboardingSqlIntegrationTests
 {
-    private const string ConnectionString = "Server=localhost;Database=ShdOneErpDb;User Id=sa;Password=ssa;TrustServerCertificate=True;";
-
-    private static string Resolve() =>
-        Environment.GetEnvironmentVariable("SHD_TEST_DB_CONNECTION_STRING") is { Length: > 0 } s ? s : ConnectionString;
-
     private sealed class NoopRead : IHrActionReadService
     {
         public Task<IReadOnlyList<HrTimelineItemDto>> GetTimelineAsync(Guid employeeId, CancellationToken ct = default)
@@ -49,7 +45,7 @@ public class OffboardingSqlIntegrationTests
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task RecordCancelRecord_RestoresContractPackageAssignment_OnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         if (!await context.Database.SqlQueryRaw<int>("SELECT COUNT(1) AS [Value] FROM sys.tables WHERE name = 'Hrm_OffboardingCases'").AnyAsync(v => v > 0))
             return; // DB chưa chạy migration 0063
         await using var tx = await context.Database.BeginTransactionAsync();

@@ -12,6 +12,7 @@ using ShdOneErp.Application.Modules.StudentDirectory.Interfaces;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -29,29 +30,12 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class StudentDirectorySpIntegrationTests
 {
-    private const string DefaultConnectionString =
-        "Server=localhost;Database=ShdOneErpDb;User Id=sa;Password=ssa;TrustServerCertificate=True;";
-
-    private static string ResolveConnectionString()
-    {
-        var fromEnv = Environment.GetEnvironmentVariable("SHD_TEST_DB_CONNECTION_STRING");
-        return string.IsNullOrWhiteSpace(fromEnv) ? DefaultConnectionString : fromEnv;
-    }
-
     /// <summary>Fact chỉ chạy khi SQL Server truy cập được, nếu không thì đánh dấu Skipped.</summary>
     public sealed class DatabaseFactAttribute : FactAttribute
     {
         public DatabaseFactAttribute()
         {
-            try
-            {
-                using var probe = new SqlConnection(ResolveConnectionString());
-                probe.Open();
-            }
-            catch (Exception ex)
-            {
-                Skip = $"Không kết nối được SQL Server: {ex.Message}";
-            }
+            Skip = TestDatabase.SkipReason();
         }
     }
 
@@ -60,7 +44,7 @@ public class StudentDirectorySpIntegrationTests
     [DatabaseFact]
     public void GetByPartyId_ReturnsOnlyRequestedParty_NotFirstRow()
     {
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
 
         using var connection = new SqlConnection(connectionString);
         connection.Open();
@@ -162,7 +146,7 @@ DELETE FROM [dbo].[Party_Parties] WHERE [Id] IN ({placeholders});", connection);
     [DatabaseFact]
     public void GetByPartyId_ReturnsEmpty_WhenPartyHasNoProfile()
     {
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
 
         using var connection = new SqlConnection(connectionString);
         connection.Open();
@@ -191,7 +175,7 @@ DELETE FROM [dbo].[Party_Parties] WHERE [Id] IN ({placeholders});", connection);
     public void GetPagedList_ReturnsZeroRows_WhenCurrentUserIsNull()
     {
         // Fail-closed: không có CurrentUserId thì không trả dữ liệu nào (rule 15 + AC fail-closed).
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
 
         using var connection = new SqlConnection(connectionString);
         connection.Open();
@@ -218,7 +202,7 @@ DELETE FROM [dbo].[Party_Parties] WHERE [Id] IN ({placeholders});", connection);
     public void ReadService_GetByPartyIdAsync_ReturnsRequestedParty()
     {
         // Kiểm tra end-to-end tầng đọc: SP -> ISpExecutor -> DTO.
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
 
         using var connection = new SqlConnection(connectionString);
         connection.Open();
@@ -257,7 +241,7 @@ DELETE FROM [dbo].[Party_Parties] WHERE [Id] IN ({placeholders});", connection);
     [DatabaseFact]
     public void ReadService_EnterpriseWorkspaceProcedures_ReturnAccurateKpisAndQuickView()
     {
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
         using var connection = new SqlConnection(connectionString);
         connection.Open();
 
@@ -324,7 +308,7 @@ DELETE FROM [dbo].[Party_Parties] WHERE [Id] IN ({placeholders});", connection);
     [DatabaseFact]
     public void GetStats_FailClosed_WhenCurrentUserIsEmpty()
     {
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(
             new ConfigurationBuilder()

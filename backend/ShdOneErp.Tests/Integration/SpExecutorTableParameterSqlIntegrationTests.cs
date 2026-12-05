@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -24,17 +25,9 @@ public class SpExecutorTableParameterSqlIntegrationTests : IAsyncLifetime
     {
         public GuidListFactAttribute()
         {
-            try
-            {
-                using var probe = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
-                probe.Open();
-                using var cmd = new SqlCommand("SELECT CASE WHEN TYPE_ID(N'dbo.GuidList') IS NULL THEN 0 ELSE 1 END", probe);
-                if ((int)cmd.ExecuteScalar()! == 0) Skip = "DB chưa chạy migration 20261205_0104 (dbo.GuidList).";
-            }
-            catch (Exception ex)
-            {
-                Skip = $"Không kết nối được SQL Server: {ex.Message}";
-            }
+            Skip = TestDatabase.SkipReason(
+                "SELECT CASE WHEN TYPE_ID(N'dbo.GuidList') IS NULL THEN 0 ELSE 1 END",
+                "DB chưa chạy migration 20261205_0104 (dbo.GuidList).");
         }
     }
 
@@ -50,14 +43,14 @@ public class SpExecutorTableParameterSqlIntegrationTests : IAsyncLifetime
     private static ISpExecutor Executor() =>
         new SpExecutor(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:DefaultConnection"] = HrActionSqlIntegrationTests.Resolve(),
+            ["ConnectionStrings:DefaultConnection"] = TestDatabase.ConnectionString,
         }).Build(), NullLogger<SpExecutor>.Instance);
 
     public async Task InitializeAsync()
     {
         try
         {
-            await using var conn = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+            await using var conn = new SqlConnection(TestDatabase.ConnectionString);
             await conn.OpenAsync();
             if (await conn.ExecuteScalarAsync<int?>("SELECT 1 WHERE TYPE_ID(N'dbo.GuidList') IS NOT NULL") is null) return;
             await conn.ExecuteAsync($@"
@@ -94,7 +87,7 @@ END");
     public async Task DisposeAsync()
     {
         if (!_created) return;
-        await using var conn = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+        await using var conn = new SqlConnection(TestDatabase.ConnectionString);
         await conn.ExecuteAsync($"DROP PROCEDURE IF EXISTS [dbo].[{_probe}]");
     }
 
