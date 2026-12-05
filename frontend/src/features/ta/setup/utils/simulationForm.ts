@@ -50,7 +50,13 @@ const otHours = z
   .min(0, 'Số giờ không được âm.')
   .max(MAX_OT_HOURS, `Tối đa ${MAX_OT_HOURS} giờ.`)
   .nullable();
-const nonNegativeMinutes = z.number({ invalid_type_error: 'Số phút không hợp lệ.' }).int('Số phút phải là số nguyên.').min(0, 'Số phút không được âm.');
+/** Trần phút trễ / sớm (một ngày) — khớp TaShiftSimulation.MaxLateEarlyMinutes của máy chủ. */
+const MAX_LATE_EARLY_MINUTES = 1440;
+const nonNegativeMinutes = z
+  .number({ invalid_type_error: 'Số phút không hợp lệ.' })
+  .int('Số phút phải là số nguyên.')
+  .min(0, 'Số phút không được âm.')
+  .max(MAX_LATE_EARLY_MINUTES, `Tối đa ${MAX_LATE_EARLY_MINUTES} phút.`);
 
 /** Khoảng giờ bắt buộc: thiếu đầu nào báo ở đầu đó; bắt đầu ≥ kết thúc báo ở giờ kết thúc (giống máy chủ). */
 const requireRange = (

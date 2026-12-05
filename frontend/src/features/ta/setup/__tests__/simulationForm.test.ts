@@ -119,6 +119,14 @@ describe('simulationSchema — cùng quy tắc với backend (Task 3)', () => {
     expect(simulationSchema.safeParse(valid({ ots: [{ ...byHour, afterHours: 2 }] })).success).toBe(true);
   });
 
+  it('phút trễ / sớm tối đa 1440 (cùng thông báo với máy chủ)', () => {
+    expect(simulationSchema.safeParse(valid({ lateEarly: { lateInMinutes: 1440, earlyOutMinutes: 1440 } })).success).toBe(true);
+    const late = simulationSchema.safeParse(valid({ lateEarly: { lateInMinutes: 1441, earlyOutMinutes: 0 } }));
+    expect(late.success).toBe(false);
+    expect(late.error?.issues.find((i) => i.path.join('.') === 'lateEarly.lateInMinutes')?.message).toBe('Tối đa 1440 phút.');
+    expect(issuePaths(valid({ lateEarly: { lateInMinutes: 0, earlyOutMinutes: 2_147_483_647 } }))).toContain('lateEarly.earlyOutMinutes');
+  });
+
   it('công tác theo giờ / nửa ngày cần khoảng giờ', () => {
     const mission = { unit: 'Hour' as const, halfDaySession: null, startMinute: null, endMinute: null };
     expect(issuePaths(valid({ missions: [mission] }))).toEqual(expect.arrayContaining(['missions.0.startMinute']));
