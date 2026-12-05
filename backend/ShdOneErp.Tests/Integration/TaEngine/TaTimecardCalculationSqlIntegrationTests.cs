@@ -297,7 +297,8 @@ public class TaTimecardCalculationSqlIntegrationTests
 
         after.Id.Should().Be(day.Id);
         after.HasOverride.Should().BeTrue("cờ sửa tay không thuộc về việc tính lại");
-        after.WorkingCardCount.Should().Be(0.5m, "cột engine luôn giữ giá trị engine, không phải giá trị sửa tay");
+        // 08:00 / 12:00 = kịch bản Sc của notes 12: 240 phút làm + 10 phút về sớm được châm chước (LE_10) trên 480 → 0,52.
+        after.WorkingCardCount.Should().Be(0.52m, "cột engine luôn giữ giá trị engine, không phải giá trị sửa tay");
         after.WorkingMinutes.Should().Be(240);
         (await f.Connection.QuerySingleAsync<(Guid DayId, string Field, decimal Value, bool IsActive, long Version)>(overrideSql, new { Id = overrideId }, f.Transaction))
             .Should().Be(overrideBefore, "dòng override không bị sửa, không bị vô hiệu");

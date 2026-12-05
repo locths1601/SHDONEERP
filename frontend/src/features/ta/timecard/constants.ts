@@ -53,3 +53,23 @@ export const TIMECARD_DAY_TYPE_TONE: Record<TaDayType, StatusTone> = {
   Weekend: 'neutral',
   Holiday: 'danger',
 };
+
+// ------------------------------------------------------------------ Lưới bảng công — T16
+
+export const TIMECARD_GRID_PAGE_SIZES = [25, 50, 100] as const;
+export const TIMECARD_GRID_DEFAULT_PAGE_SIZE = 25;
+
+export const CALC_TRIGGER_LABELS: Record<string, string> = {
+  Manual: 'HR bấm tính lại',
+  Nightly: 'Chạy đêm',
+  RequestApproved: 'Đơn được duyệt',
+  LogChanged: 'Log thay đổi',
+};
+
+export const CALC_RUN_STATUS_LABELS: Record<string, string> = {
+  Queued: 'Đang chờ',
+  Running: 'Đang chạy',
+  Succeeded: 'Thành công',
+  Failed: 'Thất bại',
+  Skipped: 'Bỏ qua',
+};

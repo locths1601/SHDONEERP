@@ -14,5 +14,6 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
         services.AddScoped<ITaTimecardEngine, TaTimecardEngine>();
         services.AddScoped<ITaTimecardReadService, TaTimecardReadService>();
         services.AddScoped<ITaTimecardCalculationService, TaTimecardCalculationService>();
+        services.AddScoped<ITaTimecardViewService, TaTimecardViewService>();
     }
 }

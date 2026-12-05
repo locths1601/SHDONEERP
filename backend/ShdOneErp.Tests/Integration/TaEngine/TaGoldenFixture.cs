@@ -188,13 +188,13 @@ public sealed class TaGoldenFixture : IAsyncDisposable
             new { Hr = HrUserId, Other = OtherEntityHrUserId, Group = group, Tag, Le = LegalEntityId, Le2 = OtherLegalEntityId, View = ViewPermission, Manage = ManagePermission });
     }
 
-    public async Task<Guid> LogRuleAsync(string code, int beforeIn, int afterIn, int beforeOut, int afterOut)
+    public async Task<Guid> LogRuleAsync(string code, int beforeIn, int afterIn, int beforeOut, int afterOut, int rejectDuplicateWithin = 1)
     {
         var id = _logRules[code] = Guid.NewGuid();
         await ExecAsync(
             @"INSERT INTO [dbo].[Ta_LogRules] ([Id],[LegalEntityId],[Code],[Name],[BeforeTimeInMinutes],[AfterTimeInMinutes],[BeforeTimeOutMinutes],[AfterTimeOutMinutes],[RejectDuplicateWithinMinutes])
-              VALUES (@Id, @Le, @Code, @Code, @BeforeIn, @AfterIn, @BeforeOut, @AfterOut, 1);",
-            new { Id = id, Le = LegalEntityId, Code = Tag + code, BeforeIn = beforeIn, AfterIn = afterIn, BeforeOut = beforeOut, AfterOut = afterOut });
+              VALUES (@Id, @Le, @Code, @Code, @BeforeIn, @AfterIn, @BeforeOut, @AfterOut, @Duplicate);",
+            new { Id = id, Le = LegalEntityId, Code = Tag + code, BeforeIn = beforeIn, AfterIn = afterIn, BeforeOut = beforeOut, AfterOut = afterOut, Duplicate = rejectDuplicateWithin });
         return id;
     }
 
