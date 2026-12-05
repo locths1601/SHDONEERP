@@ -6,7 +6,7 @@
 
 **Lane:** periods   **Package:** TA-5
 
-**Status:** in-progress
+**Status:** implemented — 659686b; not done until the owner answers Q-UNIT-1 (see Result)
 
 **Read first:** notes 02 §D (approvals), §E (S13); notes 11 §5 (item 7); notes 04 (Q-UNIT-1, Q-UNIT-2) · spec §3.5, §5.1, TA-DEC-03 · wiki: `docs/wiki/ta-business-decisions.md` (Still open: Q-UNIT-1) · rules `.claude/rules/20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
@@ -19,7 +19,7 @@
 - [x] Deciding is enforced by the endpoint policy AND in the service (assignee or approve permission, per legal entity); security tests: neither assignee nor permission → 403, other legal entity → 403.
 - [x] Tests written first: approval creation per unit, reset on change, lock gate.
 - [ ] (needs UI verifier) UI checked in a browser per rule 25, signed in with the dev-only agent account: no page-level horizontal scroll at 1440×800, 1280×540, 900×600 and 375×812, at least five grid rows visible at 1280×540, dark mode readable (theme restored afterwards); the six UI states of rule 20 exist.
-- [ ] The check command from E01 is green on the lane's own database: build 0 errors, no database test skipped, schema drift guard passing.
+- [x] The check command from E01 is green on the lane's own database: build 0 errors, no database test skipped, schema drift guard passing.
 
 ## Result
 
