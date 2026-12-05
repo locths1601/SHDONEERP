@@ -55,6 +55,8 @@ public sealed class TaGoldenFixture : IAsyncDisposable
     public Guid HrUserId { get; } = Guid.NewGuid();
     /// <summary>HR chỉ có quyền ở <see cref="OtherLegalEntityId"/> — dùng để thử "ngoài phạm vi pháp nhân".</summary>
     public Guid OtherEntityHrUserId { get; } = Guid.NewGuid();
+    /// <summary>Người xem cấu hình chấm công (<c>ta.setup.view</c>) ở <see cref="LegalEntityId"/> — người gọi mặc định của giả lập.</summary>
+    public Guid SetupUserId { get; } = Guid.NewGuid();
 
     public IReadOnlyDictionary<string, Guid> LogRules => _logRules;
     public IReadOnlyDictionary<string, Guid> LateEarlyRules => _lateEarlyRules;
@@ -186,6 +188,16 @@ public sealed class TaGoldenFixture : IAsyncDisposable
               INSERT INTO [dbo].[Identity_UserGroupMembers] ([UserId],[UserGroupId],[ScopeLegalEntityId]) VALUES
                   (@Hr, @Group, @Le), (@Hr, @Group, @Le2), (@Other, @Group, @Le2);",
             new { Hr = HrUserId, Other = OtherEntityHrUserId, Group = group, Tag, Le = LegalEntityId, Le2 = OtherLegalEntityId, View = ViewPermission, Manage = ManagePermission });
+
+        // Giả lập ca (sp_Ta_Timecard_Simulate) cần ta.setup.view; nhóm riêng để không đổi quyền của HR chấm công.
+        await ExecAsync(
+            @"INSERT INTO [dbo].[Identity_Users] ([Id],[Username],[Email],[PasswordHash],[FullName],[IsActive]) VALUES
+                  (@Setup, @Tag + '_setup', @Tag + '_setup@golden.test', N'x', N'Người xem cấu hình golden', 1);
+              INSERT INTO [dbo].[Identity_UserGroups] ([Id],[Code],[Name],[ScopeType]) VALUES (@Group, @Tag + '_TASETUP', N'Xem cấu hình chấm công golden', 'LegalEntity');
+              INSERT INTO [dbo].[Identity_UserGroupPermissions] ([UserGroupId],[PermissionId])
+              SELECT @Group, p.[Id] FROM [dbo].[Identity_Permissions] p WHERE p.[Code] = N'ta.setup.view';
+              INSERT INTO [dbo].[Identity_UserGroupMembers] ([UserId],[UserGroupId],[ScopeLegalEntityId]) VALUES (@Setup, @Group, @Le);",
+            new { Setup = SetupUserId, Group = Guid.NewGuid(), Tag, Le = LegalEntityId });
     }
 
     public async Task<Guid> LogRuleAsync(string code, int beforeIn, int afterIn, int beforeOut, int afterOut, int rejectDuplicateWithin = 1)
@@ -448,6 +460,41 @@ public sealed class TaGoldenFixture : IAsyncDisposable
         var result = await CalculateAsync(new[] { employeeId }, date, date, legalEntityId: legalEntityId);
         Assert.Single(result.Days);
         return result.Days[0];
+    }
+
+    // ------------------------------------------------------------------ Giả lập ca (migration 20261206_0178)
+
+    private static readonly System.Text.Json.JsonSerializerOptions SimulateJson = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+
+    /// <summary>
+    /// Gọi <c>sp_Ta_Timecard_Simulate</c> trong transaction của fixture: một ngày giả định của ca <paramref name="shiftId"/>.
+    /// <paramref name="input"/> được tuần tự hoá JSON camelCase (punches / leaves / missions / ots / lateEarly; giờ = phút từ 00:00
+    /// của ngày công). Mặc định: người gọi là <see cref="SetupUserId"/>, pháp nhân có lịch.
+    /// </summary>
+    public Task<GoldenEngineResult> SimulateAsync(Guid shiftId, string dayKind, object input, Guid? userId = null)
+        => SimulateRawAsync(shiftId, dayKind, System.Text.Json.JsonSerializer.Serialize(input, SimulateJson), userId);
+
+    /// <summary>Như <see cref="SimulateAsync"/> nhưng truyền thẳng chuỗi JSON (để thử JSON hỏng) và mọi tham số khác.</summary>
+    public async Task<GoldenEngineResult> SimulateRawAsync(Guid? shiftId, string? dayKind, string? inputJson, Guid? userId = null,
+        Guid? legalEntityId = null, bool debug = false)
+    {
+        using var multi = await Connection.QueryMultipleAsync("sp_Ta_Timecard_Simulate",
+            new
+            {
+                CurrentUserId = userId ?? SetupUserId,
+                LegalEntityId = legalEntityId ?? LegalEntityId,
+                ShiftId = shiftId,
+                DayKind = dayKind,
+                InputJson = inputJson,
+                IsDebug = debug
+            }, Transaction, commandType: CommandType.StoredProcedure);
+
+        var days = (await multi.ReadAsync<GoldenDayRow>()).ToList();
+        var otRows = (await multi.ReadAsync<GoldenOtRow>()).ToList();
+        var debugSets = new List<IReadOnlyList<IDictionary<string, object>>>();
+        while (!multi.IsConsumed)
+            debugSets.Add((await multi.ReadAsync()).Select(r => (IDictionary<string, object>)r).ToList());
+        return new GoldenEngineResult(days, otRows, debugSets);
     }
 }
 
