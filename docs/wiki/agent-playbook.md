@@ -140,6 +140,16 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
 
 ## Traps met so far
 
+- 2026-12-05: Windows PowerShell 5.1 `Get-Content` reads UTF-8 files without a BOM as the ANSI code page, so a
+  `(Get-Content f) -replace … | Set-Content -Encoding utf8 f` round trip mangles every Vietnamese character (it hit
+  the tracker README and the migration ledger; repaired in `0713511`). Edit text files with the editor tools or
+  Git Bash `sed`, never with a PowerShell read-modify-write.
+- 2026-12-05: subagents run on the model the session had when they were spawned. When the owner switched models
+  after a usage limit, agents spawned earlier kept hitting the old model's limit; resuming them by message did not
+  help. What worked: a NEW agent pointed at the interrupted worktree ("work only in that worktree, do not reset,
+  review the uncommitted files, then finish"). Check `git log` there first — two of four "failed" agents had already
+  committed everything and only missed their report.
+
 - 2026-12-05 (T03 report): `AssetSqlIntegrationTests` failed in 2 of 5 full runs and passed in 3; not checked
   against the baseline. Treat one red Asset test as a known flake until it is fixed, and re-run before blaming a change.
 - 2026-12-05 (T03): the SP-executor probe test creates and drops a real procedure `sp_Test_T03_GuidListProbe_<guid>`
