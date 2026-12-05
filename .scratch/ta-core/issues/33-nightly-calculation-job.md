@@ -6,7 +6,7 @@
 
 **Lane:** timecard   **Package:** TA-5
 
-**Status:** in-progress
+**Status:** done — 0598e4b
 
 **Read first:** spec §5.2 · notes 01 §5 (jobs, timers); notes 02 §E (S15); notes 11 §5 (items 6, 9), §7 (A19); notes 12 §9 (application tests for E1/E2); notes 04 (Q-PERIOD-1) · wiki: `docs/wiki/ta-business-decisions.md` (A19) · notes = exploration notes folder (location in the README, Sources)
 
