@@ -56,7 +56,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | done `4785245` |
 | [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | done `762b2e9` |
 | [T25](issues/25-engine-ot-phase.md) | Engine: OT phase | TA-4 | engine-sql | T24, T23, T14, T15 | done `a43fb49` |
-| [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | ready-for-agent |
+| [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | done `4844082` |
 | [T27](issues/27-late-early-request-engine-threshold.md) | Late/early request + threshold shift in engine | TA-4 | requests + engine-sql | T19, T20 | done `3a35423` |
 | [T28](issues/28-attendance-explanation-to-logs.md) | Attendance explanation → logs | TA-4 | requests | T19, T18 | done `8615090` (link placed by T28b) |
 | [T28b](issues/28b-explanation-link-placement.md) | Place the explanation link | TA-4 | logs + timecard | T28, T09, T33 | done `ede8c77` |

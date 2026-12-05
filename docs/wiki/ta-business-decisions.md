@@ -72,6 +72,11 @@ this page records what was decided afterwards and where it was applied. Question
   minutes alone; holidays unaffected; past dates and cancelling as for leave (Q-LEAVE-1). Q-PERM-2: every TA
   request type's migration grants `hrm.employee.view` to the groups holding that type's permissions.
 
+- **T26 (comp-off ledger), applied 2026-12-05, see ticket 26 `## Result`** — ledger rounds half-up, a missing rate
+  counts 1:1; Q-COMP-2: a comp-off leave request the ledger cannot cover is blocked, pending and approved-but-
+  unposted requests reserve minutes; expiry warned 30 days ahead, used FIFO by expiry date; HR adjustments may take
+  the balance negative.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.
