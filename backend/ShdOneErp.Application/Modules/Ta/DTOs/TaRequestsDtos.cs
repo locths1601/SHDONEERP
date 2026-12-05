@@ -82,6 +82,9 @@ public class TaRequestInboxItemDto
     public DateTime ToDate { get; set; }
     public decimal? TotalDays { get; set; }
     public int? TotalMinutes { get; set; }
+    /// <summary>Đơn vào trễ / ra sớm: số phút được vào trễ / ra sớm mỗi ngày; loại đơn khác: NULL.</summary>
+    public int? LateInMinutes { get; set; }
+    public int? EarlyOutMinutes { get; set; }
     public string? Reason { get; set; }
     public DateTime? SubmittedAtUtc { get; set; }
     /// <summary>true = đơn được giao đích danh cho bạn; false = đơn chưa có người duyệt, bạn thấy vì có quyền duyệt thay.</summary>

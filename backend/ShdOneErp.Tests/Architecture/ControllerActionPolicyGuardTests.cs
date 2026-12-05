@@ -41,6 +41,8 @@ public class ControllerActionPolicyGuardTests
     private const string OtSql = "TaOtRequestSqlIntegrationTests.";
     private const string ExplanationService = "TaRequestsExplanationServiceTests.";
     private const string ExplanationSql = "TaExplanationSqlIntegrationTests.";
+    private const string LateEarlyService = "TaRequestsLateEarlyServiceTests.";
+    private const string LateEarlySql = "TaLateEarlyRequestSqlIntegrationTests.";
 
     /// <summary>
     /// Actions that any signed-in user may call, by a recorded decision. Key: <c>Controller.Action</c>.
@@ -81,6 +83,12 @@ public class ControllerActionPolicyGuardTests
         ["MyTaRequestsController.GetExplanation"] = TaOwn + ExplanationSql + "AnotherEmployee_SeesNothingOfSomeoneElsesExplanation_ThroughSelfService",
         ["MyTaRequestsController.RejectExplanation"] = TaDecide + ExplanationService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndCreatesNoLog",
         ["MyTaRequestsController.SubmitMyExplanation"] = TaOwn + ExplanationService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesExplanation_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.ApproveLateEarlyRequest"] = TaDecide + LateEarlyService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
+        ["MyTaRequestsController.CancelMyLateEarlyRequest"] = TaOwn + LateEarlyService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesRequest_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.CreateMyLateEarlyRequest"] = TaOwn + LateEarlyService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",
+        ["MyTaRequestsController.GetLateEarlyRequest"] = TaOwn + LateEarlySql + "AnotherEmployee_SeesNothingOfSomeoneElsesRequest_ThroughSelfService",
+        ["MyTaRequestsController.RejectLateEarlyRequest"] = TaDecide + LateEarlyService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
+        ["MyTaRequestsController.SubmitMyLateEarlyRequest"] = TaOwn + LateEarlyService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesRequest_ThroughTheSelfServicePath",
         ["MyTaRequestsController.ApproveLeaveRequest"] = TaDecide + LeaveService + "Approve_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
         ["MyTaRequestsController.CancelMyLeaveRequest"] = TaOwn + LeaveService + "AnotherEmployee_CannotCancelSomeoneElsesRequest_ThroughTheSelfServicePath",
         ["MyTaRequestsController.CreateMyLeaveRequest"] = TaOwn + LeaveService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",

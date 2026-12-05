@@ -26,14 +26,8 @@ public class TaGoldenCatalogue
     /// <summary>Ca chưa bật → ticket sẽ bật (README của .scratch/ta-core, bảng "Golden cases — who owns which").</summary>
     public static readonly IReadOnlyDictionary<string, string> Pending = BuildPending();
 
-    private static Dictionary<string, string> BuildPending()
-    {
-        var pending = new Dictionary<string, string>();
-        void Owned(string ticket, params string[] ids) { foreach (var id in ids) pending.Add(id, ticket); }
-
-        Owned("T27", "G3");
-        return pending;
-    }
+    /// <summary>Trống từ T27 (G3 là ca cuối cùng): mọi ca mức engine đã có test. Ca mới: thêm <c>pending.Add(id, ticket)</c> ở đây.</summary>
+    private static Dictionary<string, string> BuildPending() => new();
 
     /// <summary>Mọi ca mức engine của notes 12 (G10 tách phần ngày / phần OT theo hai ticket sở hữu).</summary>
     public static readonly IReadOnlyList<string> AllEngineCases = new[]

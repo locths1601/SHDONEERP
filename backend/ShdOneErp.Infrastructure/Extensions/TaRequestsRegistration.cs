@@ -36,6 +36,10 @@ internal sealed class TaRequestsRegistration : ITaAreaRegistration
         services.AddScoped<ITaExplanationReadService, TaExplanationReadService>();
         services.AddScoped<ITaExplanationService, TaExplanationService>();
 
+        // Đơn vào trễ / ra sớm (đã duyệt → engine dời ngưỡng trễ / sớm, phase Allowance)
+        services.AddScoped<ITaLateEarlyRequestReadService, TaLateEarlyRequestReadService>();
+        services.AddScoped<ITaLateEarlyRequestService, TaLateEarlyRequestService>();
+
         // Mọi loại đơn: "đơn của tôi" và tệp đính kèm của một đơn
         services.AddScoped<ITaMyRequestReadService, TaRequestSharedReadService>();
         services.AddScoped<ITaRequestAttachmentListReader, TaRequestSharedReadService>();

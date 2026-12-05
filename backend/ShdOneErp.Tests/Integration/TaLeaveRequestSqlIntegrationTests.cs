@@ -218,6 +218,8 @@ public class TaLeaveRequestSqlIntegrationTests
         public TaOtRequestReadService OtRead { get; }
         public TaExplanationService Explanation { get; }
         public TaExplanationReadService ExplanationRead { get; }
+        public TaLateEarlyRequestService LateEarly { get; }
+        public TaLateEarlyRequestReadService LateEarlyRead { get; }
         public TaRequestSharedReadService Shared { get; }
         public TaRequestAttachmentService Attachments { get; }
         /// <summary>Kho tệp giả: service lưu / mở tệp qua đây; dòng Doc_Documents do test tự chèn.</summary>
@@ -237,7 +239,8 @@ public class TaLeaveRequestSqlIntegrationTests
             permissions.Setup(p => p.HasPermissionAsync(HrUser, It.IsIn("ta.leave_request.view", "ta.leave_request.create", "ta.leave_request.approve",
                     "ta.mission_request.view", "ta.mission_request.create", "ta.mission_request.approve",
                     "ta.ot_request.view", "ta.ot_request.create", "ta.ot_request.approve",
-                    "ta.explanation.view", "ta.explanation.create", "ta.explanation.approve"),
+                    "ta.explanation.view", "ta.explanation.create", "ta.explanation.approve",
+                    "ta.late_early_request.view", "ta.late_early_request.create", "ta.late_early_request.approve"),
                 LegalEntity, It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
             var sp = new TransactionSpExecutor(Connection, Transaction);
@@ -255,6 +258,8 @@ public class TaLeaveRequestSqlIntegrationTests
             OtRead = new TaOtRequestReadService(sp, currentUser.Object);
             Explanation = new TaExplanationService(context, kernel);
             ExplanationRead = new TaExplanationReadService(sp, currentUser.Object);
+            LateEarly = new TaLateEarlyRequestService(context, kernel);
+            LateEarlyRead = new TaLateEarlyRequestReadService(sp, currentUser.Object);
         }
 
         public static async Task<World> CreateAsync()
@@ -322,7 +327,8 @@ public class TaLeaveRequestSqlIntegrationTests
                   WHERE p.[Code] IN ('ta.leave_request.view', 'ta.leave_request.create', 'ta.leave_request.approve',
                                      'ta.mission_request.view', 'ta.mission_request.create', 'ta.mission_request.approve',
                                      'ta.ot_request.view', 'ta.ot_request.create', 'ta.ot_request.approve',
-                                     'ta.explanation.view', 'ta.explanation.create', 'ta.explanation.approve');
+                                     'ta.explanation.view', 'ta.explanation.create', 'ta.explanation.approve',
+                                     'ta.late_early_request.view', 'ta.late_early_request.create', 'ta.late_early_request.approve');
 
                   INSERT INTO [dbo].[Party_Parties] ([Id],[PartyType],[Code]) VALUES (@EmpParty, 'Person', @Tag + 'N'), (@MgrParty, 'Person', @Tag + 'Q');
                   INSERT INTO [dbo].[Party_Persons] ([PartyId],[FirstName],[LastName]) VALUES (@EmpParty, N'Viên', N'NHÂN ' + @Tag), (@MgrParty, N'Lý', N'QUẢN ' + @Tag);

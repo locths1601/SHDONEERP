@@ -10,4 +10,5 @@ public partial class ShdOneErpDbContext
     public DbSet<TaMissionRequest> TaMissionRequests => Set<TaMissionRequest>();
     public DbSet<TaOtRequest> TaOtRequests => Set<TaOtRequest>();
     public DbSet<TaAttendanceExplanation> TaAttendanceExplanations => Set<TaAttendanceExplanation>();
+    public DbSet<TaLateEarlyRequest> TaLateEarlyRequests => Set<TaLateEarlyRequest>();
 }

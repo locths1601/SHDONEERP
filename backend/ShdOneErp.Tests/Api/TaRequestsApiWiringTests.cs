@@ -109,6 +109,39 @@ public class TaRequestsApiWiringTests
     }
 
     [Fact]
+    public void HrLateEarlyEndpoints_EachDeclareThePermissionPolicyOfTheirAction()
+    {
+        typeof(TaLateEarlyRequestsController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("api/v1/ta/late-early-requests");
+        var policies = Actions(typeof(TaLateEarlyRequestsController))
+            .ToDictionary(Endpoint, a => a.GetCustomAttributes<AuthorizeAttribute>().Select(x => x.Policy).SingleOrDefault());
+
+        policies.Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
+            ["GET"] = "Permission:ta.late_early_request.view",
+            ["GET {id:guid}"] = "Permission:ta.late_early_request.view",
+            ["POST"] = "Permission:ta.late_early_request.create",
+            ["POST {id:guid}/submit"] = "Permission:ta.late_early_request.create",
+            ["POST {id:guid}/approve"] = "Permission:ta.late_early_request.approve",
+            ["POST {id:guid}/reject"] = "Permission:ta.late_early_request.approve",
+            ["POST {id:guid}/cancel"] = "Permission:ta.late_early_request.approve",
+        });
+    }
+
+    [Fact]
+    public void SelfServiceEndpoints_CoverLateEarlyRequests()
+    {
+        Actions(typeof(MyTaRequestsController)).Select(Endpoint).Should().Contain(new[]
+        {
+            "GET late-early-requests/{id:guid}",
+            "POST late-early-requests",
+            "POST late-early-requests/{id:guid}/submit",
+            "POST late-early-requests/{id:guid}/cancel",
+            "POST approvals/late-early-requests/{id:guid}/approve",
+            "POST approvals/late-early-requests/{id:guid}/reject",
+        });
+    }
+
+    [Fact]
     public void SelfServiceEndpoints_CoverExplanations()
     {
         Actions(typeof(MyTaRequestsController)).Select(Endpoint).Should().Contain(new[]
