@@ -108,7 +108,7 @@ export default defineTaArea({
       nav: {
         group: 'me',
         order: 20,
-        label: 'Đơn của tôi',
+        label: 'Đơn công, phép & OT',
         icon: Files,
         keywords: 'don cua toi don nghi xin nghi phep nghi nua ngay nghi theo gio don cong tac lam viec tu xa wfh lam them gio ot tang ca vao tre ra som tao don leave mission overtime late early',
       },

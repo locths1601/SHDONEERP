@@ -96,15 +96,15 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     expect(hrefs.indexOf('/ta/schedule')).toBeLessThan(hrefs.indexOf('/ta/setup'));
   });
 
-  it('nhóm "ta" = đúng các mục TA đăng ký; nhóm "Của tôi" = 5 mục sẵn có rồi mới tới các màn chấm công cá nhân TA đăng ký', () => {
+  it('nhóm "ta" = đúng các mục TA đăng ký; nhóm "Của tôi" gom theo chức năng: hộp việc → Hồ sơ cá nhân → Đơn từ → Chấm công, ngày phép', () => {
     expect(ta.items.map((i) => i.href)).toEqual(taNavEntries('ta').map((e) => e.href));
-    expect(me.items.map((i) => i.href)).toEqual([
-      '/approvals',
-      '/me/offboarding',
-      '/me/exit-interviews',
-      '/my-assets',
-      '/notifications',
-      ...taNavEntries('me').map((e) => e.href),
+    expect(me.items.map((i) => [i.section ?? null, i.href])).toEqual([
+      [null, '/approvals'],
+      [null, '/notifications'],
+      ['Hồ sơ cá nhân', '/my-assets'],
+      ['Đơn từ', '/me/offboarding'],
+      ['Đơn từ', '/me/exit-interviews'],
+      ...taNavEntries('me').map((e) => ['Chấm công, ngày phép', e.href]),
     ]);
   });
 });

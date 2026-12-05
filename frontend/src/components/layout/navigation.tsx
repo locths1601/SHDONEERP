@@ -137,6 +137,8 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Của tôi',
     icon: <UserRound className={ic} />,
     accent: 'bg-sky-400',
+    // Phân mục theo chức năng: hộp việc chung ở đầu (không phân mục), rồi Hồ sơ cá nhân → Đơn từ → Chấm công, ngày phép.
+    // Dự kiến thêm "Lương & phúc lợi" và "Lộ trình thăng tiến" khi có màn thật (không đặt mục giả trước).
     items: [
       {
         label: 'Chờ tôi duyệt',
@@ -146,10 +148,26 @@ export const NAV_GROUPS: NavGroup[] = [
         keywords: 'cho toi duyet phe duyet don nghi viec quyet dinh nhan su cho duyet thang chuc dieu chinh luong inbox approval',
       },
       {
+        label: 'Thông báo',
+        href: '/notifications',
+        icon: <Bell className={ic} />,
+        permission: null,
+        keywords: 'thong bao chuong hop thu notification inbox tuy chon nhan email ban tin gio yen lang',
+      },
+      {
+        label: 'Tài sản của tôi',
+        href: '/my-assets',
+        icon: <Laptop className={ic} />,
+        permission: null,
+        section: 'Hồ sơ cá nhân',
+        keywords: 'tai san cua toi laptop thiet bi ban giao ky nhan',
+      },
+      {
         label: 'Đơn nghỉ việc của tôi',
         href: '/me/offboarding',
         icon: <DoorOpen className={ic} />,
         permission: null,
+        section: 'Đơn từ',
         keywords: 'don nghi viec xin nghi thoi viec resignation',
       },
       {
@@ -157,23 +175,11 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/me/exit-interviews',
         icon: <MessageSquareQuote className={ic} />,
         permission: null,
+        section: 'Đơn từ',
         keywords: 'phieu phong van nghi viec exit interview khao sat',
       },
-      {
-        label: 'Tài sản của tôi',
-        href: '/my-assets',
-        icon: <Laptop className={ic} />,
-        permission: null,
-        keywords: 'tai san cua toi laptop thiet bi ban giao ky nhan',
-      },
-      {
-        label: 'Thông báo',
-        href: '/notifications',
-        icon: <Bell className={ic} />,
-        permission: null,
-        keywords: 'thong bao chuong hop thu notification inbox tuy chon nhan email ban tin gio yen lang',
-      },
-      ...taNavItems('me'),
+      // Màn tự phục vụ của chấm công (công, đơn công/phép/OT, quỹ phép, nghỉ bù) — khai báo ở features/ta/*/area.ts.
+      ...taNavItems('me').map((item) => ({ ...item, section: 'Chấm công, ngày phép' })),
     ],
   },
   {

@@ -10,9 +10,9 @@ import { MyRequestsPanel } from '../components/MyRequestsPanel';
 export const MyLeaveRequestsPage: React.FC = () => (
   <PageContainer
     compact
-    title="Đơn của tôi"
+    title="Đơn công, phép & OT"
     subtitle="Tạo đơn nghỉ, đơn công tác; theo dõi duyệt và hủy đơn của chính bạn"
-    breadcrumbs={[{ label: 'Của tôi' }, { label: 'Đơn của tôi' }]}
+    breadcrumbs={[{ label: 'Của tôi' }, { label: 'Đơn công, phép & OT' }]}
   >
     <MyRequestsPanel />
   </PageContainer>

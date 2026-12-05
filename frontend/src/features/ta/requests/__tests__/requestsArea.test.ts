@@ -55,11 +55,11 @@ describe('khu vực đơn từ TA — đăng ký', () => {
     expect(screen('me/leave-requests')?.permission).toBeNull();
   });
 
-  it('mục menu: "Đơn từ" (30, migration 0099) rồi "Đơn công tác" trong nhóm chấm công; "Đơn của tôi" trong nhóm Của tôi', () => {
+  it('mục menu: "Đơn từ" (30, migration 0099) rồi "Đơn công tác" trong nhóm chấm công; "Đơn công, phép & OT" trong nhóm Của tôi', () => {
     expect(screen('ta/requests')?.nav).toMatchObject({ group: 'ta', order: 30, label: 'Đơn từ' });
     expect(screen('ta/mission-requests')?.nav).toMatchObject({ group: 'ta', order: 31, label: 'Đơn công tác' });
     expect(screen('ta/ot-requests')?.nav).toMatchObject({ group: 'ta', order: 32, label: 'Đơn làm thêm giờ' });
-    expect(screen('me/leave-requests')?.nav).toMatchObject({ group: 'me', label: 'Đơn của tôi' });
+    expect(screen('me/leave-requests')?.nav).toMatchObject({ group: 'me', label: 'Đơn công, phép & OT' });
   });
 });
 
