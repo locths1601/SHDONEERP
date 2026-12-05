@@ -151,8 +151,14 @@ public class TaPeriodWriteService : ITaPeriodWriteService
         var database = _context.Database;
         // EF InMemory (unit test): không có giao dịch, khóa ứng dụng hay ghi đồng thời.
         if ((database.ProviderName ?? string.Empty).Contains("InMemory", StringComparison.OrdinalIgnoreCase)) return await work();
+        // T38: sau khóa ghi bảng công, khóa ĐỘC QUYỀN "trạng thái khóa kỳ" — chờ mọi lần ghi TA khác đang kiểm lại / lưu
+        // (ITaPeriodLockGuard.WriteAsync giữ khóa này ở chế độ chia sẻ) xong, và lần ghi đến sau thấy kỳ đã khóa.
+        async Task<bool> HoldBothAsync()
+            => await _context.LockTaTimecardLegalEntityAsync(legalEntityId, TimecardLockTimeout, ct)
+               && await _context.HoldTaPeriodLockStateAsync(legalEntityId, exclusive: true, TimecardLockTimeout, ct);
+
         if (database.CurrentTransaction != null)
-            return await _context.LockTaTimecardLegalEntityAsync(legalEntityId, TimecardLockTimeout, ct) ? await work() : busy;
+            return await HoldBothAsync() ? await work() : busy;
 
         var attempts = 0;
         return await database.CreateExecutionStrategy().ExecuteAsync(async () =>
@@ -161,7 +167,7 @@ public class TaPeriodWriteService : ITaPeriodWriteService
             if (attempts++ > 0) _context.ChangeTracker.Clear();
 
             await using var tx = await database.BeginTransactionAsync(ct);
-            if (!await _context.LockTaTimecardLegalEntityAsync(legalEntityId, TimecardLockTimeout, ct)) return busy;
+            if (!await HoldBothAsync()) return busy;
             var result = await work();
             if (result.Success) await tx.CommitAsync(ct);
             else await tx.RollbackAsync(ct);

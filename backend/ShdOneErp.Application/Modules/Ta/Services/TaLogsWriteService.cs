@@ -40,13 +40,16 @@ public class TaLogsWriteService : ITaLogsWriteService
     {
         var employee = await _context.Employees.AsNoTracking()
             .Where(e => e.Id == r.EmployeeId && !e.IsDeleted)
-            .Select(e => new { e.Id, e.LegalEntityId, e.EmployeeCode })
+            .Select(e => new { e.Id, e.LegalEntityId, e.EmployeeCode, e.UserId })
             .FirstOrDefaultAsync(ct);
         if (employee == null) return Result<Guid>.Fail("NOT_FOUND", "Không tìm thấy nhân viên.");
 
         // Cổng thứ hai sau policy của endpoint: quyền phải có tại ĐÚNG pháp nhân của nhân viên (fail-closed).
         if (!await TaPermissions.HasAsync(_permissionResolver, UserId, CreatePermission, employee.LegalEntityId, ct))
             return Result<Guid>.Fail("FORBIDDEN", $"Bạn không có quyền {CreatePermission} tại pháp nhân của nhân viên này.");
+        // T38 (TBD – default applied, tách nhiệm vụ): đường HR không thêm log cho hồ sơ của chính người thao tác; tự phục vụ là check-in web.
+        if (employee.UserId is { } owner && owner == UserId)
+            return Result<Guid>.Fail("FORBIDDEN", "Bạn không thể tự thêm log chấm công cho chính mình. Hãy nhờ một người khác có quyền thêm log.");
 
         var logTime = TaAttendanceLog.TruncateToMinute(r.LogTime);
         // TBD – default applied: ticket không nêu; log của ngày chưa tới chỉ có thể là nhập nhầm và sẽ làm sai bảng công.
@@ -66,7 +69,12 @@ public class TaLogsWriteService : ITaLogsWriteService
         _context.TaAttendanceLogs.Add(log);
         try
         {
-            await _context.SaveChangesAsync(ct);
+            // T38: kiểm lại kỳ đã khóa trong giao dịch ghi (kỳ có thể vừa bị khóa sau bước kiểm ở trên).
+            if (await _periodLock.SaveChangesUnlessLockedAsync(employee.LegalEntityId, logDate, logDate, ct) is { } refused)
+            {
+                _context.TaAttendanceLogs.Remove(log);
+                return Result<Guid>.Fail(refused.ErrorCode!, refused.Message!);
+            }
         }
         catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
         {
@@ -101,7 +109,8 @@ public class TaLogsWriteService : ITaLogsWriteService
         log.Void(reason, UserId);
         try
         {
-            await _context.SaveChangesAsync(ct);
+            // T38: kiểm lại kỳ đã khóa trong giao dịch ghi.
+            if (await _periodLock.SaveChangesUnlessLockedAsync(log.LegalEntityId, logDate, logDate, ct) is { } refused) return refused;
         }
         catch (DbUpdateConcurrencyException)
         {

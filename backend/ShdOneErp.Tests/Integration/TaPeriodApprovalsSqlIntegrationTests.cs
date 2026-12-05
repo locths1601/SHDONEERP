@@ -467,6 +467,150 @@ public class TaPeriodApprovalsSqlIntegrationTests
         (await DecideAsync(f, c, approvals[org.U1].Id, org.U1HeadUser, approve: false, Nothing(), comment: "đổi ý")).ErrorCode.Should().Be("TA_UNIT_APPROVAL_NOT_PENDING");
     }
 
+    // ------------------------------------------------------------------ T38: không tự duyệt bảng công có công của chính mình
+
+    /// <summary>Nhân viên thuộc <paramref name="unit"/> có tài khoản đang hoạt động; trả (nhân viên, tài khoản).</summary>
+    private static async Task<(Guid Employee, Guid User)> MemberWithAccountAsync(TaGoldenFixture f, Guid unit, string suffix)
+    {
+        var employee = await MemberAsync(f, unit);
+        var user = Guid.NewGuid();
+        await f.ExecAsync(
+            @"INSERT INTO [dbo].[Identity_Users] ([Id],[Username],[Email],[PasswordHash],[FullName],[IsActive])
+              VALUES (@User, @Tag + @Suffix, @Tag + @Suffix + '@golden.test', N'x', N'Người ' + @Suffix, 1);
+              UPDATE [dbo].[Hrm_Employees] SET [UserId] = @User WHERE [Id] = @Emp;",
+            new { User = user, f.Tag, Suffix = suffix, Emp = employee });
+        return (employee, user);
+    }
+
+    /// <summary>Nhân viên gắn với tài khoản <paramref name="user"/>.</summary>
+    private static Task<Guid> EmployeeOfAsync(TaGoldenFixture f, Guid user)
+        => f.Connection.ExecuteScalarAsync<Guid>("SELECT [Id] FROM [dbo].[Hrm_Employees] WHERE [UserId] = @User;", new { User = user }, f.Transaction);
+
+    [TaPeriodApprovalsFact]
+    public async Task AUnitHeadWhoseOwnDaysAreInTheUnit_IsNotAssigned_TheParentHeadIs_AndCannotDecideItThroughThePermissionEither()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        var org = await OrgAsync(f);
+        var e1 = await MemberAsync(f, org.U1);
+        var u1Head = await EmployeeOfAsync(f, org.U1HeadUser);
+        var periodId = await SeedPeriodAsync(f, TaPeriodStatuses.EmployeeConfirming);
+        await DayAsync(f, periodId, e1, "2099-03-02", org.U1);
+        await DayAsync(f, periodId, u1Head, "2099-03-02", org.U1);
+        await using var c = Context(f);
+
+        (await TransitionAsync(f, c, periodId, TaPeriodStatuses.ManagerApproving)).Success.Should().BeTrue();
+
+        var approval = (await ApprovalsAsync(f, periodId))[org.U1];
+        approval.Members.Should().Be(Members(e1, u1Head));
+        approval.AssignedUserId.Should().Be(org.PHeadUser, "trưởng U1 có công trong U1 → cấp kế tiếp (trưởng đơn vị cha)");
+        var own = await DecideAsync(f, c, approval.Id, org.U1HeadUser, approve: true, Only(TaPeriodApprovalWorkflow.ApprovePermission, f.LegalEntityId));
+        own.ErrorCode.Should().Be("FORBIDDEN", "kể cả khi có quyền duyệt thay");
+        own.Message.Should().Contain("chính mình");
+        (await DecideAsync(f, c, approval.Id, org.PHeadUser, approve: true, Nothing())).Success.Should().BeTrue();
+        (await ApprovalsAsync(f, periodId))[org.U1].Status.Should().Be(TaTimecardApprovalStatuses.Approved);
+    }
+
+    [TaPeriodApprovalsFact]
+    public async Task AnHrApproverWhoseOwnDaysAreInTheUnit_CannotApproveOrRejectIt_AnotherApproverCan()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        var org = await OrgAsync(f);
+        var e4 = await MemberAsync(f, org.U3);
+        var (hrEmployee, hrUser) = await MemberWithAccountAsync(f, org.U3, "hr3");
+        var periodId = await SeedPeriodAsync(f, TaPeriodStatuses.EmployeeConfirming);
+        await DayAsync(f, periodId, e4, "2099-03-02", org.U3);
+        await DayAsync(f, periodId, hrEmployee, "2099-03-02", org.U3);
+        await using var c = Context(f);
+        (await TransitionAsync(f, c, periodId, TaPeriodStatuses.ManagerApproving)).Success.Should().BeTrue();
+        var approval = (await ApprovalsAsync(f, periodId))[org.U3];
+        approval.AssignedUserId.Should().BeNull("U3 không có trưởng → người có quyền duyệt");
+        var canApprove = Only(TaPeriodApprovalWorkflow.ApprovePermission, f.LegalEntityId);
+
+        (await DecideAsync(f, c, approval.Id, hrUser, approve: true, canApprove)).ErrorCode.Should().Be("FORBIDDEN");
+        (await DecideAsync(f, c, approval.Id, hrUser, approve: false, canApprove, comment: "Sai")).ErrorCode.Should().Be("FORBIDDEN");
+        (await ApprovalsAsync(f, periodId))[org.U3].Status.Should().Be(TaTimecardApprovalStatuses.Pending);
+
+        (await DecideAsync(f, c, approval.Id, Guid.NewGuid(), approve: true, canApprove)).Success.Should().BeTrue();
+    }
+
+    /// <summary>Quy trình hai cấp (TA-DEC-03 cho phép cấu hình nhiều cấp) — chỉ trong transaction của ca thử.</summary>
+    private static Task TwoLevelWorkflowAsync(TaGoldenFixture f)
+    {
+        const string json = """
+            {
+                "version": 1, "initialState": "PendingApproval",
+                "states": [
+                    { "code": "PendingApproval", "name": "Chờ duyệt", "stateType": 1 },
+                    { "code": "PendingLevel2", "name": "Chờ duyệt cấp 2", "stateType": 2 },
+                    { "code": "Approved", "name": "Đã duyệt", "stateType": 3 },
+                    { "code": "Rejected", "name": "Từ chối", "stateType": 4 }
+                ],
+                "transitions": [
+                    { "id": "approve1", "fromState": "PendingApproval", "toState": "PendingLevel2", "action": "Approve", "requiredPermission": "ta.timecard.approve", "targetStatus": 1, "requiresComment": false },
+                    { "id": "reject1", "fromState": "PendingApproval", "toState": "Rejected", "action": "Reject", "requiredPermission": "ta.timecard.approve", "targetStatus": 3, "requiresComment": true },
+                    { "id": "approve2", "fromState": "PendingLevel2", "toState": "Approved", "action": "Approve", "requiredPermission": "ta.timecard.approve", "targetStatus": 2, "requiresComment": false },
+                    { "id": "reject2", "fromState": "PendingLevel2", "toState": "Rejected", "action": "Reject", "requiredPermission": "ta.timecard.approve", "targetStatus": 3, "requiresComment": true }
+                ]
+            }
+            """;
+        return f.ExecAsync(
+            @"UPDATE [dbo].[Wf_Definitions] SET [DefinitionJson] = @Json WHERE [Code] = N'TA_TIMECARD_APPROVAL';
+              UPDATE v SET [DefinitionJson] = @Json FROM [dbo].[Wf_DefinitionVersions] v
+              JOIN [dbo].[Wf_Definitions] d ON d.[Id] = v.[DefinitionId] WHERE d.[Code] = N'TA_TIMECARD_APPROVAL';", new { Json = json });
+    }
+
+    [TaPeriodApprovalsFact]
+    public async Task InATwoLevelWorkflow_WhoeverDecidedLevelOne_CannotDecideLevelTwo_EvenWithTheApprovePermission()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        await TwoLevelWorkflowAsync(f);
+        var org = await OrgAsync(f);
+        var e4 = await MemberAsync(f, org.U3);
+        var periodId = await SeedPeriodAsync(f, TaPeriodStatuses.EmployeeConfirming);
+        await DayAsync(f, periodId, e4, "2099-03-02", org.U3);
+        await using var c = Context(f);
+        (await TransitionAsync(f, c, periodId, TaPeriodStatuses.ManagerApproving)).Success.Should().BeTrue();
+        var approval = (await ApprovalsAsync(f, periodId))[org.U3];
+        var canApprove = Only(TaPeriodApprovalWorkflow.ApprovePermission, f.LegalEntityId);
+        var hr1 = Guid.NewGuid();
+
+        (await DecideAsync(f, c, approval.Id, hr1, approve: true, canApprove)).Success.Should().BeTrue();
+        var level2 = (await ApprovalsAsync(f, periodId))[org.U3];
+        level2.WorkflowState.Should().Be("PendingLevel2");
+        level2.Status.Should().Be(TaTimecardApprovalStatuses.InProgress);
+
+        var again = await DecideAsync(f, c, approval.Id, hr1, approve: true, canApprove);
+        again.ErrorCode.Should().Be("FORBIDDEN", "mỗi cấp một người quyết định");
+        (await DecideAsync(f, c, approval.Id, hr1, approve: false, canApprove, comment: "Đổi ý")).ErrorCode.Should().Be("FORBIDDEN");
+        (await DecideAsync(f, c, approval.Id, Guid.NewGuid(), approve: true, canApprove)).Success.Should().BeTrue();
+        (await ApprovalsAsync(f, periodId))[org.U3].Status.Should().Be(TaTimecardApprovalStatuses.Approved);
+    }
+
+    [TaPeriodApprovalsFact]
+    public async Task InATwoLevelWorkflow_LevelTwoIsNotAssignedToAMemberOfTheUnit_ItGoesFurtherUpOrToHr()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        await TwoLevelWorkflowAsync(f);
+        var org = await OrgAsync(f);
+        var e1 = await MemberAsync(f, org.U1);
+        // Giám đốc khối P (cấp 2 theo cây) có công trong U1: không được giao cấp 2 → không còn trưởng nào phía trên → HR.
+        var pHead = await EmployeeOfAsync(f, org.PHeadUser);
+        await f.ExecAsync("UPDATE [dbo].[Hrm_WorkAssignments] SET [OrgUnitId] = @U1 WHERE [EmployeeId] = @Emp;", new { org.U1, Emp = pHead });
+        var periodId = await SeedPeriodAsync(f, TaPeriodStatuses.EmployeeConfirming);
+        await DayAsync(f, periodId, e1, "2099-03-02", org.U1);
+        await DayAsync(f, periodId, pHead, "2099-03-02", org.U1);
+        await using var c = Context(f);
+        (await TransitionAsync(f, c, periodId, TaPeriodStatuses.ManagerApproving)).Success.Should().BeTrue();
+        var approval = (await ApprovalsAsync(f, periodId))[org.U1];
+        approval.AssignedUserId.Should().Be(org.U1HeadUser);
+
+        (await DecideAsync(f, c, approval.Id, org.U1HeadUser, approve: true, Nothing())).Success.Should().BeTrue();
+
+        var level2 = (await ApprovalsAsync(f, periodId))[org.U1];
+        level2.WorkflowState.Should().Be("PendingLevel2");
+        level2.AssignedUserId.Should().BeNull("người duyệt cấp 2 theo cây có công trong đơn vị → người có quyền duyệt (HR)");
+    }
+
     // ------------------------------------------------------------------ Thủ tục đọc: hộp duyệt và phạm vi
 
     [TaPeriodApprovalsFact]

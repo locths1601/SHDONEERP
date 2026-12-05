@@ -94,7 +94,8 @@ public class TaLogsDevicePushService : ITaLogsDevicePushService
             TaLogsImportRowEvaluator.MarkLocked(rows, legalEntityId,
                 await _periodLock.ListLockedAsync(new[] { legalEntityId }, range.From, range.To, ct));
 
-        await SaveAcceptedAsync(rows, legalEntityId, device.Id, ct);
+        if (await SaveAcceptedAsync(rows, legalEntityId, device.Id, ct) is { } failed)
+            return Result<TaDevicePushResultDto>.Fail(failed.ErrorCode!, failed.Message!);
         await MarkSeenAsync(device, utcNow.UtcDateTime, ct);
 
         var result = new TaDevicePushResultDto
@@ -120,18 +121,32 @@ public class TaLogsDevicePushService : ITaLogsDevicePushService
     }
 
     /// <summary>Ghi các log được nhận trong một lần lưu; thua cuộc đua với nguồn khác thì đọc lại, báo trùng và ghi phần còn lại.</summary>
-    private async Task SaveAcceptedAsync(List<TaLogImportRowDto> rows, Guid legalEntityId, Guid deviceId, CancellationToken ct)
+    private async Task<Result?> SaveAcceptedAsync(List<TaLogImportRowDto> rows, Guid legalEntityId, Guid deviceId, CancellationToken ct)
     {
         var pending = rows.Where(r => r.Result == TaLogImportRowResults.Accepted).ToList();
         var trackedBefore = _context.ChangeTracker.Entries().Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
         for (var attempt = 0; pending.Count > 0; attempt++)
         {
-            foreach (var row in pending)
-                _context.TaAttendanceLogs.Add(TaAttendanceLog.CreateFromDevice(row.EmployeeId!.Value, legalEntityId, row.LogTime!.Value, deviceId));
             try
             {
-                await _context.SaveChangesAsync(ct);
-                return;
+                var current = pending;
+                // T38: kiểm lại kỳ đã khóa trong giao dịch ghi (kỳ có thể vừa bị khóa sau bước kiểm ở trên): dòng thuộc kỳ vừa khóa
+                // chỉ bị bỏ qua theo dòng, như lúc xét lô. Khung chạy lại được (lỗi kết nối tạm thời).
+                var written = await _periodLock.WriteAsync(new[] { legalEntityId }, async () =>
+                {
+                    foreach (var entry in _context.ChangeTracker.Entries().ToList())
+                        if (!trackedBefore.Contains(entry.Entity)) entry.State = EntityState.Detached;
+                    if (TaLogsImportRowEvaluator.AcceptedDateRange(current) is { } range)
+                        TaLogsImportRowEvaluator.MarkLocked(current, legalEntityId,
+                            await _periodLock.ListLockedAsync(new[] { legalEntityId }, range.From, range.To, ct));
+                    var kept = current.Where(r => r.Result == TaLogImportRowResults.Accepted).ToList();
+                    if (kept.Count == 0) return Result.Ok();
+                    foreach (var row in kept)
+                        _context.TaAttendanceLogs.Add(TaAttendanceLog.CreateFromDevice(row.EmployeeId!.Value, legalEntityId, row.LogTime!.Value, deviceId));
+                    await _context.SaveChangesAsync(ct);
+                    return Result.Ok();
+                }, ct);
+                return written.Success ? null : written;
             }
             catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex) && attempt < MaxRaceRetries)
             {
@@ -148,6 +163,7 @@ public class TaLogsDevicePushService : ITaLogsDevicePushService
                 pending = pending.Where(r => r.Result == TaLogImportRowResults.Accepted).ToList();
             }
         }
+        return null;
     }
 
     /// <summary>Ghi "thấy lần cuối"; hai lần đẩy đồng thời của cùng máy thì lần đến sau bỏ qua (log của nó đã được lưu).</summary>

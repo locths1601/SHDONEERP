@@ -30,15 +30,18 @@ public class TaPeriodConfirmationService : ITaPeriodConfirmationService
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITimerService _timers;
     private readonly TimeProvider _clock;
+    private readonly ITaPeriodLockGuard _periodLock;
 
+    /// <param name="periodLock">Kiểm kỳ đã khóa trong giao dịch ghi (T38) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
     public TaPeriodConfirmationService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
-        ITimerService timers, TimeProvider clock)
+        ITimerService timers, TimeProvider clock, ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _timers = timers;
         _clock = clock;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     // ------------------------------------------------------------------ Móc của chuyển trạng thái kỳ
@@ -144,7 +147,7 @@ public class TaPeriodConfirmationService : ITaPeriodConfirmationService
         {
             return Result.Fail(ex.Code, ex.Message);
         }
-        return await SaveAsync(done, ct);
+        return await SaveAsync(period, done, ct);
     }
 
     // ------------------------------------------------------------------ HR xử lý khiếu nại
@@ -169,7 +172,7 @@ public class TaPeriodConfirmationService : ITaPeriodConfirmationService
         {
             return Result.Fail(ex.Code, ex.Message);
         }
-        return await SaveAsync("Đã xử lý khiếu nại bảng công.", ct);
+        return await SaveAsync(period, "Đã xử lý khiếu nại bảng công.", ct);
     }
 
     // ------------------------------------------------------------------ Quá hạn
@@ -189,11 +192,12 @@ public class TaPeriodConfirmationService : ITaPeriodConfirmationService
 
     // ------------------------------------------------------------------ Tiện ích
 
-    private async Task<Result> SaveAsync(string done, CancellationToken ct)
+    /// <summary>Lưu; T38: kiểm lại kỳ đã khóa trong giao dịch ghi (kỳ có thể vừa bị khóa sau lúc đọc kỳ ở trên).</summary>
+    private async Task<Result> SaveAsync(TaTimecardPeriod period, string done, CancellationToken ct)
     {
         try
         {
-            await _context.SaveChangesAsync(ct);
+            if (await _periodLock.SaveChangesUnlessLockedAsync(period.LegalEntityId, period.FromDate, period.ToDate, ct) is { } refused) return refused;
         }
         catch (DbUpdateConcurrencyException)
         {

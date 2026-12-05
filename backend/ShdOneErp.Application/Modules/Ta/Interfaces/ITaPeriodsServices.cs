@@ -23,6 +23,22 @@ public interface ITaPeriodLockGuard
     /// </summary>
     Task<IReadOnlyList<TaLockedPeriod>> ListLockedAsync(IReadOnlyCollection<Guid>? legalEntityIds, DateOnly fromDate, DateOnly? toDate,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// T38 — kiểm lại TRONG giao dịch ghi (một khung cho mọi đường ghi TA): chạy <paramref name="write"/> trong một giao dịch (hoặc giao
+    /// dịch người gọi đã mở) giữ khóa chia sẻ "trạng thái khóa kỳ" của từng pháp nhân trong <paramref name="legalEntityIds"/> tới khi
+    /// giao dịch kết thúc. Thao tác khóa kỳ giữ khóa đó độc quyền, nên kỳ không thể bị khóa giữa lúc <paramref name="write"/> kiểm
+    /// lại (bằng chính guard này) và lúc lưu. <paramref name="write"/> tự kiểm lại và tự gọi SaveChanges của DbContext DÙNG CHUNG với
+    /// guard; kết quả thất bại → hủy giao dịch. Chờ khóa quá lâu → <c>TA_PERIOD_LOCK_BUSY</c>.
+    /// </summary>
+    Task<Result> WriteAsync(IReadOnlyCollection<Guid> legalEntityIds, Func<Task<Result>> write, CancellationToken ct = default);
+
+    /// <summary>
+    /// T38 — dạng thường gặp của <see cref="WriteAsync"/>: kiểm lại [<paramref name="fromDate"/>, <paramref name="toDate"/>] của pháp nhân
+    /// rồi lưu mọi thay đổi đang theo dõi. NULL = đã lưu; khác NULL = <c>TA_PERIOD_LOCKED</c> (hoặc bận), không lưu gì. Lỗi của
+    /// SaveChanges (trùng khóa, xung đột phiên bản) được ném lại cho người gọi như trước.
+    /// </summary>
+    Task<Result?> SaveChangesUnlessLockedAsync(Guid legalEntityId, DateOnly fromDate, DateOnly toDate, CancellationToken ct = default);
 }
 
 /// <summary>Đọc kỳ công qua stored procedure (migration 20261205_0137). Thủ tục tự lọc theo quyền của người gọi.</summary>

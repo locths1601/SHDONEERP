@@ -32,15 +32,18 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITaUnitApprovalPolicy _policy;
     private readonly IWorkflowExecutionService _workflow;
+    private readonly ITaPeriodLockGuard _periodLock;
 
+    /// <param name="periodLock">Kiểm kỳ đã khóa trong giao dịch ghi (T38) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
     public TaPeriodApprovalService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
-        ITaUnitApprovalPolicy policy, IWorkflowExecutionService workflow)
+        ITaUnitApprovalPolicy policy, IWorkflowExecutionService workflow, ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _policy = policy;
         _workflow = workflow;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     // ------------------------------------------------------------------ Tạo / cập nhật đối tượng duyệt
@@ -67,7 +70,7 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
             if (!approvals.TryGetValue(group.Key, out var approval))
             {
                 approval = new TaTimecardApproval(period.Id, group.Key);
-                var approverUserId = await _policy.ApproverAsync(period, group.Key, 1, ct);
+                var approverUserId = await AssignableApproverAsync(period, group.Key, 1, (await UsersOfEmployeesAsync(group.ToList(), ct)).ToHashSet(), ct);
                 var started = await _workflow.PrepareStartAsync(new StartWorkflowRequest
                 {
                     WorkflowCode = TaPeriodApprovalWorkflow.Code,
@@ -112,7 +115,7 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
 
         var prepared = await PrepareSyncAsync(period, ct);
         if (!prepared.Success) return prepared;
-        var saved = await SaveAsync(ct);
+        var saved = await SaveAsync(period, ct);
         if (!saved.Success) return Fail<TaPeriodApprovalSyncDto>(saved.ErrorCode!, saved.Message!);
         var s = prepared.Data!;
         return Result<TaPeriodApprovalSyncDto>.Ok(s, s.AddedEmployeeCount == 0
@@ -144,6 +147,13 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
         if (!isAssignee && !await HasAsync(TaPeriodApprovalWorkflow.ApprovePermission, period.LegalEntityId, ct))
             return Result.Fail("FORBIDDEN", "Bảng công đơn vị này không được giao cho bạn duyệt và bạn không có quyền duyệt thay tại pháp nhân của kỳ.");
 
+        // 2. T38 (TBD – default applied, tách nhiệm vụ — như nhân duyệt đơn T29): người có bảng công trong đơn vị không quyết định
+        //    đơn vị đó, kể cả khi được giao hay có quyền duyệt thay; người đã quyết định một cấp của vòng duyệt này không quyết định cấp sau.
+        var memberUsers = await UsersOfEmployeesAsync(await _context.TaTimecardApprovalEmployees.AsNoTracking()
+            .Where(m => m.ApprovalId == approval.Id).Select(m => m.EmployeeId).ToListAsync(ct), ct);
+        if (memberUsers.Contains(userId))
+            return Result.Fail("FORBIDDEN", "Bạn không thể tự duyệt / từ chối bảng công đơn vị có bảng công của chính mình. Người duyệt cấp kế tiếp hoặc người có quyền duyệt khác sẽ quyết định.");
+
         if (TaRowVersion.Check(approval.RowVersion, request.RowVersionBase64) is { } stale) return stale;
         if (period.IsLocked) return TaPeriodLock.Error(Locked(period));
         if (period.Status != TaPeriodStatuses.ManagerApproving)
@@ -152,6 +162,9 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
             return Result.Fail("TA_UNIT_APPROVAL_NOT_PENDING", "Bảng công đơn vị này không còn chờ duyệt.");
         if (instance?.Definition == null || instance.Status != WorkflowStatus.Pending)
             return Result.Fail("WORKFLOW_TERMINATED", "Quy trình duyệt của đơn vị đã kết thúc.");
+        var earlierDeciders = await DecidersOfThisRoundAsync(instance.Id, ct);
+        if (earlierDeciders.Contains(userId))
+            return Result.Fail("FORBIDDEN", "Bạn đã quyết định một cấp trước của bảng công đơn vị này; cấp sau phải do người khác quyết định.");
 
         var action = approve ? ApproveAction : RejectAction;
         var schema = WorkflowStateMachineParser.ParseAndValidate(await SchemaJsonAsync(instance, ct));
@@ -167,7 +180,8 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
         // Bước trung gian của quy trình nhiều cấp: giao cấp kế tiếp theo quy tắc đơn vị duyệt.
         Guid? nextAssignee = instance.AssignedUserId;
         if (approve && transition.TargetStatus == WorkflowStatus.Pending)
-            nextAssignee = await _policy.ApproverAsync(period, approval.OrgUnitId, LevelOf(schema, transition.ToState), ct);
+            nextAssignee = await AssignableApproverAsync(period, approval.OrgUnitId, LevelOf(schema, transition.ToState),
+                memberUsers.Concat(earlierDeciders).Append(userId).ToHashSet(), ct);
 
         // --- Mọi kiểm tra đã đạt: từ đây mới thay đổi entity ---
         try
@@ -185,7 +199,7 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
             comments: comment, workflowCode: instance.Definition.Code);
         _context.WorkflowHistories.Add(new WorkflowHistory(instance.Id, action, fromState, transition.ToState, userId, comment));
 
-        var saved = await SaveAsync(ct);
+        var saved = await SaveAsync(period, ct);
         if (!saved.Success) return saved;
         return Result.Ok(!approve ? "Đã từ chối bảng công đơn vị."
             : approval.Status == TaTimecardApprovalStatuses.Approved ? "Đã duyệt bảng công đơn vị." : "Đã duyệt, chuyển cấp duyệt tiếp theo.");
@@ -209,11 +223,49 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
             return Result.Fail("TA_UNIT_APPROVAL_NOT_REJECTED", "Chỉ gửi duyệt lại được bảng công đơn vị đã bị từ chối.");
 
         await TaPeriodApprovalWorkflow.ResetAsync(_context, approval, userId, "HR gửi duyệt lại bảng công đơn vị.", ct);
-        var saved = await SaveAsync(ct);
+        var saved = await SaveAsync(period, ct);
         return saved.Success ? Result.Ok("Đã gửi duyệt lại bảng công đơn vị.") : saved;
     }
 
     // ------------------------------------------------------------------ Hỗ trợ
+
+    /// <summary>
+    /// T38: người duyệt cấp <paramref name="level"/> theo <see cref="ITaUnitApprovalPolicy"/>; người đó thuộc <paramref name="excluded"/>
+    /// (có bảng công trong đơn vị, hoặc đã quyết định một cấp trước) thì lấy người duyệt cấp kế tiếp theo cây, hết người thì NULL
+    /// (= người có quyền <c>ta.timecard.approve</c>).
+    /// </summary>
+    private async Task<Guid?> AssignableApproverAsync(TaTimecardPeriod period, Guid orgUnitId, int level, IReadOnlySet<Guid> excluded, CancellationToken ct)
+    {
+        for (var candidateLevel = level; candidateLevel < level + MaxApproverSkips; candidateLevel++)
+        {
+            var candidate = await _policy.ApproverAsync(period, orgUnitId, candidateLevel, ct);
+            if (candidate is not { } user || !excluded.Contains(user)) return candidate;
+        }
+        return null;
+    }
+
+    private const int MaxApproverSkips = 12;
+
+    /// <summary>Tài khoản gắn với các nhân viên đã cho (nhân viên không có tài khoản bị bỏ qua).</summary>
+    private async Task<List<Guid>> UsersOfEmployeesAsync(List<Guid> employeeIds, CancellationToken ct)
+        => employeeIds.Count == 0
+            ? new List<Guid>()
+            : await _context.Employees.AsNoTracking()
+                .Where(e => employeeIds.Contains(e.Id) && e.UserId != null)
+                .Select(e => e.UserId!.Value)
+                .ToListAsync(ct);
+
+    /// <summary>Người đã "Approve" một cấp của instance kể từ lần về chờ duyệt gần nhất (vòng duyệt hiện tại).</summary>
+    private async Task<List<Guid>> DecidersOfThisRoundAsync(Guid instanceId, CancellationToken ct)
+    {
+        var history = await _context.WorkflowHistories.AsNoTracking()
+            .Where(h => h.InstanceId == instanceId && (h.Action == ApproveAction || h.Action == TaPeriodApprovalWorkflow.ResetAction))
+            .OrderBy(h => h.OccurredAtUtc)
+            .Select(h => new { h.Action, h.ActorUserId })
+            .ToListAsync(ct);
+        var lastReset = history.FindLastIndex(h => h.Action == TaPeriodApprovalWorkflow.ResetAction);
+        return history.Skip(lastReset + 1).Select(h => h.ActorUserId).ToList();
+    }
 
     /// <summary>Cấp của một trạng thái chờ: trạng thái đầu = 1, mỗi lần "Approve" sang một trạng thái chờ khác thì cộng 1.</summary>
     private static int LevelOf(WorkflowSchema schema, string state)
@@ -229,12 +281,12 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
         return 1;
     }
 
-    private async Task<Result> SaveAsync(CancellationToken ct)
+    /// <summary>Lưu; T38: kiểm lại kỳ đã khóa trong giao dịch ghi (kỳ có thể vừa bị khóa sau lúc đọc kỳ ở trên).</summary>
+    private async Task<Result> SaveAsync(TaTimecardPeriod period, CancellationToken ct)
     {
         try
         {
-            await _context.SaveChangesAsync(ct);
-            return Result.Ok();
+            return await _periodLock.SaveChangesUnlessLockedAsync(period.LegalEntityId, period.FromDate, period.ToDate, ct) ?? Result.Ok();
         }
         catch (DbUpdateConcurrencyException)
         {

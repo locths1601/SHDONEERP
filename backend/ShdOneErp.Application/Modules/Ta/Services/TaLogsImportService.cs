@@ -116,13 +116,29 @@ public class TaLogsImportService : ITaLogsImportService
             var rows = chunk.ToList();
             for (var attempt = 0; rows.Count > 0; attempt++)
             {
-                foreach (var row in rows)
-                    _context.TaAttendanceLogs.Add(TaAttendanceLog.CreateImported(row.EmployeeId!.Value, legalEntityId, row.LogTime!.Value, batch.Id, userId));
-                batch.SetAccepted(accepted + rows.Count);
                 try
                 {
-                    await _context.SaveChangesAsync(ct);
-                    accepted += rows.Count;
+                    var current = rows;
+                    // T38: kiểm lại kỳ đã khóa trong giao dịch ghi của lô (kỳ có thể vừa bị khóa sau lúc xem trước): dòng thuộc kỳ
+                    // vừa khóa được bỏ với kết quả PeriodLocked, như lúc xem trước. Khung chạy lại được (lỗi kết nối tạm thời).
+                    var written = await _periodLock.WriteAsync(new[] { legalEntityId }, async () =>
+                    {
+                        Release(trackedBefore, batch);
+                        if (TaLogsImportRowEvaluator.AcceptedDateRange(current) is { } range)
+                            TaLogsImportRowEvaluator.MarkLocked(current, legalEntityId,
+                                await _periodLock.ListLockedAsync(new[] { legalEntityId }, range.From, range.To, ct));
+                        var kept = current.Where(r => r.Result == TaLogImportRowResults.Accepted).ToList();
+                        if (kept.Count == 0) return Result.Ok();
+                        foreach (var row in kept)
+                            _context.TaAttendanceLogs.Add(TaAttendanceLog.CreateImported(row.EmployeeId!.Value, legalEntityId, row.LogTime!.Value, batch.Id, userId));
+                        batch.SetAccepted(accepted + kept.Count);
+                        await _context.SaveChangesAsync(ct);
+                        return Result.Ok();
+                    }, ct);
+                    if (!written.Success) return Result<TaLogImportCommitResultDto>.Fail(written.ErrorCode!, written.Message!);
+                    var savedRows = rows.Count(r => r.Result == TaLogImportRowResults.Accepted);
+                    if (savedRows != rows.Count) lostRace = true;   // có dòng vừa thuộc kỳ khóa: ghi lại kết quả từng dòng
+                    accepted += savedRows;
                     Release(trackedBefore, batch);
                     break;
                 }

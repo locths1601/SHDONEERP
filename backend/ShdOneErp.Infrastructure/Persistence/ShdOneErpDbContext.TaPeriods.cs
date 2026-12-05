@@ -47,6 +47,24 @@ public partial class ShdOneErpDbContext
     }
 
     /// <inheritdoc />
+    /// <remarks>SQL Server <c>sp_getapplock</c> theo giao dịch, chế độ Shared / Exclusive trên tên riêng của pháp nhân.</remarks>
+    public async Task<bool> HoldTaPeriodLockStateAsync(Guid legalEntityId, bool exclusive, TimeSpan timeout, CancellationToken ct = default)
+    {
+        if (!Database.IsRelational()) return true;
+        if (Database.CurrentTransaction == null)
+            throw new InvalidOperationException("Khóa trạng thái khóa kỳ phải được lấy trong một giao dịch đang mở (khóa nhả khi giao dịch kết thúc).");
+
+        var outcome = new SqlParameter("@outcome", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var resource = new SqlParameter("@resource", SqlDbType.NVarChar, 255) { Value = $"Ta.PeriodLockState:{legalEntityId:N}" };
+        var mode = new SqlParameter("@mode", SqlDbType.NVarChar, 32) { Value = exclusive ? "Exclusive" : "Shared" };
+        var timeoutMs = new SqlParameter("@timeoutMs", SqlDbType.Int) { Value = (int)timeout.TotalMilliseconds };
+        await Database.ExecuteSqlRawAsync(
+            "EXEC @outcome = sp_getapplock @Resource = @resource, @LockMode = @mode, @LockOwner = N'Transaction', @LockTimeout = @timeoutMs;",
+            new object[] { outcome, resource, mode, timeoutMs }, ct);
+        return (int)outcome.Value >= 0;
+    }
+
+    /// <inheritdoc />
     /// <remarks>
     /// SQL Server: một câu UPDATE (không nạp từng dòng, không sinh hàng chục nghìn dòng nhật ký cho một kỳ của cả pháp nhân).
     /// Provider không quan hệ (EF InMemory của unit test) không có UPDATE hàng loạt: đặt giá trị trên từng entity rồi lưu.
