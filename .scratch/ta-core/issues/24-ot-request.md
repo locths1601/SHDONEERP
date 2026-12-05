@@ -6,7 +6,7 @@
 
 **Lane:** requests   **Package:** TA-4
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 **Read first:** notes 02 §C (OT requests); notes 04 (Q-OT-2, Q-OT-3, Q-LEAVE-1) · spec §3.4 (TA-DEC-09), §3.1 (settings) · wiki: `docs/wiki/ta-business-decisions.md` (Q-OT-2) · rules `.claude/rules/20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 

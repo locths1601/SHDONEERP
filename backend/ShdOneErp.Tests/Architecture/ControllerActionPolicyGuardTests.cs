@@ -33,6 +33,8 @@ public class ControllerActionPolicyGuardTests
     private const string LeaveSql = "TaLeaveRequestSqlIntegrationTests.";
     private const string MissionService = "TaRequestsMissionServiceTests.";
     private const string MissionSql = "TaMissionRequestSqlIntegrationTests.";
+    private const string OtService = "TaRequestsOtServiceTests.";
+    private const string OtSql = "TaOtRequestSqlIntegrationTests.";
 
     /// <summary>
     /// Actions that any signed-in user may call, by a recorded decision. Key: <c>Controller.Action</c>.
@@ -57,6 +59,14 @@ public class ControllerActionPolicyGuardTests
             + MissionSql + "Attachments_AreListedAndOpenedOnlyForThoseWhoMaySeeTheRequest",
         ["MyTaRequestsController.RejectMissionRequest"] = TaDecide + MissionService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
         ["MyTaRequestsController.SubmitMyMissionRequest"] = TaOwn + MissionService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesMission_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.ApproveOtRequest"] = TaDecide + OtService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
+        ["MyTaRequestsController.CancelMyOtRequest"] = TaOwn + OtService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesOtRequest_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.CreateMyOtRequest"] = TaOwn + OtService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",
+        ["MyTaRequestsController.GetMyOtRequestOptions"] = "TA self-service, returns no request data: the OT settings of the caller's own legal entity, nothing without an employee profile; "
+            + OtSql + "OtRequestOptions_AreThoseOfTheCallersOwnLegalEntity_AndHrNeedsTheCreatePermission",
+        ["MyTaRequestsController.GetOtRequest"] = TaOwn + OtSql + "AnotherEmployee_SeesNothingOfSomeoneElsesOtRequest_ThroughSelfService",
+        ["MyTaRequestsController.RejectOtRequest"] = TaDecide + OtService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
+        ["MyTaRequestsController.SubmitMyOtRequest"] = TaOwn + OtService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesOtRequest_ThroughTheSelfServicePath",
         ["MyTaRequestsController.ApproveLeaveRequest"] = TaDecide + LeaveService + "Approve_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
         ["MyTaRequestsController.CancelMyLeaveRequest"] = TaOwn + LeaveService + "AnotherEmployee_CannotCancelSomeoneElsesRequest_ThroughTheSelfServicePath",
         ["MyTaRequestsController.CreateMyLeaveRequest"] = TaOwn + LeaveService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",

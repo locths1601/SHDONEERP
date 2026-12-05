@@ -131,7 +131,7 @@ public class TaMissionRequestIntervalDto
 
 public class MyTaRequestQuery
 {
-    /// <summary>Leave | Mission; bỏ trống = mọi loại đơn.</summary>
+    /// <summary>Leave | Mission | Ot; bỏ trống = mọi loại đơn.</summary>
     public string? RequestType { get; set; }
     public string? Status { get; set; }
     public int PageNumber { get; set; } = 1;
@@ -141,16 +141,16 @@ public class MyTaRequestQuery
 /// <summary>Một đơn của chính người đăng nhập, mọi loại đơn chung một bộ cột (sp_Ta_Request_GetMine).</summary>
 public class MyTaRequestListItemDto
 {
-    /// <summary>Leave | Mission.</summary>
+    /// <summary>Leave | Mission | Ot.</summary>
     public string RequestType { get; set; } = string.Empty;
     public Guid Id { get; set; }
-    /// <summary>Tóm tắt: tên loại nghỉ, hoặc loại công tác (Domestic | Overseas | Wfh) — client dịch nhãn.</summary>
+    /// <summary>Tóm tắt: tên loại nghỉ, loại công tác (Domestic | Overseas | Wfh), hoặc hình thức OT (Pay | CompOff) — client dịch nhãn.</summary>
     public string? Title { get; set; }
     /// <summary>Địa điểm công tác (đơn nghỉ: NULL).</summary>
     public string? Place { get; set; }
     public DateTime FromDate { get; set; }
     public DateTime ToDate { get; set; }
-    /// <summary>Đơn nghỉ: Day | HalfDay | Hour; đơn công tác: Hour | HalfDay | Day | MultiDay.</summary>
+    /// <summary>Đơn nghỉ: Day | HalfDay | Hour; đơn công tác: Hour | HalfDay | Day | MultiDay; đơn OT: TimeRange | ByHour.</summary>
     public string? Unit { get; set; }
     public string? HalfDaySession { get; set; }
     public DateTime? StartAt { get; set; }
