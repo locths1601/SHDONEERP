@@ -20,6 +20,8 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
         services.AddScoped<ITaTimecardCalculationService, TaTimecardCalculationService>();
         services.AddScoped<ITaTimecardViewService, TaTimecardViewService>();
         services.AddScoped<ITaTimecardOverrideService, TaTimecardOverrideService>();   // sửa tay (T32)
+        services.AddScoped<ITaTimecardExportReader, TaTimecardExportReadService>();    // tổng hợp công: Excel + payroll-feed (T36)
+        services.AddScoped<ITaTimecardExportService, TaTimecardExportService>();
 
         // Tính lại nền (T17): một lớp phục vụ cả HR (ITaCalcRunService) lẫn lần chạy hệ thống (ITaCalcRunQueue — T18, T20, T33).
         services.AddScoped<TaCalcRunService>();

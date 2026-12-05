@@ -6,7 +6,7 @@
 
 **Lane:** timecard   **Package:** TA-5
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 **Read first:** notes 01 §2 (Excel export); notes 11 §5 (item 5), §7 (A4, A24); notes 04 (Q-EXPORT, Q-HOL-3) · spec §7 (export, payroll feed), TA-DEC-08 · wiki: `docs/wiki/ta-business-decisions.md` (Q-COMP-1 / A4, Q-HOL-1 / A5) · rules `.claude/rules/25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
