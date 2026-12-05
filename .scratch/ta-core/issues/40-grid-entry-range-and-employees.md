@@ -9,7 +9,7 @@ thêm, bớt nhân viên để thực hiện sắp ca thì vẫn có tiện ích
 
 **Lane:** schedule (runs alone)   **Package:** TA follow-up
 
-**Status:** done — see `git log ta/T40` (hash in the report)
+**Status:** done — d9399c9
 
 **Read first:** ticket 39 `## Result`; `frontend/src/features/ta/schedule/components/OverrideGridEntry.tsx`,
 `utils/gridEntry.ts`; `frontend/src/features/ta/shared/components/EmployeePicker.tsx` (`EmployeeMultiSelect`);
