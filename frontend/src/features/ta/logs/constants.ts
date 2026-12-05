@@ -62,3 +62,10 @@ export const LOG_IMPORT_RESULT_LABELS: Record<TaLogImportRowResult, string> = {
   OutsideEmployment: 'Ngoài thời gian làm việc',
   Invalid: 'Sai dữ liệu',
 };
+
+// ---------------------------------------------------------------- Xuất log ra Excel (T09)
+
+/** Quyền xuất log — độc lập với xem / thêm / nhập / hủy log (rule 40). */
+export const TA_LOG_EXPORT_PERMISSION = 'ta.log.export';
+/** Số log tối đa một lần xuất (máy chủ: `TaLogsExportService.MaxRows`); vượt → 400 `EXPORT_TOO_LARGE`. */
+export const LOG_EXPORT_MAX_ROWS = 20000;

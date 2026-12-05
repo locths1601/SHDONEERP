@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Ban, FileUp, Fingerprint, MapPinOff, Plus, RefreshCw } from 'lucide-react';
+import { Ban, FileDown, FileUp, Fingerprint, MapPinOff, Plus, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button, Can, ConfirmDialog, CustomSelect, DatePicker, FilterChip, InlineFilterChips, Textarea } from '@/components/common';
 import { DataGrid, type Column } from '@/components/common/DataGrid';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
@@ -21,12 +22,15 @@ import {
   LOG_STATUS_LABELS,
   TA_LOG_CREATE_PERMISSION,
   TA_LOG_DELETE_PERMISSION,
+  TA_LOG_EXPORT_PERMISSION,
   TA_LOG_IMPORT_PERMISSION,
+  LOG_EXPORT_MAX_ROWS,
   VOID_REASON_MAX_LENGTH,
 } from '../constants';
-import { useTaAttendanceLogs, useVoidTaLog } from '../hooks/useTaLogs';
+import { useExportTaLogs, useTaAttendanceLogs, useVoidTaLog } from '../hooks/useTaLogs';
 import type { TaAttendanceLogQuery, TaAttendanceLogRow, TaLogSortBy, TaLogSource, TaLogStatus } from '../types';
 import { formatLogTimeVi } from '../utils/logTime';
+import { toLogExportQuery } from '../utils/logExport';
 import { AddLogDrawer } from './AddLogDrawer';
 import { LogSourceBadge, LogStatusBadge, OutOfZoneBadge } from './LogBadges';
 import { LogImportDrawer } from './LogImportDrawer';
@@ -105,6 +109,17 @@ export const LogsTab: React.FC<Props> = ({ params, updateParams, legalEntities }
 
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+
+  // Xuất Excel (T09): đúng bộ lọc đang xem (không kèm trang / sắp xếp). Khoảng ngày bắt buộc vì tên tệp mang nó.
+  const exportMutation = useExportTaLogs();
+  const startExport = () => {
+    const exportQuery = toLogExportQuery(query);
+    if (!exportQuery) {
+      toast.warning('Chọn "Từ ngày" và "Đến ngày" trước khi xuất — tệp Excel mang khoảng ngày đó.');
+      return;
+    }
+    exportMutation.mutate(exportQuery);
+  };
 
   // Hủy log: lý do là bắt buộc. 409 = người khác vừa hủy trước → tải lại, không cần hủy nữa.
   const voidMutation = useVoidTaLog();
@@ -395,6 +410,22 @@ export const LogsTab: React.FC<Props> = ({ params, updateParams, legalEntities }
               >
                 <FileUp className="h-3.5 w-3.5 xl:mr-1.5" />
                 <span className="hidden xl:inline">Nhập từ tệp</span>
+              </Button>
+            </Can>
+            {/* Quyền xuất độc lập với quyền xem (rule 40): nút chỉ hiện khi có ta.log.export; máy chủ xét lại theo pháp nhân. */}
+            <Can permission={TA_LOG_EXPORT_PERMISSION}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                title={`Xuất log đang lọc ra Excel — cần chọn khoảng ngày; tối đa ${LOG_EXPORT_MAX_ROWS.toLocaleString('vi-VN')} log mỗi lần`}
+                aria-label="Xuất Excel"
+                aria-busy={exportMutation.isPending}
+                disabled={exportMutation.isPending}
+                onClick={startExport}
+              >
+                <FileDown className={`h-3.5 w-3.5 xl:mr-1.5 ${exportMutation.isPending ? 'animate-pulse' : ''}`} />
+                <span className="hidden xl:inline">Xuất Excel</span>
               </Button>
             </Can>
             {addButton}
