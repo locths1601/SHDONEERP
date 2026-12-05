@@ -49,17 +49,26 @@ public class TaLogsWriteService : ITaLogsWriteService
         if (DateOnly.FromDateTime(logTime) > TaClock.Today())
             return Result<Guid>.Fail("LOG_TIME_IN_FUTURE", "Không thêm được log cho ngày chưa tới. Hãy kiểm tra lại ngày chấm công.");
 
-        // Bảng không có index duy nhất (nhân viên, giờ) — trùng lặp do tầng ứng dụng chặn; log đã hủy không tính.
+        // Kiểm trước để báo lỗi sớm; log đã hủy không tính. Hai lần ghi đồng thời cùng qua được bước này thì index duy nhất
+        // UX_Ta_AttendanceLogs_ActiveEmployeeMinute (migration 0129) chặn lần đến sau — xem catch bên dưới.
         var duplicate = await _context.TaAttendanceLogs.AsNoTracking()
             .AnyAsync(l => l.EmployeeId == employee.Id && l.LogTime == logTime && l.Status == TaLogStatuses.Active, ct);
-        if (duplicate)
-            return Result<Guid>.Fail("DUPLICATE_LOG",
-                $"Nhân viên {employee.EmployeeCode} đã có log chấm công lúc {logTime:HH:mm} ngày {logTime:dd/MM/yyyy}. Mỗi phút chỉ nhận một log còn hiệu lực.");
+        if (duplicate) return Duplicate();
 
         var log = TaAttendanceLog.CreateManual(employee.Id, employee.LegalEntityId, logTime, UserId);
         _context.TaAttendanceLogs.Add(log);
-        await _context.SaveChangesAsync(ct);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
+        {
+            return Duplicate();
+        }
         return Result<Guid>.Ok(log.Id, "Đã thêm log chấm công.");
+
+        Result<Guid> Duplicate() => Result<Guid>.Fail("DUPLICATE_LOG",
+            $"Nhân viên {employee.EmployeeCode} đã có log chấm công lúc {logTime:HH:mm} ngày {logTime:dd/MM/yyyy}. Mỗi phút chỉ nhận một log còn hiệu lực.");
     }
 
     public async Task<Result> VoidAsync(Guid logId, VoidTaAttendanceLogRequest r, CancellationToken ct = default)

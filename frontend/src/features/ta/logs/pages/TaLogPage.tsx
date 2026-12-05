@@ -4,15 +4,18 @@ import { useSearchParams } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { PageContainer, Tabs } from '@/components/common';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
+import { useAuthStore } from '@/stores/authStore';
+import { TA_LOG_IMPORT_PERMISSION } from '../constants';
+import { ImportBatchesTab } from '../components/ImportBatchesTab';
 import { LogsTab } from '../components/LogsTab';
 import { ProfilesTab } from '../components/ProfilesTab';
 
-type LogTab = 'profiles' | 'logs';
+type LogTab = 'profiles' | 'logs' | 'imports';
 
 /** Tab mở mặc định của /ta/logs. */
 const DEFAULT_TAB: LogTab = 'profiles';
 
-const TAB_ITEMS: { id: LogTab; label: string; shortLabel: string; description: string }[] = [
+const TAB_ITEMS: { id: LogTab; label: string; shortLabel: string; description: string; permission?: string }[] = [
   {
     id: 'profiles',
     label: 'Hồ sơ chấm công',
@@ -25,17 +28,27 @@ const TAB_ITEMS: { id: LogTab; label: string; shortLabel: string; description: s
     shortLabel: 'Log',
     description: 'Mọi lần chấm công từ máy, web, điện thoại, tệp nhập và HR nhập tay. Log không sửa, không xóa — bỏ một log là hủy kèm lý do.',
   },
+  {
+    id: 'imports',
+    label: 'Lịch sử nhập',
+    shortLabel: 'Nhập tệp',
+    description: 'Các đợt nhập log từ tệp Excel / CSV của máy chấm công: số dòng đã thành log, số dòng bị bỏ qua và lý do.',
+    // Rule 40: lịch sử nhập thuộc quyền nhập, không thuộc quyền xem log — không có quyền thì không có tab.
+    permission: TA_LOG_IMPORT_PERMISSION,
+  },
 ];
 
 /**
- * Log chấm công (TA-2). Tab đầu tiên: hồ sơ chấm công của nhân viên; tab thứ hai: log chấm công. Tab và bộ lọc được giữ trên URL;
- * đổi tab thì xoá bộ lọc của tab cũ.
+ * Log chấm công (TA-2). Tab đầu tiên: hồ sơ chấm công của nhân viên; tab thứ hai: log chấm công; tab thứ ba (chỉ khi có quyền
+ * `ta.log.import`): lịch sử nhập log từ tệp. Tab và bộ lọc được giữ trên URL; đổi tab thì xoá bộ lọc của tab cũ.
  */
 export const TaLogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
-  const activeTab = (TAB_ITEMS.some((t) => t.id === rawTab) ? rawTab : DEFAULT_TAB) as LogTab;
-  const tabDef = TAB_ITEMS.find((t) => t.id === activeTab)!;
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const tabs = TAB_ITEMS.filter((t) => !t.permission || hasPermission(t.permission));
+  const activeTab = (tabs.some((t) => t.id === rawTab) ? rawTab : DEFAULT_TAB) as LogTab;
+  const tabDef = tabs.find((t) => t.id === activeTab)!;
 
   // Lưới gọi liền hai bản vá trong cùng một nhịp (đổi cỡ trang rồi về trang 1): bản vá sau phải chồng lên bản vá trước
   // chứ không ghi đè nó, nên luôn vá trên tham số mới nhất thay vì trên `searchParams` của lần render này.
@@ -70,9 +83,9 @@ export const TaLogPage: React.FC = () => {
       }
       actions={
         // QUY TẮC 2 HÀNG: tab nằm ở header, toolbar của lưới là hàng 2.
-        <div className="w-full min-w-0 lg:w-[22rem]">
+        <div className="w-full min-w-0 lg:w-[30rem]">
           <Tabs
-            tabs={TAB_ITEMS.map(({ id, label, shortLabel }) => ({ id, label, shortLabel }))}
+            tabs={tabs.map(({ id, label, shortLabel }) => ({ id, label, shortLabel }))}
             activeTab={activeTab}
             onChange={changeTab}
             showDropdown
@@ -84,6 +97,7 @@ export const TaLogPage: React.FC = () => {
     >
       {activeTab === 'profiles' && <ProfilesTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
       {activeTab === 'logs' && <LogsTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
+      {activeTab === 'imports' && <ImportBatchesTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
     </PageContainer>
   );
 };

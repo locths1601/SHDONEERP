@@ -57,6 +57,12 @@ public interface ITaRequestAttachmentService
 
     /// <summary>Mọi mã phải là tệp đính kèm đơn TA do CHÍNH người đang thao tác tải lên, thuộc pháp nhân của đơn.</summary>
     Task<Result?> ValidateAsync(IReadOnlyCollection<Guid> documentIds, Guid legalEntityId, CancellationToken ct = default);
+
+    /// <summary>Tệp đính kèm của một đơn mà người gọi xem được (xem <see cref="ITaRequestAttachmentListReader"/>); không xem được → rỗng.</summary>
+    Task<IReadOnlyList<TaRequestAttachmentFileDto>> ListAsync(TaRequestTypeDescriptor type, Guid requestId, TaRequestActor actor, CancellationToken ct = default);
+
+    /// <summary>Tải một tệp đính kèm: chỉ khi tệp thuộc đúng đơn đó VÀ người gọi xem được đơn; còn lại <c>NOT_FOUND</c>.</summary>
+    Task<Result<DownloadedFile>> OpenAsync(TaRequestTypeDescriptor type, Guid requestId, Guid documentId, TaRequestActor actor, CancellationToken ct = default);
 }
 
 /// <summary>Lịch đã resolve của nhân viên (ca + các khoảng không phải OT) để sinh khoảng của đơn — đọc qua SP.</summary>
@@ -68,7 +74,8 @@ public interface ITaRequestScheduleReader
 /// <summary>Hộp "Chờ tôi duyệt" của TA: đơn được giao cho người đăng nhập + đơn chưa có người duyệt mà họ có quyền duyệt thay.</summary>
 public interface ITaRequestInboxReadService
 {
-    Task<IReadOnlyList<TaRequestInboxItemDto>> GetInboxAsync(CancellationToken ct = default);
+    /// <param name="requestType">Mã loại đơn (Leave | Mission) để lọc; NULL = mọi loại đơn.</param>
+    Task<IReadOnlyList<TaRequestInboxItemDto>> GetInboxAsync(string? requestType = null, CancellationToken ct = default);
 }
 
 public interface ITaLeaveRequestReadService

@@ -115,6 +115,18 @@ public interface IDocumentStorageService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Mở tài liệu khi MODULE GỌI ĐÃ TỰ KIỂM QUYỀN theo nghiệp vụ của mình (vd. tệp đính kèm của một đơn mà người gọi được
+    /// xem vì là chủ đơn hoặc người duyệt được giao — họ không phải người tải tệp và không có mã quyền nào để kiểm ở đây).
+    /// Chỉ mở tài liệu có đúng <paramref name="documentType"/>, nên một module không mở được tài liệu của module khác.
+    /// Mặc định trả NULL (fail closed) với kho chưa hỗ trợ.
+    /// </summary>
+    Task<Stream?> GetDocumentStreamForModuleAsync(
+        Guid documentId,
+        string documentType,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<Stream?>(null);
+
+    /// <summary>
     /// Bù trừ (compensation) khi nghiệp vụ gọi không hoàn tất sau <c>StoreDocumentAsync</c>:
     /// xoá binary đã ghi tại <see cref="StoredDocumentResult.StoragePath"/>. Không ném lỗi nếu tệp không còn.
     /// Dòng <c>Doc_Documents</c> do transaction của nghiệp vụ gọi rollback — phương thức này không đụng DB.

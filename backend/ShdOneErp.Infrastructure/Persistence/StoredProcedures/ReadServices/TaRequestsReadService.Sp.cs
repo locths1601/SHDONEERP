@@ -5,7 +5,7 @@ using ShdOneErp.Application.Modules.Ta.Interfaces;
 
 namespace ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 
-/// <summary>Đọc phần dùng chung của đơn TA qua SP (migration 20261205_0113): lịch để sinh khoảng, hộp "Chờ tôi duyệt".</summary>
+/// <summary>Đọc phần dùng chung của đơn TA qua SP: lịch để sinh khoảng (migration 20261205_0113), hộp "Chờ tôi duyệt" (0126).</summary>
 public class TaRequestReadService : ITaRequestScheduleReader, ITaRequestInboxReadService
 {
     private readonly ISpExecutor _sp;
@@ -25,8 +25,9 @@ public class TaRequestReadService : ITaRequestScheduleReader, ITaRequestInboxRea
             ToDate = toDate.ToDateTime(TimeOnly.MinValue)
         }, ct);
 
-    public Task<IReadOnlyList<TaRequestInboxItemDto>> GetInboxAsync(CancellationToken ct = default)
-        => _sp.ExecuteStoredProcedureListAsync<TaRequestInboxItemDto>("sp_Ta_Request_Inbox_GetList", new { CurrentUserId = _currentUser.UserId }, ct);
+    public Task<IReadOnlyList<TaRequestInboxItemDto>> GetInboxAsync(string? requestType = null, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureListAsync<TaRequestInboxItemDto>("sp_Ta_Request_Inbox_GetList",
+            new { CurrentUserId = _currentUser.UserId, RequestType = string.IsNullOrWhiteSpace(requestType) ? null : requestType.Trim() }, ct);
 }
 
 /// <summary>Đọc đơn nghỉ qua SP (migration 20261205_0113).</summary>

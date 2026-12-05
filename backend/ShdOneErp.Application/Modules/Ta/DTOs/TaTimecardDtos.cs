@@ -18,8 +18,6 @@ public record TaTimecardEngineDayRow : TaTimecardDayValues
     public DateTime WorkDate { get; init; }
     /// <summary>Trạng thái kỳ công chứa ngày này (chỉ là gợi ý; việc khóa kỳ do Application kiểm tra khi ghi).</summary>
     public string? PeriodStatus { get; init; }
-    /// <summary>Công lễ — engine đã trả cột này, bảng chưa có cột lưu (ticket T15).</summary>
-    public decimal HolidayCardCount { get; init; }
 }
 
 /// <summary>Một dòng result set 2 (<c>OtRequestResult</c>): phút OT theo từng đơn; đơn NULL = period tự duyệt OT.</summary>

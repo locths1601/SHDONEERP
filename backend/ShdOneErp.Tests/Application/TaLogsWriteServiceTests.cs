@@ -132,6 +132,38 @@ public class TaLogsWriteServiceTests
     }
 
     [Fact]
+    public async Task AddManual_WhenAConcurrentWriteOfTheSameMinuteWinsTheUniqueIndex_IsRejectedAsDuplicate_NotA500()
+    {
+        // Hai lần ghi đồng thời đều qua bước kiểm trùng; lần đến sau bị index UX_Ta_AttendanceLogs_ActiveEmployeeMinute (0129) từ chối.
+        await using var c = new RejectingContext(
+            "Cannot insert duplicate key row in object 'dbo.Ta_AttendanceLogs' with unique index 'UX_Ta_AttendanceLogs_ActiveEmployeeMinute'.");
+        var employee = await AddEmployeeAsync(c, _le, "NV001");
+        c.RejectWrites = true;
+
+        var result = await Service(c).AddManualAsync(Add(employee, "2026-12-01T08:03:05"));
+
+        result.Success.Should().BeFalse();
+        result.ErrorCode.Should().Be("DUPLICATE_LOG");
+        result.Message.Should().Contain("08:03").And.Contain("01/12/2026");
+    }
+
+    /// <summary>DbContext mà lần ghi bị SQL Server từ chối vì trùng khóa duy nhất (lỗi 2601).</summary>
+    private sealed class RejectingContext : ShdOneErpDbContext
+    {
+        private readonly string _sqlServerMessage;
+        public bool RejectWrites { get; set; }
+
+        public RejectingContext(string sqlServerMessage)
+            : base(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options)
+            => _sqlServerMessage = sqlServerMessage;
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+            => RejectWrites
+                ? throw new DbUpdateException("An error occurred while saving the entity changes.", new InvalidOperationException(_sqlServerMessage))
+                : base.SaveChangesAsync(cancellationToken);
+    }
+
+    [Fact]
     public async Task AddManual_AnotherMinuteOrAnotherEmployee_IsNotADuplicate()
     {
         await using var c = CreateContext();

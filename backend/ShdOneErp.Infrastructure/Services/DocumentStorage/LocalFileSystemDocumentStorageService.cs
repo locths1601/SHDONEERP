@@ -193,6 +193,23 @@ public class LocalFileSystemDocumentStorageService : IDocumentStorageService
             }
         }
 
+        return OpenStoredFile(document);
+    }
+
+    public async Task<Stream?> GetDocumentStreamForModuleAsync(
+        Guid documentId,
+        string documentType,
+        CancellationToken cancellationToken = default)
+    {
+        // Quyền xem do module gọi đã kiểm; ở đây chỉ bảo đảm module không mở tài liệu thuộc loại khác.
+        if (string.IsNullOrWhiteSpace(documentType)) return null;
+        var document = await _context.Documents
+            .FirstOrDefaultAsync(d => d.Id == documentId && !d.IsDeleted && d.DocumentType == documentType, cancellationToken);
+        return document == null ? null : OpenStoredFile(document);
+    }
+
+    private Stream? OpenStoredFile(Document document)
+    {
         var localPath = Path.Combine(_storageRoot, document.StoragePath.Replace('/', Path.DirectorySeparatorChar));
         var canonicalPath = Path.GetFullPath(localPath);
 

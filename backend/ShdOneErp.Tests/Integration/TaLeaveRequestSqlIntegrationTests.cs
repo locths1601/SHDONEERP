@@ -172,9 +172,29 @@ public class TaLeaveRequestSqlIntegrationTests
         (await world.LeaveRead.GetLeaveTypeOptionsAsync(world.Employee)).Select(t => t.Id).Should().Contain(world.LeaveTypeId);
     }
 
+    [TaRequestDatabaseFact]
+    public async Task AnotherEmployee_SeesNeitherTheListNorTheDetail_OfSomeoneElsesRequest_ThroughSelfService()
+    {
+        await using var world = await World.CreateAsync();
+        // Đơn của quản lý (không có quản lý trực tiếp → không giao đích danh cho ai).
+        world.SignIn(world.ManagerUser);
+        var id = (await world.Leave.CreateMineAsync(new CreateMyTaLeaveRequestRequest { LeaveTypeId = world.LeaveTypeId, FromDate = Mon, ToDate = Mon, Unit = "Day" })).Data!.Id;
+        (await world.LeaveRead.GetMineAsync(new MyTaLeaveRequestQuery())).Items.Select(x => x.Id).Should().Equal(id);
+
+        // Một nhân viên khác cùng pháp nhân, có hồ sơ và tài khoản, không có quyền ta.*.
+        world.SignIn(world.EmployeeUser);
+
+        (await world.LeaveRead.GetMineAsync(new MyTaLeaveRequestQuery())).TotalItems.Should().Be(0);
+        (await world.LeaveRead.GetByIdAsync(id, TaRequestActor.Self)).Should().BeNull();
+        (await world.Inbox.GetInboxAsync()).Should().BeEmpty();
+        (await world.Leave.CancelAsync(id, TaRequestActor.Self, new TaRequestCancelRequest { RowVersionBase64 = "" })).ErrorCode.Should().Be("NOT_FOUND");
+        (await world.Leave.ApproveAsync(id, new TaRequestDecisionRequest { RowVersionBase64 = "" })).ErrorCode.Should().Be("FORBIDDEN");
+        (await world.ScalarAsync<string>("SELECT [Status] FROM [dbo].[Ta_LeaveRequests] WHERE [Id] = @id", new { id })).Should().Be("Submitted");
+    }
+
     // ------------------------------------------------------------------ Dữ liệu và service thật trên một transaction
 
-    private sealed class World : IAsyncDisposable
+    internal sealed class World : IAsyncDisposable
     {
         private readonly ShdOneErpDbContext _context;
         private readonly IDbContextTransaction _tx;
@@ -192,6 +212,12 @@ public class TaLeaveRequestSqlIntegrationTests
         public TaLeaveRequestService Leave { get; }
         public TaLeaveRequestReadService LeaveRead { get; }
         public TaRequestReadService Inbox { get; }
+        public TaMissionRequestService Mission { get; }
+        public TaMissionRequestReadService MissionRead { get; }
+        public TaRequestSharedReadService Shared { get; }
+        public TaRequestAttachmentService Attachments { get; }
+        /// <summary>Kho tệp giả: service lưu / mở tệp qua đây; dòng Doc_Documents do test tự chèn.</summary>
+        public Mock<IDocumentStorageService> Storage { get; } = new();
 
         private DbConnection Connection => _context.Database.GetDbConnection();
         private DbTransaction Transaction => _tx.GetDbTransaction();
@@ -204,17 +230,21 @@ public class TaLeaveRequestSqlIntegrationTests
 
             // Quyền ở tầng service khớp với dữ liệu phân quyền seed cho các SP: chỉ HrUser có view + approve + create tại pháp nhân thử.
             var permissions = new Mock<IPermissionResolver>();
-            permissions.Setup(p => p.HasPermissionAsync(HrUser, It.IsIn("ta.leave_request.view", "ta.leave_request.create", "ta.leave_request.approve"),
+            permissions.Setup(p => p.HasPermissionAsync(HrUser, It.IsIn("ta.leave_request.view", "ta.leave_request.create", "ta.leave_request.approve",
+                    "ta.mission_request.view", "ta.mission_request.create", "ta.mission_request.approve"),
                 LegalEntity, It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
             var sp = new TransactionSpExecutor(Connection, Transaction);
             var schedule = new TaRequestReadService(sp, currentUser.Object);
             var kernel = new TaApprovalKernel(context, currentUser.Object, permissions.Object, new TaCurrentEmployeeResolver(context, currentUser.Object),
                 new WorkflowExecutionService(context, currentUser.Object, permissions.Object));
-            var attachments = new TaRequestAttachmentService(context, currentUser.Object, kernel, Mock.Of<IDocumentStorageService>());
-            Leave = new TaLeaveRequestService(context, kernel, attachments, schedule);
+            Shared = new TaRequestSharedReadService(sp, currentUser.Object);
+            Attachments = new TaRequestAttachmentService(context, currentUser.Object, kernel, Storage.Object, Shared);
+            Leave = new TaLeaveRequestService(context, kernel, Attachments, schedule);
             LeaveRead = new TaLeaveRequestReadService(sp, currentUser.Object);
             Inbox = schedule;
+            Mission = new TaMissionRequestService(context, kernel, Attachments, schedule);
+            MissionRead = new TaMissionRequestReadService(sp, currentUser.Object);
         }
 
         public static async Task<World> CreateAsync()
@@ -235,6 +265,17 @@ public class TaLeaveRequestSqlIntegrationTests
         public Task<T?> ScalarAsync<T>(string sql, object args) => Connection.ExecuteScalarAsync<T>(sql, args, Transaction);
         public async Task<List<T>> QueryAsync<T>(string sql, object args) => (await Connection.QueryAsync<T>(sql, args, Transaction)).ToList();
         public Task ExecuteAsync(string sql, object args) => Connection.ExecuteAsync(sql, args, Transaction);
+
+        /// <summary>Chèn một dòng Doc_Documents là tệp đính kèm đơn TA do <paramref name="ownerUserId"/> tải lên cho pháp nhân thử.</summary>
+        public async Task<Guid> AddAttachmentAsync(Guid ownerUserId, string fileName)
+        {
+            var id = Guid.NewGuid();
+            await ExecuteAsync(
+                @"INSERT INTO [dbo].[Doc_Documents] ([Id],[LegalEntityId],[Title],[DocumentType],[DataClassification],[OwnerUserId],[StoragePath],[OriginalFileName],[ContentType],[FileSizeBytes],[Sha256Checksum])
+                  VALUES (@id, @le, @fileName, N'TaRequestAttachment', N'Confidential', @ownerUserId, N'ta/' + CONVERT(NVARCHAR(36), @id), @fileName, N'application/pdf', 1234, N'sha')",
+                new { id, le = LegalEntity, ownerUserId, fileName });
+            return id;
+        }
 
         public Task<List<string>> HistoryActionsAsync(Guid requestId) => QueryAsync<string>(
             @"SELECT h.[Action] FROM [dbo].[Wf_History] h JOIN [dbo].[Ta_LeaveRequests] r ON r.[WorkflowInstanceId] = h.[InstanceId]
@@ -268,7 +309,8 @@ public class TaLeaveRequestSqlIntegrationTests
                   INSERT INTO [dbo].[Identity_UserGroupMembers] ([UserId],[UserGroupId],[ScopeLegalEntityId]) VALUES (@HrUser, @HrGroup, @Le);
                   INSERT INTO [dbo].[Identity_UserGroupPermissions] ([UserGroupId],[PermissionId])
                   SELECT @HrGroup, p.[Id] FROM [dbo].[Identity_Permissions] p
-                  WHERE p.[Code] IN ('ta.leave_request.view', 'ta.leave_request.create', 'ta.leave_request.approve');
+                  WHERE p.[Code] IN ('ta.leave_request.view', 'ta.leave_request.create', 'ta.leave_request.approve',
+                                     'ta.mission_request.view', 'ta.mission_request.create', 'ta.mission_request.approve');
 
                   INSERT INTO [dbo].[Party_Parties] ([Id],[PartyType],[Code]) VALUES (@EmpParty, 'Person', @Tag + 'N'), (@MgrParty, 'Person', @Tag + 'Q');
                   INSERT INTO [dbo].[Party_Persons] ([PartyId],[FirstName],[LastName]) VALUES (@EmpParty, N'Viên', N'NHÂN ' + @Tag), (@MgrParty, N'Lý', N'QUẢN ' + @Tag);

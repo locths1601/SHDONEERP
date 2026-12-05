@@ -323,7 +323,7 @@ public class TaTimecardGridSqlIntegrationTests
         row.TotalMissionCardCount.Should().Be(0.125m);
         row.TotalAbsentCardCount.Should().Be(0.125m);
         row.TotalRecognizedCardCount.Should().Be(1.875m);
-        row.TotalHolidayCardCount.Should().Be(0m, "bảng chưa có cột công lễ (T15)");
+        row.TotalHolidayCardCount.Should().Be(0m, "không ngày nào có công lễ");
         row.TotalLateMinutes.Should().Be(15);
         row.TotalEarlyMinutes.Should().Be(7);
         row.TotalNightMinutes.Should().Be(30);
@@ -345,6 +345,21 @@ public class TaTimecardGridSqlIntegrationTests
         (day.DayType, day.HolidayName, day.HolidayCardCount, day.RecognizedCardCount).Should().Be(("Holiday", "Lễ thử", 1m, 1m));
         row.TotalHolidayCardCount.Should().Be(1m);
         row.TotalRecognizedCardCount.Should().Be(1m, "công lễ nằm TRONG công được hưởng, không cộng thêm lần nữa");
+    }
+
+    [TaTimecardGridFact]
+    public async Task HolidayCard_FromTheEngineColumn_ShowsInTheGrid_AndInBothColumnsOfTheDayDetail()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        var employee = await f.NewEmployeeAsync();
+        await DayAsync(f, employee, Holiday, "[DayType],[HolidayName],[HolidayCardCount],[RecognizedCardCount]", "N'Holiday', N'Lễ thử', 1, 1");
+
+        var row = (await GridAsync(f, f.HrUserId)).Items.Single();
+        var detail = (await ReadAs(f, f.HrUserId).GetDayDetailAsync(employee, Holiday))!;
+
+        (row.Days.Single().HolidayCardCount, row.TotalHolidayCardCount, row.TotalRecognizedCardCount).Should().Be((1m, 1m, 1m));
+        detail.Day.HolidayCardCount.Should().Be(1m, "giá trị bộ tính công");
+        detail.Effective.HolidayCardCount.Should().Be(1m, "không sửa tay thì giá trị hiệu lực = giá trị bộ tính công");
     }
 
     [TaTimecardGridFact]

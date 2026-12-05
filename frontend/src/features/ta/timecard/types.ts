@@ -64,6 +64,8 @@ export interface TaTimecardDay {
   leaveSocialInsuranceCardCount: number;
   missionCardCount: number;
   absentCardCount: number;
+  /** Công lễ (T15) — cột riêng, đã nằm trong `recognizedCardCount`. */
+  holidayCardCount: number;
   recognizedCardCount: number;
   calculationStatus: TaCalculationStatus | (string & {}) | null;
   debugNote: string | null;

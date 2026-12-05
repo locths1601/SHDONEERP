@@ -43,13 +43,15 @@ describe('bảng chi tiết: giá trị hiệu lực cạnh giá trị bộ tín
     expect(rows.find((r) => r.field === 'RecognizedCardCount')).toMatchObject({ changed: false, override: null });
   });
 
-  it('sửa tay về 0 vẫn hiện dòng đó; công lễ chưa có giá trị bộ tính công', () => {
+  it('sửa tay về 0 vẫn hiện dòng đó', () => {
     const lateOverride = { id: 'o2', fieldName: 'AbsentCardCount', overrideValue: 0, reason: 'x', createdByUserId: 'u1', createdByName: null, createdAtUtc: '2026-12-05T02:00:00Z' };
-    const rows = buildTimecardDetailRows(
-      detail({ day: { absentCardCount: 0.5 }, effective: { absentCardCount: 0, holidayCardCount: 1 }, overrides: [lateOverride] })
-    );
+    const rows = buildTimecardDetailRows(detail({ day: { absentCardCount: 0.5 }, effective: { absentCardCount: 0 }, overrides: [lateOverride] }));
     expect(rows.find((r) => r.field === 'AbsentCardCount')).toMatchObject({ effective: '0', engine: '0,5', changed: true });
-    expect(rows.find((r) => r.field === 'HolidayCardCount')).toMatchObject({ effective: '1', engine: '', changed: false });
+  });
+
+  it('công lễ của bộ tính công hiện ở cả hai cột, không bị coi là sửa tay', () => {
+    const rows = buildTimecardDetailRows(detail({ day: { holidayCardCount: 1 }, effective: { holidayCardCount: 1 } }));
+    expect(rows.find((r) => r.field === 'HolidayCardCount')).toMatchObject({ label: 'Công lễ', effective: '1', engine: '1', changed: false, override: null });
   });
 });
 

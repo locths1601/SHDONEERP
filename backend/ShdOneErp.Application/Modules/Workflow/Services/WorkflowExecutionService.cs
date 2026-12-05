@@ -16,19 +16,47 @@ public class WorkflowExecutionService : IWorkflowExecutionService
     private readonly IShdOneErpDbContext _context;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
+    private readonly IReadOnlyList<IWorkflowInstanceOwner> _owners;
 
     public WorkflowExecutionService(
         IShdOneErpDbContext context,
         ICurrentUser currentUser,
-        IPermissionResolver permissionResolver)
+        IPermissionResolver permissionResolver,
+        IEnumerable<IWorkflowInstanceOwner>? owners = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
+        _owners = owners?.ToList() ?? new List<IWorkflowInstanceOwner>();
+    }
+
+    /// <summary>
+    /// Quy trình có module chủ (<see cref="IWorkflowInstanceOwner"/>) không đi qua các cửa tự lưu của engine chung:
+    /// trả lỗi <c>WORKFLOW_OWNED_BY_MODULE</c>; NULL khi quy trình không có chủ.
+    /// </summary>
+    private Result? RefuseIfOwned(string? workflowCode, string? entityType)
+    {
+        var owner = _owners.FirstOrDefault(o => o.Owns(workflowCode, entityType));
+        return owner == null
+            ? null
+            : Result.Fail("WORKFLOW_OWNED_BY_MODULE", $"Quy trình này chỉ được xử lý tại {owner.OwnerName}, không qua chức năng quy trình chung.");
+    }
+
+    private async Task<Result?> RefuseIfOwnedAsync(Guid instanceId, CancellationToken cancellationToken)
+    {
+        if (_owners.Count == 0) return null;
+        var instance = await _context.WorkflowInstances.AsNoTracking()
+            .Where(i => i.Id == instanceId)
+            .Select(i => new { i.EntityType, Code = i.Definition != null ? i.Definition.Code : null })
+            .FirstOrDefaultAsync(cancellationToken);
+        return instance == null ? null : RefuseIfOwned(instance.Code, instance.EntityType);
     }
 
     public async Task<Result<Guid>> StartAsync(StartWorkflowRequest request, CancellationToken cancellationToken = default)
     {
+        if (RefuseIfOwned(request.WorkflowCode, request.EntityType) is { } owned)
+            return Result<Guid>.Fail(owned.ErrorCode!, owned.Message!);
+
         var prepared = await PrepareStartAsync(request, cancellationToken);
         if (!prepared.Success || prepared.Data is null)
             return Result<Guid>.Fail(prepared.ErrorCode ?? "WORKFLOW_START_FAILED", prepared.Message ?? "Không thể khởi tạo quy trình.");
@@ -119,6 +147,8 @@ public class WorkflowExecutionService : IWorkflowExecutionService
 
     public async Task<Result> ExecuteActionAsync(Guid instanceId, ExecuteWorkflowActionRequest request, CancellationToken cancellationToken = default)
     {
+        if (await RefuseIfOwnedAsync(instanceId, cancellationToken) is { } owned) return owned;
+
         var prepared = await PrepareActionAsync(instanceId, request, cancellationToken);
         if (!prepared.Success || prepared.Data is null)
             return Result.Fail(prepared.ErrorCode ?? "WORKFLOW_ACTION_FAILED", prepared.Message ?? "Không thể thực hiện hành động.");
@@ -304,6 +334,8 @@ public class WorkflowExecutionService : IWorkflowExecutionService
 
     public async Task<Result> CancelAsync(Guid instanceId, CancelWorkflowRequest request, CancellationToken cancellationToken = default)
     {
+        if (await RefuseIfOwnedAsync(instanceId, cancellationToken) is { } owned) return owned;
+
         var actorUserId = _currentUser.UserId ?? Guid.Empty;
         if (actorUserId == Guid.Empty)
             return Result.Fail("UNAUTHORIZED", "Không xác định được danh tính người xử lý.");
@@ -356,6 +388,9 @@ public class WorkflowExecutionService : IWorkflowExecutionService
             .FirstOrDefaultAsync(i => i.Id == instanceId, cancellationToken);
 
         if (instance == null || instance.Definition == null || instance.Status != WorkflowStatus.Pending)
+            return Array.Empty<AvailableTransitionDto>();
+        // Quy trình có module chủ: endpoint chung không thực hiện được bước nào nên cũng không mời bước nào.
+        if (RefuseIfOwned(instance.Definition.Code, instance.EntityType) != null)
             return Array.Empty<AvailableTransitionDto>();
 
         var schemaJson = await ResolveSchemaJsonAsync(instance.Definition, instance.DefinitionVersion, cancellationToken);
