@@ -159,7 +159,7 @@ public class TaLeaveRequestResultDto
     public string Status { get; set; } = string.Empty;
     public int TotalMinutes { get; set; }
     public decimal TotalDays { get; set; }
-    /// <summary>Tên người duyệt được giao; NULL khi đơn chuyển cho người có quyền duyệt (Phòng Nhân sự) hoặc còn là nháp.</summary>
+    /// <summary>Tài khoản của người duyệt được giao; NULL khi đơn chuyển cho người có quyền duyệt (Phòng Nhân sự) hoặc còn là nháp.</summary>
     public Guid? ApproverUserId { get; set; }
 }
 
