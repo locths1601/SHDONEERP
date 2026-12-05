@@ -6,7 +6,7 @@
 
 **Lane:** timecard   **Package:** TA-5
 
-**Status:** done — 9078f2b
+**Status:** done — 755cfa7
 
 **Read first:** notes 02 §D (overrides), §E (S10); notes 11 §5 (items 4, 5); notes 12 case G17 · spec §2.1 (D11), §3.5, §10 (G17) · rules `.claude/rules/20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
