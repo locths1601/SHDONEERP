@@ -66,6 +66,6 @@ re-issue a returned number.
 
 | 0169–0170 | T29 | conditional extra approval levels | 2026-12-05 | handed out |
 
-| 0171–0172 | T36 | Excel export and payroll feed | 2026-12-05 | handed out |
+| 0171 | T36 | Excel export and payroll feed | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0172 returned unused, retired) |
 
 Next free number on 2026-12-05: **0173**.
