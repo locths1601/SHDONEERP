@@ -27,11 +27,13 @@ namespace ShdOneErp.Tests.Api;
 /// <summary>
 /// T04 — bảo mật của API log chấm công (hồ sơ chấm công): xem cần <c>ta.log.view</c>, sửa cần <c>ta.log.create</c>
 /// (Q-PERM-1), cả ở policy của endpoint lẫn ở tầng service theo pháp nhân; thiếu quyền là 403; xung đột là 409.
+/// T05 — log chấm công: xem <c>ta.log.view</c>, thêm bằng tay <c>ta.log.create</c>, hủy <c>ta.log.delete</c>.
 /// </summary>
 public class TaLogsApiSecurityTests
 {
     private const string ViewPolicy = "Permission:ta.log.view";
     private const string CreatePolicy = "Permission:ta.log.create";
+    private const string DeletePolicy = "Permission:ta.log.delete";
 
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _le = Guid.NewGuid();
@@ -56,7 +58,8 @@ public class TaLogsApiSecurityTests
         new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
     private TaLogsController Controller(ShdOneErpDbContext db) =>
-        new(Mock.Of<ITaLogsReadService>(), new TaLogsProfileWriteService(db, _signedInUser.Object, _permissions.Object))
+        new(Mock.Of<ITaLogsReadService>(), new TaLogsProfileWriteService(db, _signedInUser.Object, _permissions.Object),
+            new TaLogsWriteService(db, _signedInUser.Object, _permissions.Object))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -113,6 +116,13 @@ public class TaLogsApiSecurityTests
     [InlineData(nameof(TaLogsController.GetProfiles), ViewPolicy)]
     [InlineData(nameof(TaLogsController.SaveProfile), CreatePolicy)]
     public void ProfileActions_UseTheExpectedPolicy(string action, string expectedPolicy)
+        => PolicyOf(action).Should().Be(expectedPolicy);
+
+    [Theory]
+    [InlineData(nameof(TaLogsController.GetLogs), ViewPolicy)]
+    [InlineData(nameof(TaLogsController.AddLog), CreatePolicy)]
+    [InlineData(nameof(TaLogsController.VoidLog), DeletePolicy)]
+    public void LogActions_UseTheExpectedPolicy(string action, string expectedPolicy)
         => PolicyOf(action).Should().Be(expectedPolicy);
 
     private async Task<PolicyAuthorizationResult> EvaluatePolicyOf(string action)
@@ -217,5 +227,161 @@ public class TaLogsApiSecurityTests
             new SaveTaEmployeeTimeProfileRequest { AttendanceCode = "2002", RowVersionBase64 = Convert.ToBase64String(new byte[8]) }, CancellationToken.None);
 
         ReadError(result).Should().Be((StatusCodes.Status409Conflict, "CONCURRENCY_CONFLICT"));
+    }
+
+    // ------------------------------------------------------------------ T05: log chấm công — policy của endpoint
+
+    [Fact]
+    public async Task GetLogs_SignedInWithoutLogView_IsForbiddenByTheEndpointPolicy()
+    {
+        Grant("ta.log.create");
+        Grant("ta.log.delete");
+
+        var result = await EvaluatePolicyOf(nameof(TaLogsController.GetLogs));
+
+        result.Forbidden.Should().BeTrue("thiếu ta.log.view là 403");
+        result.Challenged.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AddLog_SignedInWithoutLogCreate_IsForbiddenByTheEndpointPolicy()
+    {
+        Grant("ta.log.view");
+        Grant("ta.log.delete"); // quyền hủy không thay được quyền thêm
+
+        var result = await EvaluatePolicyOf(nameof(TaLogsController.AddLog));
+
+        result.Forbidden.Should().BeTrue("thiếu ta.log.create là 403");
+        result.Challenged.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task VoidLog_SignedInWithoutLogDelete_IsForbiddenByTheEndpointPolicy()
+    {
+        Grant("ta.log.view");
+        Grant("ta.log.create"); // thêm được log không có nghĩa là hủy được log
+
+        var result = await EvaluatePolicyOf(nameof(TaLogsController.VoidLog));
+
+        result.Forbidden.Should().BeTrue("thiếu ta.log.delete là 403");
+        result.Challenged.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(nameof(TaLogsController.GetLogs), "ta.log.view")]
+    [InlineData(nameof(TaLogsController.AddLog), "ta.log.create")]
+    [InlineData(nameof(TaLogsController.VoidLog), "ta.log.delete")]
+    public async Task LogActions_WithTheirOwnPermission_PassTheEndpointPolicy(string action, string permissionCode)
+    {
+        Grant(permissionCode);
+
+        (await EvaluatePolicyOf(action)).Succeeded.Should().BeTrue();
+    }
+
+    // ------------------------------------------------------------------ T05: qua HTTP — mã trạng thái trình duyệt nhận
+
+    private static AddTaManualLogRequest LogAt(Employee employee)
+        => new() { EmployeeId = employee.Id, LogTime = new DateTime(2026, 12, 1, 8, 3, 0) };
+
+    private async Task<TaAttendanceLog> AddLogRowAsync(ShdOneErpDbContext db, Employee employee)
+    {
+        var log = TaAttendanceLog.CreateManual(employee.Id, employee.LegalEntityId, new DateTime(2026, 12, 1, 8, 3, 0), _userId);
+        db.TaAttendanceLogs.Add(log);
+        await db.SaveChangesAsync();
+        return log;
+    }
+
+    [Fact]
+    public async Task AddLog_WithoutLogCreateInTheEmployeesLegalEntity_Returns403_AndWritesNothing()
+    {
+        await using var db = CreateDb();
+        var employee = await AddEmployeeAsync(db, "NV001");
+        Grant("ta.log.view");
+        Grant("ta.log.delete");
+
+        var result = await Controller(db).AddLog(LogAt(employee), CancellationToken.None);
+
+        ReadError(result).Should().Be((StatusCodes.Status403Forbidden, "FORBIDDEN"));
+        (await db.TaAttendanceLogs.AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AddLog_WithLogCreate_Returns200_AndStoresAManualLog()
+    {
+        await using var db = CreateDb();
+        var employee = await AddEmployeeAsync(db, "NV001");
+        Grant("ta.log.create");
+
+        var result = await Controller(db).AddLog(LogAt(employee), CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        (await db.TaAttendanceLogs.SingleAsync()).Source.Should().Be("Manual");
+    }
+
+    [Fact]
+    public async Task AddLog_SameEmployeeSameMinute_Returns409DuplicateLog()
+    {
+        await using var db = CreateDb();
+        var employee = await AddEmployeeAsync(db, "NV001");
+        await AddLogRowAsync(db, employee);
+        Grant("ta.log.create");
+
+        var result = await Controller(db).AddLog(LogAt(employee), CancellationToken.None);
+
+        ReadError(result).Should().Be((StatusCodes.Status409Conflict, "DUPLICATE_LOG"));
+        (await db.TaAttendanceLogs.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task VoidLog_WithoutLogDeleteInTheLogsLegalEntity_Returns403_AndTheLogStaysActive()
+    {
+        await using var db = CreateDb();
+        var log = await AddLogRowAsync(db, await AddEmployeeAsync(db, "NV001"));
+        Grant("ta.log.view");
+        Grant("ta.log.create");
+
+        var result = await Controller(db).VoidLog(log.Id, new VoidTaAttendanceLogRequest { Reason = "Nhập nhầm giờ" }, CancellationToken.None);
+
+        ReadError(result).Should().Be((StatusCodes.Status403Forbidden, "FORBIDDEN"));
+        (await db.TaAttendanceLogs.SingleAsync()).Status.Should().Be("Active");
+    }
+
+    [Fact]
+    public async Task VoidLog_WithLogDelete_Returns200_AndKeepsTheRowAsVoided()
+    {
+        await using var db = CreateDb();
+        var log = await AddLogRowAsync(db, await AddEmployeeAsync(db, "NV001"));
+        Grant("ta.log.delete");
+
+        var result = await Controller(db).VoidLog(log.Id, new VoidTaAttendanceLogRequest { Reason = "Nhập nhầm giờ" }, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        var stored = await db.TaAttendanceLogs.SingleAsync();
+        stored.Status.Should().Be("Voided");
+        stored.VoidReason.Should().Be("Nhập nhầm giờ");
+    }
+
+    [Fact]
+    public async Task VoidLog_AlreadyVoided_Returns409ConcurrencyConflict()
+    {
+        await using var db = CreateDb();
+        var log = await AddLogRowAsync(db, await AddEmployeeAsync(db, "NV001"));
+        Grant("ta.log.delete");
+        await Controller(db).VoidLog(log.Id, new VoidTaAttendanceLogRequest { Reason = "Lần đầu" }, CancellationToken.None);
+
+        var result = await Controller(db).VoidLog(log.Id, new VoidTaAttendanceLogRequest { Reason = "Lần sau" }, CancellationToken.None);
+
+        ReadError(result).Should().Be((StatusCodes.Status409Conflict, "CONCURRENCY_CONFLICT"));
+    }
+
+    [Fact]
+    public async Task VoidLog_UnknownLog_Returns404()
+    {
+        await using var db = CreateDb();
+        Grant("ta.log.delete");
+
+        var result = await Controller(db).VoidLog(Guid.NewGuid(), new VoidTaAttendanceLogRequest { Reason = "Nhập nhầm giờ" }, CancellationToken.None);
+
+        ReadError(result).Should().Be((StatusCodes.Status404NotFound, "NOT_FOUND"));
     }
 }

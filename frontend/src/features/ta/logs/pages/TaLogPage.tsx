@@ -4,9 +4,10 @@ import { useSearchParams } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { PageContainer, Tabs } from '@/components/common';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
+import { LogsTab } from '../components/LogsTab';
 import { ProfilesTab } from '../components/ProfilesTab';
 
-type LogTab = 'profiles';
+type LogTab = 'profiles' | 'logs';
 
 /** Tab mở mặc định của /ta/logs. */
 const DEFAULT_TAB: LogTab = 'profiles';
@@ -18,10 +19,16 @@ const TAB_ITEMS: { id: LogTab; label: string; shortLabel: string; description: s
     shortLabel: 'Hồ sơ',
     description: 'Mã trên máy chấm công, quyền check-in web / điện thoại và miễn chấm công của từng nhân viên.',
   },
+  {
+    id: 'logs',
+    label: 'Log chấm công',
+    shortLabel: 'Log',
+    description: 'Mọi lần chấm công từ máy, web, điện thoại, tệp nhập và HR nhập tay. Log không sửa, không xóa — bỏ một log là hủy kèm lý do.',
+  },
 ];
 
 /**
- * Log chấm công (TA-2). Tab đầu tiên: hồ sơ chấm công của nhân viên. Tab và bộ lọc được giữ trên URL;
+ * Log chấm công (TA-2). Tab đầu tiên: hồ sơ chấm công của nhân viên; tab thứ hai: log chấm công. Tab và bộ lọc được giữ trên URL;
  * đổi tab thì xoá bộ lọc của tab cũ.
  */
 export const TaLogPage: React.FC = () => {
@@ -63,7 +70,7 @@ export const TaLogPage: React.FC = () => {
       }
       actions={
         // QUY TẮC 2 HÀNG: tab nằm ở header, toolbar của lưới là hàng 2.
-        <div className="w-full min-w-0 lg:w-[14rem]">
+        <div className="w-full min-w-0 lg:w-[22rem]">
           <Tabs
             tabs={TAB_ITEMS.map(({ id, label, shortLabel }) => ({ id, label, shortLabel }))}
             activeTab={activeTab}
@@ -76,6 +83,7 @@ export const TaLogPage: React.FC = () => {
       }
     >
       {activeTab === 'profiles' && <ProfilesTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
+      {activeTab === 'logs' && <LogsTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
     </PageContainer>
   );
 };
