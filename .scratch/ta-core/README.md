@@ -59,7 +59,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T27](issues/27-late-early-request-engine-threshold.md) | Late/early request + threshold shift in engine | TA-4 | requests + engine-sql | T19, T20 | ready-for-agent |
 | [T28](issues/28-attendance-explanation-to-logs.md) | Attendance explanation → logs | TA-4 | requests | T19, T18 | ready-for-agent |
 | [T29](issues/29-conditional-extra-approval-levels.md) | Conditional extra approval levels | TA-4 | requests | T22, T24 | ready-for-agent |
-| [T30](issues/30-periods-list-create-transitions-reopen.md) | Periods: list, create, transitions, reopen | TA-5 | periods | T16 | ready-for-agent |
+| [T30](issues/30-periods-list-create-transitions-reopen.md) | Periods: list, create, transitions, reopen | TA-5 | periods | T16 | done `0f388d0` |
 | [T31](issues/31-period-lock-enforcement.md) | Period lock enforcement across the module | TA-5 | periods (alone) | T30, T06, T17, T19, T32 + every write ticket merged by then | ready-for-agent |
 | [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | ready-for-agent |
 | [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | ready-for-agent |
