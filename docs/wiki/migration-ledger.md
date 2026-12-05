@@ -35,7 +35,7 @@ Unused numbers of a range are returned here when the ticket merges.
 already locked number fails the check, so lock only when every lower handed-out number has merged, and never
 re-issue a returned number.
 
-| 0139–0140 | T07 | web check-in and "Công của tôi" | 2026-12-05 | handed out |
+| 0139 | T07 | web check-in and "Công của tôi" | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0140 returned unused, retired) |
 
 | 0141–0142 | T24 | OT request | 2026-12-05 | handed out |
 
@@ -44,4 +44,6 @@ re-issue a returned number.
 
 | 0147–0148 | T35 | unit approval of the period | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0149**.
+| 0149–0150 | T08 | devices and device push API | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0151**.

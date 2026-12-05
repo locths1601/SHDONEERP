@@ -1,10 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { createTaErrorToast, isTaConcurrencyConflict } from '../../shared';
+import { createTaErrorToast, formatDateVi, isTaConcurrencyConflict } from '../../shared';
 import { TA_LOG_FORM_ERROR_CODES } from '../constants';
-import { taLogService } from '../services/taLogService';
+import { logClock } from '../utils/myAttendance';
+import { myTaAttendanceService, taLogService } from '../services/taLogService';
 import type {
   AddTaManualLogRequest,
+  MyTaAttendanceQuery,
   SaveTaEmployeeTimeProfileRequest,
   TaAttendanceLogQuery,
   TaEmployeeTimeProfileQuery,
@@ -109,3 +111,31 @@ export const useTaLogImportBatches = (q: TaLogImportBatchQuery, enabled = true) 
     placeholderData: keepPreviousData,
     enabled,
   });
+
+// ---------------------------------------------------------------- "Công của tôi" + chấm công web (T07)
+
+/** Khóa của dữ liệu "Công của tôi" — nằm dưới khóa chung của khu vực nên mọi thao tác log làm mới cả màn này. */
+export const MY_TA_ATTENDANCE_QUERY_KEY = [...TA_LOGS_QUERY_KEY, 'mine'] as const;
+
+/** Lịch, công và log của chính tôi trong tháng đang xem. Giữ tháng trước trong lúc tải để lưới không chớp. */
+export const useMyAttendance = (q: MyTaAttendanceQuery) =>
+  useQuery({
+    queryKey: [...MY_TA_ATTENDANCE_QUERY_KEY, q],
+    queryFn: () => myTaAttendanceService.getMine(q),
+    placeholderData: keepPreviousData,
+  });
+
+/**
+ * Chấm công trên web. Không có form nên mọi lỗi đều báo bằng toast với thông điệp của máy chủ (bấm hai lần cùng phút, hồ sơ
+ * chưa bật chấm web…). Cả khi lỗi cũng tải lại: lần bấm trước có thể đã được ghi.
+ */
+export const useWebCheckIn = () => {
+  const queryClient = useQueryClient();
+  const errorToast = taErrorToast('Không chấm công được. Vui lòng thử lại.', false);
+  return useMutation({
+    mutationFn: () => myTaAttendanceService.checkIn(),
+    onSuccess: (result) => toast.success(`Đã chấm công lúc ${logClock(result.logTime)} ngày ${formatDateVi(result.logTime)}.`),
+    onError: (err: unknown) => errorToast(err),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: MY_TA_ATTENDANCE_QUERY_KEY }),
+  });
+};
