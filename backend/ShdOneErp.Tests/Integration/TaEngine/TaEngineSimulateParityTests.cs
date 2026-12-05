@@ -70,6 +70,17 @@ public class TaEngineSimulateParityTests
         await AssertParityAsync(f, e, D0, "HC", "Required", new SimInput(Punches("07:55")));
     }
 
+    /// <summary>Review Focus 2, nửa còn thiếu: chỉ một lần chấm nằm trong cửa sổ ra (có ra, không có vào).</summary>
+    [TaEngineFact]
+    public async Task Parity_OutWithoutIn()
+    {
+        await using var f = await CreateAsync();
+        var e = await f.NewEmployeeAsync();
+        await f.LogsAsync(e, D0, "17:35");
+
+        await AssertParityAsync(f, e, D0, "HC", "Required", new SimInput(Punches("17:35")));
+    }
+
     [TaEngineFact]
     public async Task Parity_LeaveDay_Paid()
     {
@@ -138,6 +149,31 @@ public class TaEngineSimulateParityTests
 
         await AssertParityAsync(f, e, D0, "HC", "Required", new SimInput(Punches("07:55", "19:40"),
             Ots: [new SimOt("ByHour", AfterHours: 2m, Compensation: "CompOff")]), expectOt: true);
+    }
+
+    /// <summary>
+    /// Review Focus 4: hai đơn OT chồng lấn. Tính công thật chia phần chồng lấn theo <c>CreatedAtUtc</c> (đơn tạo trước thắng);
+    /// giả lập lấy thứ tự trong mảng. Hai đơn khác hình thức bù để RS2 cho thấy đơn nào sở hữu phần chồng lấn.
+    /// </summary>
+    [TaEngineFact]
+    public async Task Parity_TwoOverlappingOtRanges()
+    {
+        await using var f = await CreateAsync();
+        var e = await f.NewEmployeeAsync();
+        var first = await f.OtTimeRangeAsync(e, D0, "17:30", "19:00");
+        var second = await f.OtTimeRangeAsync(e, D0, "18:00", "20:00", compensation: "CompOff");
+        await f.ExecAsync("UPDATE [dbo].[Ta_OtRequests] SET [CreatedAtUtc] = DATEADD(HOUR, -2, SYSUTCDATETIME()) WHERE [Id] = @Id", new { Id = first });
+        await f.ExecAsync("UPDATE [dbo].[Ta_OtRequests] SET [CreatedAtUtc] = DATEADD(HOUR, -1, SYSUTCDATETIME()) WHERE [Id] = @Id", new { Id = second });
+        await f.LogsAsync(e, D0, "07:55", "20:05");
+
+        await AssertParityAsync(f, e, D0, "HC", "Required", new SimInput(Punches("07:55", "20:05"),
+            Ots: [new SimOt("TimeRange", M("17:30"), M("19:00")), new SimOt("TimeRange", M("18:00"), M("20:00"), Compensation: "CompOff")]),
+            expectOt: true);
+
+        // Đơn tạo trước (trả tiền) giữ phần chồng lấn 18:00–19:00: đơn nghỉ bù chỉ còn 19:00–20:00.
+        var real = await f.CalculateAsync([e], D0, D0);
+        real.OtRows.Where(o => o.OtRequestId == second).Sum(o => o.RawMinutes).Should().Be(60, "phần chồng lấn thuộc đơn tạo trước");
+        real.OtRows.Where(o => o.OtRequestId == first).Sum(o => o.RawMinutes).Should().Be(90);
     }
 
     [TaEngineFact]
@@ -389,6 +425,67 @@ public class TaEngineSimulateParityTests
         simTables.Keys.Should().BeEquivalentTo(calcTables.Keys.Where(k => k != "#EmpInput"));
         foreach (var (name, definition) in simTables)
             definition.Should().Be(calcTables[name], $"{name} của sp_Ta_Timecard_Simulate phải chép nguyên văn từ sp_Ta_Timecard_Calculate");
+
+        // Thứ tự phase và hai result set chính cũng phải giống hệt: thêm / đổi chỗ một phase hay thêm một cột RS1 / RS2 ở một
+        // thủ tục mà quên thủ tục kia thì giả lập lệch bảng công mà không test parity nào bắt được (final review I4).
+        var calcShape = OrchestratorShape(calculate!);
+        var simShape = OrchestratorShape(simulate!);
+        calcShape.Phases.Should().NotBeEmpty();
+        simShape.Phases.Should().Equal(calcShape.Phases, "sp_Ta_Timecard_Simulate phải gọi đúng các phase Calc_* của sp_Ta_Timecard_Calculate, cùng thứ tự");
+        simShape.DailyResult.Should().Be(calcShape.DailyResult, "RS1 (DailyResult) của hai thủ tục phải giống hệt");
+        simShape.OtRequestResult.Should().Be(calcShape.OtRequestResult, "RS2 (OtRequestResult) của hai thủ tục phải giống hệt");
+    }
+
+    /// <summary>Bộ so sánh hình dạng phải thấy được đúng các thay đổi mà nó canh (không cần cơ sở dữ liệu).</summary>
+    [Fact]
+    public void OrchestratorShape_DetectsPhaseAndResultColumnDrift()
+    {
+        const string calc = """
+            EXEC [dbo].[sp_Ta_Timecard_Src_Context] @Le, @F, @T;
+            EXEC [dbo].[sp_Ta_Timecard_Calc_Context] @Le, @F, @T;
+            EXEC [dbo].[sp_Ta_Timecard_Calc_Periods] @Le, @F, @T;
+            -- RS1
+            SELECT d.[EmployeeId], c.[WorkingMinutes]
+            FROM #Day d
+            JOIN #DayCalc c ON c.[EmployeeId] = d.[EmployeeId];
+            SELECT o.[EmployeeId], o.[RawMinutes]
+            FROM #OtResult o;
+            """;
+        var baseShape = OrchestratorShape(calc);
+        baseShape.Phases.Should().Equal("sp_Ta_Timecard_Calc_Context", "sp_Ta_Timecard_Calc_Periods");
+        baseShape.DailyResult.Should().Contain("c.[WorkingMinutes]");
+        baseShape.OtRequestResult.Should().Contain("o.[RawMinutes]");
+
+        // Khoảng trắng / chú thích khác nhau thì vẫn bằng nhau; Src_* bị bỏ qua.
+        var reformatted = OrchestratorShape(calc.Replace("EXEC [dbo].[sp_Ta_Timecard_Src_Context] @Le, @F, @T;", "").Replace(", c.[WorkingMinutes]", ",\n   c.[WorkingMinutes] -- x"));
+        reformatted.Phases.Should().Equal(baseShape.Phases);
+        reformatted.DailyResult.Should().Be(baseShape.DailyResult);
+
+        var extraPhase = OrchestratorShape(calc.Replace("EXEC [dbo].[sp_Ta_Timecard_Calc_Periods] @Le, @F, @T;",
+            "EXEC [dbo].[sp_Ta_Timecard_Calc_Periods] @Le, @F, @T; EXEC [dbo].[sp_Ta_Timecard_Calc_New] @Le, @F, @T;"));
+        extraPhase.Phases.Should().NotEqual(baseShape.Phases);
+        var swapped = OrchestratorShape(calc.Replace("Calc_Context] @Le", "Calc_TMP] @Le").Replace("Calc_Periods] @Le", "Calc_Context] @Le").Replace("Calc_TMP] @Le", "Calc_Periods] @Le"));
+        swapped.Phases.Should().NotEqual(baseShape.Phases);
+        OrchestratorShape(calc.Replace("c.[WorkingMinutes]", "c.[WorkingMinutes], c.[NewColumn]")).DailyResult.Should().NotBe(baseShape.DailyResult);
+        OrchestratorShape(calc.Replace("o.[RawMinutes]", "o.[RawMinutes], o.[NewColumn]")).OtRequestResult.Should().NotBe(baseShape.OtRequestResult);
+    }
+
+    /// <summary>
+    /// Danh sách phase <c>sp_Ta_Timecard_Calc_*</c> theo thứ tự gọi (bỏ <c>Src_*</c>: chỉ tính công thật đọc bảng nhân viên),
+    /// và câu SELECT của RS1 (<c>FROM #Day d JOIN #DayCalc</c>) / RS2 (<c>FROM #OtResult</c>), bỏ chú thích và khoảng trắng thừa.
+    /// </summary>
+    private static (List<string> Phases, string DailyResult, string OtRequestResult) OrchestratorShape(string procedure)
+    {
+        var text = Regex.Replace(procedure, @"--[^\r\n]*", "");
+        var phases = Regex.Matches(text, @"EXEC\s+\[dbo\]\.\[(sp_Ta_Timecard_Calc_\w+)\]").Select(m => m.Groups[1].Value).ToList();
+        string Block(string pattern)
+        {
+            var m = Regex.Match(text, pattern, RegexOptions.Singleline);
+            return m.Success ? Regex.Replace(m.Value, @"\s+", " ").Trim() : "";
+        }
+        return (phases,
+            Block(@"SELECT\s+d\.\[EmployeeId\][^;]*?FROM\s+#Day\s+d\s+JOIN\s+#DayCalc\s+c[^;]*;"),
+            Block(@"SELECT\s+o\.\[EmployeeId\][^;]*?FROM\s+#OtResult\s+o[^;]*;"));
     }
 
     /// <summary>Mọi <c>CREATE TABLE #X (…)</c> và <c>CREATE CLUSTERED INDEX … ON #X (…)</c>, bỏ chú thích và khoảng trắng thừa.</summary>
