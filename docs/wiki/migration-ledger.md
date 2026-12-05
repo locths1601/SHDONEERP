@@ -82,7 +82,7 @@ re-issue a returned number.
 
 | 0181 | RO1 | roster required minutes + leave minutes on current shift (`fn_Ta_RosterDayMinutes`, `fn_Ta_RosterLeaveDayMinutes`, roster SP re-issue) | 2026-12-06 | merged into `feature/ta-core` (`9b7d0c4`); not applied to `ShdOneErpDb` |
 
-| 0182 | RO2 | `sp_Ta_Schedule_RosterRequests_GetList` | 2026-12-06 | reserved |
+| 0182 | RO2 | `sp_Ta_Schedule_RosterRequests_GetList` | 2026-12-06 | merged into `feature/ta-core` (`ec483af`); not applied to `ShdOneErpDb` |
 
 | 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | reserved |
 
