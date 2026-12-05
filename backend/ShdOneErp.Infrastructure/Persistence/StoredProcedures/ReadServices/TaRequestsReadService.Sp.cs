@@ -20,6 +20,7 @@ public class TaRequestReadService : ITaRequestScheduleReader, ITaRequestInboxRea
     public Task<IReadOnlyList<TaRequestScheduleDay>> GetDaysAsync(Guid employeeId, DateOnly fromDate, DateOnly toDate, CancellationToken ct = default)
         => _sp.ExecuteStoredProcedureListAsync<TaRequestScheduleDay>("sp_Ta_Request_ScheduleDay_GetList", new
         {
+            CurrentUserId = _currentUser.UserId,   // T38 (migration 0175): thủ tục fail-closed theo người gọi
             EmployeeId = employeeId,
             FromDate = fromDate.ToDateTime(TimeOnly.MinValue),
             ToDate = toDate.ToDateTime(TimeOnly.MinValue)

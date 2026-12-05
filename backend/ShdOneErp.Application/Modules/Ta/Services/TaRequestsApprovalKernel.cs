@@ -311,17 +311,23 @@ public class TaApprovalKernel : ITaApprovalKernel
 
     public async Task<Result> SaveAsync(CancellationToken ct = default)
     {
-        // T31: kiểm lại ngay trước khi ghi cho mọi đơn sắp lưu mà làm đổi bảng công — đơn mới (kể cả nháp), đơn vừa gửi /
-        // duyệt, đơn đã duyệt vừa bị hủy: kỳ có thể vừa bị khóa sau bước kiểm tra ở trên.
-        foreach (var entry in _context.ChangeTracker.Entries<TaRequestBase>().ToList())
-        {
-            if (!AffectsTimecard(entry)) continue;
-            if (await RefuseIfLockedAsync(entry.Entity, ct) is { } locked) return locked;
-        }
+        // T31 / T38: mọi đơn sắp lưu mà làm đổi bảng công — đơn mới (kể cả nháp), đơn vừa gửi / duyệt, đơn đã duyệt vừa bị hủy — được
+        // kiểm lại kỳ đã khóa TRONG giao dịch ghi (ITaPeriodLockGuard.WriteAsync): kỳ có thể vừa bị khóa sau bước kiểm tra ở trên.
+        var affecting = _context.ChangeTracker.Entries<TaRequestBase>().Where(AffectsTimecard).Select(e => e.Entity).ToList();
         try
         {
-            await _context.SaveChangesAsync(ct);
-            return Result.Ok();
+            if (affecting.Count == 0)
+            {
+                await _context.SaveChangesAsync(ct);
+                return Result.Ok();
+            }
+            return await _periodLock.WriteAsync(affecting.Select(r => r.LegalEntityId).ToList(), async () =>
+            {
+                foreach (var request in affecting)
+                    if (await RefuseIfLockedAsync(request, ct) is { } locked) return locked;
+                await _context.SaveChangesAsync(ct);
+                return Result.Ok();
+            }, ct);
         }
         catch (DbUpdateConcurrencyException)
         {

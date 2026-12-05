@@ -205,6 +205,24 @@ public class TaLogsWriteServiceTests
         (await LogChangedEventsAsync(c)).Should().BeEmpty();
     }
 
+    /// <summary>T38 (TBD – default applied, tách nhiệm vụ): HR không thêm log cho hồ sơ nhân viên của chính mình, dù có quyền.</summary>
+    [Fact]
+    public async Task AddManual_ForTheSignedInUsersOwnEmployeeRecord_IsForbidden_AndWritesNothing()
+    {
+        await using var c = CreateContext();
+        var me = new Employee("NV777", Guid.NewGuid(), _userId, _le, null, null, "Phòng thử", "Nhân viên", "Other", "FullTime", null,
+            new DateTime(2024, 1, 1), "Active", false, 0, false, null);
+        c.Employees.Add(me);
+        await c.SaveChangesAsync();
+
+        var result = await Service(c).AddManualAsync(Add(me, "2026-12-01T08:00:00"));
+
+        result.ErrorCode.Should().Be("FORBIDDEN");
+        result.Message.Should().Contain("chính mình");
+        (await c.TaAttendanceLogs.AnyAsync()).Should().BeFalse();
+        (await LogChangedEventsAsync(c)).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task AddManual_WithLogDeleteButNotLogCreate_IsForbidden()
     {

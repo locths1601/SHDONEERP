@@ -104,6 +104,9 @@ public class TaTimecardOverrideService : ITaTimecardOverrideService
             if (day == null) return Fail("NOT_FOUND", "Không tìm thấy ngày công (chưa tính công hoặc đã bị xoá).");
             if (!await TaPermissions.HasAsync(_permissionResolver, userId, EditPermission, day.LegalEntityId, ct))
                 return Fail("FORBIDDEN", "Bạn không có quyền sửa tay bảng công của pháp nhân này.");
+            // T38 (TBD – default applied, tách nhiệm vụ): không sửa tay / gỡ sửa tay ngày công của hồ sơ nhân viên của chính mình.
+            if (await _context.Employees.AsNoTracking().AnyAsync(e => e.Id == day.EmployeeId && e.UserId == userId, ct))
+                return Fail("FORBIDDEN", "Bạn không thể tự sửa tay bảng công của chính mình. Hãy nhờ một người khác có quyền sửa tay.");
             if (TaRowVersion.Check(day.RowVersion, rowVersionBase64) is { } stale) return Fail(stale.ErrorCode!, stale.Message!);
 
             if (lockLegalEntity && !await _context.LockTaTimecardLegalEntityAsync(day.LegalEntityId, LockTimeout, ct))

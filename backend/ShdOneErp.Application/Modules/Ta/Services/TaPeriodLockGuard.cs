@@ -80,6 +80,53 @@ public class TaPeriodLockGuard : ITaPeriodLockGuard
 
     public TaPeriodLockGuard(IShdOneErpDbContext context) => _context = context;
 
+    /// <summary>Chờ thao tác khóa kỳ đang chạy của pháp nhân (nó chỉ giữ khóa độc quyền trong lúc kiểm điều kiện và lưu) tối đa chừng này.</summary>
+    public static readonly TimeSpan LockStateTimeout = TimeSpan.FromSeconds(15);
+
+    public async Task<Result> WriteAsync(IReadOnlyCollection<Guid> legalEntityIds, Func<Task<Result>> write, CancellationToken ct = default)
+    {
+        var database = _context.Database;
+        // EF InMemory (unit test): không có giao dịch hay khóa ứng dụng — vẫn kiểm lại ngay trước khi lưu.
+        if ((database.ProviderName ?? string.Empty).Contains("InMemory", StringComparison.OrdinalIgnoreCase)) return await write();
+
+        // Thứ tự cố định để hai lần ghi nhiều pháp nhân không chờ vòng nhau (chế độ chia sẻ vốn không chặn nhau; chỉ để chắc chắn).
+        var ordered = legalEntityIds.Distinct().OrderBy(id => id).ToList();
+        async Task<bool> HoldAllAsync()
+        {
+            foreach (var legalEntityId in ordered)
+                if (!await _context.HoldTaPeriodLockStateAsync(legalEntityId, exclusive: false, LockStateTimeout, ct)) return false;
+            return true;
+        }
+
+        // Người gọi đã mở giao dịch (test tích hợp, hoặc đường ghi tự quản giao dịch): khóa theo giao dịch đó; commit là việc của họ.
+        if (database.CurrentTransaction != null)
+            return await HoldAllAsync() ? await write() : Busy();
+
+        return await database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await database.BeginTransactionAsync(ct);
+            if (!await HoldAllAsync()) return Busy();
+            var result = await write();
+            if (result.Success) await tx.CommitAsync(ct);
+            else await tx.RollbackAsync(ct);
+            return result;
+        });
+    }
+
+    public async Task<Result?> SaveChangesUnlessLockedAsync(Guid legalEntityId, DateOnly fromDate, DateOnly toDate, CancellationToken ct = default)
+    {
+        var outcome = await WriteAsync(new[] { legalEntityId }, async () =>
+        {
+            if (await FindLockedAsync(legalEntityId, fromDate, toDate, ct) is { } locked) return TaPeriodLock.Error(locked);
+            await _context.SaveChangesAsync(ct);
+            return Result.Ok();
+        }, ct);
+        return outcome.Success ? null : outcome;
+    }
+
+    private static Result Busy()
+        => Result.Fail("TA_PERIOD_LOCK_BUSY", "Kỳ công của pháp nhân đang được khóa. Vui lòng thử lại sau ít giây.");
+
     public async Task<bool> IsLockedAsync(Guid legalEntityId, DateOnly date, CancellationToken ct = default)
         => await FindLockedAsync(legalEntityId, date, date, ct) != null;
 

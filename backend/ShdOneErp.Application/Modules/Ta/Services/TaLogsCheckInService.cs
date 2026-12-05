@@ -61,7 +61,12 @@ public class TaLogsCheckInService : ITaLogsCheckInService
         _context.TaAttendanceLogs.Add(log);
         try
         {
-            await _context.SaveChangesAsync(ct);
+            // T38: kiểm lại kỳ đã khóa trong giao dịch ghi (kỳ có thể vừa bị khóa sau bước kiểm ở trên).
+            if (await _periodLock.SaveChangesUnlessLockedAsync(me.LegalEntityId, logDate, logDate, ct) is { } refused)
+            {
+                _context.TaAttendanceLogs.Remove(log);
+                return Result<TaWebCheckInResultDto>.Fail(refused.ErrorCode!, refused.Message!);
+            }
         }
         catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
         {

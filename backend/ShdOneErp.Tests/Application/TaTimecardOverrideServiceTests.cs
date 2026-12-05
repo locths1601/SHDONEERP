@@ -259,6 +259,34 @@ public class TaTimecardOverrideServiceTests
         (await Service(c).SetAsync(day.Id, Set(day, "WorkingCardCount", 1m))).ErrorCode.Should().Be("FORBIDDEN");
     }
 
+    /// <summary>T38 (TBD – default applied, tách nhiệm vụ): HR không sửa tay / gỡ sửa tay ngày công của hồ sơ nhân viên của chính mình.</summary>
+    [Fact]
+    public async Task TheSignedInUsersOwnTimecardDay_CannotBeOverridden_NorHaveAnOverrideRemoved()
+    {
+        await using var c = CreateContext();
+        var me = new ShdOneErp.Domain.Entities.Hrm.Employee("NV777", Guid.NewGuid(), _userId, _le, null, null, "Phòng thử", "Nhân viên", "Other",
+            "FullTime", null, new DateTime(2024, 1, 1), "Active", false, 0, false, null);
+        c.Employees.Add(me);
+        var day = new TaTimecardDay(me.Id, Day,
+            new TaTimecardDayValues { LegalEntityId = _le, WorkingMinutes = 465, WorkingCardCount = 0.99m, RecognizedCardCount = 0.99m },
+            Guid.NewGuid(), DateTime.UtcNow)
+        {
+            RowVersion = Guid.NewGuid().ToByteArray()[..8]
+        };
+        c.TaTimecardDays.Add(day);
+        // Sửa tay có sẵn do người khác ghi.
+        c.TaTimecardDayOverrides.Add(new TaTimecardDayOverride(day.Id, "WorkingCardCount", 1m, "HR khác xác nhận", Guid.NewGuid(), DateTime.UtcNow));
+        await c.SaveChangesAsync();
+
+        var set = await Service(c).SetAsync(day.Id, Set(day, "WorkingMinutes", 480m));
+        var removed = await Service(c).RemoveAsync(day.Id, "WorkingCardCount", Version(day));
+
+        set.ErrorCode.Should().Be("FORBIDDEN");
+        set.Message.Should().Contain("chính mình");
+        removed.ErrorCode.Should().Be("FORBIDDEN");
+        (await OverridesAsync(c, day.Id)).Should().ContainSingle().Which.IsActive.Should().BeTrue();
+    }
+
     [Fact]
     public async Task WithoutASession_IsUnauthorized()
     {

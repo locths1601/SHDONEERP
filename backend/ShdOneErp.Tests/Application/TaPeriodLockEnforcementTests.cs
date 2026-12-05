@@ -116,6 +116,74 @@ public class TaPeriodLockEnforcementTests
         world.SavesAfterLock.Should().Be(0, $"{endpoint} không được lưu gì khi bị từ chối");
     }
 
+    // ------------------------------------------------------------------ T38: kỳ bị khóa giữa lúc kiểm ở service và lúc lưu
+
+    /// <summary>Dòng của bảng mà phép thử "khóa giữa chừng" không áp dụng, kèm lý do.</summary>
+    private static readonly Dictionary<string, string> NotLockedMidWrite = new()
+    {
+        ["TaTimecardController.SetOverride"] = UnderTimecardLock,
+        ["TaTimecardController.RemoveOverride"] = UnderTimecardLock,
+        ["TaTimecardController.Recalculate"] = RunReason,
+        ["TaTimecardController.StartRun"] = RunReason,
+        ["TaScheduleController.CreateAssignment"] = OtherLane,
+        ["TaScheduleController.UpdateAssignment"] = OtherLane,
+        ["TaScheduleController.DeleteAssignment"] = OtherLane,
+        ["TaScheduleController.BulkUpsertDailyOverrides"] = OtherLane,
+        ["TaScheduleController.UpdateDailyOverride"] = OtherLane,
+        ["TaScheduleController.DeleteDailyOverride"] = OtherLane,
+        ["TaScheduleController.ImportCommit"] = OtherLane,
+        ["TaCompOffLedgerController.Adjust"] = OtherLane,
+        ["MyTaRequestsController.CancelMyLeaveRequest"] = SelfCancelReason,
+        ["MyTaRequestsController.CancelMyMissionRequest"] = SelfCancelReason,
+        ["MyTaRequestsController.CancelMyOtRequest"] = SelfCancelReason,
+        ["MyTaRequestsController.CancelMyExplanation"] = SelfCancelReason,
+        ["MyTaRequestsController.CancelMyLateEarlyRequest"] = SelfCancelReason,
+        ["MyTaTimecardApprovalsController.ApproveTimecard"] = SharedSaveReason,
+        ["MyTaTimecardApprovalsController.RejectTimecard"] = SharedSaveReason,
+        ["TaPeriodApprovalsController.ResubmitPeriodApproval"] = SharedSaveReason,
+        ["TaPeriodConfirmationsController.ResolvePeriodConfirmation"] = SharedSaveReason,
+    };
+
+    private const string SharedSaveReason =
+        "Bảng không dựng đơn vị có quy trình / bị từ chối / dòng khiếu nại, nên service từ chối trước khi lưu; cùng SaveAsync(period) có kiểm lại trong giao dịch, đã được thử qua SyncPeriodApprovals / ConfirmMyTimecard / DisputeMyTimecard.";
+
+    private const string SelfCancelReason =
+        "Ngày của bảng là ngày đã qua: nhân viên tự hủy đơn đã duyệt bị từ chối CANCEL_REQUIRES_HR dù kỳ có khóa hay không; HR hủy (cùng nhân duyệt, cùng SaveAsync) có trong phép thử.";
+
+    private const string UnderTimecardLock =
+        "Kiểm kỳ khóa một lần, ngay trong giao dịch giữ khóa ghi bảng công của pháp nhân — cùng khóa mà thao tác khóa kỳ giữ; không có khoảng hở để mô phỏng.";
+    private const string RunReason =
+        "Chỉ tạo / xếp hàng một lần chạy; ngày công được ghi dưới khóa ghi bảng công (TaTimecardBatchWriter kiểm lại kỳ khóa ở đó), lần chạy mà mọi ngày vừa bị khóa kết thúc Skipped.";
+    private const string OtherLane =
+        "Ngoài làn của T38 (lịch / sổ nghỉ bù): chỉ kiểm ở service — ticket tiếp theo của làn đó gọi ITaPeriodLockGuard.SaveChangesUnlessLockedAsync / WriteAsync.";
+
+    public static IEnumerable<object[]> LockedMidWriteEndpoints()
+        => Cases.Keys.Where(k => !NotLockedMidWrite.ContainsKey(k)).OrderBy(k => k).Select(k => new object[] { k });
+
+    /// <summary>
+    /// T38: kỳ bị khóa NGAY SAU lần kiểm đầu tiên của service (bộ kiểm khóa kỳ khóa kỳ trong kho dữ liệu rồi mới trả lời tiếp) mà
+    /// lần ghi vẫn bị từ chối với <c>TA_PERIOD_LOCKED</c> và không lưu gì: mọi đường ghi kiểm lại trong giao dịch ghi qua
+    /// <see cref="ITaPeriodLockGuard.WriteAsync"/>. Trên SQL Server khung đó còn giữ khóa chia sẻ mà thao tác khóa kỳ giữ độc quyền
+    /// (Integration/TaPeriodLockStateSqlIntegrationTests).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(LockedMidWriteEndpoints))]
+    public async Task EveryDatedWriteEndpoint_StillRefuses_WhenThePeriodIsLockedBetweenTheServiceCheckAndTheSave(string endpoint)
+    {
+        using var world = new LockWorld(lockMidWrite: true,
+            statusBeforeLock: endpoint.StartsWith("MyTaPeriodConfirmationsController.") ? TaPeriodStatuses.EmployeeConfirming : TaPeriodStatuses.ManagerApproving);
+
+        var result = await Cases[endpoint](world);
+
+        world.LockedMidWrite.Should().BeTrue($"{endpoint}: kỳ phải bị khóa giữa chừng (service phải đi qua bộ kiểm khóa kỳ trước khi lưu)");
+        result.ErrorCode.Should().Be(TaPeriodLock.ErrorCode, $"{endpoint} trả: {result.ErrorCode} — {result.Message}");
+        world.SavesAfterLock.Should().Be(0, $"{endpoint} không được lưu gì sau khi kỳ bị khóa");
+    }
+
+    [Fact]
+    public void TheMidWriteExemptions_NameOnlyRowsOfTheLockTable()
+        => NotLockedMidWrite.Keys.Should().BeSubsetOf(Cases.Keys);
+
     [Fact]
     public void EveryTaWriteEndpoint_IsInTheLockTable_OrExemptWithAReason()
     {
@@ -332,7 +400,7 @@ public class TaPeriodLockEnforcementTests
             {
                 await w.LockAsync();
                 w.SignIn(w.EmployeeUser);
-                return await new TaLogsCheckInService(w.C, w.EmployeeResolver(), TimeProvider.System).CheckInAsync();
+                return await new TaLogsCheckInService(w.C, w.EmployeeResolver(), TimeProvider.System, w.Guard).CheckInAsync();
             },
 
             // ---- Lịch làm việc
@@ -532,6 +600,51 @@ public class TaPeriodLockEnforcementTests
 
     // ------------------------------------------------------------------ Thế giới thử: một pháp nhân, một kỳ [hôm nay − 20, hôm nay]
 
+    /// <summary>
+    /// T38: bộ kiểm khóa kỳ thật, bọc lại để khóa kỳ giữa chừng: lần đọc đầu tiên trả lời theo dữ liệu lúc hỏi rồi mới khóa kỳ; lần
+    /// lưu đầu tiên (nếu service chưa hỏi gì) khóa kỳ trước rồi mới chạy khung ghi thật.
+    /// </summary>
+    private sealed class LocksMidWrite : ITaPeriodLockGuard
+    {
+        private readonly ITaPeriodLockGuard _inner;
+        private readonly Func<Task> _lock;
+
+        public LocksMidWrite(ITaPeriodLockGuard inner, Func<Task> lockNow)
+        {
+            _inner = inner;
+            _lock = lockNow;
+        }
+
+        private async Task<T> AnswerThenLockAsync<T>(Task<T> answer)
+        {
+            var result = await answer;
+            await _lock();
+            return result;
+        }
+
+        public Task<bool> IsLockedAsync(Guid legalEntityId, DateOnly date, CancellationToken ct = default)
+            => AnswerThenLockAsync(_inner.IsLockedAsync(legalEntityId, date, ct));
+
+        public Task<TaLockedPeriod?> FindLockedAsync(Guid legalEntityId, DateOnly fromDate, DateOnly toDate, CancellationToken ct = default)
+            => AnswerThenLockAsync(_inner.FindLockedAsync(legalEntityId, fromDate, toDate, ct));
+
+        public Task<IReadOnlyList<TaLockedPeriod>> ListLockedAsync(IReadOnlyCollection<Guid>? legalEntityIds, DateOnly fromDate, DateOnly? toDate,
+            CancellationToken ct = default)
+            => AnswerThenLockAsync(_inner.ListLockedAsync(legalEntityIds, fromDate, toDate, ct));
+
+        public async Task<Result> WriteAsync(IReadOnlyCollection<Guid> legalEntityIds, Func<Task<Result>> write, CancellationToken ct = default)
+        {
+            await _lock();
+            return await _inner.WriteAsync(legalEntityIds, write, ct);
+        }
+
+        public async Task<Result?> SaveChangesUnlessLockedAsync(Guid legalEntityId, DateOnly fromDate, DateOnly toDate, CancellationToken ct = default)
+        {
+            await _lock();
+            return await _inner.SaveChangesUnlessLockedAsync(legalEntityId, fromDate, toDate, ct);
+        }
+    }
+
     private sealed class SaveCounter : SaveChangesInterceptor
     {
         public bool Counting { get; set; }
@@ -600,10 +713,24 @@ public class TaPeriodLockEnforcementTests
         public readonly TaDailyPattern Off, Off2;
         public readonly TaWeeklyPattern Week, Week2;
         private readonly SaveCounter _saves = new();
+        private readonly DbContextOptions<ShdOneErpDbContext> _options;
+        private readonly bool _lockMidWrite;
+        private readonly string _statusBeforeLock;
+        private bool _armed;
         private Guid? _signedIn;
 
-        public LockWorld()
+        /// <summary>Bộ kiểm khóa kỳ mà mọi service của thế giới này dùng (như DI cấp).</summary>
+        public readonly ITaPeriodLockGuard Guard;
+        /// <summary>T38: kỳ đã bị khóa giữa chừng (sau lần kiểm đầu tiên của service).</summary>
+        public bool LockedMidWrite { get; private set; }
+
+        /// <param name="lockMidWrite">T38: <see cref="LockAsync"/> chỉ "hẹn" khóa; kỳ bị khóa trong kho dữ liệu ngay sau lần đầu
+        /// service hỏi bộ kiểm khóa kỳ (hoặc ngay khi service bắt đầu lưu qua nó), trong khi entity kỳ service đã đọc vẫn ở trạng thái cũ.</param>
+        /// <param name="statusBeforeLock">Trạng thái kỳ mà service đọc được trước khi kỳ bị khóa giữa chừng.</param>
+        public LockWorld(bool lockMidWrite = false, string statusBeforeLock = TaPeriodStatuses.ManagerApproving)
         {
+            _lockMidWrite = lockMidWrite;
+            _statusBeforeLock = statusBeforeLock;
             CurrentUser.Setup(u => u.UserId).Returns(() => _signedIn);
             // Mọi người có mọi quyền ở pháp nhân thử: bảng này kiểm khóa kỳ, không kiểm quyền (đã có test quyền riêng của từng khu vực).
             Permissions.Setup(p => p.HasPermissionAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
@@ -611,10 +738,12 @@ public class TaPeriodLockEnforcementTests
             Permissions.Setup(p => p.HasAnyScopePermissionAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
             Permissions.Setup(p => p.HasGlobalPermissionAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-            C = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>()
+            _options = new DbContextOptionsBuilder<ShdOneErpDbContext>()
                 .UseInMemoryDatabase(Guid.NewGuid().ToString())
                 .AddInterceptors(new AuditSaveChangesInterceptor(CurrentUser.Object), _saves)
-                .Options);
+                .Options;
+            C = new ShdOneErpDbContext(_options);
+            Guard = lockMidWrite ? new LocksMidWrite(new TaPeriodLockGuard(C), LockInTheStoreIfArmedAsync) : new TaPeriodLockGuard(C);
 
             var legalEntity = new LegalEntity("T31", "Pháp nhân T31", status: ShdOneErp.Domain.Enums.EntityStatus.Active);
             typeof(LegalEntity).GetProperty("Id")!.SetValue(legalEntity, Le);
@@ -667,10 +796,36 @@ public class TaPeriodLockEnforcementTests
         /// <summary>Khóa kỳ (đi đủ các bước như HR) rồi bắt đầu đếm lần lưu.</summary>
         public async Task LockAsync()
         {
+            if (_lockMidWrite)
+            {
+                // Service đọc kỳ ở trạng thái trước khi khóa; kỳ bị khóa sau, trong kho dữ liệu (LockInTheStoreIfArmedAsync).
+                foreach (var step in new[] { TaPeriodStatuses.EmployeeConfirming, TaPeriodStatuses.ManagerApproving })
+                {
+                    if (Period.Status == _statusBeforeLock) break;
+                    Period.TransitionTo(step, null, HrUser.Id, DateTime.UtcNow);
+                }
+                await C.SaveChangesAsync();
+                _armed = true;
+                return;
+            }
             foreach (var step in new[] { TaPeriodStatuses.EmployeeConfirming, TaPeriodStatuses.ManagerApproving, TaPeriodStatuses.Locked })
                 Period.TransitionTo(step, null, HrUser.Id, DateTime.UtcNow);
             await C.SaveChangesAsync();
             Period.IsLocked.Should().BeTrue();
+            _saves.Counting = true;
+        }
+
+        /// <summary>Người khác khóa kỳ (DbContext riêng, cùng kho dữ liệu) — một lần, khi đã hẹn.</summary>
+        private async Task LockInTheStoreIfArmedAsync()
+        {
+            if (!_armed || LockedMidWrite) return;
+            LockedMidWrite = true;
+            await using var other = new ShdOneErpDbContext(_options);
+            var period = await other.TaTimecardPeriods.SingleAsync(p => p.Id == Period.Id);
+            foreach (var step in new[] { TaPeriodStatuses.EmployeeConfirming, TaPeriodStatuses.ManagerApproving, TaPeriodStatuses.Locked })
+                if (TaTimecardPeriod.CanTransition(period.Status, step)) period.TransitionTo(step, null, HrUser.Id, DateTime.UtcNow);
+            await other.SaveChangesAsync();
+            period.IsLocked.Should().BeTrue();
             _saves.Counting = true;
         }
 
@@ -799,7 +954,7 @@ public class TaPeriodLockEnforcementTests
                 new List<IReadOnlyList<string?>> { new[] { Employee.EmployeeCode, $"{day:dd/MM/yyyy}", Off.Code, "Đổi ca" } })));
 
         public Task<Result<TaDevicePushResultDto>> Push(TaDevice device, params DateOnly[] days)
-            => new TaLogsDevicePushService(C, TimeProvider.System).PushAsync(new TaAuthenticatedDevice(device.Id, Le), new TaDevicePushRequest
+            => new TaLogsDevicePushService(C, TimeProvider.System, Guard).PushAsync(new TaAuthenticatedDevice(device.Id, Le), new TaDevicePushRequest
             {
                 Logs = days.Select(d => new TaDevicePushLogDto { AttendanceCode = AttendanceCode, Time = $"{d:yyyy-MM-dd}T08:00" }).ToList()
             });
@@ -807,16 +962,16 @@ public class TaPeriodLockEnforcementTests
         // ---- Service đúng như DI dựng (bộ kiểm khóa kỳ mặc định trên cùng DbContext)
 
         public ITaCurrentEmployeeResolver EmployeeResolver() => new TaCurrentEmployeeResolver(C, CurrentUser.Object);
-        public TaLogsWriteService Logs() => new(C, CurrentUser.Object, Permissions.Object);
-        public TaLogsImportService LogImport() => new(C, CurrentUser.Object, Permissions.Object);
+        public TaLogsWriteService Logs() => new(C, CurrentUser.Object, Permissions.Object, Guard);
+        public TaLogsImportService LogImport() => new(C, CurrentUser.Object, Permissions.Object, Guard);
         public TaScheduleWriteService Schedule() => new(C, CurrentUser.Object, Permissions.Object);
         public TaDailyOverrideImportService OverrideImport() => new(C, CurrentUser.Object, Permissions.Object, Mock.Of<ITaScheduleReadService>());
         public TaTimecardOverrideService Overrides() => new(C, CurrentUser.Object, Permissions.Object, new TaPeriodLockGuard(C));
-        public TaPeriodApprovalService Approvals() => new(C, CurrentUser.Object, Permissions.Object, Mock.Of<ITaUnitApprovalPolicy>(), Mock.Of<IWorkflowExecutionService>());
-        public TaPeriodConfirmationService Confirmations() => new(C, CurrentUser.Object, Permissions.Object, new TimerService(C), TimeProvider.System);
+        public TaPeriodApprovalService Approvals() => new(C, CurrentUser.Object, Permissions.Object, Mock.Of<ITaUnitApprovalPolicy>(), Mock.Of<IWorkflowExecutionService>(), Guard);
+        public TaPeriodConfirmationService Confirmations() => new(C, CurrentUser.Object, Permissions.Object, new TimerService(C), TimeProvider.System, Guard);
 
         private TaApprovalKernel Kernel() => new(C, CurrentUser.Object, Permissions.Object, EmployeeResolver(),
-            new WorkflowExecutionService(C, CurrentUser.Object, Permissions.Object, new[] { new TaRequestWorkflowOwner() }));
+            new WorkflowExecutionService(C, CurrentUser.Object, Permissions.Object, new[] { new TaRequestWorkflowOwner() }), periodLock: Guard);
 
         private TaRequestAttachmentService Attachments(ITaApprovalKernel kernel)
             => new(C, CurrentUser.Object, kernel, Mock.Of<IDocumentStorageService>(), Mock.Of<ITaRequestAttachmentListReader>());

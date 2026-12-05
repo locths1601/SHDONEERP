@@ -192,6 +192,31 @@ public class TaLeaveRequestSqlIntegrationTests
         (await world.ScalarAsync<string>("SELECT [Status] FROM [dbo].[Ta_LeaveRequests] WHERE [Id] = @id", new { id })).Should().Be("Submitted");
     }
 
+    /// <summary>
+    /// T38: thủ tục đọc lịch để sinh khoảng của đơn nhận người gọi và fail-closed như mọi <c>sp_Ta_*</c>: chỉ chủ hồ sơ, hoặc người có
+    /// quyền lập đơn nghỉ / công tác thay tại pháp nhân của nhân viên; chưa đăng nhập, người khác, quản lý không có quyền lập → rỗng.
+    /// </summary>
+    [TaRequestDatabaseFact]
+    public async Task TheScheduleReadBehindRequestIntervals_ReturnsDaysOnlyToTheOwner_OrToWhoeverMayCreateRequestsAtTheirLegalEntity()
+    {
+        await using var world = await World.CreateAsync();
+        var from = DateOnly.FromDateTime(Mon);
+        var to = DateOnly.FromDateTime(Sun);
+
+        world.SignIn(world.EmployeeUser);
+        (await world.Inbox.GetDaysAsync(world.Employee, from, to)).Should().HaveCount(7, "chủ hồ sơ");
+        world.SignIn(world.HrUser);
+        (await world.Inbox.GetDaysAsync(world.Employee, from, to)).Should().HaveCount(7, "HR lập đơn thay tại pháp nhân của nhân viên");
+
+        foreach (var other in new[] { world.ManagerUser, world.StrangerUser })
+        {
+            world.SignIn(other);
+            (await world.Inbox.GetDaysAsync(world.Employee, from, to)).Should().BeEmpty();
+        }
+        world.SignOut();
+        (await world.Inbox.GetDaysAsync(world.Employee, from, to)).Should().BeEmpty("chưa đăng nhập");
+    }
+
     // ------------------------------------------------------------------ Dữ liệu và service thật trên một transaction
 
     internal sealed class World : IAsyncDisposable
@@ -276,6 +301,7 @@ public class TaLeaveRequestSqlIntegrationTests
         }
 
         public void SignIn(Guid userId) => _currentUser.Setup(u => u.UserId).Returns(userId);
+        public void SignOut() => _currentUser.Setup(u => u.UserId).Returns((Guid?)null);
 
         public Task<T?> ScalarAsync<T>(string sql, object args) => Connection.ExecuteScalarAsync<T>(sql, args, Transaction);
         public async Task<List<T>> QueryAsync<T>(string sql, object args) => (await Connection.QueryAsync<T>(sql, args, Transaction)).ToList();
