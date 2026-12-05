@@ -56,6 +56,10 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   IMPLEMENTER §4 step 4 now says so.
 - 2026-12-05 — full check of `7a785cd` (T25 and T08 merged) in the integration worktree: PASS, backend 2289
   passed / 2 skipped, frontend 1305 passed.
+- 2026-12-05 — T28 merged in `1e2ee0c` (no conflict). It added `TaAttendanceLog.CreateFromExplanation` to the logs
+  entity instead of calling the logs write service, which saves on its own and cannot join the approval's single
+  save; the factory raises the same log-changed event. Its `ExplainDayLink` is not placed yet: follow-up ticket
+  T28b, after T09 and T33.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
