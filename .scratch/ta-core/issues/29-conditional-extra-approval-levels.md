@@ -6,7 +6,7 @@
 
 **Lane:** requests   **Package:** TA-4
 
-**Status:** done — HASH
+**Status:** done — ee5d53a
 
 **Read first:** notes 01 §3 (engine limits, approval chain); notes 02 §E (S14); notes 04 (Q-APPR-2) · spec §3.4 (TA-DEC-04) · rules `.claude/rules/20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
