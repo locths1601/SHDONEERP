@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { SsoCallbackPage } from './pages/SsoCallbackPage';
 import { MyAccountPage } from './pages/MyAccountPage';
+import { ComingSoonPage } from './pages/ComingSoonPage';
 import { UserAccountsPage } from './features/identity/accounts/UserAccountsPage';
 import { AccessMatrixPage } from './features/identity/access-matrix/AccessMatrixPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -225,6 +226,23 @@ export const App: React.FC = () => {
               element={
                 <RequireAuth>
                   <MyExitInterviewPage />
+                </RequireAuth>
+              }
+            />
+            {/* Của tôi — chức năng đã có trong kế hoạch, chưa xây: trang giữ chỗ "Sắp ra mắt" (thay bằng màn thật khi có) */}
+            <Route
+              path="me/compensation"
+              element={
+                <RequireAuth>
+                  <ComingSoonPage title="Thu nhập của tôi" section="Lương & phúc lợi" />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="me/career"
+              element={
+                <RequireAuth>
+                  <ComingSoonPage title="Lộ trình của tôi" section="Lộ trình thăng tiến" />
                 </RequireAuth>
               }
             />

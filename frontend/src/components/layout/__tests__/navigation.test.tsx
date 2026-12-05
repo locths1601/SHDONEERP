@@ -96,7 +96,7 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     expect(hrefs.indexOf('/ta/schedule')).toBeLessThan(hrefs.indexOf('/ta/setup'));
   });
 
-  it('nhóm "ta" = đúng các mục TA đăng ký; nhóm "Của tôi" gom theo chức năng: hộp việc → Hồ sơ cá nhân → Đơn từ → Chấm công, ngày phép', () => {
+  it('nhóm "ta" = đúng các mục TA đăng ký; nhóm "Của tôi" gom theo chức năng: hộp việc → Hồ sơ cá nhân → Đơn từ → Chấm công, ngày phép → Lương & phúc lợi → Lộ trình thăng tiến', () => {
     expect(ta.items.map((i) => i.href)).toEqual(taNavEntries('ta').map((e) => e.href));
     expect(me.items.map((i) => [i.section ?? null, i.href])).toEqual([
       [null, '/approvals'],
@@ -105,7 +105,13 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
       ['Đơn từ', '/me/offboarding'],
       ['Đơn từ', '/me/exit-interviews'],
       ...taNavEntries('me').map((e) => ['Chấm công, ngày phép', e.href]),
+      ['Lương & phúc lợi', '/me/compensation'],
+      ['Lộ trình thăng tiến', '/me/career'],
     ]);
+  });
+
+  it('phân hệ Làm việc: nhóm "Công việc" đứng trước "Của tôi"', () => {
+    expect(NAV_RAILS.find((r) => r.key === 'workspace')?.groupKeys).toEqual(['tasks', 'me']);
   });
 });
 

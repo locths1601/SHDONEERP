@@ -53,6 +53,8 @@ import {
   Bell,
   BellRing,
   CalendarClock,
+  TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import { taNavEntries } from '../../features/ta/registry';
 import type { TaNavGroupKey } from '../../features/ta/shared';
@@ -137,8 +139,8 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Của tôi',
     icon: <UserRound className={ic} />,
     accent: 'bg-sky-400',
-    // Phân mục theo chức năng: hộp việc chung ở đầu (không phân mục), rồi Hồ sơ cá nhân → Đơn từ → Chấm công, ngày phép.
-    // Dự kiến thêm "Lương & phúc lợi" và "Lộ trình thăng tiến" khi có màn thật (không đặt mục giả trước).
+    // Phân mục theo chức năng: hộp việc chung ở đầu (không phân mục), rồi Hồ sơ cá nhân → Đơn từ → Chấm công, ngày phép
+    // → Lương & phúc lợi → Lộ trình thăng tiến. Hai phân mục cuối đang trỏ trang "Sắp ra mắt" (pages/ComingSoonPage.tsx).
     items: [
       {
         label: 'Chờ tôi duyệt',
@@ -180,6 +182,22 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       // Màn tự phục vụ của chấm công (công, đơn công/phép/OT, quỹ phép, nghỉ bù) — khai báo ở features/ta/*/area.ts.
       ...taNavItems('me').map((item) => ({ ...item, section: 'Chấm công, ngày phép' })),
+      {
+        label: 'Thu nhập của tôi',
+        href: '/me/compensation',
+        icon: <Wallet className={ic} />,
+        permission: null,
+        section: 'Lương & phúc lợi',
+        keywords: 'luong phuc loi phieu luong thu nhap bao hiem payslip benefit sap ra mat',
+      },
+      {
+        label: 'Lộ trình của tôi',
+        href: '/me/career',
+        icon: <TrendingUp className={ic} />,
+        permission: null,
+        section: 'Lộ trình thăng tiến',
+        keywords: 'lo trinh thang tien phat trien nghe nghiep career path sap ra mat',
+      },
     ],
   },
   {
@@ -736,7 +754,7 @@ export const NAV_RAILS: NavRail[] = [
     shortLabel: 'Làm việc',
     subtitle: 'Tổng quan, việc của tôi & công việc',
     icon: <LayoutDashboard className={railIc} />,
-    groupKeys: ['me', 'tasks'],
+    groupKeys: ['tasks', 'me'],
     includeHome: true,
   },
   {
