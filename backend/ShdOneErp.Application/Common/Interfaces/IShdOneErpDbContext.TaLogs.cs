@@ -7,4 +7,5 @@ namespace ShdOneErp.Application.Common.Interfaces;
 public partial interface IShdOneErpDbContext
 {
     DbSet<TaEmployeeTimeProfile> TaEmployeeTimeProfiles { get; }
+    DbSet<TaAttendanceLog> TaAttendanceLogs { get; }
 }

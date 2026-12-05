@@ -18,3 +18,24 @@ public class TaEmployeeTimeProfileConfiguration : IEntityTypeConfiguration<TaEmp
         builder.HasIndex(x => new { x.LegalEntityId, x.AttendanceCode }).IsUnique().HasFilter("[AttendanceCode] IS NOT NULL");
     }
 }
+
+public class TaAttendanceLogConfiguration : IEntityTypeConfiguration<TaAttendanceLog>
+{
+    public void Configure(EntityTypeBuilder<TaAttendanceLog> builder)
+    {
+        builder.ToTable("Ta_AttendanceLogs");
+        builder.HasKey(x => x.Id);
+        // Giờ địa phương của pháp nhân, cắt về phút (DATETIME2(0) — migration 0098).
+        builder.Property(x => x.LogTime).HasColumnType("datetime2(0)");
+        builder.Property(x => x.Source).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(10).IsRequired();
+        builder.Property(x => x.Latitude).HasPrecision(9, 6);
+        builder.Property(x => x.Longitude).HasPrecision(9, 6);
+        builder.Property(x => x.WifiBssid).HasMaxLength(50);
+        builder.Property(x => x.VoidReason).HasMaxLength(TaAttendanceLog.VoidReasonMaxLength);
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.EmployeeId, x.LogTime });
+        builder.HasIndex(x => new { x.LegalEntityId, x.LogTime });
+    }
+}
