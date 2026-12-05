@@ -135,6 +135,12 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   their own log; the unit inbox may show a unit to an HR member who is in it (deciding is refused).
 - 2026-12-05 — full check of `7fd0deb` (T38 merged): PASS, backend 2769 passed / 2 skipped, frontend 1443 passed.
   Migration 0175 then applied to `ShdOneErpDb` and locked (150 in history).
+- 2026-12-05 late — the owner chose "Dừng, chờ quyết định": the build pauses until he answers Q-HOL-2 (both parts),
+  Q-UNIT-1, mission on a holiday (T23), A15 exempt-employee OT (T25), export-permission grants, Q-PERM-2, and the
+  three E03 items. Proposed but not started: lock re-check inside the transaction for schedule writes and comp-off
+  adjustments, refusing to void one's own log, the two minor UI defects, and sample data plus an employee record
+  for `dev-agent-ui`. Preview servers stopped (a running preview API also runs the TA background jobs on
+  `ShdOneErpDb`).
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
