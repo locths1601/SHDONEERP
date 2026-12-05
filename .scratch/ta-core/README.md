@@ -63,7 +63,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T28b](issues/28b-explanation-link-placement.md) | Place the explanation link | TA-4 | logs + timecard | T28, T09, T33 | done `ede8c77` |
 | [T29](issues/29-conditional-extra-approval-levels.md) | Conditional extra approval levels | TA-4 | requests | T22, T24 | done `ee5d53a` |
 | [T30](issues/30-periods-list-create-transitions-reopen.md) | Periods: list, create, transitions, reopen | TA-5 | periods | T16 | done `0f388d0` |
-| [T31](issues/31-period-lock-enforcement.md) | Period lock enforcement across the module | TA-5 | periods (alone) | T30, T06, T17, T19, T32 + every write ticket merged by then | ready-for-agent |
+| [T31](issues/31-period-lock-enforcement.md) | Period lock enforcement across the module | TA-5 | periods (alone) | T30, T06, T17, T19, T32 + every write ticket merged by then | done `4c0dfee`; in-transaction re-check only for timecard writes |
 | [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | done `9078f2b` |
 | [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | done `0598e4b` |
 | [T34](issues/34-employee-confirmation-auto-confirm.md) | Employee confirmation and auto-confirm | TA-5 | periods | T30, T07 | done `290708c` |

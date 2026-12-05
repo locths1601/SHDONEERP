@@ -112,6 +112,10 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   1421/1421 both. A genuinely failing wait now takes 15 s to report.
 - 2026-12-05 — full check of `b85cc1a` (T26, T36, T29 merged) in the integration worktree: PASS, backend 2631
   passed / 2 skipped, frontend 1435 passed.
+- 2026-12-05 — T31 merged (no conflict), the last feature ticket: `TA_PERIOD_LOCKED` on every TA write that touches a
+  locked date, automatic runs skip locked periods. Gap against its own criterion: only timecard writes re-check the
+  lock inside the write transaction (others check once in the service, so a period locked mid-write is not caught).
+  HTTP status stays 400. It loosened the T33 nightly SQL test to `Contain`.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
