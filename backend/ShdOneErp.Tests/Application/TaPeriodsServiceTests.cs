@@ -49,7 +49,16 @@ public class TaPeriodsServiceTests
             .AddInterceptors(new AuditSaveChangesInterceptor(_currentUser.Object))
             .Options);
 
-    private TaPeriodWriteService Writer(ShdOneErpDbContext c) => new(c, _currentUser.Object, _permissions.Object, _read.Object);
+    private TaPeriodWriteService Writer(ShdOneErpDbContext c) => new(c, _currentUser.Object, _permissions.Object, _read.Object, NoUnitApprovals());
+
+    /// <summary>Đối tượng duyệt theo đơn vị có test riêng (TaPeriodApproval*Tests); ở đây việc tạo chúng luôn thành công và không thêm gì.</summary>
+    internal static ITaPeriodApprovalService NoUnitApprovals()
+    {
+        var approvals = new Mock<ITaPeriodApprovalService>();
+        approvals.Setup(a => a.PrepareSyncAsync(It.IsAny<TaTimecardPeriod>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<TaPeriodApprovalSyncDto>.Ok(new TaPeriodApprovalSyncDto()));
+        return approvals.Object;
+    }
 
     private TaPeriodViewService Viewer() => new(_read.Object, _currentUser.Object, _permissions.Object);
 

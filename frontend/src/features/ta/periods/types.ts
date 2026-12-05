@@ -65,3 +65,69 @@ export interface TransitionTaPeriodPayload {
   reason?: string;
   rowVersionBase64: string;
 }
+
+// ---------------------------------------------------------------- Bảng công đơn vị (T35)
+
+/** Trạng thái duyệt bảng công của một đơn vị (Ta_TimecardApprovals.Status). */
+export type TaUnitApprovalStatus = 'Pending' | 'InProgress' | 'Approved' | 'Rejected';
+
+/** Một đơn vị duyệt của kỳ (GET /ta/periods/{id}/approvals, /me/ta/timecard-approvals). Ngày dạng "yyyy-MM-ddT00:00:00". */
+export interface TaPeriodApproval {
+  id: string;
+  periodId: string;
+  periodCode: string;
+  periodFromDate: string;
+  periodToDate: string;
+  periodStatus: TaPeriodStatus;
+  legalEntityId: string;
+  legalEntityName: string;
+  orgUnitId: string;
+  orgUnitCode: string;
+  orgUnitName: string;
+  parentOrgUnitName?: string | null;
+  status: TaUnitApprovalStatus;
+  currentStep?: string | null;
+  /** Người được giao duyệt; trống = chưa có trưởng đơn vị → người có quyền duyệt bảng công (HR) duyệt. */
+  assignedUserId?: string | null;
+  assignedUserName?: string | null;
+  assignedToMe: boolean;
+  employeeCount: number;
+  /** Số lần đã quay về chờ duyệt vì dữ liệu công của đơn vị thay đổi. */
+  resetCount: number;
+  comment?: string | null;
+  approvedAtUtc?: string | null;
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+  rowVersionBase64: string;
+}
+
+/** Tổng công trong kỳ của một nhân viên thuộc đơn vị duyệt (GET /me/ta/timecard-approvals/{id}/employees). */
+export interface TaPeriodApprovalEmployee {
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  userId?: string | null;
+  dayCount: number;
+  recognizedCardCount: number;
+  workingCardCount: number;
+  leavePaidCardCount: number;
+  leaveUnpaidCardCount: number;
+  absentCardCount: number;
+  holidayCardCount: number;
+  lateMinutes: number;
+  earlyMinutes: number;
+  otApprovedMinutes: number;
+}
+
+export interface TaPeriodApprovalDecisionPayload {
+  /** Bắt buộc khi từ chối. */
+  comment?: string | null;
+  rowVersionBase64: string;
+}
+
+export interface TaPeriodApprovalSyncResult {
+  createdApprovalCount: number;
+  addedEmployeeCount: number;
+  resetApprovalCount: number;
+  employeesWithoutUnitCount: number;
+}
