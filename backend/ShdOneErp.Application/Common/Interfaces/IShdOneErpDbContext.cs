@@ -105,6 +105,8 @@ public partial interface IShdOneErpDbContext
     // Admission & Visa
     DbSet<StudentApplication> StudentApplications { get; }
     DbSet<ChecklistItem> ChecklistItems { get; }
+    DbSet<VisaCase> VisaCases { get; }
+    DbSet<VisaAttempt> VisaAttempts { get; }
     DbSet<ApplicationDocumentLink> ApplicationDocumentLinks { get; }
 
     // Foundation Platform

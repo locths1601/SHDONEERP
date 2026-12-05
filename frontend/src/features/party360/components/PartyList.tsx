@@ -156,7 +156,7 @@ export const PartyList: React.FC = () => {
             onClick={() => handleOpenDetail(row)}
             title="Xem chi tiết 360"
             aria-label={`Xem chi tiết ${row.displayName}`}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400 transition-colors cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400 transition-colors cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
@@ -167,7 +167,7 @@ export const PartyList: React.FC = () => {
               onClick={() => handleOpenDelete(row)}
               title="Xóa hồ sơ"
               aria-label={`Xóa hồ sơ ${row.displayName}`}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -188,7 +188,7 @@ export const PartyList: React.FC = () => {
         filters={
           <div className="flex items-center gap-2">
             <div
-              className="inline-flex items-center p-0.5 h-8 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90 shrink-0"
+              className="inline-flex items-center p-0.5 h-[26px] rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90 shrink-0"
               role="tablist"
               aria-label="Lọc theo loại đối tượng"
             >
@@ -202,7 +202,7 @@ export const PartyList: React.FC = () => {
                     aria-selected={isActive}
                     onClick={() => setQuery((prev) => ({ ...prev, partyType: tab.value, pageNumber: 1 }))}
                     title={tab.title}
-                    className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 h-[23px] px-2.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-sky-400 shadow-2xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'

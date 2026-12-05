@@ -124,7 +124,7 @@ export function FilterConditionRow<T = any>({
             value={condition.field}
             onChange={(e) => handleFieldChange(e.target.value)}
             aria-label={`Trường dữ liệu điều kiện ${index + 1}`}
-            className="h-8 px-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none w-[145px] sm:w-[155px] shrink-0 font-medium focus:ring-1 focus:ring-blue-500 shadow-2xs cursor-pointer truncate"
+            className="h-[26px] px-2 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none w-[145px] sm:w-[155px] shrink-0 font-medium focus:ring-1 focus:ring-blue-500 shadow-2xs cursor-pointer truncate"
           >
             {columns.map((col) => (
               <option key={col.id} value={col.id}>
@@ -138,7 +138,7 @@ export function FilterConditionRow<T = any>({
             value={condition.operator}
             onChange={(e) => handleOperatorChange(e.target.value as FilterOperator)}
             aria-label={`Toán tử so sánh điều kiện ${index + 1}`}
-            className="h-8 px-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none w-[165px] sm:w-[175px] shrink-0 focus:ring-1 focus:ring-blue-500 shadow-2xs cursor-pointer truncate"
+            className="h-[26px] px-2 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none w-[165px] sm:w-[175px] shrink-0 focus:ring-1 focus:ring-blue-500 shadow-2xs cursor-pointer truncate"
           >
             {allowedOperators.map((opKey) => {
               const def = OPERATOR_DEFINITIONS[opKey];
@@ -193,7 +193,7 @@ export function FilterConditionRow<T = any>({
           type="button"
           onClick={onRemove}
           aria-label={`Xóa điều kiện ${index + 1}`}
-          className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0 sm:self-start ml-auto sm:ml-0"
+          className="h-[26px] w-[26px] rounded-md flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0 sm:self-start ml-auto sm:ml-0"
           title="Xóa điều kiện này"
         >
           <X className="w-4 h-4" />

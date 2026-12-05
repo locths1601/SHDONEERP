@@ -23,10 +23,10 @@ export function IconButton({
   ...props
 }: IconButtonProps) {
   const sizeClasses = {
-    xs: 'h-[21px] w-[21px] text-[11px]',
-    sm: 'h-6 w-6 text-[11px]',
-    default: 'h-[27px] w-[27px] text-xs',
-    lg: 'h-[30px] w-[30px] text-sm',
+    xs: 'h-[23px] w-[23px] text-xs',
+    sm: 'h-[26px] w-[26px] text-xs',
+    default: 'h-[30px] w-[30px] text-[13px]',
+    lg: 'h-[33px] w-[33px] text-sm',
   };
 
   const iconSizeClass = size === 'xs' ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0';

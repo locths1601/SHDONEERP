@@ -35,6 +35,7 @@ import {
   type LegalDocumentMode,
 } from '../api';
 import { DECISION_ICON_OPTIONS, DecisionIcon } from '../icons';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 const MANAGE = 'hrm.setup.decision';
 const GROUP = '__GROUP__';
@@ -171,6 +172,8 @@ const TypeDrawer: React.FC<{ item: DecisionTypeItem | null; isOpen: boolean; onC
 
 /** Thiết lập › Loại quyết định nhân sự (HRM-SETUP-001 mục 8; HRM-EMP-001 mục 5.1, DEC-EMP-04/05/06). */
 export const DecisionTypesPage: React.FC = () => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ mode: 'height' });
   const queryClient = useQueryClient();
   const [scope, setScope] = useState(GROUP);
   const [includeInactive, setIncludeInactive] = useState(false);
@@ -426,7 +429,7 @@ export const DecisionTypesPage: React.FC = () => {
             }}
           />
         ) : null}
-        <div className="flex h-[calc(100dvh-190px)] min-h-[360px] flex-col overflow-hidden rounded-xl border border-slate-200 short:h-[calc(100dvh-72px)] short:min-h-[240px] dark:border-slate-800">
+        <div ref={viewportFit.ref} style={viewportFit.style} className="flex min-h-[360px] flex-col overflow-hidden rounded-xl border border-slate-200 short:min-h-[240px] dark:border-slate-800">
           {isError ? (
             <>
               <div className="flex h-9 shrink-0 items-center border-b border-slate-200 px-2 dark:border-slate-800">{toolbarLeft}</div>

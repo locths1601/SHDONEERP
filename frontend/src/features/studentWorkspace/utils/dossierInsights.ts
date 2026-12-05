@@ -65,6 +65,19 @@ export const ID_TYPE_LABELS: Record<string, string> = {
   StudentId: 'Thẻ học sinh / sinh viên',
 };
 
+/** Vai trò của Party (cột `RoleType`). Mã chưa có nhãn hiện nguyên mã. */
+export const PARTY_ROLE_LABELS: Record<string, string> = {
+  Student: 'Học viên',
+  Parent: 'Phụ huynh',
+  Sponsor: 'Người bảo lãnh',
+  Employee: 'Nhân viên',
+  Salesman: 'Nhân viên tư vấn',
+  Teacher: 'Giáo viên',
+  ProcessingOfficer: 'Cán bộ xử lý hồ sơ',
+  Manager: 'Quản lý',
+  Accountant: 'Kế toán',
+};
+
 export const RELATIONSHIP_LABELS: Record<string, string> = {
   Father: 'Bố đẻ',
   Mother: 'Mẹ đẻ',
@@ -127,6 +140,7 @@ export type DossierQuickAction =
   | 'addRelationship'
   | 'createApplication'
   | 'openApplications'
+  | 'openChecklist'
   | 'openIdentifications';
 
 export interface ReadinessCheck {
@@ -163,10 +177,18 @@ function pickPrimaryContact(student: StudentDetailDto, type: 'Phone' | 'Email'):
   return (list.find((c) => c.isPrimary) || list[0])?.value;
 }
 
+/** Tiến độ checklist theo mẫu của học viên (PO-2): số hạng mục được tính và số hạng mục Đạt. */
+export interface StudentChecklistProgress {
+  countedItems?: number | null;
+  passedItems?: number | null;
+}
+
 export function buildDossierInsights(
   student: StudentDetailDto,
   applications: StudentApplicationListItemDto[] | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** Checklist theo mẫu của học viên; `undefined` = chưa tải / không có quyền xem; `null` = chưa áp checklist. */
+  studentChecklist?: StudentChecklistProgress | null
 ): DossierInsights {
   const apps = applications ?? [];
   const primaryPhone = pickPrimaryContact(student, 'Phone');
@@ -184,8 +206,15 @@ export function buildDossierInsights(
   const hasEmergency = rels.some((r) => r.isEmergencyContact);
 
   const activeApps = apps.filter((a) => a.status !== 'Withdrawn' && a.status !== 'Rejected');
-  const total = activeApps.reduce((s, a) => s + (a.totalChecklistItems || 0), 0);
-  const verified = activeApps.reduce((s, a) => s + (a.verifiedChecklistItems || 0), 0);
+  // PO-2 (06/12/2026): một checklist theo mẫu cho mỗi học viên. Checklist cũ gắn từng hồ sơ du học chỉ còn
+  // để tra cứu; chỉ dùng số của nó khi không đọc được checklist theo mẫu (thiếu quyền student.directory.view).
+  const useStudentChecklist = studentChecklist !== undefined;
+  const total = useStudentChecklist
+    ? studentChecklist?.countedItems ?? 0
+    : activeApps.reduce((s, a) => s + (a.totalChecklistItems || 0), 0);
+  const verified = useStudentChecklist
+    ? studentChecklist?.passedItems ?? 0
+    : activeApps.reduce((s, a) => s + (a.verifiedChecklistItems || 0), 0);
   const checklistPercent = total > 0 ? Math.round((verified / total) * 100) : 0;
 
   const missingPersonal = [
@@ -256,11 +285,17 @@ export function buildDossierInsights(
     },
     {
       id: 'checklist',
-      label: 'Giấy tờ checklist đã thẩm định',
-      hint: total > 0 ? `${verified}/${total} hạng mục hợp lệ (${checklistPercent}%)` : 'Chưa có checklist',
+      label: 'Giấy tờ checklist đã đạt',
+      hint: total > 0 ? `${verified}/${total} hạng mục đạt (${checklistPercent}%)` : 'Chưa áp checklist',
       done: total > 0 && verified >= total,
       severity: 'info',
-      action: total > 0 && verified < total ? { type: 'openApplications', label: 'Thẩm định' } : undefined,
+      action: useStudentChecklist
+        ? total === 0 || verified < total
+          ? { type: 'openChecklist', label: total === 0 ? 'Áp checklist' : 'Xem checklist' }
+          : undefined
+        : total > 0 && verified < total
+          ? { type: 'openApplications', label: 'Thẩm định' }
+          : undefined,
     },
   ];
 
@@ -321,19 +356,20 @@ export function buildDossierInsights(
 
 export type ApplicationStatusGroup = 'active' | 'accepted' | 'closed';
 
+// PO-3 (06/12/2026): trạng thái hồ sơ du học là kết quả xét tuyển; kết quả visa nằm ở hồ sơ visa riêng.
 export const APPLICATION_STATUS_META: Record<
   string,
   { label: string; group: ApplicationStatusGroup; className: string; step: number }
 > = {
   Draft: { label: 'Bản nháp', group: 'active', step: 0, className: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' },
   Submitted: { label: 'Đã nộp hồ sơ', group: 'active', step: 1, className: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-900' },
-  UnderReview: { label: 'Đang thẩm định visa', group: 'active', step: 2, className: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900' },
-  Accepted: { label: 'Đã đậu visa', group: 'accepted', step: 3, className: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900' },
-  Rejected: { label: 'Từ chối visa', group: 'closed', step: 3, className: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900' },
+  UnderReview: { label: 'Đang xét tuyển', group: 'active', step: 2, className: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900' },
+  Accepted: { label: 'Trường chấp thuận', group: 'accepted', step: 3, className: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900' },
+  Rejected: { label: 'Bị từ chối', group: 'closed', step: 3, className: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900' },
   Withdrawn: { label: 'Đã rút hồ sơ', group: 'closed', step: -1, className: 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700' },
 };
 
-export const APPLICATION_STEPS = ['Nháp', 'Đã nộp', 'Thẩm định', 'Kết quả'];
+export const APPLICATION_STEPS = ['Nháp', 'Đã nộp', 'Xét tuyển', 'Kết quả'];
 
 export function getApplicationStatusMeta(status: string) {
   return (

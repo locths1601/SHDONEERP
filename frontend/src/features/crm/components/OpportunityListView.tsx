@@ -301,7 +301,7 @@ export const OpportunityListView: React.FC<Props> = ({
         emptyDescription={hasFilters ? 'Thử bỏ bớt bộ lọc hoặc chọn view khác.' : 'Cơ hội được tạo khi chuyển đổi lead đủ điều kiện (trang chi tiết lead → Chuyển thành cơ hội).'}
         emptyAction={
           hasFilters ? (
-            <button type="button" onClick={onClearFilters} className="h-8 px-3 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800">
+            <button type="button" onClick={onClearFilters} className="h-[26px] px-3 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800">
               Xoá bộ lọc
             </button>
           ) : undefined

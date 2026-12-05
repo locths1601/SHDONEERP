@@ -526,7 +526,7 @@ export const Sidebar: React.FC = () => {
                     type="button"
                     onClick={togglePanel}
                     aria-label={isPanelCollapsed ? 'Mở rộng danh mục phân hệ' : 'Thu gọn danh mục phân hệ'}
-                    className="w-9 h-8 rounded-lg flex items-center justify-center text-[var(--sidebar-muted)] hover:text-[var(--sidebar-heading-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                    className="w-[30px] h-[26px] rounded-md flex items-center justify-center text-[var(--sidebar-muted)] hover:text-[var(--sidebar-heading-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   >
                     {isPanelCollapsed ? (
                       <PanelLeftOpen className="w-4 h-4" />
@@ -559,7 +559,7 @@ export const Sidebar: React.FC = () => {
                     type="button"
                     onClick={togglePanel}
                     aria-label={!isDesktop ? 'Đóng menu' : 'Thu gọn cột chức năng'}
-                    className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-[var(--sidebar-muted)] hover:text-[var(--sidebar-heading-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                    className="w-[23px] h-[23px] shrink-0 rounded-md flex items-center justify-center text-[var(--sidebar-muted)] hover:text-[var(--sidebar-heading-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   >
                     {!isDesktop ? <X className="w-4 h-4" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
                   </button>

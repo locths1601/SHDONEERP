@@ -297,7 +297,7 @@ export const FeatureDetailDrawer: React.FC<FeatureDetailDrawerProps> = ({
                               setEditingAction(act);
                               setActionDrawerOpen(true);
                             }}
-                            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                             title="Chỉnh sửa hành động"
                             aria-label={`Chỉnh sửa ${act.actionCode}`}
                           >
@@ -306,7 +306,7 @@ export const FeatureDetailDrawer: React.FC<FeatureDetailDrawerProps> = ({
                           <button
                             type="button"
                             onClick={() => setDeletingAction(act)}
-                            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                             title="Gỡ bỏ hành động"
                             aria-label={`Gỡ bỏ ${act.actionCode}`}
                           >

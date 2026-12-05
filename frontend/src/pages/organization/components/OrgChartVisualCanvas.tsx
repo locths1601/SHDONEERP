@@ -692,7 +692,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               aria-label="Bật/tắt mục lục cơ cấu"
               aria-pressed={isNavigatorOpen}
               className={cn(
-                'h-8 px-2 flex items-center gap-1.5 rounded-lg border text-xs font-medium shadow-sm backdrop-blur-md transition-colors cursor-pointer',
+                'h-[26px] px-2 flex items-center gap-1.5 rounded-md border text-xs font-medium shadow-sm backdrop-blur-md transition-colors cursor-pointer',
                 isNavigatorOpen
                   ? 'bg-primary-soft text-primary border-primary/30'
                   : 'bg-card/95 text-muted-foreground border-border hover:text-foreground hover:bg-muted'
@@ -704,7 +704,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
           )}
 
           {focusTrail.length > 0 && (
-            <div className="flex items-center gap-1 h-8 bg-card/95 backdrop-blur-md px-2.5 rounded-lg border border-blue-200 dark:border-sky-800 shadow-sm text-xs max-w-full overflow-x-auto">
+            <div className="flex items-center gap-1 h-[26px] bg-card/95 backdrop-blur-md px-2.5 rounded-md border border-blue-200 dark:border-sky-800 shadow-sm text-xs max-w-full overflow-x-auto">
               <button
                 type="button"
                 onClick={() => onSelectFocusUnit(null)}
@@ -747,7 +747,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
 
           {/* Search / Filter Match Stepper */}
           {hasActiveFilter && (
-            <div className="flex items-center gap-1 h-8 bg-amber-50/95 dark:bg-amber-950/90 backdrop-blur-md px-2 rounded-lg border border-amber-300/90 dark:border-amber-700 shadow-sm text-xs text-amber-900 dark:text-amber-200">
+            <div className="flex items-center gap-1 h-[26px] bg-amber-50/95 dark:bg-amber-950/90 backdrop-blur-md px-2 rounded-md border border-amber-300/90 dark:border-amber-700 shadow-sm text-xs text-amber-900 dark:text-amber-200">
               <span className="font-semibold tabular-nums px-0.5">
                 {matchedOrderedIds.length > 0
                   ? `Khớp ${currentMatchIndex + 1}/${matchedOrderedIds.length}`
@@ -802,7 +802,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               title="Bố cục Kết hợp (Tự động xếp gọn cụm đơn vị đầu cuối)"
               aria-pressed={layoutMode === 'hybrid'}
               className={cn(
-                'h-7 px-1.5 flex items-center gap-1 rounded text-[11px] font-semibold transition-colors cursor-pointer',
+                'h-[23px] px-1.5 flex items-center gap-1 rounded text-xs font-semibold transition-colors cursor-pointer',
                 layoutMode === 'hybrid'
                   ? 'bg-primary-soft text-primary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -817,7 +817,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               title="Bố cục Dọc truyền thống (Trên xuống dưới)"
               aria-pressed={layoutMode === 'vertical'}
               className={cn(
-                'h-7 px-1.5 flex items-center gap-1 rounded text-[11px] font-semibold transition-colors cursor-pointer',
+                'h-[23px] px-1.5 flex items-center gap-1 rounded text-xs font-semibold transition-colors cursor-pointer',
                 layoutMode === 'vertical'
                   ? 'bg-primary-soft text-primary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -832,7 +832,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               title="Bố cục Ngang (Trái sang phải — tối ưu cho cây nhiều tầng)"
               aria-pressed={layoutMode === 'horizontal'}
               className={cn(
-                'h-7 px-1.5 flex items-center gap-1 rounded text-[11px] font-semibold transition-colors cursor-pointer',
+                'h-[23px] px-1.5 flex items-center gap-1 rounded text-xs font-semibold transition-colors cursor-pointer',
                 layoutMode === 'horizontal'
                   ? 'bg-primary-soft text-primary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -855,7 +855,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
             aria-label="Chuyển đổi mật độ thẻ"
             aria-pressed={density === 'compact'}
             className={cn(
-              'hidden md:flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer',
+              'hidden md:flex h-[23px] w-[23px] items-center justify-center rounded transition-colors cursor-pointer',
               density === 'compact'
                 ? 'bg-primary-soft text-primary'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -870,7 +870,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               type="button"
               onClick={() => applyDepthPreset(1)}
               title="Chỉ mở đến cấp 1 (Khối / Đầu mối)"
-              className="h-7 px-1.5 text-[11px] font-semibold rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+              className="h-[23px] px-1.5 text-xs font-semibold rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
             >
               C1
             </button>
@@ -878,7 +878,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               type="button"
               onClick={() => applyDepthPreset(2)}
               title="Mở đến cấp 2 (Phòng ban)"
-              className="h-7 px-1.5 text-[11px] font-semibold rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+              className="h-[23px] px-1.5 text-xs font-semibold rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
             >
               C2
             </button>
@@ -887,7 +887,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               onClick={() => applyDepthPreset('all')}
               title="Mở rộng toàn bộ cây"
               aria-label="Mở rộng toàn bộ cây"
-              className="h-7 w-7 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-emerald-600 transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-emerald-600 transition-colors cursor-pointer"
             >
               <FolderOpen className="w-3.5 h-3.5" />
             </button>
@@ -896,7 +896,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               onClick={() => applyDepthPreset('none')}
               title="Thu gọn toàn bộ nhánh"
               aria-label="Thu gọn toàn bộ nhánh"
-              className="h-7 w-7 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-amber-600 transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-amber-600 transition-colors cursor-pointer"
             >
               <FolderClosed className="w-3.5 h-3.5" />
             </button>
@@ -908,7 +908,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
             onClick={() => zoomCenterBy(-0.14)}
             title="Thu nhỏ (-)"
             aria-label="Thu nhỏ"
-            className="h-7 w-7 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+            className="h-[23px] w-[23px] flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -916,7 +916,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
             type="button"
             onClick={handleResetView}
             title="Đặt lại tỷ lệ 100% (phím 0)"
-            className="h-7 px-1.5 text-[11px] font-bold text-foreground min-w-[42px] text-center tabular-nums rounded hover:bg-muted transition-colors cursor-pointer"
+            className="h-[23px] px-1.5 text-xs font-bold text-foreground min-w-[42px] text-center tabular-nums rounded hover:bg-muted transition-colors cursor-pointer"
           >
             {Math.round(scale * 100)}%
           </button>
@@ -925,7 +925,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
             onClick={() => zoomCenterBy(0.14)}
             title="Phóng to (+)"
             aria-label="Phóng to"
-            className="h-7 w-7 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+            className="h-[23px] w-[23px] flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -934,7 +934,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
             onClick={handleFitToScreen}
             title="Thu phóng vừa màn hình (phím F)"
             aria-label="Thu phóng vừa màn hình"
-            className="h-7 px-2 flex items-center gap-1 rounded text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+            className="h-[23px] px-2 flex items-center gap-1 rounded text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           >
             <Maximize2 className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Vừa khung</span>
@@ -949,7 +949,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               aria-label="Bật/tắt bản đồ thu nhỏ"
               aria-pressed={isMinimapOpen}
               className={cn(
-                'hidden md:flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer',
+                'hidden md:flex h-[23px] w-[23px] items-center justify-center rounded transition-colors cursor-pointer',
                 isMinimapOpen
                   ? 'bg-primary-soft text-primary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -964,7 +964,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
                   type="button"
                   title="Xuất sơ đồ / In ấn"
                   aria-label="Xuất sơ đồ hoặc in ấn"
-                  className="h-7 w-7 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                  className="h-[23px] w-[23px] flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                 </button>
@@ -992,7 +992,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
               title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Chế độ trình chiếu toàn màn hình'}
               aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
               className={cn(
-                'h-7 w-7 flex items-center justify-center rounded transition-colors cursor-pointer',
+                'h-[23px] w-[23px] flex items-center justify-center rounded transition-colors cursor-pointer',
                 isFullscreen
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -1007,7 +1007,7 @@ export const OrgChartVisualCanvas: React.FC<OrgChartVisualCanvasProps> = ({
                   type="button"
                   title="Phím tắt & hướng dẫn thao tác"
                   aria-label="Phím tắt và hướng dẫn"
-                  className="hidden sm:flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                  className="hidden sm:flex h-[23px] w-[23px] items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
                 >
                   <HelpCircle className="w-3.5 h-3.5" />
                 </button>

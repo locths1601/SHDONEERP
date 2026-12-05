@@ -30,7 +30,7 @@ import {
 import { CopyButton } from './dossier360/CopyButton';
 import { ADMISSION_APPLICATION_PERMS, ApplicationStatusPill } from './StudentApplicationsTab';
 
-export type Dossier360TabId = 'overview' | 'applications' | 'identifications' | 'relationships';
+export type Dossier360TabId = 'overview' | 'checklist' | 'applications' | 'identifications' | 'relationships';
 
 interface StudentOverviewTabProps {
   student: StudentDetailDto;
@@ -147,14 +147,12 @@ export const StudentOverviewTab: React.FC<StudentOverviewTabProps> = ({
         ) : (
           <ul className="-mx-2 divide-y divide-border">
             {recentApps.map((app) => {
-              const percent =
-                app.totalChecklistItems > 0 ? Math.round((app.verifiedChecklistItems / app.totalChecklistItems) * 100) : 0;
               return (
                 <li key={app.id}>
                   <button
                     type="button"
                     onClick={() => onOpenApplication(app.id)}
-                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 text-left hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_140px_auto] cursor-pointer"
+                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 text-left hover:bg-muted/60 cursor-pointer"
                   >
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold text-foreground">{app.programName}</div>
@@ -162,16 +160,7 @@ export const StudentOverviewTab: React.FC<StudentOverviewTabProps> = ({
                         <span className="font-mono">{app.applicationCode}</span> · {app.targetMarket} · {app.intakeTerm}
                       </div>
                     </div>
-                    <div className="col-span-2 row-start-2 flex items-center gap-2 sm:col-span-1 sm:row-start-auto">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className={cn('h-full rounded-full', percent === 100 ? 'bg-emerald-500' : percent > 50 ? 'bg-blue-500' : 'bg-amber-500')}
-                          style={{ width: `${percent}%` }}
-                        />
-                      </div>
-                      <span className="w-8 text-right text-[11px] font-semibold tabular-nums text-muted-foreground">{percent}%</span>
-                    </div>
-                    <ApplicationStatusPill status={app.status} className="col-start-2 row-start-1 justify-self-end sm:col-start-auto sm:row-start-auto" />
+                    <ApplicationStatusPill status={app.status} className="justify-self-end" />
                   </button>
                 </li>
               );

@@ -482,7 +482,7 @@ export const PipelineDesignerPage: React.FC = () => {
               maxLength={500}
               placeholder="Ghi chú thay đổi của phiên bản này…"
               aria-label="Ghi chú thay đổi"
-              className="h-8 w-full max-w-md min-w-0 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
+              className="h-[26px] w-full max-w-md min-w-0 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
             />
           )}
         </div>

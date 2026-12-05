@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 import { EmptyState } from './EmptyState';
 import { QueryErrorState, TableSkeleton } from './QueryState';
 import {
@@ -223,6 +224,8 @@ export function DataGrid<T extends { id?: string | number }>({
     rowKey ? rowKey(row, idx) : row.id !== undefined ? String(row.id) : String(idx);
 
   // Local sort state fallback so columns without server sort still sort client-side
+  // Chiều cao khung lưới đo theo chỗ còn lại của màn hình (Rule 25 mục 4) — không đoán hằng số.
+  const viewportFit = useViewportFitHeight();
   const [localSortState, setLocalSortState] = useState<DataGridSortState>({
     field: '',
     direction: 'asc',
@@ -415,7 +418,11 @@ export function DataGrid<T extends { id?: string | number }>({
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden flex flex-col w-full min-w-0">
       {selectionBanner}
-      <div className="w-full min-h-[360px] max-h-[calc(100dvh-215px)] short:min-h-[240px] short:max-h-[calc(100dvh-72px)] flex flex-col">
+      <div
+        ref={viewportFit.ref}
+        style={viewportFit.style}
+        className="w-full min-h-[360px] max-h-[calc(100dvh-215px)] short:min-h-[240px] short:max-h-[calc(100dvh-72px)] flex flex-col"
+      >
         <BaseDataGrid<T>
           compact={density === 'compact'}
           defaultRowHeight={defaultRowHeight}

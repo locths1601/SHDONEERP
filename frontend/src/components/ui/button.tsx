@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * Chuyển thể từ Lucian UX/UI Prompt #001 & #006 — MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/
  */
 export const buttonVariants = cva(
-  'btn-fx inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-md text-xs font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'btn-fx inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-md text-[13px] font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
   {
     variants: {
       variant: {
@@ -23,12 +23,12 @@ export const buttonVariants = cva(
         link: 'btn-fx-none text-primary underline-offset-4 hover:underline active:!scale-100',
       },
       size: {
-        // Thang chung với ô nhập (lib/controlSize.ts): xs 21 · sm 24 · md(default) 27 · lg 30
-        default: 'h-[27px] rounded-md px-3 text-xs',
-        xs: 'h-[21px] rounded-md px-2 text-[11px]',
-        sm: 'h-6 rounded-md px-2.5 text-[11px]',
-        lg: 'h-[30px] rounded-md px-4 text-xs',
-        icon: 'h-[27px] w-[27px] rounded-md',
+        // Thang chung với ô nhập (lib/controlSize.ts): xs 23 · sm 26 · md(default) 30 · lg 33
+        default: 'h-[30px] rounded-md px-3 text-[13px]',
+        xs: 'h-[23px] rounded-md px-2 text-xs',
+        sm: 'h-[26px] rounded-md px-2.5 text-xs',
+        lg: 'h-[33px] rounded-md px-4 text-[13px]',
+        icon: 'h-[30px] w-[30px] rounded-md',
       },
     },
     defaultVariants: {

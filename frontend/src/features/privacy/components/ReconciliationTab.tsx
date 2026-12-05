@@ -11,6 +11,7 @@ import { buildReconciliationView, formatPercent, getConsentSummaryMeta, type Rec
 import { useConsentReconciliation } from '../hooks';
 import type { ConsentReconciliationQuery } from '../types';
 import { ConsentSummaryBadge, MiniTable, Panel, Td, Th } from './PrivacyUi';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 const BAR_TONE: Record<string, string> = {
   success: 'bg-emerald-500',
@@ -49,6 +50,8 @@ const StackBar: React.FC<{ r: ReconciliationRowView }> = ({ r }) => {
 
 /** Tab "Đối soát" — báo cáo đồng ý của lead theo trạng thái tổng hợp và theo nguồn (crm.consent.view). */
 export const ReconciliationTab: React.FC = () => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 240 });
   const [params, setParams] = useSearchParams();
   const query: ConsentReconciliationQuery = useMemo(
     () => ({
@@ -160,7 +163,7 @@ export const ReconciliationTab: React.FC = () => {
           </MiniTable>
         </Panel>
         <Panel title="Theo nguồn" meta={`${sources.rows.length} nguồn`}>
-          <MiniTable className="max-h-[calc(100dvh-260px)] short:max-h-[calc(100dvh-120px)] overflow-y-auto">
+          <MiniTable containerRef={viewportFit.ref} style={viewportFit.style} className="overflow-y-auto">
             <thead>
               <tr>
                 <Th>Nguồn</Th>

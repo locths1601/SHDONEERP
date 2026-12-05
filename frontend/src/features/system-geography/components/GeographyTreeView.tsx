@@ -202,7 +202,7 @@ export const GeographyTreeView: React.FC<GeographyTreeViewProps> = ({
             placeholder="Tìm kiếm đơn vị trong cây..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-8 pr-3 py-1 border border-slate-300 rounded-lg text-xs w-full h-8 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="pl-8 pr-3 py-1 border border-slate-300 rounded-md text-xs w-full h-[26px] focus:outline-none focus:ring-1 focus:ring-blue-500"
             aria-label="Tìm kiếm đơn vị trong cây địa lý"
           />
         </div>

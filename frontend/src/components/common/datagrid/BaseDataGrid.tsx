@@ -69,6 +69,7 @@ import { GridFindReplaceModal } from './GridFindReplaceModal';
 import { GridFormulaBar } from './GridFormulaBar';
 import { ExcelContextMenu, ContextMenuPosition } from './ExcelContextMenu';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 import { useAuthStore } from '@/stores/authStore';
 import {
   applyPinnedColumnIds,
@@ -150,6 +151,21 @@ function removeGridStorageItem(
 /** Collapse-state key of a sub-group (shares collapsedGroups with top-level groups). */
 const subGroupCollapseKey = (groupKey: string, subKey: string) => `${groupKey}::${subKey}`;
 
+/**
+ * Nền của ô ghim (cột ghim trái / phải, ô STT): một lớp nền đặc rồi màu tô dòng phủ lên trên, cả hai nằm DƯỚI
+ * nội dung ô (z âm trong ngữ cảnh xếp lớp của ô sticky). Tô dòng bán trong suốt (`bg-rose-50/55`) hay
+ * `opacity-60` do màn nghiệp vụ truyền vào vì thế không làm ô ghim trong suốt — trước đây chữ của các cột
+ * đang cuộn hiện xuyên qua cột thao tác (lỗi UI-AUDIT 05/12/2026 #1).
+ */
+function PinnedCellBackdrop({ tint, hoverTint }: { tint: string; hoverTint?: string }) {
+  return (
+    <>
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-20 bg-white dark:bg-slate-900" />
+      <span aria-hidden className={`pointer-events-none absolute inset-0 -z-10 transition-colors ${tint} ${hoverTint ?? ''}`} />
+    </>
+  );
+}
+
 export function BaseDataGrid<T = any>({
   compact = false,
   data = [],
@@ -161,6 +177,7 @@ export function BaseDataGrid<T = any>({
   defaultRowHeight = 'normal',
   onRowHeightChange: controlledOnRowHeightChange,
   className = '',
+  fitViewport = false,
 
   // Selection
   selectable = true,
@@ -202,6 +219,7 @@ export function BaseDataGrid<T = any>({
   defaultConditionalRules,
   onConditionalRulesChange: controlledOnConditionalRulesChange,
   enableConditionalFormatting = true,
+  enableAdvancedFilter = false,
   gridStorageKey,
   rowHighlight,
   onRowClick,
@@ -470,6 +488,7 @@ export function BaseDataGrid<T = any>({
   };
 
   const isMobileViewport = useMediaQuery('(max-width: 639px)');
+  const viewportFit = useViewportFitHeight({ enabled: fitViewport });
   const rawPinnedColumnIds = controlledPinnedColumnIds ?? internalPinnedColumnIds;
   const pinnedColumnIds = useMemo(
     () => (isMobileViewport ? { left: [], right: [] } : rawPinnedColumnIds),
@@ -1211,7 +1230,7 @@ export function BaseDataGrid<T = any>({
               type="button"
               disabled={!excelGrid.canUndo}
               onClick={excelGrid.undo}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
               title="Hoàn tác (Ctrl+Z)"
             >
               <Undo2 className="w-3.5 h-3.5" />
@@ -1228,7 +1247,7 @@ export function BaseDataGrid<T = any>({
               type="button"
               disabled={!excelGrid.canRedo}
               onClick={excelGrid.redo}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
               title="Làm lại (Ctrl+Y)"
             >
               <Redo2 className="w-3.5 h-3.5" />
@@ -1382,6 +1401,8 @@ export function BaseDataGrid<T = any>({
 
   return (
     <div
+      ref={viewportFit.ref}
+      style={viewportFit.style}
       className={`w-full flex-1 h-full min-h-0 flex flex-col bg-white dark:bg-slate-950 font-sans select-none overflow-hidden ${className}`}
     >
       {/* 1. Reusable Toolbar with Filter, Sort, Visibility, Pinning */}
@@ -1439,6 +1460,7 @@ export function BaseDataGrid<T = any>({
           conditionalRules={conditionalRules}
           onConditionalRulesChange={setConditionalRules}
           enableConditionalFormatting={enableConditionalFormatting}
+          enableAdvancedFilter={enableAdvancedFilter}
           data={data}
         />
       )}
@@ -1706,7 +1728,7 @@ export function BaseDataGrid<T = any>({
                         <PopoverTrigger asChild>
                           <button
                             type="button"
-                            className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 opacity-0 group-hover/col:opacity-100 transition-opacity cursor-pointer shrink-0 ml-1"
+                            className="inline-flex h-[23px] w-[23px] items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 opacity-0 group-hover/col:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer shrink-0 ml-1"
                             title="Tùy chọn cột"
                           >
                             <MoreVertical className="w-3 h-3" />
@@ -1881,7 +1903,7 @@ export function BaseDataGrid<T = any>({
                                         [col.id]: e.target.value,
                                       })
                                     }
-                                    className="w-full h-7 pl-6 pr-6 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
+                                    className="w-full h-[23px] pl-6 pr-6 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
                                   />
                                   {columnFilters[col.id] && (
                                     <button
@@ -2152,11 +2174,14 @@ export function BaseDataGrid<T = any>({
                                     tableContainerRef.current?.focus({ preventScroll: true });
                                     excelGrid.handleRowHeaderClick(e, visualRowIndex);
                                   }}
-                                  className={`w-12 h-full flex items-center shrink-0 bg-inherit cursor-pointer hover:bg-slate-100/60 dark:hover:bg-slate-800/60 ${selectable && showStt ? 'justify-between px-2' : 'justify-center'
+                                  className={`group/stt w-12 h-full flex items-center shrink-0 cursor-pointer ${selectable && showStt ? 'justify-between px-2' : 'justify-center'
                                     } ${pinnedColumnIds.left.length === 0 ? 'border-r border-slate-100 dark:border-slate-800/60' : ''
                                     }`}
                                   title="Bấm để chọn toàn bộ hàng này"
                                 >
+                                  <PinnedCellBackdrop
+                                    tint={`${rowBgClass} group-hover/stt:bg-slate-100/60 dark:group-hover/stt:bg-slate-800/60`}
+                                  />
                                   {selectable && (
                                     <div onClick={(e) => e.stopPropagation()}>
                                       {isRowSelectable && !isRowSelectable(row) ? (
@@ -2290,7 +2315,7 @@ export function BaseDataGrid<T = any>({
                                       className={`group/cell relative h-full px-2.5 flex items-center shrink-0 select-none transition-colors ${isPinned || isPinnedRight
                                           ? isSelected
                                             ? '!bg-emerald-50 dark:!bg-emerald-950 text-slate-800 dark:text-slate-200'
-                                            : rowBgClass || 'bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/80'
+                                            : 'isolate'
                                           : 'bg-inherit'
                                         } ${isPinned
                                           ? 'shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]'
@@ -2310,7 +2335,12 @@ export function BaseDataGrid<T = any>({
                                             : 'justify-start'
                                         } ${widthClass} ${col.cellClassName || ''} ${excelCellClasses}`}
                                     >
-
+                                      {(isPinned || isPinnedRight) && !isSelected && !excelCellClasses.includes("!bg-") && (
+                                        <PinnedCellBackdrop
+                                          tint={rowBgClass}
+                                          hoverTint={highlight ? undefined : "group-hover:bg-slate-50 dark:group-hover:bg-slate-800/80"}
+                                        />
+                                      )}
                                       {isEditing ? (
                                         <ExcelCellEditor
                                           row={row}
@@ -2556,7 +2586,7 @@ export function BaseDataGrid<T = any>({
                             setPageSize(newSize);
                             setPage(1);
                           }}
-                          className={`${compact ? 'h-6.5 text-[11px]' : 'h-7 text-xs'} px-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
+                          className={`${compact ? 'h-[22px] text-xs' : 'h-[23px] text-xs'} px-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500`}
                         >
                           {pageSizeOptions.map((opt) => (
                             <option key={opt} value={opt}>
@@ -2583,7 +2613,7 @@ export function BaseDataGrid<T = any>({
                         type="button"
                         disabled={page <= 1}
                         onClick={() => setPage(1)}
-                        className={`${compact ? 'h-6.5 w-6.5' : 'h-7 w-7'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
+                        className={`${compact ? 'h-[22px] w-6.5' : 'h-[23px] w-[23px]'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
                         title="Trang đầu"
                         aria-label="Trang đầu"
                       >
@@ -2593,7 +2623,7 @@ export function BaseDataGrid<T = any>({
                         type="button"
                         disabled={page <= 1}
                         onClick={() => setPage(Math.max(1, page - 1))}
-                        className={`${compact ? 'h-6.5 w-6.5' : 'h-7 w-7'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
+                        className={`${compact ? 'h-[22px] w-6.5' : 'h-[23px] w-[23px]'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
                         title="Trang trước"
                         aria-label="Trang trước"
                       >
@@ -2606,7 +2636,7 @@ export function BaseDataGrid<T = any>({
                         type="button"
                         disabled={page >= totalPagesCount}
                         onClick={() => setPage(Math.min(totalPagesCount, page + 1))}
-                        className={`${compact ? 'h-6.5 w-6.5' : 'h-7 w-7'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
+                        className={`${compact ? 'h-[22px] w-6.5' : 'h-[23px] w-[23px]'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
                         title="Trang sau"
                         aria-label="Trang sau"
                       >
@@ -2616,7 +2646,7 @@ export function BaseDataGrid<T = any>({
                         type="button"
                         disabled={page >= totalPagesCount}
                         onClick={() => setPage(totalPagesCount)}
-                        className={`${compact ? 'h-6.5 w-6.5' : 'h-7 w-7'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
+                        className={`${compact ? 'h-[22px] w-6.5' : 'h-[23px] w-[23px]'} flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer`}
                         title="Trang cuối"
                         aria-label="Trang cuối"
                       >

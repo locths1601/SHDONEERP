@@ -191,7 +191,7 @@ export const OffboardingListPage: React.FC = () => {
         <PopoverTrigger asChild>
           <button
             type="button"
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
               extraFilterCount > 0
                 ? 'border-blue-300 bg-blue-50 font-semibold text-blue-700 dark:border-blue-700 dark:bg-blue-950/60 dark:text-sky-300'
                 : 'border-transparent bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
@@ -249,7 +249,7 @@ export const OffboardingListPage: React.FC = () => {
         size="icon"
         onClick={() => refetch()}
         disabled={isFetching}
-        className="h-8 w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="h-[26px] w-[26px] text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         aria-label="Làm mới dữ liệu"
         title="Làm mới dữ liệu"
       >

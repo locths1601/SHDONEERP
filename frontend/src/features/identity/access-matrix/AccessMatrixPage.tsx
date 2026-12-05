@@ -9,6 +9,7 @@ import { MembershipEditorModal } from './MembershipEditorModal';
 import { PermissionHoldersModal } from './PermissionHoldersModal';
 import { PermissionMatrixGrid } from './PermissionMatrixGrid';
 import { ScopeMatrixGrid } from './ScopeMatrixGrid';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 type TabId = 'Functional' | 'Business' | 'Scope';
 const TABS: Array<{ id: TabId; label: string; short: string }> = [
@@ -57,6 +58,8 @@ const GroupColumnPicker: React.FC<{ groups: MatrixGroup[]; hidden: string[]; onC
  * người dùng × nhóm với phạm vi dữ liệu.
  */
 export const AccessMatrixPage: React.FC = () => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 300 });
   const isAdmin = useAuthStore((s) => s.isSystemAdmin());
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canAssign = hasPermission('identity.permission.assign');
@@ -174,7 +177,7 @@ export const AccessMatrixPage: React.FC = () => {
             <div className="py-16 text-center text-xs text-slate-400">Chưa chọn nhóm nào để hiển thị — bấm nút <b>Nhóm</b> để chọn.</div>
           ) : tab === 'Scope' ? (
             <>
-              <div className="relative max-h-[calc(100dvh-230px)] min-h-[300px] overflow-auto short:max-h-[calc(100dvh-72px)] short:min-h-[240px]">
+              <div ref={viewportFit.ref} style={viewportFit.style} className="relative min-h-[300px] overflow-auto short:min-h-[240px]">
                 {members.isLoading ? (
                   <div className="py-16 text-center text-xs text-slate-400">Đang tải người dùng…</div>
                 ) : (members.data?.items.length ?? 0) === 0 ? (
@@ -187,7 +190,7 @@ export const AccessMatrixPage: React.FC = () => {
                 onPageChange={(p) => setScopeQuery((q) => ({ ...q, pageNumber: p }))} onPageSizeChange={(size) => setScopeQuery((q) => ({ ...q, pageNumber: 1, pageSize: size }))} />
             </>
           ) : (
-            <div className="relative max-h-[calc(100dvh-210px)] min-h-[300px] overflow-auto short:max-h-[calc(100dvh-72px)] short:min-h-[240px]">
+            <div ref={viewportFit.ref} style={viewportFit.style} className="relative min-h-[300px] overflow-auto short:min-h-[240px]">
               <PermissionMatrixGrid blocks={blocks} groups={groups} current={current} original={original} isAdmin={isAdmin} canAssign={canAssign}
                 onToggle={toggle} onToggleMany={toggleMany} onShowHolders={setHolders} />
             </div>

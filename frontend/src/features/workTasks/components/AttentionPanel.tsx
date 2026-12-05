@@ -98,7 +98,7 @@ export const AttentionPanel: React.FC<{ onOpen: (id: string) => void; className?
               aria-selected={group === g}
               onClick={() => setGroup(g)}
               className={cn(
-                'inline-flex items-center gap-1 h-8 sm:h-6 px-2.5 sm:px-2 rounded-md text-xs sm:text-[11px] font-medium transition-colors',
+                'inline-flex items-center gap-1 h-[26px] sm:h-[20px] px-2 sm:px-1.5 rounded-md text-xs sm:text-[11px] font-medium transition-colors',
                 group === g ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               )}
             >

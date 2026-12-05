@@ -15,7 +15,7 @@ namespace ShdOneErp.Tests.Application;
 
 /// <summary>
 /// Đợt 3 hồ sơ học viên: tên file chuẩn Phụ lục 4A (G21), invoice học phí (G25),
-/// tài chính bảo lãnh & cổng chặn chuyển sang "Nộp trường" (G20/G06), trường/ngành CĐ-ĐH (G17).
+/// tài chính bảo lãnh (G20; cổng G06 đã gỡ 05/12/2026), trường/ngành CĐ-ĐH (G17).
 /// </summary>
 public class StudentFinanceTests
 {
@@ -158,43 +158,35 @@ public class StudentFinanceTests
         db.MasterDataCatalogs.Add(catalog);
         var thu = new MasterDataItem(catalog.Id, "THU_HO_SO", "Thu hồ sơ", displayOrder: 1);
         var kiem = new MasterDataItem(catalog.Id, "KIEM_TRA_HO_SO", "Kiểm tra hồ sơ", displayOrder: 2);
-        var nop = new MasterDataItem(catalog.Id, StudentChecklistWriteService.SponsorGateMilestoneCode, "Nộp trường", displayOrder: 5);
+        var nop = new MasterDataItem(catalog.Id, "NOP_TRUONG", "Nộp trường", displayOrder: 5);
         db.MasterDataItems.AddRange(thu, kiem, nop);
         await db.SaveChangesAsync();
         return (thu.Id, kiem.Id, nop.Id);
     }
 
+    /// <summary>
+    /// Chuyển mốc tự do (quyết định chủ sản phẩm 05/12/2026): không còn cổng G06 "phải có tài chính bảo lãnh
+    /// trước mốc Nộp trường", và lùi mốc không bắt buộc ghi lý do.
+    /// </summary>
     [Fact]
-    public async Task MilestoneGate_BlocksForwardToNopTruong_UntilSchoolSponsorIdentified()
+    public async Task MilestoneChange_NotBlockedBySponsorship_AndBackwardNeedsNoNote()
     {
         await using var db = CreateDb();
         var (user, perm) = BuildAuth(_ => true);
         var checklistSvc = new StudentChecklistWriteService(db, user.Object, perm.Object);
-        var financeSvc = new StudentFinanceWriteService(db, user.Object, perm.Object);
         var partyId = await SeedStudentAsync(db);
         var (thu, kiem, nop) = await SeedMilestonesAsync(db);
 
         (await checklistSvc.ChangeDossierMilestoneAsync(partyId, new ChangeDossierMilestoneRequest { MilestoneItemId = kiem })).Success.Should().BeTrue();
 
-        var blocked = await checklistSvc.ChangeDossierMilestoneAsync(partyId, new ChangeDossierMilestoneRequest { MilestoneItemId = nop });
-        blocked.Success.Should().BeFalse();
-        blocked.ErrorCode.Should().Be("SPONSOR_NOT_IDENTIFIED");
+        // Chưa khai báo hồ sơ tài chính bảo lãnh nào vẫn chuyển tiếp được sang "Nộp trường".
+        var forward = await checklistSvc.ChangeDossierMilestoneAsync(partyId, new ChangeDossierMilestoneRequest { MilestoneItemId = nop });
+        forward.Success.Should().BeTrue(forward.Message);
 
-        // Có người bảo lãnh nhưng chưa có nguồn thu nhập => vẫn chặn.
-        var member = new StudentFamilyMember(partyId, "Nguyễn Văn Cha", Guid.NewGuid());
-        db.StudentFamilyMembers.Add(member);
-        await db.SaveChangesAsync();
-        (await financeSvc.SaveSponsorshipAsync(partyId, "school", new SaveStudentSponsorshipRequest { SponsorFamilyMemberId = member.Id })).Success.Should().BeTrue();
-        (await checklistSvc.ChangeDossierMilestoneAsync(partyId, new ChangeDossierMilestoneRequest { MilestoneItemId = nop })).ErrorCode.Should().Be("SPONSOR_NOT_IDENTIFIED");
-
-        (await financeSvc.SaveSponsorshipAsync(partyId, "School", new SaveStudentSponsorshipRequest { SponsorFamilyMemberId = member.Id, IncomeSource = "Nuôi tôm cua" })).Success.Should().BeTrue();
-        var ok = await checklistSvc.ChangeDossierMilestoneAsync(partyId, new ChangeDossierMilestoneRequest { MilestoneItemId = nop });
-        ok.Success.Should().BeTrue(ok.Message);
-
-        // Lùi mốc không bị cổng chặn.
-        (await financeSvc.DeleteSponsorshipAsync(partyId, "School")).Success.Should().BeTrue();
-        var back = await checklistSvc.ChangeDossierMilestoneAsync(partyId, new ChangeDossierMilestoneRequest { MilestoneItemId = thu, Note = "Trả hồ sơ bổ sung" });
+        // Lùi mốc không ghi chú.
+        var back = await checklistSvc.ChangeDossierMilestoneAsync(partyId, new ChangeDossierMilestoneRequest { MilestoneItemId = thu });
         back.Success.Should().BeTrue(back.Message);
+        db.StudentDossierMilestoneHistories.Count(h => h.PartyId == partyId && h.IsBackward).Should().Be(1);
     }
 
     [Fact]

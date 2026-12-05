@@ -464,7 +464,7 @@ export function AttachmentManager({
                     type="button"
                     onClick={() => handleDownloadFile(att)}
                     disabled={downloadingId === att.id}
-                    className="h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 cursor-pointer"
+                    className="h-[23px] w-[23px] rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 cursor-pointer"
                     title="Tải xuống"
                     aria-label={`Tải xuống ${name}`}
                   >
@@ -478,7 +478,7 @@ export function AttachmentManager({
                     <button
                       type="button"
                       onClick={() => setDeletingAttachment(att)}
-                      className="h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                      className="h-[23px] w-[23px] rounded-md flex items-center justify-center text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                       title="Xóa tệp"
                       aria-label={`Xóa ${name}`}
                     >
@@ -555,7 +555,7 @@ export function AttachmentManager({
               variant="outline"
               size="sm"
               onClick={() => fileInputRef.current?.click()}
-              className="h-8 gap-1.5 text-xs font-medium border-dashed border-slate-300 dark:border-slate-700 hover:border-primary dark:hover:border-primary"
+              className="h-[26px] gap-1.5 text-xs font-medium border-dashed border-slate-300 dark:border-slate-700 hover:border-primary dark:hover:border-primary"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>Đính kèm file</span>
@@ -674,7 +674,7 @@ export function AttachmentManager({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2.5 text-xs gap-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10"
+                    className="h-[26px] px-2.5 text-xs gap-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10"
                     onClick={() => handleViewFile(att)}
                     title="Mở trong tab mới"
                   >
@@ -687,7 +687,7 @@ export function AttachmentManager({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2.5 text-xs gap-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10"
+                    className="h-[26px] px-2.5 text-xs gap-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10"
                     onClick={() => handleDownloadFile(att)}
                     disabled={downloadingId === att.id}
                     title="Tải xuống tệp tin"

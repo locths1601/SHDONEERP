@@ -100,7 +100,7 @@ export const UserGroupList: React.FC = () => {
             e.stopPropagation();
             setMembersGroupId({ id: row.id, name: row.name, scopeType: row.scopeType });
           }}
-          className="inline-flex items-center gap-1.5 h-7 text-xs font-medium tabular-nums text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/80 px-2.5 rounded-md transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-[23px] text-xs font-medium tabular-nums text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/80 px-2.5 rounded-md transition-colors cursor-pointer"
           title="Nhấp để quản lý thành viên và phân bổ phạm vi"
         >
           <Users className="h-3.5 w-3.5" />
@@ -119,7 +119,7 @@ export const UserGroupList: React.FC = () => {
             e.stopPropagation();
             setPermissionsGroupId({ id: row.id, name: row.name });
           }}
-          className="inline-flex items-center gap-1.5 h-7 text-xs font-medium tabular-nums text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/80 px-2.5 rounded-md transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-[23px] text-xs font-medium tabular-nums text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/80 px-2.5 rounded-md transition-colors cursor-pointer"
           title="Nhấp để cấp / chỉnh sửa quyền trực tiếp cho nhóm"
         >
           <Shield className="h-3.5 w-3.5" />
@@ -148,7 +148,7 @@ export const UserGroupList: React.FC = () => {
             onClick={() => setDetailId(row.id)}
             title="Xem chi tiết nhóm"
             aria-label={`Xem chi tiết nhóm ${row.name}`}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400 transition-colors cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400 transition-colors cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5" />
           </button>
@@ -162,7 +162,7 @@ export const UserGroupList: React.FC = () => {
               }}
               title="Chỉnh sửa thông tin nhóm"
               aria-label={`Chỉnh sửa nhóm ${row.name}`}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-400 transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-400 transition-colors cursor-pointer"
             >
               <Edit2 className="h-3.5 w-3.5" />
             </button>
@@ -175,7 +175,7 @@ export const UserGroupList: React.FC = () => {
               disabled={row.isSystem}
               title={row.isSystem ? 'Không thể xóa nhóm hệ thống' : 'Xóa nhóm người dùng'}
               aria-label={`Xóa nhóm ${row.name}`}
-              className={`h-7 w-7 inline-flex items-center justify-center rounded-md transition-colors ${
+              className={`h-[23px] w-[23px] inline-flex items-center justify-center rounded-md transition-colors ${
                 row.isSystem
                   ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
                   : 'text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer'

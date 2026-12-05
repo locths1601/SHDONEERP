@@ -42,7 +42,7 @@ const PREVIEW_DEBOUNCE_MS = 500;
 
 /** Nút chọn kênh dạng segmented (radiogroup). */
 const ChannelSegment: React.FC<{ value: string; onChange: (c: string) => void; disabled?: boolean }> = ({ value, onChange, disabled }) => (
-  <div role="radiogroup" aria-label="Kênh gửi" className="inline-flex h-9 max-w-full rounded-md border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-900 overflow-x-auto [scrollbar-width:none]">
+  <div role="radiogroup" aria-label="Kênh gửi" className="inline-flex h-[30px] max-w-full rounded-md border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-900 overflow-x-auto [scrollbar-width:none]">
     {COMM_CHANNELS.map((c) => (
       <button
         key={c}
@@ -262,7 +262,7 @@ export const SendMessageDrawer: React.FC<Props> = ({ isOpen, onClose, leadId, op
 
             <section className={FORM_SECTION} aria-label="Nội dung">
               {freeAllowed && (
-                <div role="radiogroup" aria-label="Cách soạn" className="inline-flex h-9 rounded-md border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-900">
+                <div role="radiogroup" aria-label="Cách soạn" className="inline-flex h-[30px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-900">
                   {(['template', 'free'] as const).map((m) => (
                     <button
                       key={m}

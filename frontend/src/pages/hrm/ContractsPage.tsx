@@ -146,7 +146,7 @@ export const ContractsPage: React.FC = () => {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap text-xs transition-colors cursor-pointer ${
+              className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap text-xs transition-colors cursor-pointer ${
                 activeAlert
                   ? 'rounded-l-md border border-r-0 border-amber-400 bg-amber-50 px-2.5 font-semibold text-amber-900 hover:bg-amber-100/80 dark:border-amber-500/70 dark:bg-amber-950/50 dark:text-amber-200'
                   : 'rounded-md border border-dashed border-amber-300/90 bg-amber-50/50 px-2.5 font-medium text-amber-800 hover:border-amber-400 hover:bg-amber-100/60 dark:border-amber-700/60 dark:bg-amber-950/25 dark:text-amber-300 dark:hover:bg-amber-950/45'
@@ -201,7 +201,7 @@ export const ContractsPage: React.FC = () => {
             onClick={() => setFilterKind('all')}
             title="Bỏ lọc cảnh báo"
             aria-label="Bỏ lọc cảnh báo"
-            className="inline-flex h-8 w-6 items-center justify-center rounded-r-md border border-amber-400 bg-amber-50 text-amber-700 hover:bg-amber-200/70 hover:text-rose-700 dark:border-amber-500/70 dark:bg-amber-950/50 dark:text-amber-300 cursor-pointer"
+            className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-r-md border border-amber-400 bg-amber-50 text-amber-700 hover:bg-amber-200/70 hover:text-rose-700 dark:border-amber-500/70 dark:bg-amber-950/50 dark:text-amber-300 cursor-pointer"
           >
             <X className="h-3 w-3" />
           </button>
@@ -231,7 +231,7 @@ export const ContractsPage: React.FC = () => {
         size="icon"
         onClick={() => refetch()}
         disabled={isFetching}
-        className="h-8 w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="h-[26px] w-[26px] text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         title="Làm mới dữ liệu"
         aria-label="Làm mới dữ liệu"
       >

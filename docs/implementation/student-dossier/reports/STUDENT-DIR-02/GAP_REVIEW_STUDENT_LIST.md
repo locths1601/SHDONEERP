@@ -163,7 +163,7 @@ Migration: `20261113_0041_StudentDossierBatch3.sql` (đã áp DB dev).
 |---|---|---|
 | G17 | **Đã làm** | Tên trường và ngành trong bảng kết quả học tập CĐ/ĐH (form hồ sơ, lưu/đọc qua SP) |
 | G20 | **Đã làm** | Tab "Tài chính & Invoice" trong Xem nhanh: hồ sơ tài chính bảo lãnh cho **hồ sơ trường** và **hồ sơ visa** — người bảo lãnh (thành viên gia đình hoặc người khác), nguồn thu nhập/nghề nghiệp, ngày dựng, người thực hiện, file dựng đính kèm (`Std_StudentSponsorshipFiles`) |
-| G06 | **Đã làm** | Chặn chuyển **tiến** sang mốc "Nộp trường" trở đi (đơn lẻ và hàng loạt) khi hồ sơ trường chưa có người bảo lãnh + nguồn thu nhập (`SPONSOR_NOT_IDENTIFIED`); lùi mốc không bị chặn |
+| G06 | **Đã gỡ 05/12/2026** (chủ sản phẩm bỏ ràng buộc chuyển mốc) | Trước đây: chặn chuyển **tiến** sang mốc "Nộp trường" trở đi (đơn lẻ và hàng loạt) khi hồ sơ trường chưa có người bảo lãnh + nguồn thu nhập (`SPONSOR_NOT_IDENTIFIED`); lùi mốc không bị chặn |
 | G21 | **Đã làm** | Tải bản scan từng hạng mục với tên file chuẩn Phụ lục 4A (`02. Passport_TRAN THI MY DINH.pdf`); nút "Tải bộ hồ sơ (ZIP)" theo học viên, thư mục theo giai đoạn, lọc theo giai đoạn / chỉ file Đạt, chống trùng tên & ZIP traversal; quyền `student.directory.export`. Hạng mục chưa có mẫu tên: `{STT}. {Tên hạng mục}_{HỌ TÊN}` |
 | G25 | **Đã làm** | Trang **Invoice & thanh toán** (`/student-invoices`) thay sheet Excel: KPI chưa thanh toán / quá hạn / đến hạn 7 ngày / đã thanh toán (kèm tổng VNĐ), lọc trạng thái–hạn–kỳ–trường, tìm theo mã/tên/số invoice; ghi nhận invoice theo học viên, đính kèm file invoice & chứng từ chuyển tiền; chống trùng số invoice (cùng học viên hoặc cùng trường) |
 

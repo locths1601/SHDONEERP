@@ -145,7 +145,7 @@ export function ListToolbar({
           className
         )}
       >
-        {/* Đúng 1 hàng duy nhất (Rule 25 mục 4–5): mọi điều khiển trên thanh dùng cỡ `sm` (24px / h-6) và bo góc `rounded-md`. */}
+        {/* Đúng 1 hàng duy nhất (Rule 25 mục 4–5): mọi điều khiển trên thanh dùng cỡ `sm` (26px / h-[26px]) và bo góc `rounded-md`. */}
         <div
           className={cn(
             density === 'compact' ? 'h-8 px-2' : 'h-9 short:h-8 px-2 sm:px-2.5',
@@ -176,7 +176,7 @@ export function ListToolbar({
                     variant="outline"
                     size="sm"
                     className={cn(
-                      'h-6 px-2 text-[11px] font-medium gap-1 shrink-0 rounded-md',
+                      'h-[26px] px-2 text-xs font-medium gap-1 shrink-0 rounded-md',
                       activeFilterCount > 0 &&
                         'border-primary/60 text-primary bg-primary-soft/70'
                     )}
@@ -241,7 +241,7 @@ export function ListToolbar({
               <div
                 role="group"
                 aria-label="Chế độ hiển thị"
-                className="inline-flex items-center p-0.5 h-6 rounded-md border border-slate-200/90 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90"
+                className="inline-flex items-center p-0.5 h-[26px] rounded-md border border-slate-200/90 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90"
               >
                 {viewModes.map((vm) => {
                   const isActive = activeViewMode === vm.key;
@@ -254,7 +254,7 @@ export function ListToolbar({
                           aria-label={vm.label}
                           onClick={() => onViewModeChange?.(vm.key)}
                           className={cn(
-                            'inline-flex items-center gap-1 h-5 px-2 text-[11px] rounded-md font-medium transition-all cursor-pointer',
+                            'inline-flex items-center gap-1 h-[22px] px-2 text-xs rounded-md font-medium transition-all cursor-pointer',
                             isActive
                               ? 'bg-card text-primary shadow-2xs font-semibold'
                               : 'text-muted-foreground hover:text-foreground'
@@ -288,7 +288,7 @@ export function ListToolbar({
                     type="button"
                     aria-label={density === 'compact' ? 'Chuyển sang mật độ tiêu chuẩn' : 'Chuyển sang mật độ thu gọn'}
                     onClick={() => onDensityChange(density === 'compact' ? 'normal' : 'compact')}
-                    className="h-6 w-6 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shadow-2xs transition-colors cursor-pointer"
+                    className="h-[26px] w-[26px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shadow-2xs transition-colors cursor-pointer"
                   >
                     {density === 'compact' ? (
                       <Minimize2 className="w-3.5 h-3.5 text-primary" />
@@ -316,7 +316,7 @@ export function ListToolbar({
                 disabled={isRefreshing}
                 title="Làm mới dữ liệu"
                 aria-label="Làm mới dữ liệu"
-                className="h-6 w-6 p-0 shrink-0"
+                className="h-[26px] w-[26px] p-0 shrink-0"
               >
                 <RefreshCw className={cn('w-3.5 h-3.5', isRefreshing && 'animate-spin')} />
               </Button>
@@ -337,7 +337,7 @@ export function ListToolbar({
                             onClick={act.onClick}
                             disabled={act.disabled}
                             aria-label={act.tooltip || act.label}
-                            className="h-6 w-6 p-0 shrink-0"
+                            className="h-[26px] w-[26px] p-0 shrink-0"
                           >
                             {act.icon}
                           </Button>
@@ -362,7 +362,7 @@ export function ListToolbar({
                             size="sm"
                             onClick={act.onClick}
                             disabled={act.disabled}
-                            className="h-6 px-2.5 text-[11px] font-medium gap-1 shrink-0 whitespace-nowrap"
+                            className="h-[26px] px-2.5 text-xs font-medium gap-1 shrink-0 whitespace-nowrap"
                           >
                             {act.icon}
                             <span>{act.label}</span>
@@ -377,7 +377,7 @@ export function ListToolbar({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-6 w-6 p-0 shrink-0"
+                            className="h-[26px] w-[26px] p-0 shrink-0"
                             title="Thao tác khác"
                             aria-label="Thao tác khác"
                           >
@@ -413,7 +413,7 @@ export function ListToolbar({
                 size="sm"
                 onClick={(primaryAction as PrimaryActionItem).onClick}
                 className={cn(
-                  'h-6 px-3 text-[11px] font-semibold gap-1 rounded-md shrink-0 whitespace-nowrap',
+                  'h-[26px] px-3 text-xs font-semibold gap-1 rounded-md shrink-0 whitespace-nowrap',
                   (primaryAction as PrimaryActionItem).className
                 )}
               >

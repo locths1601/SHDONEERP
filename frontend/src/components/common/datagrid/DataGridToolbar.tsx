@@ -92,6 +92,8 @@ export interface DataGridToolbarProps<T = any> {
   conditionalRules?: ConditionalColorRule[];
   onConditionalRulesChange?: (rules: ConditionalColorRule[]) => void;
   enableConditionalFormatting?: boolean;
+  /** Hiện nút "Bộ lọc dữ liệu nâng cao". Mặc định tắt. */
+  enableAdvancedFilter?: boolean;
   /** Dữ liệu của grid — dùng để gợi ý giá trị danh mục & đếm số dòng khớp quy tắc tô màu */
   data?: T[];
 
@@ -150,6 +152,7 @@ export function DataGridToolbar<T = any>({
   onSearchQueryChange,
   filters = [],
   onFiltersChange,
+  enableAdvancedFilter = false,
   columnFilters = {},
   onColumnFiltersChange,
   totalCount,
@@ -215,8 +218,8 @@ export function DataGridToolbar<T = any>({
   });
 
   const toolbarBtnClass = compact
-    ? 'h-7 px-1.5 inline-flex items-center gap-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0'
-    : 'h-7 px-2 inline-flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0';
+    ? 'h-[26px] px-1.5 inline-flex items-center gap-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0'
+    : 'h-[26px] px-2 inline-flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0';
   // Khi trang cha tích hợp sẵn tìm kiếm/bộ lọc/tab vào cùng hàng toolbar (extraLeft),
   // ẩn nhãn chữ các nút công cụ bảng dưới 2xl để chừa không gian cho khu vực lọc chính (Rule 25).
   const toolLabelClass = extraLeft ? 'hidden 2xl:inline' : 'hidden md:inline';
@@ -240,7 +243,7 @@ export function DataGridToolbar<T = any>({
                   placeholder="Tìm nhanh..."
                   value={searchQuery}
                   onChange={(e) => onSearchQueryChange(e.target.value)}
-                  className={`${compact ? 'h-6.5 pl-6.5 pr-5 w-32 sm:w-40 text-xs' : 'h-7 pl-7 pr-6 w-36 sm:w-44 text-xs'} rounded-md border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:bg-white dark:focus:bg-slate-900 transition-all`}
+                  className={`${compact ? 'h-[22px] pl-6.5 pr-5 w-32 sm:w-40 text-xs' : 'h-[23px] pl-7 pr-6 w-36 sm:w-44 text-xs'} rounded-md border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:bg-white dark:focus:bg-slate-900 transition-all`}
                 />
                 {searchQuery && (
                   <button
@@ -259,7 +262,7 @@ export function DataGridToolbar<T = any>({
             {extraFilters}
 
             {/* 1. Bộ lọc nâng cao theo kiểu dữ liệu (AdvancedFilterPopover) */}
-            {onFiltersChange && (
+            {enableAdvancedFilter && onFiltersChange && (
               <AdvancedFilterPopover
                 columns={columns}
                 appliedFilters={filters}
@@ -346,7 +349,7 @@ export function DataGridToolbar<T = any>({
                       placeholder="Tìm tên cột..."
                       value={columnSearch}
                       onChange={(e) => setColumnSearch(e.target.value)}
-                      className="w-full h-7 px-2 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-[23px] px-2 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
                   </div>
                 )}
@@ -521,7 +524,7 @@ export function DataGridToolbar<T = any>({
                             field: e.target.value,
                           })
                         }
-                        className="w-full h-8 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-medium focus:ring-1 focus:ring-blue-500 outline-none"
+                        className="w-full h-[26px] px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-medium focus:ring-1 focus:ring-blue-500 outline-none"
                       >
                         <option value="">Mặc định (Không sắp xếp)</option>
                         {sortableColumns.map((col) => (
@@ -538,7 +541,7 @@ export function DataGridToolbar<T = any>({
                         <button
                           type="button"
                           onClick={() => onSortChange({ ...sortState, direction: 'asc' })}
-                          className={`h-7 px-2 rounded-md text-xs font-semibold border transition-all cursor-pointer ${sortState.direction === 'asc'
+                          className={`h-[23px] px-2 rounded-md text-xs font-semibold border transition-all cursor-pointer ${sortState.direction === 'asc'
                             ? 'bg-blue-50 border-blue-500 text-blue-600 dark:bg-blue-950/60 dark:border-blue-700 dark:text-sky-400'
                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                             }`}
@@ -548,7 +551,7 @@ export function DataGridToolbar<T = any>({
                         <button
                           type="button"
                           onClick={() => onSortChange({ ...sortState, direction: 'desc' })}
-                          className={`h-7 px-2 rounded-md text-xs font-semibold border transition-all cursor-pointer ${sortState.direction === 'desc'
+                          className={`h-[23px] px-2 rounded-md text-xs font-semibold border transition-all cursor-pointer ${sortState.direction === 'desc'
                             ? 'bg-blue-50 border-blue-500 text-blue-600 dark:bg-blue-950/60 dark:border-blue-700 dark:text-sky-400'
                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                             }`}
@@ -741,7 +744,7 @@ export function DataGridToolbar<T = any>({
           <div className={`flex items-center ${compact ? 'gap-1 pl-1.5' : 'gap-1.5 sm:gap-2 pl-2 sm:pl-3'} shrink-0 z-10 bg-white dark:bg-slate-900 border-l border-slate-100 dark:border-slate-800 shadow-[-12px_0_12px_-6px_rgba(0,0,0,0.06)] dark:shadow-[-12px_0_12px_-6px_rgba(0,0,0,0.4)]`}>
             {/* Segmented Switch View Mode (Grid / Kanban / Table) thiết kế liền khối siêu mỏng h-7 text-xs */}
             {viewModes && viewModes.length > 0 && (
-              <div className={`inline-flex items-center p-0.5 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 ${compact ? 'h-6.5' : 'h-7'} shadow-2xs shrink-0`}>
+              <div className={`inline-flex items-center p-0.5 rounded-md border border-slate-200/90 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 ${compact ? 'h-[23px]' : 'h-[26px]'} shadow-2xs shrink-0`}>
                 {viewModes.map((vm) => {
                   const isActive = activeViewMode === vm.key;
                   return (
@@ -796,7 +799,7 @@ export function DataGridToolbar<T = any>({
                         type="button"
                         disabled={!canUndo}
                         onClick={onUndo}
-                        className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-35 shadow-2xs transition-colors cursor-pointer shrink-0"
+                        className="h-[25px] w-6 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-35 shadow-2xs transition-colors cursor-pointer shrink-0"
                         title="Hoàn tác (Ctrl+Z)"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -817,7 +820,7 @@ export function DataGridToolbar<T = any>({
                   <button
                     type="button"
                     onClick={onOpenFindReplace}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
+                    className="h-[26px] w-[26px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
                     title="Tìm kiếm & Thay thế (Ctrl+F)"
                   >
                     <Search className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
@@ -836,7 +839,7 @@ export function DataGridToolbar<T = any>({
                   <button
                     type="button"
                     onClick={onToggleFormulaBar}
-                    className={`h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0 font-serif font-bold italic text-xs ${
+                    className={`h-[26px] w-[26px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0 font-serif font-bold italic text-xs ${
                       showFormulaBar
                         ? 'bg-blue-50 dark:bg-blue-950/70 border-blue-400 text-blue-600 dark:text-blue-400 shadow-xs'
                         : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60'
@@ -864,7 +867,7 @@ export function DataGridToolbar<T = any>({
                   <button
                     type="button"
                     onClick={onImportCsv}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
+                    className="h-[26px] w-[26px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
                     title="Import dữ liệu Excel/CSV"
                   >
                     <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -884,7 +887,7 @@ export function DataGridToolbar<T = any>({
                   <button
                     type="button"
                     onClick={onRefresh}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
+                    className="h-[26px] w-[26px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
                     title="Nạp lại dữ liệu"
                     aria-label="Nạp lại dữ liệu"
                   >
@@ -904,7 +907,7 @@ export function DataGridToolbar<T = any>({
                   <button
                     type="button"
                     onClick={onExportCsv}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
+                    className="h-[26px] w-[26px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-2xs transition-colors cursor-pointer shrink-0"
                     title="Export Excel"
                     aria-label="Export Excel"
                   >
@@ -922,7 +925,7 @@ export function DataGridToolbar<T = any>({
               <button
                 type="button"
                 onClick={onAddNew}
-                className="h-8 px-3 text-xs gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-xs inline-flex items-center shrink-0 cursor-pointer whitespace-nowrap"
+                className="h-[26px] px-3 text-xs gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md shadow-xs inline-flex items-center shrink-0 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{addNewLabel}</span>

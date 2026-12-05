@@ -12,6 +12,7 @@ import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { hrmDate, hrmMoney, todayIso } from '@/lib/hrmFormat';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 /**
  * Cột tùy chọn dùng chung cho các lưới phân hệ HRM: người dùng bật / tắt ở nút "Cột", lựa chọn lưu theo trình duyệt.
@@ -76,7 +77,7 @@ export function ColumnPicker<T>({ columns, state }: { columns: GridColumn<T>[]; 
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-8 w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          className="relative h-[26px] w-[26px] text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           aria-label={`Chọn cột hiển thị (đang hiện ${state.visible.length}/${columns.length} cột)`}
           title={`Cột hiển thị (${state.visible.length}/${columns.length} cột)`}
         >
@@ -257,6 +258,8 @@ export function HrmDataTable<T>({
   /** Chân lưới thay cho "Tổng số bản ghi" — truyền `ServerPagination` để chân lưới và phân trang là một hàng (Rule 25 mục 6). */
   footer?: React.ReactNode;
 }) {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ enabled: fit, minHeight: 240, shortMinHeight: 200 });
   const integratedToolbar = Boolean(toolbarExtraLeft || toolbarExtraRight);
   const isMobile = useMediaQuery('(max-width: 639px)');
   const [localSortState, setLocalSortState] = useState<DataGridSortState>({
@@ -372,13 +375,9 @@ export function HrmDataTable<T>({
 
   return (
     <div
-      className={
-        fit
-          ? integratedToolbar
-            ? 'w-full max-h-[calc(100dvh-210px)] min-h-[240px] short:max-h-[calc(100dvh-170px)] short:min-h-[200px] flex flex-col'
-            : 'w-full max-h-[calc(100dvh-285px)] min-h-[240px] short:max-h-[calc(100dvh-252px)] short:min-h-[200px] flex flex-col'
-          : 'w-full min-h-[320px] flex flex-col'
-      }
+      ref={viewportFit.ref}
+      style={viewportFit.style}
+      className={fit ? 'w-full min-h-[240px] short:min-h-[200px] flex flex-col' : 'w-full min-h-[320px] flex flex-col'}
     >
       <BaseDataGrid<T>
         compact={!integratedToolbar}

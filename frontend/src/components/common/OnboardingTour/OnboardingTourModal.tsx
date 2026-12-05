@@ -222,7 +222,7 @@ export function OnboardingTourModal({
               type="button"
               onClick={handleSkip}
               aria-label="Đóng hướng dẫn"
-              className="-mr-2 -mt-2 flex h-9 w-9 flex-none items-center justify-center rounded-lg text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="-mr-2 -mt-2 flex h-[30px] w-[30px] flex-none items-center justify-center rounded-md text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <X className="h-5 w-5" />
             </button>

@@ -121,7 +121,7 @@ export const HrmBulkActionToolbar: React.FC<Props> = ({
                 type="button"
                 onClick={a.onClick}
                 title={a.label}
-                className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex h-[23px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors cursor-pointer ${
                   a.primary
                     ? 'bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500'
                     : 'text-slate-700 hover:bg-white/80 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -140,7 +140,7 @@ export const HrmBulkActionToolbar: React.FC<Props> = ({
         onClick={onClear}
         title="Bỏ chọn tất cả"
         aria-label="Bỏ chọn tất cả"
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-white/80 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
+        className="inline-flex h-[23px] w-[23px] shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-white/80 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
       >
         <X className="h-4 w-4" />
       </button>

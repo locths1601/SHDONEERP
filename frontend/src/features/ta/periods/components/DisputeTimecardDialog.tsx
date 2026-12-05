@@ -85,7 +85,7 @@ export function DisputeTimecardDialog({ confirmation, busy, onClose, onSubmit }:
                     aria-label={`${weekday} ${label}`}
                     onClick={() => toggle(day)}
                     className={cn(
-                      'flex h-[27px] items-center justify-center gap-1 rounded-md border text-xs tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+                      'flex h-[30px] items-center justify-center gap-1 rounded-md border text-[13px] tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
                       selected
                         ? 'border-rose-500 bg-rose-50 font-semibold text-rose-700 dark:border-rose-400 dark:bg-rose-950/40 dark:text-rose-300'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',

@@ -144,7 +144,7 @@ export const LegalEntityList: React.FC = () => {
           <button
             type="button"
             onClick={() => setDetailEntityId(row.id)}
-            className="h-7 w-7 inline-flex items-center justify-center text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
             title="Xem chi tiết"
             aria-label={`Xem chi tiết ${row.name}`}
           >
@@ -154,7 +154,7 @@ export const LegalEntityList: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenEdit(row)}
-              className="h-7 w-7 inline-flex items-center justify-center text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
               title="Chỉnh sửa"
               aria-label={`Chỉnh sửa ${row.name}`}
             >
@@ -165,7 +165,7 @@ export const LegalEntityList: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenDelete(row)}
-              className="h-7 w-7 inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors cursor-pointer"
               title="Xóa pháp nhân"
               aria-label={`Xóa ${row.name}`}
             >

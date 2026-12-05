@@ -105,6 +105,8 @@ public partial class ShdOneErpDbContext : DbContext, IShdOneErpDbContext
     // Admission & Visa
     public DbSet<StudentApplication> StudentApplications => Set<StudentApplication>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
+    public DbSet<VisaCase> VisaCases => Set<VisaCase>();
+    public DbSet<VisaAttempt> VisaAttempts => Set<VisaAttempt>();
     public DbSet<ApplicationDocumentLink> ApplicationDocumentLinks => Set<ApplicationDocumentLink>();
 
     // Foundation Platform
@@ -276,6 +278,8 @@ public partial class ShdOneErpDbContext : DbContext, IShdOneErpDbContext
         modelBuilder.ApplyConfiguration(new StudentApplicationConfiguration());
         modelBuilder.ApplyConfiguration(new ChecklistItemConfiguration());
         modelBuilder.ApplyConfiguration(new ApplicationDocumentLinkConfiguration());
+        modelBuilder.ApplyConfiguration(new VisaCaseConfiguration());
+        modelBuilder.ApplyConfiguration(new VisaAttemptConfiguration());
 
         // Apply Configurations - Foundation Platform
         modelBuilder.ApplyConfiguration(new AuditLogConfiguration());

@@ -65,7 +65,7 @@ const writeRemembered = (userId: string | null | undefined, pipelineId: string) 
 };
 
 const ViewTypeToggle: React.FC<{ value: SavedViewType; onChange: (v: SavedViewType) => void }> = ({ value, onChange }) => (
-  <div role="radiogroup" aria-label="Kiểu hiển thị" className="inline-flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
+  <div role="radiogroup" aria-label="Kiểu hiển thị" className="inline-flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
     {(
       [
         { v: 'Kanban' as const, label: 'Kanban', icon: Columns3 },
@@ -265,7 +265,7 @@ export const OpportunityWorkspacePage: React.FC = () => {
           onBlur={() => searchText.trim() !== q && update({ q: searchText.trim() || null })}
           placeholder="Tìm mã, tên học sinh…"
           aria-label="Tìm cơ hội"
-          className="w-full h-8 pl-8 pr-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
+          className="w-full h-[26px] pl-8 pr-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
         />
         {searchText && (
           <button
@@ -374,7 +374,7 @@ export const OpportunityWorkspacePage: React.FC = () => {
         <BlockSkeleton blocks={2} />
       ) : mode === 'Kanban' ? (
         <>
-          <div className="h-9 px-2 sm:px-3 flex items-center rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 min-w-0 overflow-x-auto [scrollbar-width:none]">
+          <div className="h-[30px] px-2 sm:px-3 flex items-center rounded-md border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 min-w-0 overflow-x-auto [scrollbar-width:none]">
             {toolbar}
           </div>
           {renderKanban()}

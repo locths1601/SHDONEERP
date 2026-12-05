@@ -120,7 +120,7 @@ export const ActionPermissionMappingViewer: React.FC = () => {
         onResetFilters={() => setFilter((prev) => ({ ...prev, moduleId: '' }))}
         extraActions={
           <span
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/40 text-xs font-semibold text-blue-700 dark:text-sky-300 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-md border border-blue-200 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/40 text-xs font-semibold text-blue-700 dark:text-sky-300 whitespace-nowrap shrink-0"
             title="Bản đồ Ánh xạ: Phân hệ → Tính năng → Hành động → Quyền (GBAC). Danh mục metadata tập trung quy định quyền hạn vận hành của từng thao tác nghiệp vụ; phân quyền runtime (GBAC) đối chiếu trực tiếp mã quyền này từ Identity Permission Engine."
           >
             <FileCheck className="w-3.5 h-3.5" />

@@ -231,7 +231,7 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
                   max={kind === 'number' ? 100 : undefined}
                   value={(filters[key] as string | number | undefined) ?? ''}
                   onChange={(e) => onFilterChange({ [key]: parse(e.target.value), pageNumber: 1 })}
-                  className="w-full h-8 px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
+                  className="w-full h-[26px] px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
                 />
               </label>
             ))}

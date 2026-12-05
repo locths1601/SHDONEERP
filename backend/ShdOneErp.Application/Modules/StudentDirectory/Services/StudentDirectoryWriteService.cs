@@ -1011,10 +1011,23 @@ public class StudentDirectoryWriteService : IStudentDirectoryWriteService
     // DOCUMENTS (BR08 / BR11)
     // ==================================================================
 
-    public async Task<Result<IReadOnlyList<StudentDirectoryDocumentDto>>> UploadDocumentsAsync(
+    public Task<Result<IReadOnlyList<StudentDirectoryDocumentDto>>> UploadDocumentsAsync(
         Guid partyId,
         IReadOnlyList<IStudentDocumentUpload> files,
         CancellationToken cancellationToken = default)
+        => UploadDocumentsCoreAsync(partyId, files, allowScanImages: false, cancellationToken);
+
+    public Task<Result<IReadOnlyList<StudentDirectoryDocumentDto>>> UploadChecklistScanAsync(
+        Guid partyId,
+        IStudentDocumentUpload file,
+        CancellationToken cancellationToken = default)
+        => UploadDocumentsCoreAsync(partyId, new[] { file }, allowScanImages: true, cancellationToken);
+
+    private async Task<Result<IReadOnlyList<StudentDirectoryDocumentDto>>> UploadDocumentsCoreAsync(
+        Guid partyId,
+        IReadOnlyList<IStudentDocumentUpload> files,
+        bool allowScanImages,
+        CancellationToken cancellationToken)
     {
         if (files is null || files.Count == 0)
         {
@@ -1043,7 +1056,7 @@ public class StudentDirectoryWriteService : IStudentDirectoryWriteService
         // Kiểm tra toàn bộ tệp TRƯỚC khi ghi bất kỳ tệp nào => không để lại tài liệu mồ côi.
         foreach (var file in files)
         {
-            var fileError = await ValidateFileAsync(file, cancellationToken);
+            var fileError = await ValidateFileAsync(file, allowScanImages, cancellationToken);
             if (fileError is not null)
                 return Result<IReadOnlyList<StudentDirectoryDocumentDto>>.Fail("INVALID_FILE", fileError);
         }
@@ -1060,7 +1073,7 @@ public class StudentDirectoryWriteService : IStudentDirectoryWriteService
                 var stored = await _documentStorage.StoreDocumentAsync(
                     stream,
                     file.FileName,
-                    file.ContentType,
+                    StoredContentType(file, allowScanImages),
                     DataClassification.Confidential,
                     profile.LegalEntityId,
                     _currentUser.UserId ?? Guid.Empty,
@@ -1096,7 +1109,7 @@ public class StudentDirectoryWriteService : IStudentDirectoryWriteService
                 DocumentId = documentId,
                 Title = file.FileName,
                 OriginalFileName = file.FileName,
-                ContentType = file.ContentType,
+                ContentType = StoredContentType(file, allowScanImages),
                 FileSizeBytes = file.Length,
                 Sha256Checksum = string.Empty,
                 DocumentCategory = StudentDocumentCategory,
@@ -2311,14 +2324,29 @@ public class StudentDirectoryWriteService : IStudentDirectoryWriteService
         }
     }
 
+    /// <summary>
+    /// Ảnh bản scan lưu với kiểu nội dung chuẩn theo phần mở rộng (đã kiểm chữ ký), không tin Content-Type client gửi.
+    /// </summary>
+    private static string StoredContentType(IStudentDocumentUpload file, bool allowScanImages)
+    {
+        var extension = Path.GetExtension(file.FileName) ?? string.Empty;
+        return allowScanImages && StudentFileSignature.ScanImageContentTypes.TryGetValue(extension, out var type)
+            ? type
+            : file.ContentType;
+    }
+
     /// <summary>BR08: whitelist extension + magic bytes + giới hạn kích thước.</summary>
-    private async Task<string?> ValidateFileAsync(IStudentDocumentUpload file, CancellationToken cancellationToken)
+    private async Task<string?> ValidateFileAsync(IStudentDocumentUpload file, bool allowScanImages, CancellationToken cancellationToken)
     {
         var extension = Path.GetExtension(file.FileName)?.ToLowerInvariant() ?? string.Empty;
+        var isScanImage = allowScanImages && StudentFileSignature.ScanImageContentTypes.ContainsKey(extension);
 
-        if (!_uploadOptions.AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        if (!isScanImage && !_uploadOptions.AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
         {
-            return $"Định dạng tệp '{extension}' không được phép. Chỉ chấp nhận: {string.Join(", ", _uploadOptions.AllowedExtensions)}.";
+            var allowed = allowScanImages
+                ? _uploadOptions.AllowedExtensions.Concat(StudentFileSignature.ScanImageContentTypes.Keys)
+                : _uploadOptions.AllowedExtensions;
+            return $"Định dạng tệp '{extension}' không được phép. Chỉ chấp nhận: {string.Join(", ", allowed)}.";
         }
 
         if (file.Length <= 0)

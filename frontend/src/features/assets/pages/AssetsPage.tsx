@@ -429,7 +429,8 @@ export const AssetsPage: React.FC = () => {
           onSearchQueryChange={setSearchText}
           onRefresh={() => refetch()}
           onRowClick={(row) => setDetailAssetId(row.id)}
-          className="min-h-[360px] max-h-[calc(100dvh-200px)] short:min-h-[240px] short:max-h-[calc(100dvh-72px)]"
+          fitViewport
+        className="min-h-[360px] short:min-h-[240px]"
           toolbarExtraLeft={
             <div className="flex items-center gap-2 shrink-0">
               <CustomSelect

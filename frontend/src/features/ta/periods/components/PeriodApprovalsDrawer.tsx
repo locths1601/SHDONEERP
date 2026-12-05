@@ -125,7 +125,7 @@ export function PeriodApprovalsDrawer({ period, onClose }: Props) {
             <span className="min-w-0 flex-1 truncate text-xs text-slate-600 dark:text-slate-300" title="Kỳ chỉ khóa được khi mọi đơn vị đã duyệt">
               {approvalProgress(items)}
             </span>
-            <Button variant="outline" className="w-[27px] shrink-0 px-0" title="Làm mới" aria-label="Làm mới bảng công đơn vị" onClick={() => refetch()}>
+            <Button variant="outline" className="w-[30px] shrink-0 px-0" title="Làm mới" aria-label="Làm mới bảng công đơn vị" onClick={() => refetch()}>
               <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             </Button>
             {approving && (

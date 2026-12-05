@@ -87,7 +87,7 @@ export const BusinessUnitList: React.FC = () => {
             title="Xem chi tiết"
             aria-label={`Xem ${row.code}`}
             onClick={() => setDetailId(row.id)}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400 transition-colors cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-sky-400 transition-colors cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5" />
           </button>
@@ -100,7 +100,7 @@ export const BusinessUnitList: React.FC = () => {
                 setEditing(row);
                 setFormOpen(true);
               }}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-400 transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-400 transition-colors cursor-pointer"
             >
               <Edit2 className="h-3.5 w-3.5" />
             </button>
@@ -111,7 +111,7 @@ export const BusinessUnitList: React.FC = () => {
               title="Ngừng hoạt động"
               aria-label={`Ngừng ${row.code}`}
               onClick={() => setDeleting(row)}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>

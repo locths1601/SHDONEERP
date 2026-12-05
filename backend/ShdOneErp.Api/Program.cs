@@ -159,6 +159,9 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials()
+              // Frontend chạy khác cổng với API: không khai báo thì trình duyệt giấu các header này,
+              // tệp tải về mất tên file chuẩn do máy chủ đặt và mất số tệp trong ZIP.
+              .WithExposedHeaders("Content-Disposition", "X-File-Count")
               // Mọi request có header Authorization đều kèm một OPTIONS preflight; cho trình duyệt
               // ghi nhớ kết quả để không nhân đôi số round-trip mỗi lần tải màn hình.
               .SetPreflightMaxAge(TimeSpan.FromHours(2));

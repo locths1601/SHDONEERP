@@ -124,7 +124,7 @@ export function EnumFilterDropdown<T = any>({
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="h-8 w-full px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 flex items-center justify-between gap-1 hover:bg-slate-50 dark:hover:bg-slate-750 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
+            className="h-[26px] w-full px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 flex items-center justify-between gap-1 hover:bg-slate-50 dark:hover:bg-slate-750 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
             aria-label="Chọn danh mục lọc"
           >
             <span className="truncate text-left font-medium">
@@ -145,7 +145,7 @@ export function EnumFilterDropdown<T = any>({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm kiếm..."
-              className="w-full h-7 pl-6 pr-6 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full h-[23px] pl-6 pr-6 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
             {search && (
               <button

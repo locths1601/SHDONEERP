@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Clock,
   Download,
+  Eye,
   FileArchive,
   FileWarning,
   Hourglass,
@@ -24,6 +25,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import { studentFinanceService } from '../../studentFinance/service';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
+import { IconButton } from '@/components/common/IconButton';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { Input, Textarea } from '@/components/common/Input';
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge';
@@ -294,7 +296,8 @@ export const StudentChecklistPanel: React.FC<Props> = ({ partyId, canManage }) =
         <>
           {/* ===== Tổng quan: bộ checklist + tiến độ ===== */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 p-4">
+            {/* Panel nằm trong cột hẹp hơn màn hình (trang 360 ở 1024px, cửa sổ hồ sơ du học): chia 2 cột từ xl. */}
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 p-4">
               <div className="min-w-0 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -326,10 +329,10 @@ export const StudentChecklistPanel: React.FC<Props> = ({ partyId, canManage }) =
                 </div>
               </div>
 
-              <div className="lg:w-56 lg:border-l lg:pl-4 border-slate-100 dark:border-slate-800">{enrollmentField}</div>
+              <div className="xl:w-56 xl:border-l xl:pl-4 border-slate-100 dark:border-slate-800">{enrollmentField}</div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-100 dark:bg-slate-800 border-t border-slate-100 dark:border-slate-800 [&>*]:bg-white dark:[&>*]:bg-slate-900">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-slate-100 dark:bg-slate-800 border-t border-slate-100 dark:border-slate-800 [&>*]:bg-white dark:[&>*]:bg-slate-900">
               <div className="px-3 sm:px-4 py-2.5 min-w-0">
                 <div className="text-[11px] text-slate-500 flex items-center gap-1"><Clock className="w-3 h-3" /> Giai đoạn hiện tại</div>
                 <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 truncate">{data.currentStageName ?? '—'}</div>
@@ -373,7 +376,7 @@ export const StudentChecklistPanel: React.FC<Props> = ({ partyId, canManage }) =
                     className={cn('shrink-0 gap-1.5', !active && (f.tone || 'text-slate-600 dark:text-slate-300'))}
                     onClick={() => setFilter(f.key)}>
                     {f.label}
-                    <span className={cn('tabular-nums text-[10px] px-1.5 rounded-full', active ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800')}>
+                    <span className={cn('tabular-nums text-[11px] px-1.5 rounded-full', active ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800')}>
                       {filterCounts[f.key]}
                     </span>
                   </Button>
@@ -531,7 +534,8 @@ const ChecklistItemRow: React.FC<RowProps> = ({ item, canManage, isEditing, onEd
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
                   className="font-medium text-[13px] text-slate-900 dark:text-slate-100"
-                  title={item.fileNamePattern ? `Tên file: ${item.fileNamePattern}` : undefined}
+                  title={[item.requirement, item.fileNamePattern ? `Tên file: ${item.fileNamePattern}` : '']
+                    .filter(Boolean).join('\n') || undefined}
                 >
                   {item.documentName}
                 </span>
@@ -541,14 +545,18 @@ const ChecklistItemRow: React.FC<RowProps> = ({ item, canManage, isEditing, onEd
                   <StatusBadge status="Later" label="Bổ sung sau" tone="neutral" size="sm" />
                 )}
               </div>
-              {item.requirement && <p className="text-[11px] text-slate-500 mt-0.5 break-words">{item.requirement}</p>}
+              {/* Yêu cầu là chữ tĩnh của mẫu: nằm trong tooltip tên hồ sơ, không thành dòng phụ (Rule 25 §6). */}
+              {item.requirement && <span className="sr-only">{item.requirement}</span>}
             </div>
 
             <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end sm:shrink-0 sm:text-right">
               <StatusBadge status={item.status} label={ITEM_STATUS_LABELS[item.status]} tone={STATUS_TONE[item.status]} size="sm" />
-              <div className={`text-[11px] ${item.isOverdue ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500'}`}>
-                Hạn {formatDateOnly(item.dueDate)}{item.isOverdue ? ' · quá hạn' : ''}
-              </div>
+              {/* Hạn nộp chỉ còn ý nghĩa khi hạng mục chưa xong. */}
+              {(item.isOverdue || (item.status !== 'Passed' && item.status !== 'NotApplicable')) && (
+                <div className={`text-[11px] ${item.isOverdue ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500'}`}>
+                  Hạn {formatDateOnly(item.dueDate)}{item.isOverdue ? ' · quá hạn' : ''}
+                </div>
+              )}
               {item.expiryDate && (
                 <div className={`text-[11px] ${item.isExpired ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-400'}`}>
                   Hiệu lực đến {formatDateOnly(item.expiryDate)}{item.isExpired ? ' · hết hạn' : ''}
@@ -565,20 +573,26 @@ const ChecklistItemRow: React.FC<RowProps> = ({ item, canManage, isEditing, onEd
 
           {(item.receivedDate || item.documentId || canManage) && !isEditing && (
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 {item.receivedDate ? `Nhận ${formatDateOnly(item.receivedDate)}` : ''}
                 {item.receivedDate && item.checkedByName ? ' · ' : ''}
                 {item.checkedByName ? `Kiểm tra: ${item.checkedByName}` : ''}
               </span>
               <div className="flex items-center gap-1">
                 {item.documentId && (
-                  <Button type="button" variant="ghost" size="xs" className="text-emerald-700 dark:text-emerald-400"
-                    icon={<Download className="w-3.5 h-3.5" />}
-                    title="Tải bản scan với tên file chuẩn (Phụ lục 4A)"
-                    onClick={() => studentFinanceService.downloadChecklistItem(item.id, `${item.documentCode}.pdf`)
-                      .catch((err: unknown) => toast.error(asApiError(err).message || 'Không tải được bản scan.'))}>
-                    Bản scan
-                  </Button>
+                  <>
+                    <Button asChild variant="ghost" size="xs" className="text-emerald-700 dark:text-emerald-400">
+                      <a href={`/files/checklist-item/${item.id}`} target="_blank" rel="noopener noreferrer"
+                        title="Mở bản scan ở tab mới (PDF / ảnh xem trực tiếp)">
+                        <Eye className="w-3.5 h-3.5" />
+                        Xem scan
+                      </a>
+                    </Button>
+                    <IconButton icon={Download} label="Tải bản scan với tên file chuẩn (Phụ lục 4A)" size="xs"
+                      className="text-emerald-700 dark:text-emerald-400"
+                      onClick={() => studentFinanceService.downloadChecklistItem(item.id, item.documentCode)
+                        .catch((err: unknown) => toast.error(asApiError(err).message || 'Không tải được bản scan.'))} />
+                  </>
                 )}
                 {canManage && (
                   <>

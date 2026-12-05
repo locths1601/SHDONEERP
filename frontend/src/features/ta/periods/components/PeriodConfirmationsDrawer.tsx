@@ -194,7 +194,7 @@ export function PeriodConfirmationsDrawer({ period, onClose }: Props) {
             >
               {footerText}
             </span>
-            <Button variant="outline" className="w-[27px] shrink-0 px-0" title="Làm mới" aria-label="Làm mới xác nhận công" onClick={refresh}>
+            <Button variant="outline" className="w-[30px] shrink-0 px-0" title="Làm mới" aria-label="Làm mới xác nhận công" onClick={refresh}>
               <RefreshCw className={`h-3.5 w-3.5 ${list.isFetching || summary.isFetching ? 'animate-spin' : ''}`} />
             </Button>
             <Button variant="outline" className="shrink-0" onClick={onClose}>

@@ -27,6 +27,7 @@ import type { TaTimecardGridQuery, TaTimecardGridSortBy } from '../types';
 import { buildTimecardColumns, normalizeTimecardMonth } from '../utils/timecardGrid';
 import { TimecardDayDrawer } from './TimecardDayDrawer';
 import { TimecardGrid, type TimecardActiveCell, type TimecardSortKey } from './TimecardGrid';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 /** Nút sắp xếp ở cột nhân viên → cột sắp xếp phía server (GET /ta/timecards; server kiểm lại theo whitelist). */
 const TIMECARD_SORT: Readonly<Record<TimecardSortKey, TaTimecardGridSortBy>> & ServerSortMap = {
@@ -43,7 +44,7 @@ const ORG_UNIT_SELECT_ID = 'ta-timecard-org-unit';
  * hình khi cuộn tới (header dính 48px) và không co dưới 240px — Rule 25 mục 5. Không dùng chiều cao cứng.
  */
 const GRID_CARD =
-  'flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs max-h-[calc(100dvh-232px)] lg:max-h-[calc(100dvh-190px)] short:min-h-[240px] short:max-h-[calc(100dvh-72px)] dark:border-slate-800 dark:bg-slate-900';
+  'flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs min-h-[240px] dark:border-slate-800 dark:bg-slate-900';
 const STATE_CARD = 'overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900';
 
 /** Chú giải ký hiệu trong ô — một dòng, tràn thì cuộn ngang; màn thấp chỉ còn ký hiệu, toàn văn ở tooltip. */
@@ -122,6 +123,8 @@ interface Props {
  * `period` (T30) = xem đúng khoảng ngày của một kỳ công thay cho tháng; kỳ không xem được thì quay về tháng.
  */
 export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 240 });
   const today = toIsoDate(new Date());
   const thisMonth = currentMonth();
   const month = normalizeTimecardMonth(params.get('month'));
@@ -405,7 +408,7 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
           }
         />
       ) : (
-        <section className={GRID_CARD} aria-label={gridLabel}>
+        <section ref={viewportFit.ref} style={viewportFit.style} className={GRID_CARD} aria-label={gridLabel}>
           {/* Vạch báo đang tải lại (đổi trang / tháng / bộ lọc) — luôn chiếm 2px nên không đẩy lưới */}
           <div className={cn('h-0.5 shrink-0', isFetching && !isLoading ? 'animate-pulse bg-primary/70' : 'bg-transparent')} aria-hidden />
           {isLoading ? (

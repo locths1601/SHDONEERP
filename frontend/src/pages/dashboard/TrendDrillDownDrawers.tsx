@@ -56,7 +56,7 @@ const ViewButton: React.FC<{ allowed: boolean; label: string; onClick: () => voi
     title={allowed ? `Mở ${label}` : `Không có quyền mở ${label}`}
     aria-label={allowed ? `Mở ${label}` : `Không có quyền mở ${label}`}
     className={cn(
-      'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+      'inline-flex h-[23px] w-[23px] items-center justify-center rounded-md transition-colors',
       allowed
         ? 'text-slate-500 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
         : 'text-slate-300 hover:bg-slate-100 hover:text-slate-500 dark:text-slate-600 dark:hover:bg-slate-800'
@@ -82,7 +82,7 @@ const ScreenLinkButton: React.FC<{ link: DrillScreenLink; onOpen: (l: DrillScree
     type="button"
     onClick={() => onOpen(link)}
     className={cn(
-      'inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors',
+      'inline-flex h-[23px] items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors',
       allowed
         ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
         : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500'

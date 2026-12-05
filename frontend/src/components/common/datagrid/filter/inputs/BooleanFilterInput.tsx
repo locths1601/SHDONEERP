@@ -14,7 +14,7 @@ export function BooleanFilterInput({
   const isFalse = value === false || value === 'false';
 
   return (
-    <div className={`inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 h-8 shadow-2xs ${className}`}>
+    <div className={`inline-flex items-center p-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 h-[26px] shadow-2xs ${className}`}>
       <button
         type="button"
         onClick={() => onChange(true)}

@@ -91,6 +91,24 @@ public class StudentProfile : BaseEntity
         MarkUpdated();
     }
 
+    /// <summary>
+    /// PO-3 (06/12/2026): kết quả visa trên hồ sơ học viên đi theo lần nộp mới nhất của hồ sơ visa
+    /// (AdmissionVisa gọi qua IStudentVisaOutcomeSync). Chỉ đổi hai trường visa, không đụng kế hoạch du học.
+    /// </summary>
+    public void SetVisaOutcome(string? visaResult, DateOnly? visaResultDate, Guid? updatedByUserId)
+    {
+        var visa = string.IsNullOrWhiteSpace(visaResult) ? null : visaResult.Trim();
+        if (visa is not null && !VisaResults.Contains(visa))
+            throw new BusinessRuleViolationException("VALIDATION_ERROR", $"Kết quả visa '{visa}' không hợp lệ.");
+        if (visa is null && visaResultDate.HasValue)
+            throw new BusinessRuleViolationException("VALIDATION_ERROR", "Không có kết quả visa thì không có ngày có kết quả.");
+
+        VisaResult = visa;
+        VisaResultDate = visaResultDate;
+        UpdatedByUserId = updatedByUserId;
+        MarkUpdated();
+    }
+
     // Liên hệ khẩn cấp (BR06): tên và số điện thoại cùng có hoặc cùng trống.
     // Số điện thoại lưu dạng string => giữ nguyên số 0 đầu.
     public string? EmergencyContact1Name { get; private set; }
@@ -273,8 +291,9 @@ public class StudentProfile : BaseEntity
     }
 
     /// <summary>
-    /// Chuyển mốc tiến độ hồ sơ. Lùi mốc bắt buộc ghi lý do (giả định PO-016).
-    /// Trả về bản ghi lịch sử bất biến để lưu kèm.
+    /// Chuyển mốc tiến độ hồ sơ, tiến hoặc lùi tự do; ghi chú không bắt buộc
+    /// (chủ sản phẩm bỏ ràng buộc "lùi mốc phải ghi lý do" ngày 05/12/2026).
+    /// Trả về bản ghi lịch sử bất biến để lưu kèm; lịch sử vẫn đánh dấu lần lùi mốc.
     /// </summary>
     public StudentDossierMilestoneHistory ChangeDossierMilestone(
         Guid toItemId, int toOrder, int? fromOrder, string? note, Guid? changedByUserId)
@@ -285,9 +304,6 @@ public class StudentProfile : BaseEntity
             throw new BusinessRuleViolationException("MILESTONE_UNCHANGED", "Học viên đang ở mốc này.");
 
         var isBackward = fromOrder.HasValue && toOrder < fromOrder.Value;
-        if (isBackward && string.IsNullOrWhiteSpace(note))
-            throw new BusinessRuleViolationException("MILESTONE_BACKWARD_NOTE_REQUIRED",
-                "Lùi mốc tiến độ hồ sơ phải ghi rõ lý do.");
 
         var history = new StudentDossierMilestoneHistory(PartyId, DossierMilestoneItemId, toItemId, isBackward, note, changedByUserId);
         DossierMilestoneItemId = toItemId;

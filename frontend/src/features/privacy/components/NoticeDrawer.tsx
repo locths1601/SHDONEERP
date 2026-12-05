@@ -260,7 +260,7 @@ export const NoticeDrawer: React.FC<Props> = ({ isOpen, onClose, target, allNoti
             <span className={FIELD_LABEL + ' !mb-0'}>
               Nội dung (Markdown){editable && <span className="text-rose-600"> *</span>}
             </span>
-            <div role="radiogroup" aria-label="Chế độ xem nội dung" className="ml-auto inline-flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
+            <div role="radiogroup" aria-label="Chế độ xem nội dung" className="ml-auto inline-flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
               {(
                 [
                   { v: 'edit', label: 'Soạn', icon: PenLine },

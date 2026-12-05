@@ -48,3 +48,6 @@ graphify-out/
 
 # Agent worktrees (one per implementer subagent)
 .claude/worktrees/
+
+# Third-party agent skills installed via 'npx skills add' (35 MB vendored copy)
+.claude/skills/design-taste-frontend/

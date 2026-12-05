@@ -173,7 +173,7 @@ export const ApplicationCreateDrawer: React.FC<ApplicationCreateDrawerProps> = (
         />
 
         <div className="text-xs text-slate-600 bg-blue-50/60 p-3 rounded-lg border border-blue-100 dark:text-slate-300 dark:bg-blue-950/30 dark:border-blue-900/60">
-          Hệ thống sẽ <strong>tự động tạo danh mục 9 checklist tài liệu tiêu chuẩn</strong> (Hộ chiếu, CCCD, Khai sinh, Học bạ, Bằng cấp, Chứng minh tài chính, Khám sức khỏe, Ảnh thẻ) cho hồ sơ này.
+          Giấy tờ của hồ sơ được theo dõi ở <strong>checklist hồ sơ của học viên</strong> (theo mẫu checklist đã ban hành), dùng chung cho mọi hồ sơ du học của học viên này.
         </div>
       </form>
     </SideDrawer>

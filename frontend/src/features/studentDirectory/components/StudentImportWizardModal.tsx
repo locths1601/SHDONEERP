@@ -547,21 +547,21 @@ export const StudentImportWizardModal: React.FC<StudentImportWizardModalProps> =
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-2 gap-2 text-center tabular-nums sm:grid-cols-4">
             <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800">
-              <div className="text-[10px] text-slate-500">Tổng số dòng</div>
+              <div className="text-[11px] text-slate-500">Tổng số dòng</div>
               <div className="text-lg font-bold text-slate-800 dark:text-slate-200">
                 {previewResult.total}
               </div>
             </div>
             <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-              <div className="text-[10px]">Hợp lệ</div>
+              <div className="text-[11px]">Hợp lệ</div>
               <div className="text-lg font-bold">{previewResult.validCount}</div>
             </div>
             <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
-              <div className="text-[10px]">Lỗi định dạng</div>
+              <div className="text-[11px]">Lỗi định dạng</div>
               <div className="text-lg font-bold">{previewResult.errorCount}</div>
             </div>
             <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
-              <div className="text-[10px]">Nghi vấn trùng</div>
+              <div className="text-[11px]">Nghi vấn trùng</div>
               <div className="text-lg font-bold">{previewResult.duplicateCount}</div>
             </div>
           </div>

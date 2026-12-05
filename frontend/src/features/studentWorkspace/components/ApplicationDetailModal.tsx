@@ -18,6 +18,7 @@ import {
   Ban,
   RotateCcw,
   Undo2,
+  ChevronDown,
 } from 'lucide-react';
 import {
   useApplicationDetail,
@@ -53,6 +54,8 @@ import { FIELD_LABEL, FORM_GRID } from '@/lib/controlSize';
 import { notifyMutationError } from '@/lib/mutationError';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
+import { StudentChecklistPanel } from '@/features/studentChecklist/components/StudentChecklistPanel';
+import { VisaCasePanel } from '@/features/admissionVisa/components/VisaCasePanel';
 
 interface ApplicationDetailModalProps {
   applicationId: string;
@@ -73,9 +76,10 @@ const INVALID_TRANSITION_CODE = 'ADMISSION_INVALID_STATUS_TRANSITION';
 const APPLICATION_STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
   Draft: { label: 'Bản nháp (Draft)', tone: 'neutral' },
   Submitted: { label: 'Đã nộp hồ sơ', tone: 'info' },
-  UnderReview: { label: 'Đang thẩm định Visa', tone: 'warning' },
-  Accepted: { label: 'Đã đậu Visa / Chấp thuận', tone: 'success' },
-  Rejected: { label: 'Từ chối Visa', tone: 'danger' },
+  // PO-3: trạng thái hồ sơ du học là kết quả xét tuyển; kết quả visa nằm ở hồ sơ visa (VisaCasePanel).
+  UnderReview: { label: 'Đang xét tuyển', tone: 'warning' },
+  Accepted: { label: 'Trường chấp thuận', tone: 'success' },
+  Rejected: { label: 'Bị từ chối', tone: 'danger' },
   Withdrawn: { label: 'Đã rút hồ sơ', tone: 'neutral' },
 };
 
@@ -117,31 +121,31 @@ const TRANSITION_META: Record<
 > = {
   Submitted: { label: 'Nộp hồ sơ', icon: <Send className="h-3.5 w-3.5" />, variant: 'primary' },
   UnderReview: {
-    label: 'Bắt đầu thẩm định Visa',
+    label: 'Bắt đầu xét tuyển',
     icon: <Clock className="h-3.5 w-3.5" />,
     variant: 'primary',
     className: 'bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500',
   },
   Accepted: {
-    label: 'Chấp thuận / Đậu Visa',
+    label: 'Trường chấp thuận',
     icon: <CheckCircle2 className="h-3.5 w-3.5" />,
     variant: 'primary',
     className: 'bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500',
     confirm: {
-      title: 'Xác nhận hồ sơ đậu Visa?',
-      message: 'Hồ sơ sẽ chuyển sang trạng thái kết thúc "Đã đậu Visa / Chấp thuận" và không thể chuyển tiếp trạng thái khác.',
-      confirmLabel: 'Xác nhận đậu Visa',
+      title: 'Xác nhận trường chấp thuận hồ sơ?',
+      message: 'Hồ sơ sẽ chuyển sang trạng thái kết thúc "Trường chấp thuận" và không thể chuyển tiếp trạng thái khác. Sau đó ghi các lần nộp visa ở mục Hồ sơ visa.',
+      confirmLabel: 'Xác nhận chấp thuận',
       variant: 'default',
     },
   },
   Rejected: {
-    label: 'Từ chối Visa',
+    label: 'Từ chối hồ sơ',
     icon: <Ban className="h-3.5 w-3.5" />,
     variant: 'danger',
     confirm: {
-      title: 'Từ chối Visa cho hồ sơ này?',
-      message: 'Hồ sơ sẽ chuyển sang trạng thái kết thúc "Từ chối Visa". Thao tác được ghi nhật ký và không thể hoàn tác trên giao diện.',
-      confirmLabel: 'Từ chối Visa',
+      title: 'Ghi nhận hồ sơ bị từ chối?',
+      message: 'Hồ sơ sẽ chuyển sang trạng thái kết thúc "Bị từ chối". Thao tác được ghi nhật ký và không thể hoàn tác trên giao diện.',
+      confirmLabel: 'Ghi bị từ chối',
       variant: 'danger',
     },
   },
@@ -165,8 +169,12 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
   const { data: application, isLoading, isError, error, refetch, isFetching } = useApplicationDetail(applicationId);
 
   const canViewDocs = useAuthStore((s) => s.hasPermission(PERM.dossierView));
-  const canUpload = useAuthStore((s) => s.hasPermission(PERM.dossierUpload));
-  const canVerify = useAuthStore((s) => s.hasPermission(PERM.dossierVerify));
+  // PO-2 (06/12/2026): checklist cũ gắn từng hồ sơ du học chỉ còn để tra cứu — không tải lên / thẩm định / thêm mục.
+  // Giấy tờ được theo dõi ở checklist theo mẫu của học viên (StudentChecklistPanel bên dưới).
+  const canUpload = false;
+  const canVerify = false;
+  const canViewStudentChecklist = useAuthStore((s) => s.hasPermission('student.directory.view'));
+  const canManageStudentChecklist = useAuthStore((s) => s.hasPermission('student.directory.manage'));
 
   const verifyItemMutation = useVerifyChecklistItem(applicationId);
   const rejectItemMutation = useRejectChecklistItem(applicationId);
@@ -391,7 +399,6 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
       );
     }
 
-    const verifiedCount = application.checklistItems.filter((c) => c.status === 'Verified').length;
     const transitions = NEXT_TRANSITIONS[application.status] ?? [];
 
     return (
@@ -402,7 +409,7 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
 
         {/* Tổng quan + thao tác chuyển trạng thái */}
         <section className="flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4 short:p-3 dark:border-slate-800 dark:bg-slate-800/50 lg:flex-row lg:items-center">
-          <dl className={cn(FORM_GRID, 'w-full grid-cols-2 sm:grid-cols-4 lg:w-auto')}>
+          <dl className={cn(FORM_GRID, 'w-full grid-cols-2 sm:grid-cols-3 lg:w-auto')}>
             <div className="min-w-0">
               <dt className={FIELD_LABEL}>Thị trường</dt>
               <dd className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{application.targetMarket}</dd>
@@ -415,12 +422,6 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
               <dt className={FIELD_LABEL}>Chương trình</dt>
               <dd className="truncate text-sm font-semibold text-slate-800 dark:text-slate-200" title={application.programName}>
                 {application.programName}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className={FIELD_LABEL}>Tiến độ Checklist</dt>
-              <dd className="text-sm font-bold tabular-nums text-blue-700 dark:text-sky-400">
-                {verifiedCount} / {application.checklistItems.length} hợp lệ
               </dd>
             </div>
           </dl>
@@ -451,35 +452,35 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
           )}
         </section>
 
-        {/* Checklist */}
-        <section className="space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3
-                className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100"
-                title="Mỗi hạng mục yêu cầu đính kèm file scan hợp lệ và được chuyên viên đối soát ký xác nhận"
-              >
-                <FileText className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
-                <span className="min-w-0 truncate">
-                  Checklist thẩm định Visa ({application.checklistItems.length} hạng mục)
-                </span>
-              </h3>
-            </div>
-            <Can permission={PERM.dossierUpload}>
-              <Button
-                size="sm"
-                variant="outline"
-                className="shrink-0"
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
-                onClick={() => setIsAddItemOpen(true)}
-                aria-label="Thêm hạng mục tài liệu"
-                title="Thêm hạng mục tài liệu"
-              >
-                <span className="hidden sm:inline">Thêm hạng mục</span>
-              </Button>
-            </Can>
-          </div>
+        {/* PO-2: một checklist theo mẫu cho mỗi học viên — dùng chung cho mọi hồ sơ du học của học viên. */}
+        <section className="space-y-3" aria-label="Checklist hồ sơ học viên">
+          {canViewStudentChecklist ? (
+            <StudentChecklistPanel partyId={application.studentPartyId} canManage={canManageStudentChecklist} />
+          ) : (
+            <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              Bạn chưa có quyền xem checklist hồ sơ của học viên (student.directory.view).
+            </p>
+          )}
+        </section>
 
+        {/* PO-3: hồ sơ visa (các lần nộp, tiến trình, kết quả) tách khỏi trạng thái hồ sơ du học. */}
+        <section aria-label="Hồ sơ visa">
+          <VisaCasePanel applicationId={application.id} applicationStatus={application.status} />
+        </section>
+
+        {application.checklistItems.length > 0 && (
+        <details className="group rounded-xl border border-slate-200 dark:border-slate-800">
+          <summary
+            className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300"
+            title="Checklist 9 mục cố định tạo trước khi gộp về checklist theo mẫu. Chỉ còn để tra cứu và mở lại file đã nộp."
+          >
+            <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+            <span className="min-w-0 flex-1 truncate">
+              Checklist cũ của hồ sơ này (chỉ xem) · {application.checklistItems.length} hạng mục
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+        <div className="space-y-3 border-t border-slate-200 p-4 dark:border-slate-800">
           {application.checklistItems.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
               <EmptyState
@@ -690,7 +691,9 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({ 
               );
             })
           )}
-        </section>
+        </div>
+        </details>
+        )}
       </div>
     );
   };

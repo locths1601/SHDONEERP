@@ -189,7 +189,7 @@ public class StudentChecklistTests
     }
 
     [Fact]
-    public void DossierMilestone_Forward_RecordsHistory_BackwardRequiresNote_SameMilestoneRejected()
+    public void DossierMilestone_Forward_RecordsHistory_BackwardWithoutNoteAllowed_SameMilestoneRejected()
     {
         var profile = new StudentProfile(Guid.NewGuid(), Guid.NewGuid());
         var thuHoSo = Guid.NewGuid();
@@ -204,12 +204,16 @@ public class StudentChecklistTests
         var h2 = profile.ChangeDossierMilestone(nopTruong, 5, 1, null, UserId);
         h2.FromItemId.Should().Be(thuHoSo);
 
-        var backwardNoNote = () => profile.ChangeDossierMilestone(thuHoSo, 1, 5, "  ", UserId);
-        backwardNoNote.Should().Throw<BusinessRuleViolationException>().Which.Code.Should().Be("MILESTONE_BACKWARD_NOTE_REQUIRED");
-
-        var h3 = profile.ChangeDossierMilestone(thuHoSo, 1, 5, "Trường yêu cầu nộp lại hồ sơ", UserId);
+        // Lùi mốc không bắt buộc ghi lý do (quyết định chủ sản phẩm 05/12/2026); lịch sử vẫn đánh dấu lùi.
+        var h3 = profile.ChangeDossierMilestone(thuHoSo, 1, 5, "  ", UserId);
         h3.IsBackward.Should().BeTrue();
-        h3.Note.Should().Be("Trường yêu cầu nộp lại hồ sơ");
+        h3.Note.Should().BeNull();
+
+        var h4 = profile.ChangeDossierMilestone(nopTruong, 5, 1, null, UserId);
+        var h5 = profile.ChangeDossierMilestone(thuHoSo, 1, 5, "Trường yêu cầu nộp lại hồ sơ", UserId);
+        h4.IsBackward.Should().BeFalse();
+        h5.IsBackward.Should().BeTrue();
+        h5.Note.Should().Be("Trường yêu cầu nộp lại hồ sơ");
 
         var same = () => profile.ChangeDossierMilestone(thuHoSo, 1, 1, null, UserId);
         same.Should().Throw<BusinessRuleViolationException>().Which.Code.Should().Be("MILESTONE_UNCHANGED");

@@ -140,7 +140,7 @@ export interface SearchInputProps extends Omit<React.InputHTMLAttributes<HTMLInp
   size?: 'sm' | 'md' | 'lg';
 }
 
-const SEARCH_SIZE = { sm: 'h-6 text-[11px]', md: 'h-[27px] text-xs', lg: 'h-[30px] text-xs' } as const;
+const SEARCH_SIZE = { sm: 'h-[26px] text-xs', md: 'h-[30px] text-[13px]', lg: 'h-[33px] text-[13px]' } as const;
 
 export function SearchInput({
   value,

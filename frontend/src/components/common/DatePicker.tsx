@@ -469,9 +469,9 @@ export function DatePicker({
 
   // Size styling
   const sizeClasses = {
-    sm: 'h-6 px-1.5 text-[11px] rounded-md',
-    md: 'h-[27px] px-2 text-xs rounded-md',
-    lg: 'h-[30px] px-2.5 text-xs rounded-md',
+    sm: 'h-[26px] px-1.5 text-xs rounded-md',
+    md: 'h-[30px] px-2 text-[13px] rounded-md',
+    lg: 'h-[33px] px-2.5 text-[13px] rounded-md',
   }[size];
 
   // Year range for quick year selection

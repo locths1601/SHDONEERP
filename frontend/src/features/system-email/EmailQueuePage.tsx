@@ -11,6 +11,7 @@ import {
   EMAIL_STATUS, categoryLabel, emailAdminService, isResendable, useEmailDetail, useEmailList, useEmailMutation, useEmailSummary,
   type EmailListItem, type EmailListQuery, type EmailStatus,
 } from './api';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 const STATUS_ORDER: EmailStatus[] = ['Failed', 'Pending', 'Dropped', 'Skipped', 'Sent', 'Cancelled'];
 
@@ -44,6 +45,8 @@ const DEFAULT_QUERY: EmailListQuery = { pageNumber: 1, pageSize: 25 };
  * `?status=Failed` mở sẵn bộ lọc (liên kết từ "Việc cần làm hôm nay").
  */
 export const EmailQueuePage: React.FC = () => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 300 });
   const [query, setQuery] = useUrlQueryState<EmailListQuery>(
     DEFAULT_QUERY,
     { pageNumber: 'number', pageSize: 'number' },
@@ -121,7 +124,7 @@ export const EmailQueuePage: React.FC = () => {
               </Button>
             </Can>
             <ColumnPicker columns={COLUMNS} state={grid} />
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={() => { refetch(); refetchSummary(); }} aria-label="Làm mới" title="Làm mới">
+            <Button variant="outline" size="sm" className="h-[26px] w-[26px] p-0" onClick={() => { refetch(); refetchSummary(); }} aria-label="Làm mới" title="Làm mới">
               <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             </Button>
           </div>
@@ -141,7 +144,7 @@ export const EmailQueuePage: React.FC = () => {
               action={hasFilter ? <Button variant="outline" size="sm" onClick={() => { setSearch(''); setQuery(DEFAULT_QUERY); }}>Xóa bộ lọc</Button> : undefined}
             />
           ) : (
-            <div className="max-h-[calc(100dvh-250px)] min-h-[300px] overflow-auto short:max-h-[calc(100dvh-72px)] short:min-h-[240px]">
+            <div ref={viewportFit.ref} style={viewportFit.style} className="min-h-[300px] overflow-auto short:min-h-[240px]">
               <HrmDataTable rows={rows} rowKey={(r) => r.id} columns={grid.visible} onRowClick={(r) => setOpenId(r.id)}
                 serverSort={{ sort, onChange: onSort, keys: Object.keys(SERVER_SORT) }}
                 first={{ label: 'Người nhận', sortKey: 'to',

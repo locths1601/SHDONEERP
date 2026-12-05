@@ -122,7 +122,7 @@ export const RecurrenceListPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm tiêu đề, người thực hiện…"
             aria-label="Tìm công việc định kỳ"
-            className="w-full h-9 short:h-8 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
+            className="w-full h-[30px] short:h-[26px] pl-8 pr-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
           />
         </div>
         <SegmentedControl<string>

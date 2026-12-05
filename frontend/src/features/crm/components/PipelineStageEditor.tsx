@@ -100,7 +100,7 @@ const RequirementList: React.FC<{
                   onClick={() => onEdit(index)}
                   aria-label="Sửa điều kiện"
                   title="Sửa điều kiện"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -109,7 +109,7 @@ const RequirementList: React.FC<{
                   onClick={() => onRemove(index)}
                   aria-label="Xóa điều kiện"
                   title="Xóa điều kiện"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                  className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -323,7 +323,7 @@ export const PipelineStageEditor: React.FC<Props> = ({
           </div>
           <div>
             <span className={FIELD_LABEL}>Giai đoạn khởi đầu</span>
-            <label className={cn('flex items-center gap-2 h-9 text-sm', terminal || stage.isInitial ? 'cursor-default' : 'cursor-pointer')}>
+            <label className={cn('flex items-center gap-2 h-[30px] text-[13px]', terminal || stage.isInitial ? 'cursor-default' : 'cursor-pointer')}>
               <Switch checked={stage.isInitial} disabled={terminal || stage.isInitial} onCheckedChange={(v) => v && onSetInitial()} aria-label="Giai đoạn khởi đầu" />
               {stage.isInitial ? (
                 <span className="inline-flex items-center gap-1">
@@ -365,7 +365,7 @@ export const PipelineStageEditor: React.FC<Props> = ({
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addKf())}
                   placeholder="Thêm trường…"
                   aria-label="Thêm trường chính"
-                  className="h-7 w-44 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
+                  className="h-[23px] w-44 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
                 />
                 <datalist id={listId}>
                   {CRM_STATIC_FIELDS.filter((f) => !stage.keyFieldCodes.includes(f)).map((f) => (

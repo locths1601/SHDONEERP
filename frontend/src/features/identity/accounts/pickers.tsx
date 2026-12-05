@@ -44,7 +44,7 @@ function Combo<T>({ label, placeholder, selected, selectedLabel, onSelect, items
     <div className="relative min-w-0" ref={box}>
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">{label}{required && <span className="text-rose-500"> *</span>}</label>
       {selected ? (
-        <div className="flex min-h-9 items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex min-h-[30px] items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900">
           <span className="min-w-0 truncate">{selectedLabel(selected)}</span>
           <button type="button" className="shrink-0 rounded p-0.5 text-slate-400 hover:text-slate-700" aria-label="Bỏ chọn" onClick={() => onSelect(null)}>
             <X className="h-4 w-4" />
@@ -55,7 +55,7 @@ function Combo<T>({ label, placeholder, selected, selectedLabel, onSelect, items
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input id={id} value={term} onChange={(e) => { setTerm(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
             placeholder={placeholder} autoComplete="off"
-            className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900" />
+            className="h-[30px] w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-[13px] outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900" />
         </div>
       )}
       {open && !selected && (

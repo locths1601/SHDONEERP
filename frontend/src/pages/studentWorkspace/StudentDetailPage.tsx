@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AlertCircle, ArrowLeft, FileText, Contact, LayoutDashboard, RefreshCw, ShieldAlert, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ClipboardCheck, FileText, Contact, LayoutDashboard, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import { useStudentApplications, useStudentDetail } from '../../features/studentWorkspace/hooks/useStudents';
 import { StudentOverviewTab, type Dossier360TabId } from '../../features/studentWorkspace/components/StudentOverviewTab';
 import { StudentIdentificationsTab } from '../../features/studentWorkspace/components/StudentIdentificationsTab';
@@ -20,9 +20,12 @@ import {
 import { PageContainer, Button, Tabs, TabItem, Skeleton } from '@/components/common';
 import { asApiError } from '@/components/common/QueryState';
 import { useAuthStore } from '@/stores/authStore';
+import { useStudentChecklist } from '@/features/studentChecklist/hooks';
+import { StudentChecklistPanel } from '@/features/studentChecklist/components/StudentChecklistPanel';
 
-const TAB_IDS: Dossier360TabId[] = ['overview', 'applications', 'identifications', 'relationships'];
-const LIST_PATH = '/student-dossier';
+const TAB_IDS: Dossier360TabId[] = ['overview', 'checklist', 'applications', 'identifications', 'relationships'];
+// PO-1: danh sách học viên duy nhất là /students; trang này là chi tiết hồ sơ 360° của một học viên.
+const LIST_PATH = '/students';
 
 type PendingAdd = 'addIdentification' | 'addRelationship' | 'createApplication' | null;
 
@@ -36,12 +39,17 @@ export const StudentDetailPage: React.FC = () => {
   // Route chỉ yêu cầu party.profile.view; tab hồ sơ du học gọi API admission.* → ẩn khi thiếu quyền (backend vẫn kiểm lại).
   const canViewApplications = useAuthStore((s) => s.hasPermission(ADMISSION_APPLICATION_PERMS.view));
   const canCreateApplication = useAuthStore((s) => s.hasPermission(ADMISSION_APPLICATION_PERMS.create));
+  // PO-2: checklist theo mẫu thuộc học viên (API /students/{partyId}/checklist, quyền student.directory.*).
+  const canViewChecklist = useAuthStore((s) => s.hasPermission('student.directory.view'));
+  const canManageChecklist = useAuthStore((s) => s.hasPermission('student.directory.manage'));
 
   // Tab + hồ sơ đang mở lưu trên URL → F5, chia sẻ link, nút Back đều giữ đúng ngữ cảnh.
   const tabParam = searchParams.get('tab') as Dossier360TabId | null;
   const requestedTab: Dossier360TabId = tabParam && TAB_IDS.includes(tabParam) ? tabParam : 'overview';
   const activeTab: Dossier360TabId =
-    requestedTab === 'applications' && !canViewApplications ? 'overview' : requestedTab;
+    (requestedTab === 'applications' && !canViewApplications) || (requestedTab === 'checklist' && !canViewChecklist)
+      ? 'overview'
+      : requestedTab;
   const openAppId = searchParams.get('app');
 
   const updateParams = useCallback(
@@ -71,11 +79,14 @@ export const StudentDetailPage: React.FC = () => {
     refetch: refetchApps,
     isFetching: isAppsFetching,
   } = useStudentApplications(canViewApplications ? id : undefined);
+  const { data: studentChecklist, refetch: refetchChecklist } = useStudentChecklist(canViewChecklist && id ? id : null);
 
-  const insights = useMemo(
-    () => (student ? buildDossierInsights(student, applications) : null),
-    [student, applications]
-  );
+  const insights = useMemo(() => {
+    if (!student) return null;
+    // undefined = chưa tải / không có quyền → bảng "Việc cần làm" dùng số cũ; null = học viên chưa áp checklist.
+    const progress = !canViewChecklist || !studentChecklist ? undefined : studentChecklist.checklistId ? studentChecklist : null;
+    return buildDossierInsights(student, applications, new Date(), progress);
+  }, [student, applications, studentChecklist, canViewChecklist]);
 
   const handleAction = useCallback(
     (action: DossierQuickAction) => {
@@ -102,6 +113,9 @@ export const StudentDetailPage: React.FC = () => {
         case 'openApplications':
           setTab('applications');
           break;
+        case 'openChecklist':
+          setTab('checklist');
+          break;
         case 'openIdentifications':
           setTab('identifications');
           break;
@@ -118,7 +132,7 @@ export const StudentDetailPage: React.FC = () => {
 
   const breadcrumbsBase = [
     { label: 'Trang chủ', href: '/' },
-    { label: 'Hồ sơ du học 360°', href: LIST_PATH },
+    { label: 'Danh sách học viên', href: LIST_PATH },
   ];
 
   if (isLoading) {
@@ -185,11 +199,21 @@ export const StudentDetailPage: React.FC = () => {
   const relCount = student.relationships.filter((r) => r.isActive !== false).length;
   const tabItems: TabItem[] = [
     { id: 'overview', label: 'Tổng quan', icon: <LayoutDashboard className="h-4 w-4" /> },
+    ...(canViewChecklist
+      ? [
+          {
+            id: 'checklist',
+            label: 'Checklist hồ sơ',
+            shortLabel: 'Checklist',
+            icon: <ClipboardCheck className="h-4 w-4" />,
+          },
+        ]
+      : []),
     ...(canViewApplications
       ? [
           {
             id: 'applications',
-            label: 'Hồ sơ du học & Checklist',
+            label: 'Hồ sơ du học',
             shortLabel: 'Hồ sơ du học',
             icon: <FileText className="h-4 w-4" />,
             count: applications?.length,
@@ -232,6 +256,7 @@ export const StudentDetailPage: React.FC = () => {
             onClick={() => {
               refetch();
               if (canViewApplications) refetchApps();
+              if (canViewChecklist) refetchChecklist();
             }}
             disabled={refreshing}
             className="w-8 px-0"
@@ -266,6 +291,9 @@ export const StudentDetailPage: React.FC = () => {
                   onOpenApplication={openApplication}
                   onAction={handleAction}
                 />
+              )}
+              {activeTab === 'checklist' && canViewChecklist && id && (
+                <StudentChecklistPanel partyId={id} canManage={canManageChecklist} />
               )}
               {activeTab === 'applications' && canViewApplications && (
                 <StudentApplicationsTab

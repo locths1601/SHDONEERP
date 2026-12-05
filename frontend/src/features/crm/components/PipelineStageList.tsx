@@ -126,7 +126,7 @@ export const PipelineStageList: React.FC<Props> = ({ stages, selectedCode, readO
             onClick={onAdd}
             disabled={atLimit}
             title={atLimit ? `Tối đa ${CRM_PIPELINE_LIMITS.maxStages} giai đoạn` : 'Thêm giai đoạn'}
-            className="h-7 px-2 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-[23px] px-2 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-3.5 h-3.5" /> Thêm
           </button>

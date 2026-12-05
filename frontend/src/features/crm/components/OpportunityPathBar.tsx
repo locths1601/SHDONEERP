@@ -70,7 +70,7 @@ export const OpportunityPath: React.FC<PathProps> = ({ opportunity: opp, preview
                 onFocus={() => interactive && !isCurrent && onHover(s)}
                 onClick={() => !disabled && onSelect(s)}
                 className={cn(
-                  'h-9 short:h-8 px-3 inline-flex items-center gap-1.5 rounded-md border text-xs font-medium whitespace-nowrap transition-colors',
+                  'h-[30px] short:h-[26px] px-3 inline-flex items-center gap-1.5 rounded-md border text-xs font-medium whitespace-nowrap transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50',
                   tone,
                   !disabled && 'hover:border-blue-400 hover:shadow-sm cursor-pointer',
@@ -171,7 +171,7 @@ const KeyFieldItem: React.FC<{
             disabled={saving}
             aria-label={`Lưu ${fieldLabel(code)}`}
             title="Lưu"
-            className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-blue-500/40"
+            className="h-[26px] w-[26px] shrink-0 inline-flex items-center justify-center rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-blue-500/40"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
           </button>
@@ -181,7 +181,7 @@ const KeyFieldItem: React.FC<{
             disabled={saving}
             aria-label="Huỷ sửa"
             title="Huỷ (Esc)"
-            className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-blue-500/40"
+            className="h-[26px] w-[26px] shrink-0 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-blue-500/40"
           >
             <X className="w-3.5 h-3.5" />
           </button>

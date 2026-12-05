@@ -15,6 +15,7 @@ import {
 } from '../types/studentDirectory';
 import { studentProfileSchema, type StudentProfileFormValues } from './StudentProfileForm';
 import { detailToFormValues, toPayload } from './studentProfileMapping';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 /**
  * Chế độ "Sửa trên lưới" — sửa nhiều hồ sơ học viên như bảng tính Excel.
@@ -185,6 +186,8 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 }
 
 export const StudentGridEditor: React.FC<StudentGridEditorProps> = ({ partyIds, onExit, onSaved }) => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ mode: 'height', minHeight: 260 });
   const catalogQueries = {
     educationLevel: useItemLookup(STUDENT_CATALOGS.educationLevel),
     degree: useItemLookup(STUDENT_CATALOGS.degree),
@@ -432,7 +435,7 @@ export const StudentGridEditor: React.FC<StudentGridEditorProps> = ({ partyIds, 
           );
         if (dirty) return <StatusBadge status="edited" label="Đã sửa" tone="warning" size="sm" />;
         if (st?.status === 'saved') return <StatusBadge status="saved" label="Đã lưu" tone="success" size="sm" />;
-        return <span className="text-[10.5px] text-slate-400">—</span>;
+        return <span className="text-[11px] text-slate-400">—</span>;
       },
     };
     const codeCol: DataGridColumn<GridEditRow> = {
@@ -549,7 +552,7 @@ export const StudentGridEditor: React.FC<StudentGridEditorProps> = ({ partyIds, 
   );
 
   return (
-    <div className="flex h-[calc(100dvh-170px)] min-h-[260px] short:h-[calc(100dvh-115px)] short:min-h-[240px] w-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+    <div ref={viewportFit.ref} style={viewportFit.style} className="flex min-h-[260px] short:min-h-[240px] w-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
       {/* Khi chưa có lưới (đang tải / lỗi): thanh lệnh đứng riêng 1 hàng; khi có lưới: gộp vào toolbar lưới. */}
       {(loadError || !details || !lookupsReady) && (
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/60 overflow-x-auto scrollbar-none">

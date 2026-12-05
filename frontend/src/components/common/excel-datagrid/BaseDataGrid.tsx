@@ -1057,7 +1057,7 @@ export function BaseDataGrid<T = any>({
               type="button"
               disabled={!excelGrid.canUndo}
               onClick={excelGrid.undo}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
               title="Hoàn tác (Ctrl+Z)"
             >
               <Undo2 className="w-3.5 h-3.5" />
@@ -1074,7 +1074,7 @@ export function BaseDataGrid<T = any>({
               type="button"
               disabled={!excelGrid.canRedo}
               onClick={excelGrid.redo}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer shadow-2xs"
               title="Làm lại (Ctrl+Y)"
             >
               <Redo2 className="w-3.5 h-3.5" />
@@ -1609,7 +1609,7 @@ export function BaseDataGrid<T = any>({
                                       [col.id]: e.target.value,
                                     })
                                   }
-                                  className="w-full h-7 pl-6 pr-6 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
+                                  className="w-full h-[23px] pl-6 pr-6 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
                                 />
                                 {columnFilters[col.id] && (
                                   <button
@@ -2153,7 +2153,7 @@ export function BaseDataGrid<T = any>({
                             setPageSize(newSize);
                             setPage(1);
                           }}
-                          className="h-7 px-2 text-xs border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="h-[23px] px-2 text-xs border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
                         >
                           {pageSizeOptions.map((opt) => (
                             <option key={opt} value={opt}>
@@ -2179,7 +2179,7 @@ export function BaseDataGrid<T = any>({
                           type="button"
                           disabled={page <= 1}
                           onClick={() => setPage(Math.max(1, page - 1))}
-                          className="h-7 w-7 flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                          className="h-[23px] w-[23px] flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
                           title="Trang trước"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
@@ -2198,7 +2198,7 @@ export function BaseDataGrid<T = any>({
                               )
                             )
                           }
-                          className="h-7 w-7 flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                          className="h-[23px] w-[23px] flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
                           title="Trang sau"
                         >
                           <ChevronRight className="h-3.5 w-3.5" />

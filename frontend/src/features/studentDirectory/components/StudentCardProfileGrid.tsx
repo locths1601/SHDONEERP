@@ -481,7 +481,7 @@ export const StudentCardProfileGrid: React.FC<StudentCardProfileGridProps> = ({
                             {pct}% ({row.dossierPassedItems ?? 0}/{row.dossierTotalItems ?? 0})
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                           <span className="truncate">
                             {row.dossierOverdueItems ? (
                               <strong className="text-rose-600 dark:text-rose-400">

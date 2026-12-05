@@ -43,7 +43,7 @@ The guard `AgentDocsGuardTests.CodingStandards_EveryLineIsMarked_AndEveryNamedTe
 28. A permission denial is never answered with `UNAUTHORIZED` (401) — enforced by `SourceTextGuardTests.PermissionDenial_IsNeverAnsweredWithUnauthorized`.
 29. A stored procedure never returns `RowVersion` through `CONVERT(VARCHAR, ..., 2)` — enforced by `StoredProcedureRowVersionGuardTests.LatestStoredProcedureDefinitions_DoNotConvertRowVersionWithHexStyle`.
 30. The EF model and the database columns agree — enforced by `SchemaDriftGuardTests.EfModelColumns_MatchDatabaseSchema` (needs SQL; skipped when the test database is unreachable).
-31. Frontend network calls go through `lib/apiClient.ts`; no `window.alert` / `window.confirm`; no `max-w-7xl` / `6xl` / `5xl` or `container mx-auto` around a page in `features/` and `pages/` — enforced by `frontend/src/test/guards/ruleGuards.test.ts`.
+31. Frontend network calls go through `lib/apiClient.ts`; no `window.alert` / `window.confirm`; no `max-w-7xl` / `6xl` / `5xl` or `container mx-auto` around a page in `features/` and `pages/`; no work-area height guessed as `calc(100dvh - N)` in `features/` and `pages/` (measure with `useViewportFitHeight`) — enforced by `frontend/src/test/guards/ruleGuards.test.ts`.
 32. A TA area imports only `shared` and other areas' `index.ts` — enforced by `frontend/src/features/ta/__tests__/boundaries.test.ts`.
 33. The agent pointer files exist, stay short and point at files that exist; rule files are in the format Claude Code loads — enforced by `AgentDocsGuardTests.AgentPointerFiles_AreShort_AndPointAtExistingFiles` and `AgentDocsGuardTests.RuleFiles_AreInTheFormatClaudeCodeLoads`.
 

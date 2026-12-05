@@ -91,8 +91,8 @@ export const ChecklistTemplateListPage: React.FC = () => {
     () => [
       {
         key: 'code',
-        header: 'Mã / Phiên bản',
-        width: '150px',
+        header: 'Mã mẫu',
+        width: '130px',
         stickyLeft: true,
         stickyLeftOffsetPx: 0,
         accessorFn: (t) => `${t.code} v${t.versionNo}`,
@@ -107,7 +107,7 @@ export const ChecklistTemplateListPage: React.FC = () => {
       {
         key: 'name',
         header: 'Bộ checklist',
-        minWidth: '240px',
+        minWidth: '190px',
         accessorFn: (t) => `${t.name} · ${marketLabel(t.marketCode)}`,
         filterType: 'text',
         render: (t) => (
@@ -119,40 +119,6 @@ export const ChecklistTemplateListPage: React.FC = () => {
             </div>
           </div>
         ),
-      },
-      {
-        key: 'effective',
-        header: 'Thời gian áp dụng',
-        width: '190px',
-        accessorFn: (t) => `${formatDateOnly(t.effectiveFrom)} → ${t.effectiveTo ? formatDateOnly(t.effectiveTo) : 'Không thời hạn'}`,
-        filterType: 'text',
-        render: (t) => (
-          <span className="text-xs text-slate-700 dark:text-slate-300 tabular-nums">
-            {formatDateOnly(t.effectiveFrom)} → {t.effectiveTo ? formatDateOnly(t.effectiveTo) : <em className="text-slate-400">không thời hạn</em>}
-          </span>
-        ),
-      },
-      {
-        key: 'structure',
-        header: 'Cấu trúc',
-        width: '170px',
-        accessorFn: (t) => `${t.stageCount} giai đoạn · ${t.itemCount} hạng mục (${t.requiredItemCount} bắt buộc)`,
-        filterType: 'text',
-        render: (t) => (
-          <span className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
-            {t.stageCount} giai đoạn · {t.itemCount} hạng mục
-            <span className="block text-[11px] text-slate-400">{t.requiredItemCount} bắt buộc</span>
-          </span>
-        ),
-      },
-      {
-        key: 'applied',
-        header: 'Học viên đang áp',
-        width: '130px',
-        align: 'right',
-        accessorKey: 'appliedStudentCount',
-        filterType: 'number',
-        render: (t) => <span className="text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">{t.appliedStudentCount}</span>,
       },
       {
         key: 'status',
@@ -167,9 +133,43 @@ export const ChecklistTemplateListPage: React.FC = () => {
         render: (t) => <StatusBadge status={STATUS_STYLE[t.status]} label={TEMPLATE_STATUS_LABELS[t.status]} size="sm" />,
       },
       {
+        key: 'effective',
+        header: 'Hiệu lực',
+        width: '160px',
+        accessorFn: (t) => `${formatDateOnly(t.effectiveFrom)} → ${t.effectiveTo ? formatDateOnly(t.effectiveTo) : 'Không thời hạn'}`,
+        filterType: 'text',
+        render: (t) => (
+          <span className="text-xs text-slate-700 dark:text-slate-300 tabular-nums">
+            {t.effectiveTo ? `${formatDateOnly(t.effectiveFrom)} → ${formatDateOnly(t.effectiveTo)}` : `Từ ${formatDateOnly(t.effectiveFrom)}`}
+          </span>
+        ),
+      },
+      {
+        key: 'structure',
+        header: 'Cấu trúc',
+        width: '140px',
+        accessorFn: (t) => `${t.stageCount} giai đoạn · ${t.itemCount} hạng mục (${t.requiredItemCount} bắt buộc)`,
+        filterType: 'text',
+        render: (t) => (
+          <span className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+            {t.itemCount} hạng mục
+            <span className="block text-[11px] text-slate-400">{t.stageCount} giai đoạn · {t.requiredItemCount} bắt buộc</span>
+          </span>
+        ),
+      },
+      {
+        key: 'applied',
+        header: 'Học viên',
+        width: '105px',
+        align: 'right',
+        accessorKey: 'appliedStudentCount',
+        filterType: 'number',
+        render: (t) => <span className="text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">{t.appliedStudentCount}</span>,
+      },
+      {
         key: 'actions',
         header: 'Thao tác',
-        width: '185px',
+        width: '120px',
         stickyRight: true,
         render: (t) => (
           <div className="flex items-center justify-end gap-1">

@@ -41,7 +41,7 @@ export const CrmSlaPage: React.FC = () => {
   };
 
   const tabs = (
-    <div role="tablist" aria-label="SLA & phân bổ lead" className="inline-flex h-9 short:h-8 max-w-full rounded-md border border-slate-200 dark:border-slate-700 p-0.5 overflow-x-auto [scrollbar-width:none]">
+    <div role="tablist" aria-label="SLA & phân bổ lead" className="inline-flex h-[30px] short:h-[26px] max-w-full rounded-md border border-slate-200 dark:border-slate-700 p-0.5 overflow-x-auto [scrollbar-width:none]">
       {TABS.map((t) => {
         const selected = t.key === tab;
         const Icon = t.icon;

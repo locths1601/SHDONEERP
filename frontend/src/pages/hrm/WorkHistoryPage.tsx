@@ -67,6 +67,7 @@ import {
 } from '@/features/hrm-actions/api';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useUrlQueryState, useUrlState } from '@/hooks/useUrlState';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 const KPI_COLLAPSED_STORAGE_KEY = 'shd.hrm.work_history.kpi_visible.v1';
 
@@ -108,6 +109,9 @@ const VALIDITY_BADGE: Record<WorkHistoryItem['validityStatus'], { label: string;
  *   - Tab 3: Quyết định nhân sự chờ phê duyệt
  */
 export const WorkHistoryPage: React.FC = () => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 210, shortMinHeight: 185 });
+  const batchFit = useViewportFitHeight({ minHeight: 210, shortMinHeight: 195 });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isMobile = useMediaQuery('(max-width: 639px)');
@@ -766,7 +770,7 @@ export const WorkHistoryPage: React.FC = () => {
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 shrink-0 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+        className="h-[26px] w-[26px] shrink-0 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
         onClick={() => refetchWh()}
         disabled={whFetching}
         title="Làm mới dữ liệu"
@@ -824,7 +828,7 @@ export const WorkHistoryPage: React.FC = () => {
     <Button
       variant="ghost"
       size="icon"
-      className="h-8 w-8 shrink-0 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+      className="h-[26px] w-[26px] shrink-0 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
       onClick={() => refetchBatches()}
       disabled={batchesFetching}
       title="Làm mới dữ liệu"
@@ -1002,13 +1006,7 @@ export const WorkHistoryPage: React.FC = () => {
                 />
               ) : (
                 <>
-                  <div
-                    className={`flex flex-col ${
-                      selectedEmployeesSeed.length > 0
-                        ? 'min-h-[200px] max-h-[calc(100dvh-305px)] sm:max-h-[calc(100dvh-275px)] lg:max-h-[calc(100dvh-260px)] short:min-h-[185px] short:max-h-[calc(100dvh-238px)] short:lg:max-h-[calc(100dvh-206px)]'
-                        : 'min-h-[210px] max-h-[calc(100dvh-260px)] sm:max-h-[calc(100dvh-230px)] lg:max-h-[calc(100dvh-215px)] short:min-h-[195px] short:max-h-[calc(100dvh-195px)] short:lg:max-h-[calc(100dvh-162px)]'
-                    }`}
-                  >
+                  <div ref={viewportFit.ref} style={viewportFit.style} className="flex flex-col min-h-[200px] short:min-h-[185px]">
                     <BaseDataGrid<WorkHistoryItem>
                       toolbarExtraLeft={whToolbarLeft}
                       toolbarExtraRight={whToolbarRight}
@@ -1108,7 +1106,7 @@ export const WorkHistoryPage: React.FC = () => {
                 />
               ) : (
                 <>
-                  <div className="flex flex-col min-h-[210px] max-h-[calc(100dvh-260px)] sm:max-h-[calc(100dvh-230px)] lg:max-h-[calc(100dvh-215px)] short:min-h-[195px] short:max-h-[calc(100dvh-195px)] short:lg:max-h-[calc(100dvh-162px)]">
+                  <div ref={batchFit.ref} style={batchFit.style} className="flex flex-col min-h-[210px] short:min-h-[195px]">
                     <BaseDataGrid<HrActionBatchListItem>
                       toolbarExtraLeft={batchToolbarLeft}
                       toolbarExtraRight={batchToolbarRight}

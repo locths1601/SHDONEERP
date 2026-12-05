@@ -104,7 +104,7 @@ export const PipelineSimulatorDrawer: React.FC<Props> = ({ isOpen, onClose, vers
                   aria-label={`Xóa dòng ${i + 1}`}
                   title="Xóa dòng"
                   onClick={() => setRows((rs) => (rs.length === 1 ? [{ key: '', value: '' }] : rs.filter((_, idx) => idx !== i)))}
-                  className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                  className="h-[26px] w-[26px] shrink-0 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 focus-visible:ring-2 focus-visible:ring-blue-500/40"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

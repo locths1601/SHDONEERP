@@ -52,7 +52,7 @@ export function DrawerScaleToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => setScale(next)}
       className={cn(
-        'hidden md:inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer',
+        'hidden md:inline-flex h-[26px] items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer',
         className
       )}
       title={scale === '70' ? 'Mở rộng toàn màn hình (Scale 100%)' : 'Thu về 70% màn hình (Scale 70%)'}

@@ -42,7 +42,7 @@ export const BulkActionFilterSidebar: React.FC<Props> = ({
           onClick={onToggleCollapse}
           title="Mở rộng bộ lọc"
           aria-label="Mở rộng bộ lọc"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+          className="inline-flex h-[23px] w-[23px] items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
         >
           <ChevronRight className="h-4 w-4" />
         </button>

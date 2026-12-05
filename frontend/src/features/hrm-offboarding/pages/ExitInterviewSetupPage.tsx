@@ -523,7 +523,7 @@ const TemplateEditor: React.FC<TemplateEditorProps> = ({ template, onDirtyChange
           />
           <div>
             <span className={FIELD_LABEL}>Trạng thái</span>
-            <label htmlFor="exit-tpl-active" className="flex h-9 items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+            <label htmlFor="exit-tpl-active" className="flex h-[30px] items-center gap-2 text-[13px] text-slate-700 dark:text-slate-200">
               <Switch id="exit-tpl-active" checked={draft.isActive} onCheckedChange={(v) => patch({ isActive: v })} />
               {draft.isActive ? 'Đang dùng — được chọn khi phát phiếu' : 'Ngừng dùng — không phát phiếu mới'}
             </label>
@@ -860,7 +860,7 @@ const MetricModal: React.FC<MetricModalProps> = ({ metric, existingCodes, nextOr
           />
           <div>
             <span className={FIELD_LABEL}>Trạng thái</span>
-            <label htmlFor="exit-metric-active" className="flex h-9 items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+            <label htmlFor="exit-metric-active" className="flex h-[30px] items-center gap-2 text-[13px] text-slate-700 dark:text-slate-200">
               <Switch id="exit-metric-active" checked={d.isActive} onCheckedChange={(v) => set({ isActive: v })} />
               {d.isActive ? 'Đang dùng' : 'Ngừng dùng'}
             </label>

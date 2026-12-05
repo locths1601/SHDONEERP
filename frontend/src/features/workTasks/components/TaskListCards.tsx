@@ -124,7 +124,7 @@ export const TaskListCards: React.FC<Props> = ({ tasks, isLoading, me, onOpen, p
               type="button"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
-              className="inline-flex items-center gap-1 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 disabled:opacity-40"
+              className="inline-flex items-center gap-1 h-[30px] px-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 disabled:opacity-40"
             >
               <ChevronLeft className="w-4 h-4" /> Trước
             </button>
@@ -132,7 +132,7 @@ export const TaskListCards: React.FC<Props> = ({ tasks, isLoading, me, onOpen, p
               type="button"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              className="inline-flex items-center gap-1 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 disabled:opacity-40"
+              className="inline-flex items-center gap-1 h-[30px] px-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 disabled:opacity-40"
             >
               Sau <ChevronRight className="w-4 h-4" />
             </button>

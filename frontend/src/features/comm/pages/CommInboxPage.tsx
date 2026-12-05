@@ -56,7 +56,7 @@ const ConversationItem: React.FC<{ c: CommConversationDto; active: boolean; onCl
         <span className="flex items-center gap-1.5 min-w-0 mt-0.5">
           <span className={cn('text-xs truncate flex-1 min-w-0', c.unreadCount > 0 ? 'text-slate-800 dark:text-slate-200' : 'text-slate-500')}>{c.lastMessagePreview || '—'}</span>
           {c.unreadCount > 0 && (
-            <span className="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-blue-600 text-white text-[10px] font-semibold tabular-nums shrink-0" aria-label={`${c.unreadCount} tin chưa đọc`}>
+            <span className="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-blue-600 text-white text-[11px] font-semibold tabular-nums shrink-0" aria-label={`${c.unreadCount} tin chưa đọc`}>
               {c.unreadCount > 99 ? '99+' : c.unreadCount}
             </span>
           )}
@@ -341,7 +341,7 @@ export const CommInboxPage: React.FC = () => {
         {showList && (
           <aside className={cn('flex flex-col min-h-0 min-w-0 border-slate-200 dark:border-slate-800', wide ? 'w-72 lg:w-80 xl:w-96 shrink-0 border-r' : 'w-full')} aria-label="Danh sách hội thoại">
             <div className="p-2 space-y-1.5 border-b border-slate-200 dark:border-slate-800">
-              <div role="tablist" aria-label="Chế độ xem" className="flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5">
+              <div role="tablist" aria-label="Chế độ xem" className="flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5">
                 {INBOX_VIEWS.map((v) => (
                   <button
                     key={v}

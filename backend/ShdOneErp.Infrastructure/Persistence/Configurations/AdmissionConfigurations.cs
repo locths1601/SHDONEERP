@@ -106,3 +106,42 @@ public class ApplicationDocumentLinkConfiguration : IEntityTypeConfiguration<App
     }
 }
 
+
+/// <summary>PO-3 (06/12/2026): hồ sơ visa — bảng do migration 20261206_0179 tạo.</summary>
+public class VisaCaseConfiguration : IEntityTypeConfiguration<VisaCase>
+{
+    public void Configure(EntityTypeBuilder<VisaCase> builder)
+    {
+        builder.ToTable("Adm_VisaCases");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.RowVersion).IsRowVersion();
+
+        builder.HasMany(x => x.Attempts)
+            .WithOne(a => a.VisaCase)
+            .HasForeignKey(a => a.VisaCaseId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(x => x.StudentApplicationId).IsUnique();
+        builder.HasIndex(x => x.StudentPartyId);
+    }
+}
+
+public class VisaAttemptConfiguration : IEntityTypeConfiguration<VisaAttempt>
+{
+    public void Configure(EntityTypeBuilder<VisaAttempt> builder)
+    {
+        builder.ToTable("Adm_VisaAttempts");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.SubmissionChannel).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.ReceiptNumber).HasMaxLength(50);
+        builder.Property(x => x.Status).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.SupplementNote).HasMaxLength(1000);
+        builder.Property(x => x.ResultSource).HasMaxLength(200);
+        builder.Property(x => x.Notes).HasMaxLength(1000);
+        builder.Property(x => x.RowVersion).IsRowVersion();
+
+        builder.HasIndex(x => new { x.VisaCaseId, x.AttemptNo }).IsUnique();
+        builder.HasIndex(x => x.ReceiptNumber).IsUnique().HasFilter("[ReceiptNumber] IS NOT NULL");
+    }
+}

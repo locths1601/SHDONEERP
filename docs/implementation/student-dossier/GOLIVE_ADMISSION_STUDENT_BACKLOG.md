@@ -14,6 +14,12 @@ Trạng thái: `TODO` · `IN_PROGRESS (agent)` · `DONE (evidence)` · `NEEDS_PO
 | PO-5 | Định dạng lỗi: `docs/06` `{success,error{code,message,details},traceId}` vs rule 50 `{code,message,errors,traceId}` | Chốt 1 chuẩn, cập nhật tài liệu còn lại |
 | PO-6 | `StudentDirectoryWriteService` ghi thẳng `Parties/Persons/PartyIdentifications` và `Doc_Documents` (vi phạm R1) | Refactor qua `IPartyWriteService` / `IDocumentStorageService` sau go-live |
 
+**Đã chốt 06/12/2026** (chi tiết: `00_README_AND_PO_DECISIONS.md` mục 6, PO-020…PO-022):
+- PO-1 → PO-020: `DONE (working tree)` — `/student-dossier` chuyển về `/students`, menu gỡ mục trùng.
+- PO-2 → PO-021: `DONE (working tree)` — một checklist theo mẫu / học viên; checklist `Adm_` cũ chỉ xem; hồ sơ du học mới không tạo 9 mục.
+- PO-3 → PO-022: phần lõi `DONE (working tree)` — migration 0179 `Adm_VisaCases` / `Adm_VisaAttempts`, API `api/v1/admissions/applications/{id}/visa`, mục "Hồ sơ visa" trong cửa sổ hồ sơ du học; SLA, giao việc bổ sung, minh chứng tệp, worklist `/admissions/visa`: `NEEDS_PO`.
+- Dọn sau (code chết để lại có chủ ý): `StudentList.tsx`, `StudentCreateDrawer.tsx`, các hàm ghi checklist `Adm_` trong `ChecklistWriteService` + test + hook FE (`useVerifyChecklistItem`…), `StudentApplication.InitializeStandardChecklist`.
+
 ## B. Backlog ưu tiên
 
 ### P0 — chặn go-live

@@ -235,7 +235,7 @@ export const StudentDocumentsSection: React.FC<StudentDocumentsSectionProps> = (
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${badge.className}`}
+                          className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${badge.className}`}
                         >
                           {badge.label}
                         </span>
@@ -329,7 +329,7 @@ export const StudentDocumentsSection: React.FC<StudentDocumentsSectionProps> = (
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${badge.className}`}
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-bold border shrink-0 ${badge.className}`}
                     >
                       {badge.label}
                     </span>

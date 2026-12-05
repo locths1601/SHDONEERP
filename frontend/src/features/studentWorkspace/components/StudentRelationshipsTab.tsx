@@ -241,7 +241,7 @@ export const StudentRelationshipsTab: React.FC<StudentRelationshipsTabProps> = (
               onClick={() => setFilter(f.id)}
               aria-pressed={filter === f.id}
               className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer',
+                'inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer',
                 filter === f.id
                   ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -252,7 +252,7 @@ export const StudentRelationshipsTab: React.FC<StudentRelationshipsTabProps> = (
             </button>
           ))}
         </div>
-        <Button size="sm" className="h-8 shrink-0 gap-1.5" onClick={() => setIsAddOpen(true)}>
+        <Button size="sm" className="h-[26px] shrink-0 gap-1.5" onClick={() => setIsAddOpen(true)}>
           <Plus className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Thêm thân nhân</span>
         </Button>

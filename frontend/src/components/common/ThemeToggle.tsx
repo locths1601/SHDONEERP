@@ -19,7 +19,7 @@ export function ThemeToggle() {
               size="icon"
               onClick={() => setIsCustomizerOpen(true)}
               aria-label="Tuỳ chỉnh giao diện"
-              className="h-8 w-8 text-primary hover:bg-primary-soft"
+              className="h-[26px] w-[26px] text-primary hover:bg-primary-soft"
             >
               <Palette className="h-4 w-4" />
             </Button>
@@ -36,7 +36,7 @@ export function ThemeToggle() {
               size="icon"
               onClick={toggleTheme}
               aria-label={theme === 'light' ? 'Chuyển sang nền tối' : 'Chuyển sang nền sáng'}
-              className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
+              className="h-[26px] w-[26px] text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               {theme === 'light' ? (
                 <Moon className="h-4 w-4" />

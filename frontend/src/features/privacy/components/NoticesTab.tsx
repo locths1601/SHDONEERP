@@ -151,7 +151,7 @@ export const NoticesTab: React.FC = () => {
 
   const toolbar = (
     <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
-      <div role="radiogroup" aria-label="Lọc theo trạng thái" className="inline-flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0 overflow-x-auto [scrollbar-width:none]">
+      <div role="radiogroup" aria-label="Lọc theo trạng thái" className="inline-flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0 overflow-x-auto [scrollbar-width:none]">
         {VIEWS.map((v) => {
           const active = status === v.value;
           return (

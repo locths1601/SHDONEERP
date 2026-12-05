@@ -608,7 +608,7 @@ export function JiraFilterPopover<TRow = any, TFilter extends Record<string, any
               type="date"
               value={typeof currentValue === 'string' ? currentValue.split('T')[0] : ''}
               onChange={(e) => onChange({ [fieldId]: e.target.value || undefined } as any)}
-              className="w-full h-8 px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
+              className="w-full h-[26px] px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
             />
           </div>
 
@@ -673,7 +673,7 @@ export function JiraFilterPopover<TRow = any, TFilter extends Record<string, any
               onChange={(e) =>
                 onChange({ [fieldId]: e.target.value === '' ? undefined : Number(e.target.value) } as any)
               }
-              className="w-full h-8 px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
+              className="w-full h-[26px] px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
             />
           </div>
         </div>
@@ -770,7 +770,7 @@ export function JiraFilterPopover<TRow = any, TFilter extends Record<string, any
               placeholder={`Tìm trong ${currentSelectedField.label.toLowerCase()}...`}
               value={valueSearch}
               onChange={(e) => setValueSearch(e.target.value)}
-              className="w-full h-8 pl-6 pr-2 text-xs rounded-md border border-border/80 bg-background text-foreground outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full h-[26px] pl-6 pr-2 text-xs rounded-md border border-border/80 bg-background text-foreground outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
         )}
@@ -786,7 +786,7 @@ export function JiraFilterPopover<TRow = any, TFilter extends Record<string, any
                     placeholder="Nhập giá trị lọc..."
                     value={typeof currentValue === 'string' ? currentValue : ''}
                     onChange={(e) => onChange({ [fieldId]: e.target.value || undefined } as any)}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
+                    className="w-full h-[26px] px-2.5 text-xs rounded-md border border-border/80 bg-background text-foreground"
                   />
                 </div>
               ) : (
@@ -856,7 +856,7 @@ export function JiraFilterPopover<TRow = any, TFilter extends Record<string, any
           type="button"
           aria-expanded={open}
           className={cn(
-            'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium transition-colors select-none cursor-pointer shrink-0',
+            'inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-md border text-xs font-medium transition-colors select-none cursor-pointer shrink-0',
             open || calculatedActiveCount > 0
               ? 'bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950/60 dark:border-blue-700 dark:text-blue-300 font-semibold'
               : 'bg-background hover:bg-muted text-muted-foreground border-border/70 hover:text-foreground',
@@ -968,20 +968,20 @@ export function JiraFilterPopover<TRow = any, TFilter extends Record<string, any
                 if (e.key === 'Escape') setIsSavingFilter(false);
               }}
               placeholder="VD: Task quan trọng tuần này..."
-              className="flex-1 min-w-[140px] h-7 text-xs px-2 rounded border border-blue-300 dark:border-blue-700 bg-background outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 min-w-[140px] h-[23px] text-xs px-2 rounded border border-blue-300 dark:border-blue-700 bg-background outline-none focus:ring-1 focus:ring-blue-500"
             />
             <button
               type="button"
               onClick={saveCustomFilter}
               disabled={!filterNameToSave.trim()}
-              className="h-7 px-2.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="h-[23px] px-2.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               Lưu
             </button>
             <button
               type="button"
               onClick={() => setIsSavingFilter(false)}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-[23px] px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Hủy
             </button>
@@ -1074,7 +1074,7 @@ export function JiraFilterPopover<TRow = any, TFilter extends Record<string, any
                         value={fieldSearch}
                         onChange={(e) => setFieldSearch(e.target.value)}
                         placeholder="Tìm trường lọc..."
-                        className="w-full h-7 pl-6 pr-2 text-xs bg-muted/40 rounded border-none outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full h-[23px] pl-6 pr-2 text-xs bg-muted/40 rounded border-none outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                     <div className="max-h-36 overflow-y-auto space-y-0.5">

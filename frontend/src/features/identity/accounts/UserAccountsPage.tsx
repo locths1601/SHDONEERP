@@ -14,6 +14,7 @@ import { BulkCreateAccountsDrawer } from './BulkCreateAccountsDrawer';
 import { CreateUserAccountDrawer } from './CreateUserAccountDrawer';
 import { TemporaryPasswordModal } from './TemporaryPasswordModal';
 import { UserAccountDrawer } from './UserAccountDrawer';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 const COLUMNS: GridColumn<UserAccountListItem>[] = [
   {
@@ -113,6 +114,8 @@ const DEFAULT_QUERY: UserAccountListQuery = {
  * Quản trị hệ thống → Tài khoản người dùng. `?userId=` mở sẵn chi tiết (liên kết từ hồ sơ nhân sự).
  */
 export const UserAccountsPage: React.FC = () => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 300 });
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useUrlQueryState<UserAccountListQuery>(
     DEFAULT_QUERY,
@@ -233,7 +236,7 @@ export const UserAccountsPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-8 w-8 p-0"
+              className="h-[26px] w-[26px] p-0"
               onClick={() => refetch()}
               aria-label="Làm mới"
               title="Làm mới"
@@ -276,7 +279,7 @@ export const UserAccountsPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="max-h-[calc(100dvh-210px)] min-h-[300px] overflow-auto short:max-h-[calc(100dvh-72px)] short:min-h-[240px]">
+            <div ref={viewportFit.ref} style={viewportFit.style} className="min-h-[300px] overflow-auto short:min-h-[240px]">
               <HrmDataTable
                 rows={rows}
                 rowKey={(r) => r.id}

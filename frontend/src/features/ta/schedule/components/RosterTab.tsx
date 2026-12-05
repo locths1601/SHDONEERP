@@ -37,6 +37,7 @@ import {
 import { BulkOverrideDrawer, type BulkOverrideInitial } from './BulkOverrideDrawer';
 import { RosterGrid, type RosterActiveCell, type RosterSortKey } from './RosterGrid';
 import { RosterCellPopover, RosterForbidden, RosterLegend } from './RosterParts';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 /** Nút sắp xếp ở cột nhân viên → cột sắp xếp phía server (GET /ta/schedule/roster). */
 const ROSTER_SORT: Readonly<Record<RosterSortKey, NonNullable<TaRosterQuery['sortBy']>>> & ServerSortMap = {
@@ -58,7 +59,7 @@ const PERIOD_NOUN: Record<RosterView, string> = { week: 'Tuần', '2weeks': 'K�
  * (header dính 48px) và không co dưới 240px — Rule 25 mục 5. Không dùng chiều cao cứng.
  */
 const GRID_CARD =
-  'flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs max-h-[calc(100dvh-232px)] lg:max-h-[calc(100dvh-190px)] short:min-h-[240px] short:max-h-[calc(100dvh-72px)] dark:border-slate-800 dark:bg-slate-900';
+  'flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs min-h-[240px] dark:border-slate-800 dark:bg-slate-900';
 const STATE_CARD = 'overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900';
 
 const findOrgUnit = (nodes: readonly OrgUnitTreeItem[], id: string): OrgUnitTreeItem | null => {
@@ -85,6 +86,8 @@ interface Props {
  * Trạng thái nằm trên URL: `view` (week | 2weeks | month), `from` (ngày mốc), `le`, `ou`, `q`, `page`, `size`, `sort`, `dir`.
  */
 export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities, bulkOpen, onBulkClose }) => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 240 });
   const today = toIsoDate(new Date());
   const view = parseRosterView(params.get('view'));
   const anchor = normalizeRosterAnchor(params.get('from'), today);
@@ -340,7 +343,7 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
           }
         />
       ) : (
-        <section className={GRID_CARD} aria-label={gridLabel}>
+        <section ref={viewportFit.ref} style={viewportFit.style} className={GRID_CARD} aria-label={gridLabel}>
           {/* Vạch báo đang tải lại (đổi trang / kỳ / bộ lọc) — luôn chiếm 2px nên không đẩy lưới */}
           <div className={cn('h-0.5 shrink-0', isFetching && !isLoading ? 'animate-pulse bg-primary/70' : 'bg-transparent')} aria-hidden />
           {isLoading ? (

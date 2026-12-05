@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * Trạng thái học viên + mốc tiến độ hồ sơ (13 mốc, Excel SHD) + lịch sử chuyển mốc.
- * Lùi mốc bắt buộc ghi lý do (giả định PO-016).
+ * Chuyển mốc tiến hoặc lùi tự do, ghi chú không bắt buộc (quyết định chủ sản phẩm 05/12/2026).
  */
 export const DossierTrackingCard: React.FC<Props> = ({ partyId, canManage }) => {
   const { data, isLoading } = useDossierTracking(partyId);
@@ -42,15 +42,9 @@ export const DossierTrackingCard: React.FC<Props> = ({ partyId, canManage }) => 
     [milestones.data]
   );
   const currentIndex = milestoneList.findIndex((m) => m.id === data?.dossierMilestoneItemId);
-  const targetIndex = milestoneList.findIndex((m) => m.id === milestoneId);
-  const isBackward = currentIndex >= 0 && targetIndex >= 0 && targetIndex < currentIndex;
   const isChanged = Boolean(milestoneId) && milestoneId !== (data?.dossierMilestoneItemId ?? '');
 
   const submitMilestone = async () => {
-    if (isBackward && !note.trim()) {
-      setError('Lùi mốc tiến độ phải ghi rõ lý do.');
-      return;
-    }
     setError(null);
     try {
       await changeMilestone.mutateAsync({ partyId, milestoneItemId: milestoneId, note: note.trim() || undefined });
@@ -97,8 +91,7 @@ export const DossierTrackingCard: React.FC<Props> = ({ partyId, canManage }) => 
           {canManage && isChanged && (
             <div className="mt-1.5">
               <Input controlSize="sm" value={note} onChange={(e) => setNote(e.target.value)}
-                aria-label="Ghi chú chuyển mốc" required={isBackward}
-                placeholder={isBackward ? 'Bắt buộc: lý do lùi mốc…' : 'Ghi chú (không bắt buộc)'} />
+                aria-label="Ghi chú chuyển mốc" placeholder="Ghi chú (không bắt buộc)" />
             </div>
           )}
           {error && <p role="alert" className={FIELD_ERROR}>{error}</p>}

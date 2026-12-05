@@ -61,8 +61,14 @@ export const Panel: React.FC<{ title: React.ReactNode; meta?: React.ReactNode; a
 );
 
 /** Bảng nhỏ (không phải danh sách nghiệp vụ chính) — cuộn ngang trong khung, có tổ tiên relative trong vùng cuộn. */
-export const MiniTable: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <div className={cn('overflow-x-auto', className)}>
+export const MiniTable: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  /** Khung cuộn — dùng với `useViewportFitHeight` để bảng cao tới đáy màn hình (Rule 25 mục 4). */
+  containerRef?: React.Ref<HTMLDivElement>;
+  style?: React.CSSProperties;
+}> = ({ children, className, containerRef, style }) => (
+  <div ref={containerRef} style={style} className={cn('overflow-x-auto', className)}>
     <div className="relative min-w-full">
       <table className="w-full text-[13px] border-collapse">{children}</table>
     </div>

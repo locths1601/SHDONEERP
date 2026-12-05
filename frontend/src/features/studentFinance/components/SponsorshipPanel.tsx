@@ -27,7 +27,7 @@ const toDateInput = (v?: string | null) => (v ? v.slice(0, 10) : '');
 /**
  * Hồ sơ tài chính bảo lãnh (Excel SHD › Hồ sơ chi tiết: "File dựng thu nhập – cam kết bảo lãnh"
  * cho hồ sơ trường và hồ sơ visa; ngày dựng, người thực hiện).
- * Bản "Hồ sơ trường" là điều kiện để chuyển sang mốc "Nộp trường" (SHD-KR-HS-01).
+ * Không còn là điều kiện chuyển mốc "Nộp trường" (cổng G06 gỡ ngày 05/12/2026).
  */
 export const SponsorshipPanel: React.FC<Props> = ({ partyId, canManage }) => {
   const { data, isLoading, isError, error, refetch } = useSponsorships(partyId);
@@ -98,7 +98,6 @@ const SponsorshipCard: React.FC<{ partyId: string; purpose: SponsorshipPurpose; 
   }, [editing, record]);
 
   const selectedMember = members.find((m) => m.id === form.sponsor);
-  const isSchool = purpose === 'School';
 
   const submit = async () => {
     try {
@@ -144,7 +143,7 @@ const SponsorshipCard: React.FC<{ partyId: string; purpose: SponsorshipPurpose; 
           )}
           {!record && !editing && (
             <p className="mt-1 text-[11px] text-slate-500">
-              Chưa có hồ sơ.{isSchool ? ' Cần có để chuyển sang mốc "Nộp trường".' : ''}
+              Chưa có hồ sơ.
             </p>
           )}
         </div>
@@ -188,7 +187,7 @@ const SponsorshipCard: React.FC<{ partyId: string; purpose: SponsorshipPurpose; 
         isOpen={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         title="Xoá hồ sơ tài chính bảo lãnh"
-        description={`Xoá thông tin người bảo lãnh và file dựng của ${SPONSORSHIP_PURPOSE_LABELS[purpose].toLowerCase()}? Học viên sẽ không chuyển tiếp được sang mốc "Nộp trường" nếu thiếu hồ sơ trường.`}
+        description={`Xoá thông tin người bảo lãnh và file dựng của ${SPONSORSHIP_PURPOSE_LABELS[purpose].toLowerCase()}?`}
         variant="danger"
         confirmLabel="Xoá"
         onConfirm={() => {

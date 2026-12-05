@@ -185,7 +185,7 @@ export const ProcessFlowHelpButton: React.FC<{
           type="button"
           title={`Quy trình chuẩn 5 bước — đang ở bước ${activeStage}`}
           aria-label="Xem quy trình chuẩn cấu hình dữ liệu nguồn"
-          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-blue-300 hover:text-blue-600 shrink-0 whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-blue-300 hover:text-blue-600 shrink-0 whitespace-nowrap cursor-pointer"
         >
           <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
           <span className="hidden 2xl:inline">Quy trình</span>

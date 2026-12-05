@@ -36,7 +36,7 @@ const UnmatchedBanner: React.FC<{ canCreate: boolean; onCreate: (code: string) =
       </span>
       <Popover>
         <PopoverTrigger asChild>
-          <button type="button" className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 shrink-0">
+          <button type="button" className="inline-flex items-center gap-1 h-[23px] px-2 rounded-md text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 shrink-0">
             Chi tiết <ChevronDown className="w-3.5 h-3.5" />
           </button>
         </PopoverTrigger>

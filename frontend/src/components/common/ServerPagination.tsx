@@ -54,7 +54,7 @@ export function ServerPagination({
           <label className="flex items-center gap-1.5 mr-1">
             <span>Mỗi trang</span>
             <select
-              className="h-6 rounded-md border border-border bg-background px-1.5 text-[11px] text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+              className="h-[26px] rounded-md border border-border bg-background px-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
             >

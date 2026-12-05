@@ -98,7 +98,7 @@ const EmptyDay: React.FC<{ date: string; isToday: boolean; defaultSession: TaskS
                 onClick={() => setSession(s.key)}
                 aria-pressed={session === s.key}
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 h-[26px] px-3 rounded-md text-xs font-medium transition-colors',
                   session === s.key ? 'bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 )}
               >
@@ -122,10 +122,10 @@ const EmptyDay: React.FC<{ date: string; isToday: boolean; defaultSession: TaskS
       )}
 
       <div className="flex flex-wrap justify-center gap-2 mt-5">
-        <Link to="/tasks/recurrences" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:border-slate-400">
+        <Link to="/tasks/recurrences" className="inline-flex items-center gap-1.5 h-[26px] px-3 rounded-md border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:border-slate-400">
           <Repeat className="w-3.5 h-3.5 text-violet-500" /> Việc lặp lại hằng ngày / tuần
         </Link>
-        <Link to="/tasks?view=mine" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:border-slate-400">
+        <Link to="/tasks?view=mine" className="inline-flex items-center gap-1.5 h-[26px] px-3 rounded-md border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:border-slate-400">
           <ListTodo className="w-3.5 h-3.5 text-sky-500" /> Tất cả việc của tôi
         </Link>
       </div>
@@ -195,8 +195,8 @@ export const MyDayPage: React.FC = () => {
       }
       actions={
         <div className="flex items-center gap-1.5 max-lg:w-full">
-          <div className="flex items-center h-9 short:h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-            <button type="button" className="px-2 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Ngày trước" onClick={() => setDate(addDays(date, -1))}>
+          <div className="flex items-center h-[30px] short:h-[26px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <button type="button" className="px-1.5 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Ngày trước" onClick={() => setDate(addDays(date, -1))}>
               <ChevronLeft className="w-4 h-4" />
             </button>
             {/* Bấm nhãn ngày → mở lịch chọn nhanh một ngày bất kỳ (có sẵn nút "Hôm nay" trong lịch). */}
@@ -206,7 +206,7 @@ export const MyDayPage: React.FC = () => {
               align="center"
               containerClassName="!w-auto"
               className={cn(
-                'inline-flex items-center gap-1 h-[21px] short:h-5 px-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors',
+                'inline-flex items-center gap-1 h-[23px] short:h-5 px-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors',
                 'hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
                 isToday ? 'text-slate-800 dark:text-slate-100' : 'text-sky-700 dark:text-sky-300'
               )}
@@ -228,7 +228,7 @@ export const MyDayPage: React.FC = () => {
                 Về hôm nay
               </button>
             )}
-            <button type="button" className="px-2 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Ngày sau" onClick={() => setDate(addDays(date, 1))}>
+            <button type="button" className="px-1.5 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Ngày sau" onClick={() => setDate(addDays(date, 1))}>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>

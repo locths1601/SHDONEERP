@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Building2, CalendarRange, Check, GraduationCap, Plus, UserCheck } from 'lucide-react';
+import { ArrowRight, Building2, CalendarRange, GraduationCap, Plus, UserCheck } from 'lucide-react';
 import type { StudentApplicationListItemDto, StudentDetailDto } from '../types';
 import { useStudentApplications } from '../hooks/useStudents';
 import { ApplicationCreateDrawer } from './ApplicationCreateDrawer';
@@ -77,8 +77,7 @@ export const ApplicationStepper: React.FC<{ status: string }> = ({ status }) => 
 };
 
 const ApplicationCard: React.FC<{ app: StudentApplicationListItemDto; onOpen: () => void }> = ({ app, onOpen }) => {
-  const percent = app.totalChecklistItems > 0 ? Math.round((app.verifiedChecklistItems / app.totalChecklistItems) * 100) : 0;
-  const remaining = Math.max(0, app.totalChecklistItems - app.verifiedChecklistItems);
+  // PO-2: giấy tờ theo dõi ở checklist của học viên (tab "Checklist hồ sơ"), không còn tiến độ riêng từng hồ sơ.
   const closed = getApplicationStatusMeta(app.status).group === 'closed';
 
   return (
@@ -111,30 +110,6 @@ const ApplicationCard: React.FC<{ app: StudentApplicationListItemDto; onOpen: ()
       </div>
 
       <ApplicationStepper status={app.status} />
-
-      <div className="w-full space-y-1">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="text-muted-foreground">Giấy tờ đã thẩm định</span>
-          <span
-            className="font-semibold tabular-nums text-foreground"
-            title={remaining > 0 ? `Còn ${remaining} giấy tờ chưa thẩm định` : undefined}
-          >
-            {app.verifiedChecklistItems}/{app.totalChecklistItems}
-            {percent === 100 && app.totalChecklistItems > 0 && (
-              <Check className="ml-1 inline h-3 w-3 text-emerald-600" />
-            )}
-          </span>
-        </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn(
-              'h-full rounded-full transition-all duration-500',
-              percent === 100 ? 'bg-emerald-500' : percent > 50 ? 'bg-blue-500' : 'bg-amber-500'
-            )}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-      </div>
 
       <div className="flex w-full items-center justify-between gap-2 border-t border-border pt-2.5 text-[11px] text-muted-foreground">
         <div className="flex min-w-0 items-center gap-3">
@@ -212,7 +187,7 @@ export const StudentApplicationsTab: React.FC<StudentApplicationsTabProps> = ({
               aria-pressed={filter === f.id}
               disabled={isLoading}
               className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50',
+                'inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50',
                 filter === f.id
                   ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'
