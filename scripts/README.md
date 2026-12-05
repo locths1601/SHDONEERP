@@ -14,9 +14,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 -Fast -TempArtifac
 ```
 
 Exit code 0 = every step passed, 1 = a step failed. The last lines are the summary (passed / failed / skipped per side,
-the number of known violations per guard baseline, and how many migrations are locked).
+the number of known violations per guard baseline, how many migrations are locked, and whether the test database has
+every migration applied).
 Without `-Database` the SQL tests use `$env:SHD_TEST_DB_CONNECTION_STRING`, else the default in
 `backend/ShdOneErp.Tests/TestSupport/TestDatabase.cs`. SQL tests that cannot connect are counted as skipped.
+
+Before building, a backend run with `-Database` (or the variable set) compares `database/migrations/*.sql` with
+`dbo.__DbMigrationHistory` of that database (`database/scripts/migration-status.ps1`):
+
+- A file not applied: the check stops within seconds, exit code 1, one line naming the missing files and the command
+  that applies them (`database\scripts\lane-db.ps1 -Name <db>`). Nothing is built or tested.
+- Up to date: the check runs as before; the summary adds `migrations applied: up to date`. Applied migrations that have
+  no file here (another branch's) do not fail; the summary names them as a warning.
+- The database cannot be reached: `migrations applied: not compared (...)` and the check runs as before.
+- Not compared at all with `-Frontend`, `-Fast`, or without `-Database` and the variable (the default database).
+
+Run the comparison alone: `powershell -NoProfile -ExecutionPolicy Bypass -File database\scripts\migration-status.ps1 -Database ShdOneErp_Lane_E01`
+(exit code 0 up to date, 1 behind, 3 not compared).
 
 ## Rule guards — mechanical rules as tests
 
