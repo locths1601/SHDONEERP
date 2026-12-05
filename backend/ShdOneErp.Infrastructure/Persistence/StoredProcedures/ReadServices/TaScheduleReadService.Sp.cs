@@ -56,7 +56,10 @@ public class TaScheduleReadService : ITaScheduleReadService
             ToDate = q.ToDate.Date
         }, ct);
 
-    /// <summary>Bảng phân ca (migration 20261205_0103): phân trang theo nhân viên, mỗi dòng kèm các ngày đã resolve.</summary>
+    /// <summary>
+    /// Bảng phân ca (migration 20261205_0103, danh sách nhân viên từ 20261206_0180): phân trang theo nhân viên, mỗi dòng kèm
+    /// các ngày đã resolve. <see cref="TaRosterQuery.EmployeeIds"/> rỗng = không lọc theo danh sách.
+    /// </summary>
     public Task<PagedResult<TaRosterRowDto>> GetRosterAsync(TaRosterQuery q, CancellationToken ct = default)
         => _sp.ExecuteStoredProcedurePagedAsync<TaRosterRowDto>("sp_Ta_Schedule_Roster_GetPaged", new
         {
@@ -64,6 +67,7 @@ public class TaScheduleReadService : ITaScheduleReadService
             q.LegalEntityId,
             q.BranchId,
             q.OrgUnitId,
+            EmployeeIds = q.EmployeeIds is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(q.EmployeeIds.Distinct()) : null,
             SearchTerm = string.IsNullOrWhiteSpace(q.SearchTerm) ? null : q.SearchTerm.Trim(),
             FromDate = q.FromDate.Date,
             ToDate = q.ToDate.Date,

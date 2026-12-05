@@ -572,4 +572,15 @@ public class TaSetupScheduleTests
 
         new TaRosterQueryValidator().Validate(new TaRosterQuery { FromDate = from, ToDate = from.AddDays(addDays) }).IsValid.Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    public void RosterQueryValidator_LimitsEmployeeIdsToOnePage(int count, bool expected)
+    {
+        var from = new DateTime(2026, 12, 1);
+        var ids = Enumerable.Range(0, count).Select(_ => Guid.NewGuid()).ToList();
+
+        new TaRosterQueryValidator().Validate(new TaRosterQuery { FromDate = from, ToDate = from, EmployeeIds = ids }).IsValid.Should().Be(expected);
+    }
 }

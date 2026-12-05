@@ -226,6 +226,8 @@ export interface TaRosterQuery {
   orgUnitId?: string;
   /** Mã / tên nhân viên. */
   searchTerm?: string;
+  /** Chỉ các nhân viên này (T40; tối đa 100 id mỗi lần — lưới nhập gửi từng nhóm 50). Phạm vi quyền vẫn áp dụng. */
+  employeeIds?: string[];
   fromDate: string;
   toDate: string;
   sortBy?: 'EmployeeCode' | 'EmployeeName' | 'OrgUnitName';

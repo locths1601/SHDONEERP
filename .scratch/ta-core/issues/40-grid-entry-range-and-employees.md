@@ -9,7 +9,7 @@ thêm, bớt nhân viên để thực hiện sắp ca thì vẫn có tiện ích
 
 **Lane:** schedule (runs alone)   **Package:** TA follow-up
 
-**Status:** open
+**Status:** done — d9399c9
 
 **Read first:** ticket 39 `## Result`; `frontend/src/features/ta/schedule/components/OverrideGridEntry.tsx`,
 `utils/gridEntry.ts`; `frontend/src/features/ta/shared/components/EmployeePicker.tsx` (`EmployeeMultiSelect`);
@@ -37,15 +37,23 @@ the roster stored procedure `sp_Ta_Schedule_Roster_GetList` (latest migration th
 
 ## Acceptance
 
-- [ ] Range control changes the grid's days and reloads prefill for the new days; edits on days that stay are
+- [x] Range control changes the grid's days and reloads prefill for the new days; edits on days that stay are
   kept; dropping edited days asks first; more than 31 days is refused in the control.
-- [ ] Add employees (picker and whole org unit) appends prefilled rows, no duplicates, 200 cap enforced and shown.
-- [ ] Remove selected employees from the grid, with confirmation when they have edited cells.
-- [ ] Any dates/employees change requires a new "Kiểm tra" before "Lưu".
-- [ ] Roster SP accepts the employee-id list; scope unchanged (an out-of-scope id returns nothing); SQL integration
+- [x] Add employees (picker and whole org unit) appends prefilled rows, no duplicates, 200 cap enforced and shown.
+- [x] Remove selected employees from the grid, with confirmation when they have edited cells.
+- [x] Any dates/employees change requires a new "Kiểm tra" before "Lưu".
+- [x] Roster SP accepts the employee-id list; scope unchanged (an out-of-scope id returns nothing); SQL integration
   test for the new parameter; read service + API pass it through.
-- [ ] Rule 25: still one toolbar row (put secondary controls behind icons / a "…" menu at narrow widths), `short:`
+- [x] Rule 25: still one toolbar row (put secondary controls behind icons / a "…" menu at narrow widths), `short:`
   variants, dark mode; rule 20 shared components and sizes.
-- [ ] Unit tests for each behaviour above (range change keeps/drops edits, add/remove, cap, preview invalidated).
+- [x] Unit tests for each behaviour above (range change keeps/drops edits, add/remove, cap, preview invalidated).
 - [ ] Viewport / dark-mode acceptance — needs UI verifier.
-- [ ] The check command from E01 is green on the lane's own database.
+- [x] The check command from E01 is green on the lane's own database.
+
+## Result
+
+- **Backend:** migration `20261206_0180_TaRosterEmployeeIds.sql` re-issues `sp_Ta_Schedule_Roster_GetPaged` with `@EmployeeIds NVARCHAR(MAX)` (JSON GUID array, `OPENJSON`; NULL = old behaviour; not JSON or `[]` → no rows; non-GUID items ignored; scope/employment/other filters unchanged). `TaRosterQuery.EmployeeIds` (`List<Guid>?`, query `?employeeIds=a&employeeIds=b`, validator ≤ 100) → `TaScheduleReadService.GetRosterAsync` (empty list = no filter). Test: `Integration/TaRosterEmployeeIdsSqlIntegrationTests`.
+- **Frontend:** `OverrideGridEntry` keeps a workspace (range, members, loaded base) that starts as the T39 roster read; `GridEntryRangeControl` (‹ [range popover] ›) and `GridEntryAddEmployees` (popover) are new; removal = grid row checkboxes → "Bỏ N nhân viên khỏi lưới". Reads go through `useLoadTaGridEntryRoster` (ids in chunks of `GRID_ENTRY_ID_CHUNK` = 50, or an org unit paged). Pure logic in `utils/gridEntry.ts` (`gridRangeError`, `gridQuickRanges`, `shiftGridRange`, `dropEdits`, `pruneEdits`, `mergeGridBase`, `mergeGridMembers`, `describeGridAddResult`); `buildGridRows` now takes `GridEntryMember[]`. `taScheduleService.getRoster` sends `employeeIds` as repeated params.
+- **TBD – default applied:** all coordinator defaults as written. Plus: the picker and the org-unit tree are limited to the roster filter's legal entity when it has one (no separate legal-entity select); quick ranges count from today; a range change keeps the old grid until the read returns (editing disabled meanwhile); employees the roster does not return (out of scope / not employed in the range) are not added and are counted in the result toast; members with no employment in a new range stay with empty cells (preview reports them); after a range or member change a 409 "reload" or a partial save re-reads the base for the members on the grid and drops edits that now equal it.
+- **Deviations:** no per-row remove action (the shared grid has no row-action slot; checkbox + toolbar only). Nothing in another lane was touched.
+- **Unverified:** browser check (4 viewports, dark mode, popovers inside the drawer, one-row toolbar at 900/375 px); the `employeeIds` query binding against a running API (covered by service + SQL tests only); a 200-employee × 31-day grid's performance.
