@@ -70,3 +70,19 @@ paths:
    - **Không dùng chiều cao cứng theo pixel cho vùng làm việc** (`h-[600px]`, `min-h-[500px]` …). Dùng `flex-1 min-h-0` trong container flex, hoặc `calc(100dvh-…)` kèm biến thể `short:`.
    - Ưu tiên `dvh` thay cho `vh` cho các chiều cao mới (đúng trên trình duyệt di động có thanh địa chỉ co giãn).
    - Breakpoint layout khung: `< lg (1024px)` menu trái là ngăn trượt (`useIsDesktopLayout`); `≥ lg` menu cố định có thể thu gọn 72px (Ctrl+B). Không tạo breakpoint JS riêng — dùng `useMediaQuery` trong `frontend/src/hooks/useMediaQuery.ts`.
+
+6. **Tiết chế nội dung phụ (sub-label / sub-content) — BẮT BUỘC** (quyết định của chủ sản phẩm, 05/12/2026):
+   - **Nguyên tắc**: mỗi khối (ô chỉ số, thẻ, dòng danh sách, ô lưới, tiêu đề nhóm) chỉ có **một nhãn chính** và **tối đa một dòng phụ**, và dòng phụ đó phải là **dữ liệu thay đổi theo bản ghi** mà người dùng cần để quyết định ngay. Câu chữ tĩnh không được thành dòng chữ trên màn hình.
+   - **Không xoá thông tin — chuyển chỗ**: chữ giải thích chuyển vào `title` (tooltip) của nhãn chính, `aria-label` / `aria-describedby`, nút "?" hoặc tài liệu hướng dẫn. Thông tin trình đọc màn hình cần mà mắt không cần thì dùng `sr-only`.
+   - **CẤM hiện thành dòng chữ**:
+     - Phụ đề / mô tả tĩnh dưới tiêu đề trang, thẻ, nhóm, ô KPI, phân hệ (vd "Nhấn để lọc học viên", "(hồ sơ mới tiếp nhận hoặc chưa cập nhật mốc xử lý)", "Tổng quan, việc của tôi & công việc"). `PageContainer compact`, `SideDrawer` (`subtitle`) và `Modal` (`description`) đã tự đưa phụ đề vào tooltip của tiêu đề (vẫn đọc được bằng trình đọc màn hình) — làm tương tự cho thẻ và nhóm. Dữ liệu cần đọc ngay (vd khoảng ngày đang xem) thì đặt vào thân ngăn kéo / hộp thoại, không đặt ở phụ đề.
+     - Dòng lặp lại điều đã thấy ở chỗ khác trên cùng màn: tổng bản ghi ở chân lưới khi đã có thanh phân trang (đặt `ServerPagination` vào `footerSummary` của lưới — một hàng chân duy nhất), "N chức năng" dưới lối tắt, ngày / tên đã có ở tiêu đề, phần trăm cạnh số khi phần trăm không phải điều cần đọc.
+     - Dòng chỉ chứa giá trị rỗng / không đổi / mặc định: "±0", "0 ngừng · 0 nghỉ", "Chưa cập nhật" lặp ở mọi ô, chú thích cho "—". Giá trị 0 / rỗng: làm mờ số chính, không thêm câu; chênh lệch kỳ (delta) chỉ hiện khi khác 0.
+     - Nhãn kỹ thuật hoặc trang trí: chữ cái cột kiểu Excel (A, B, C…) trên lưới không ở chế độ sửa trên lưới, khẩu hiệu / tên tập đoàn ở chân menu, "Đang cố định: N cột", mã nội bộ không phải định danh nghiệp vụ.
+     - Hai lớp nhãn cho cùng một ý: icon + nhãn + câu mô tả nói lại nhãn; badge nhắc lại trạng thái mà màu / chữ bên cạnh đã nói.
+   - **ĐƯỢC giữ dòng phụ** khi là:
+     - Định danh nghiệp vụ bắt buộc: mã NV trong `EmployeeNameTag` (Rule 20 mục 4), mã học viên, số hợp đồng.
+     - Cảnh báo / ngoại lệ đang xảy ra: quá hạn, sắp hết hạn, thiếu hồ sơ, lỗi, chênh lệch khác 0.
+     - Thông điệp của trạng thái Empty / Error / 403 / 409 (mục 1), gợi ý và lỗi dưới ô nhập (`FIELD_HELP` / `FIELD_ERROR`), mô tả hậu quả trong `ConfirmDialog` (mục 2).
+   - **Màn thấp & hẹp**: dòng phụ còn lại mà không phải cảnh báo thì ẩn ở `short:` và `max-sm:` (giữ `title`).
+   - **Khi thêm màn mới hoặc sửa màn cũ**: đọc lại từng dòng chữ phụ và hỏi "người dùng có cần đọc dòng này mỗi lần mở màn không?" — không cần thì chuyển vào tooltip.

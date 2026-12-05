@@ -62,10 +62,13 @@ export const MyAccountPage: React.FC = () => {
 
         <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 shadow-2xs">
           <div className="space-y-0.5">
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h2
+              className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100"
+              title="Liên kết xong, bạn đăng nhập được bằng nút Microsoft / Google ở trang đăng nhập. Cần gỡ liên kết thì liên hệ quản trị hệ thống."
+            >
               <Link2 className="h-4 w-4 text-blue-600 dark:text-sky-400" /> Đăng nhập bằng tài khoản công ty (SSO)
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="sr-only">
               Liên kết xong, bạn đăng nhập được bằng nút Microsoft / Google ở trang đăng nhập. Cần gỡ liên kết thì liên hệ quản trị hệ thống.
             </p>
           </div>

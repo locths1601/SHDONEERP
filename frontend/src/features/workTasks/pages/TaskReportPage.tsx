@@ -83,7 +83,7 @@ const PersonPanel: React.FC<{ u: PeriodUserSummary; report: PeriodReport; copy: 
   };
 
   return (
-    <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 px-3 py-3 space-y-3">
+    <div className="glass-well glass-divider border-t px-3 py-3 space-y-3">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {column('Previous', copy.prev)}
         {column('Current', copy.cur)}
@@ -158,14 +158,14 @@ export const TaskReportPage: React.FC = () => {
             onChange={(p) => set({ periodType: p })}
             options={(Object.keys(PERIOD_COPY) as PeriodType[]).map((p) => ({ value: p, label: PERIOD_COPY[p].label }))}
           />
-          <div className="flex min-w-0 max-sm:flex-1 sm:shrink-0 items-center h-9 short:h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-            <button type="button" className="shrink-0 p-2 short:p-1.5" aria-label="Kỳ trước" onClick={() => set({ anchorDate: shiftAnchor(anchorDate, periodType, -1) })}>
+          <div className="flex min-w-0 max-sm:flex-1 sm:shrink-0 items-center h-[27px] short:h-6 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <button type="button" className="shrink-0 px-1.5 h-full" aria-label="Kỳ trước" onClick={() => set({ anchorDate: shiftAnchor(anchorDate, periodType, -1) })}>
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button type="button" className="flex-1 min-w-0 truncate px-1.5 text-[13px] font-medium whitespace-nowrap" title="Về kỳ hiện tại" onClick={() => set({ anchorDate: null })}>
+            <button type="button" className="flex-1 min-w-0 truncate px-1 text-xs font-medium whitespace-nowrap" title="Về kỳ hiện tại" onClick={() => set({ anchorDate: null })}>
               {data ? rangeLabel(data.period.currentFrom, data.period.currentTo) : '…'}
             </button>
-            <button type="button" className="shrink-0 p-2 short:p-1.5" aria-label="Kỳ sau" onClick={() => set({ anchorDate: shiftAnchor(anchorDate, periodType, 1) })}>
+            <button type="button" className="shrink-0 px-1.5 h-full" aria-label="Kỳ sau" onClick={() => set({ anchorDate: shiftAnchor(anchorDate, periodType, 1) })}>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -199,16 +199,16 @@ export const TaskReportPage: React.FC = () => {
               <div
                 key={m.label}
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-9 short:h-8 px-2.5 rounded-lg border shrink-0',
-                  m.cur > 0 ? m.box : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+                  'inline-flex items-center gap-1 h-[27px] short:h-6 px-2 rounded-md border shrink-0',
+                  m.cur > 0 ? m.box : 'glass-tile'
                 )}
               >
-                <span className={cn('text-[15px] font-semibold tabular-nums', m.cur > 0 ? m.tone : 'text-slate-400')}>{m.cur}</span>
-                <span className="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">{m.label}</span>
+                <span className={cn('text-[13px] font-semibold tabular-nums', m.cur > 0 ? m.tone : 'text-slate-400')}>{m.cur}</span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{m.label}</span>
                 <Delta prev={m.prev} cur={m.cur} higherIsBetter={m.good} />
               </div>
             ))}
-            <div className="inline-flex items-center gap-2 h-9 short:h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shrink-0 text-xs">
+            <div className="glass-tile inline-flex items-center gap-1.5 h-[27px] short:h-6 px-2 rounded-md shrink-0 text-[11px]">
               <span><b className="text-emerald-600 tabular-nums">{totals.improving}</b> tiến bộ</span>
               <span className="text-slate-300">·</span>
               <span><b className={cn('tabular-nums', totals.attention ? 'text-red-600' : 'text-slate-400')}>{totals.attention}</b> cần chú ý</span>
@@ -222,7 +222,7 @@ export const TaskReportPage: React.FC = () => {
             <EmptyState icon={<BarChart3 className="w-5 h-5" />} title="Chưa có dữ liệu" description="Không có nhân sự hoặc công việc nào trong phạm vi bạn được xem." />
           ) : !isWide ? (
             // < 1024px: mỗi người một thẻ, 4 chỉ số so sánh kỳ — thay bảng 8 cột bị cắt.
-            <ul className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <ul className="glass-panel glass-divide rounded-xl overflow-hidden">
               {sortedUsers.map((u) => (
                 <li key={u.userId}>
                   <button
@@ -247,7 +247,7 @@ export const TaskReportPage: React.FC = () => {
                         { l: 'Giờ', p: Number(u.prevHours), c: Number(u.curHours), good: true },
                         { l: 'Vướng', p: u.prevDifficulties, c: u.curDifficulties + u.blockedNow, good: false },
                       ].map((m) => (
-                        <div key={m.l} className="rounded-lg bg-slate-50 dark:bg-slate-800/50 py-1.5">
+                        <div key={m.l} className="glass-well rounded-lg py-1.5">
                           <div className="text-[15px] font-semibold tabular-nums leading-tight">{m.c}</div>
                           <div className="text-[11px] text-slate-500">{m.l}</div>
                           <Delta prev={m.p} cur={m.c} higherIsBetter={m.good} />
@@ -260,9 +260,9 @@ export const TaskReportPage: React.FC = () => {
               ))}
             </ul>
           ) : (
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto bg-white dark:bg-slate-900">
+            <div className="glass-panel rounded-xl overflow-x-auto">
               <table className="w-full text-[13px] min-w-[900px]">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500">
+                <thead className="glass-well text-xs text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="text-left px-3 py-1.5 font-medium">Nhân sự</th>
                     <th className="text-right px-3 py-1.5 font-medium">Việc kế hoạch</th>
@@ -278,7 +278,7 @@ export const TaskReportPage: React.FC = () => {
                   {sortedUsers.map((u) => (
                     <React.Fragment key={u.userId}>
                       <tr
-                        className={cn('border-t border-slate-100 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40', expanded === u.userId && 'bg-sky-50/60 dark:bg-sky-950/20')}
+                        className={cn('glass-row border-t cursor-pointer', expanded === u.userId && 'bg-sky-50/60 dark:bg-sky-950/20')}
                         onClick={() => setExpanded(expanded === u.userId ? null : u.userId)}
                         aria-expanded={expanded === u.userId}
                       >

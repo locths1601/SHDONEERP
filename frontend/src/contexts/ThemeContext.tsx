@@ -57,7 +57,7 @@ interface ThemeContextValue {
   applyTheme: () => void;
   /** Huỷ bỏ xem thử, trở về giao diện đang áp dụng. */
   cancelPreview: () => void;
-  /** Khôi phục ngay giao diện mặc định thương hiệu SHD (nền trắng, nhấn đỏ, nút đỏ cam nhạt). */
+  /** Khôi phục ngay giao diện mặc định thương hiệu SHD (SHD Kính Mờ: khung kính, nhấn đỏ, nút đỏ cam nhạt). */
   resetToDefault: () => void;
   /** Xuất cấu hình giao diện hiện tại sang JSON để sao lưu/chia sẻ. */
   exportThemeConfig: () => string;
@@ -218,9 +218,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [previewCustomBrand, previewThemeId, appliedPresetId, appliedBrand, theme]);
 
   // Đồng bộ toàn bộ biến CSS, class `.dark` và `<meta name="color-scheme">` mỗi khi giao diện thay đổi.
+  const material = activePreset?.material ?? 'solid';
+
   React.useEffect(() => {
-    applyThemeToDocument(resolvedColors, theme, effectiveModePreference, effectiveAppearance);
-  }, [resolvedColors, theme, effectiveModePreference, effectiveAppearance]);
+    applyThemeToDocument(resolvedColors, theme, effectiveModePreference, effectiveAppearance, material);
+  }, [resolvedColors, theme, effectiveModePreference, effectiveAppearance, material]);
 
   // Theo dõi thay đổi sáng/tối của hệ điều hành (theo chuẩn modern-web-guidance).
   React.useEffect(() => {

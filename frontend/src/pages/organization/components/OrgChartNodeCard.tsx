@@ -391,20 +391,13 @@ export const OrgChartNodeCard: React.FC<OrgChartNodeCardProps> = ({
                 >
                   <Users className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <span>{node.subtreeEmployeeCount.toLocaleString('vi-VN')} NS</span>
-                  {node.directChildCount > 0 && node.directEmployeeCount > 0 && (
-                    <span className="text-[10px] font-normal text-muted-foreground">
-                      ({node.directEmployeeCount} TT)
-                    </span>
-                  )}
                 </span>
 
-                <span className="text-muted-foreground font-medium shrink-0">
-                  {node.directChildCount > 0
-                    ? `${node.directChildCount} trực thuộc`
-                    : headcountSharePct > 0
-                    ? `${headcountSharePct}%`
-                    : 'Đầu cuối'}
-                </span>
+                {node.directChildCount > 0 && (
+                  <span className="text-muted-foreground font-medium shrink-0">
+                    {`${node.directChildCount} trực thuộc`}
+                  </span>
+                )}
               </div>
             </div>
           </>

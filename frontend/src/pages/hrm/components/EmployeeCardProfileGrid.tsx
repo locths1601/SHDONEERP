@@ -331,33 +331,37 @@ export const EmployeeCardProfileGrid: React.FC<EmployeeCardProfileGridProps> = (
                         </span>
                       </div>
 
-                      {/* Quản lý trực tiếp */}
-                      <div className="flex items-center gap-1.5 truncate text-slate-600 dark:text-slate-300" onClick={(ev) => ev.stopPropagation()}>
-                        <UserCheck className="h-3 w-3 shrink-0 text-slate-400" />
-                        <span className="shrink-0 text-slate-400">QLTT:</span>
-                        {e.directManagerFullName && e.directManagerEmployeeId ? (
-                          <EmployeeNameTag
-                            employeeId={e.directManagerEmployeeId}
-                            name={e.directManagerFullName}
-                            nameClassName="text-[11.5px] font-medium"
-                          />
-                        ) : (
-                          <span className="truncate text-slate-400 italic">{e.directManagerFullName || 'Chưa có'}</span>
-                        )}
-                      </div>
+                      {/* Quản lý trực tiếp (chỉ hiện khi có — không thêm dòng "Chưa có") */}
+                      {e.directManagerFullName && (
+                        <div className="flex items-center gap-1.5 truncate text-slate-600 dark:text-slate-300" onClick={(ev) => ev.stopPropagation()}>
+                          <UserCheck className="h-3 w-3 shrink-0 text-slate-400" />
+                          <span className="shrink-0 text-slate-400">QLTT:</span>
+                          {e.directManagerEmployeeId ? (
+                            <EmployeeNameTag
+                              employeeId={e.directManagerEmployeeId}
+                              name={e.directManagerFullName}
+                              nameClassName="text-[11.5px] font-medium"
+                            />
+                          ) : (
+                            <span className="truncate text-slate-400 italic">{e.directManagerFullName}</span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Ngày vào làm & Thâm niên */}
-                      <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
-                        <span className="inline-flex items-center gap-1.5 tabular-nums">
-                          <Calendar className="h-3 w-3 shrink-0 text-slate-400" />
-                          <span>Vào làm: {e.joinedDate ? formatDay(e.joinedDate) : '—'}</span>
-                        </span>
-                        {seniorityText && (
-                          <span className="shrink-0 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                            {seniorityText}
+                      {e.joinedDate && (
+                        <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                          <span className="inline-flex items-center gap-1.5 tabular-nums">
+                            <Calendar className="h-3 w-3 shrink-0 text-slate-400" />
+                            <span>Vào làm: {formatDay(e.joinedDate)}</span>
                           </span>
-                        )}
-                      </div>
+                          {seniorityText && (
+                            <span className="shrink-0 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              {seniorityText}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Hợp đồng / Loại hình lao động */}
                       <div className="flex items-center justify-between gap-2">
@@ -388,8 +392,9 @@ export const EmployeeCardProfileGrid: React.FC<EmployeeCardProfileGridProps> = (
                       </div>
 
                       {/* Liên hệ nhanh: SĐT & Email */}
+                      {(e.phoneNumber || e.email) && (
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200/70 pt-1.5 dark:border-slate-700/60" onClick={(ev) => ev.stopPropagation()}>
-                        {e.phoneNumber ? (
+                        {e.phoneNumber && (
                           <a
                             href={`tel:${e.phoneNumber.replace(/\s+/g, '')}`}
                             className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-slate-700 hover:text-blue-600 dark:text-slate-200 dark:hover:text-sky-400"
@@ -397,10 +402,6 @@ export const EmployeeCardProfileGrid: React.FC<EmployeeCardProfileGridProps> = (
                             <Phone className="h-3 w-3 shrink-0 text-blue-500 dark:text-sky-400" />
                             <span>{e.phoneNumber}</span>
                           </a>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 italic">
-                            <Phone className="h-3 w-3 shrink-0" /> Chưa có SĐT
-                          </span>
                         )}
                         {e.email && (
                           <span
@@ -412,6 +413,7 @@ export const EmployeeCardProfileGrid: React.FC<EmployeeCardProfileGridProps> = (
                           </span>
                         )}
                       </div>
+                      )}
                     </div>
 
                     {/* Hàng 4: Nhắc việc HR (nếu có) */}

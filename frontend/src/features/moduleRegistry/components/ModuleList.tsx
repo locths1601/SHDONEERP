@@ -109,10 +109,7 @@ export const ModuleList: React.FC = () => {
       minWidth: '220px',
       render: (row) => (
         <div className="min-w-0">
-          <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 block">{row.name}</span>
-          {row.description && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{row.description}</p>
-          )}
+          <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 block" title={row.description || undefined}>{row.name}</span>
         </div>
       ),
     },

@@ -79,7 +79,6 @@ export const EmailQueuePage: React.FC = () => {
 
   return (
     <PageContainer compact title="Hàng đợi email" subtitle="Mail hệ thống tự gửi — job nền gửi theo lô và tự thử lại khi lỗi"
-      headerMeta={<span className="whitespace-nowrap text-xs text-slate-500 tabular-nums">{total.toLocaleString('vi-VN')} mail</span>}
       breadcrumbs={[{ label: 'Trang chủ', href: '/' }, { label: 'Quản trị hệ thống' }, { label: 'Hàng đợi email' }]}>
       <div className="space-y-2.5">
         {summary && !summary.smtpConfigured && (
@@ -189,7 +188,7 @@ const EmailMessageDrawer: React.FC<{ id: string | null; onClose: () => void; max
         <div className="space-y-4">
           <section className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
             <Fact label="Trạng thái">
-              {st ? <span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={m.status} label={st.label} tone={st.tone} size="sm" /><span className="text-xs text-slate-500 dark:text-slate-400">{st.hint}</span></span> : m.status}
+              {st ? <span className="inline-flex flex-wrap items-center gap-2" title={st.hint || undefined}><StatusBadge status={m.status} label={st.label} tone={st.tone} size="sm" /></span> : m.status}
             </Fact>
             <Fact label="Người nhận">{m.toAddress || '—'}{m.toName ? ` (${m.toName})` : ''}</Fact>
             {m.toUserName && <Fact label="Tài khoản">{m.toUserName}</Fact>}

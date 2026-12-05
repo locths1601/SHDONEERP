@@ -29,22 +29,23 @@ The guard `AgentDocsGuardTests.CodingStandards_EveryLineIsMarked_AndEveryNamedTe
 17. Every employee name on screen is rendered with `EmployeeNameTag` — review by reading (rule 20 section 4).
 18. A destructive action asks through `ConfirmDialog`; list filters, search and paging survive navigation to a detail and back — review by reading (rule 25 section 2).
 19. A diff that adds a line to a guard baseline or to a by-design list in a guard test: the stated reason is a recorded decision, not a way to get the check green — review by reading.
+20. Each block on screen shows one main label and at most one sub-line, and that sub-line is per-record data the user acts on; static explanations, repeated totals, zero-value notes and decorative labels live in a tooltip (`title`), not as visible text — review by reading (rule 25 section 6).
 
 ## Enforced by the check
 
-20. Every controller action declares a permission policy, is `[AllowAnonymous]`, or is listed with a reason — enforced by `ControllerActionPolicyGuardTests.EveryAction_DeclaresAPermissionPolicy_OrIsAnonymous_OrIsListedWithAReason`.
-21. No controller action is public without saying `[AllowAnonymous]` — enforced by `ControllerActionPolicyGuardTests.NoAction_IsReachableWithoutSigningIn_UnlessItSaysAllowAnonymous`.
-22. Files in the `ReadServices` folder read through `ISpExecutor`, never through EF Core — enforced by `ReadServiceStoredProcedureGuardTests.EveryReadServiceFile_UsesISpExecutor_AndNoEfCore`.
-23. Migration files are named `YYYYMMDD_NNNN_PascalCase.sql` and a number is used once — enforced by `MigrationGuardTests.MigrationFileNames_FollowTheConvention` and `MigrationGuardTests.MigrationNumbers_AreUsedOnce`.
-24. A migration listed in `database/migrations.lock` never changes, and a new one is numbered after every locked one — enforced by `MigrationGuardTests.LockedMigrations_AreUnchanged` and `MigrationGuardTests.MigrationsNotYetLocked_ComeAfterEveryLockedOne`.
-25. No EF Core migration and no schema creation at runtime — enforced by `MigrationGuardTests.NoEfCoreMigration_AndNoSchemaCreationAtRuntime`.
-26. No password, connection-string credential or secret key in backend source, and no connection string in a test file — enforced by `SourceTextGuardTests.NoPasswordOrSecretLiteral_InBackendSource` and `TestSourceGuardTests.OnlyTestDatabase_HoldsAConnectionStringOrReadsTheDatabaseVariable`.
-27. A permission denial is never answered with `UNAUTHORIZED` (401) — enforced by `SourceTextGuardTests.PermissionDenial_IsNeverAnsweredWithUnauthorized`.
-28. A stored procedure never returns `RowVersion` through `CONVERT(VARCHAR, ..., 2)` — enforced by `StoredProcedureRowVersionGuardTests.LatestStoredProcedureDefinitions_DoNotConvertRowVersionWithHexStyle`.
-29. The EF model and the database columns agree — enforced by `SchemaDriftGuardTests.EfModelColumns_MatchDatabaseSchema` (needs SQL; skipped when the test database is unreachable).
-30. Frontend network calls go through `lib/apiClient.ts`; no `window.alert` / `window.confirm`; no `max-w-7xl` / `6xl` / `5xl` or `container mx-auto` around a page in `features/` and `pages/` — enforced by `frontend/src/test/guards/ruleGuards.test.ts`.
-31. A TA area imports only `shared` and other areas' `index.ts` — enforced by `frontend/src/features/ta/__tests__/boundaries.test.ts`.
-32. The agent pointer files exist, stay short and point at files that exist; rule files are in the format Claude Code loads — enforced by `AgentDocsGuardTests.AgentPointerFiles_AreShort_AndPointAtExistingFiles` and `AgentDocsGuardTests.RuleFiles_AreInTheFormatClaudeCodeLoads`.
+21. Every controller action declares a permission policy, is `[AllowAnonymous]`, or is listed with a reason — enforced by `ControllerActionPolicyGuardTests.EveryAction_DeclaresAPermissionPolicy_OrIsAnonymous_OrIsListedWithAReason`.
+22. No controller action is public without saying `[AllowAnonymous]` — enforced by `ControllerActionPolicyGuardTests.NoAction_IsReachableWithoutSigningIn_UnlessItSaysAllowAnonymous`.
+23. Files in the `ReadServices` folder read through `ISpExecutor`, never through EF Core — enforced by `ReadServiceStoredProcedureGuardTests.EveryReadServiceFile_UsesISpExecutor_AndNoEfCore`.
+24. Migration files are named `YYYYMMDD_NNNN_PascalCase.sql` and a number is used once — enforced by `MigrationGuardTests.MigrationFileNames_FollowTheConvention` and `MigrationGuardTests.MigrationNumbers_AreUsedOnce`.
+25. A migration listed in `database/migrations.lock` never changes, and a new one is numbered after every locked one — enforced by `MigrationGuardTests.LockedMigrations_AreUnchanged` and `MigrationGuardTests.MigrationsNotYetLocked_ComeAfterEveryLockedOne`.
+26. No EF Core migration and no schema creation at runtime — enforced by `MigrationGuardTests.NoEfCoreMigration_AndNoSchemaCreationAtRuntime`.
+27. No password, connection-string credential or secret key in backend source, and no connection string in a test file — enforced by `SourceTextGuardTests.NoPasswordOrSecretLiteral_InBackendSource` and `TestSourceGuardTests.OnlyTestDatabase_HoldsAConnectionStringOrReadsTheDatabaseVariable`.
+28. A permission denial is never answered with `UNAUTHORIZED` (401) — enforced by `SourceTextGuardTests.PermissionDenial_IsNeverAnsweredWithUnauthorized`.
+29. A stored procedure never returns `RowVersion` through `CONVERT(VARCHAR, ..., 2)` — enforced by `StoredProcedureRowVersionGuardTests.LatestStoredProcedureDefinitions_DoNotConvertRowVersionWithHexStyle`.
+30. The EF model and the database columns agree — enforced by `SchemaDriftGuardTests.EfModelColumns_MatchDatabaseSchema` (needs SQL; skipped when the test database is unreachable).
+31. Frontend network calls go through `lib/apiClient.ts`; no `window.alert` / `window.confirm`; no `max-w-7xl` / `6xl` / `5xl` or `container mx-auto` around a page in `features/` and `pages/` — enforced by `frontend/src/test/guards/ruleGuards.test.ts`.
+32. A TA area imports only `shared` and other areas' `index.ts` — enforced by `frontend/src/features/ta/__tests__/boundaries.test.ts`.
+33. The agent pointer files exist, stay short and point at files that exist; rule files are in the format Claude Code loads — enforced by `AgentDocsGuardTests.AgentPointerFiles_AreShort_AndPointAtExistingFiles` and `AgentDocsGuardTests.RuleFiles_AreInTheFormatClaudeCodeLoads`.
 
 Open violations each guard already knows about are listed in `backend/ShdOneErp.Tests/Architecture/Baselines/` and
 `frontend/src/test/guards/baselines/`; `check.ps1` prints their counts. Those lists only shrink.

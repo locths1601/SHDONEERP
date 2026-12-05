@@ -97,7 +97,7 @@ const ScopeSwitcher: React.FC<{ tabs: ScopeTab[]; value: string; onChange: (v: s
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 h-8 short:h-7 pl-2.5 pr-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:border-slate-400 max-w-full"
+          className="inline-flex items-center gap-1.5 h-6 short:h-[21px] pl-2.5 pr-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-slate-400 max-w-full"
           aria-label="Chọn phạm vi công việc"
         >
           <span className="truncate">{current.label}</span>
@@ -302,7 +302,10 @@ export const TaskListPage: React.FC = () => {
       header: 'Tiến độ',
       sortable: true,
       width: '120px',
-      render: (t) => (t.status === 'Todo' ? <span className="text-[11px] text-slate-400">Chưa bắt đầu</span> : <ProgressBar value={t.progressPercent} />),
+      // Rule 25 §6: "Chưa bắt đầu" đã hiện ở cột Trạng thái → ô tiến độ chỉ để "—" mờ, nghĩa ở tooltip
+      render: (t) => (t.status === 'Todo'
+        ? <span className="text-[11px] text-slate-400" title="Chưa bắt đầu"><span aria-hidden="true">—</span><span className="sr-only">Chưa bắt đầu</span></span>
+        : <ProgressBar value={t.progressPercent} />),
     },
     {
       key: 'quick',
@@ -432,7 +435,7 @@ export const TaskListPage: React.FC = () => {
             <button
               type="button"
               className={cn(
-                'relative shrink-0 inline-flex items-center gap-1.5 h-9 short:h-8 px-2.5 rounded-lg border text-[13px] font-medium transition-colors',
+                'relative shrink-0 inline-flex items-center gap-1.5 h-[27px] short:h-6 px-2.5 rounded-md border text-xs font-medium transition-colors',
                 mobileFilterCount > 0
                   ? 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-400'

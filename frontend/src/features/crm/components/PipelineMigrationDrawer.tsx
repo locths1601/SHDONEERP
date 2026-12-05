@@ -360,15 +360,19 @@ export const PipelineMigrationDrawer: React.FC<Props> = ({ isOpen, onClose, pipe
       subtitle={pipelineName ?? 'Chuyển cơ hội đang mở từ phiên bản cũ sang phiên bản đang chạy'}
       footer={
         <div className="flex items-center gap-2 w-full">
-          {showActions && executable && (
-            <span className="hidden md:inline text-[11px] text-slate-500 mr-auto">Chạy thử không thay đổi dữ liệu.</span>
-          )}
           <div className="flex items-center gap-2 ml-auto">
             <Button variant="ghost" onClick={onClose} disabled={execute.isPending}>
               Đóng
             </Button>
             {showActions && fromVersionId && (
-              <Button variant="outline" icon={FlaskConical} loading={dryRun.isPending} disabled={execute.isPending} onClick={() => void runDry(fromVersionId, overrides)}>
+              <Button
+                variant="outline"
+                icon={FlaskConical}
+                loading={dryRun.isPending}
+                disabled={execute.isPending}
+                onClick={() => void runDry(fromVersionId, overrides)}
+                title="Chạy thử không thay đổi dữ liệu"
+              >
                 <span className="hidden sm:inline">Chạy thử lại</span>
                 <span className="sm:hidden">Chạy thử</span>
               </Button>

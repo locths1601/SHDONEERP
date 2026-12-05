@@ -289,11 +289,12 @@ export const StageGatePopup: React.FC<Props> = ({ opportunity: opp, preview: ini
             href={`/crm/leads/${opp.leadId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-sky-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded"
+            className="relative inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-sky-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded"
+            title="Mở tab mới — ghi xong bấm “Kiểm tra lại”"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Ghi nhật ký tư vấn
+            <span className="sr-only"> (mở tab mới — ghi xong bấm “Kiểm tra lại”)</span>
           </a>
-          <span className="text-[11px] text-slate-500">(mở tab mới — ghi xong bấm “Kiểm tra lại”)</span>
         </div>
       );
     }

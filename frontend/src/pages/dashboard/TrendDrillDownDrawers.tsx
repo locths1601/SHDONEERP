@@ -123,6 +123,7 @@ const MetricTabs: React.FC<{ tabs: TabBase[]; active: string; onChange: (k: stri
           type="button"
           role="tab"
           aria-selected={isActive}
+          title={t.description}
           onClick={() => onChange(t.key)}
           className={cn(
             'relative min-w-0 overflow-hidden rounded-lg border px-3 py-2 text-left transition-colors',
@@ -137,7 +138,7 @@ const MetricTabs: React.FC<{ tabs: TabBase[]; active: string; onChange: (k: stri
             <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-slate-50">
               {t.count === undefined ? '…' : numberVi(t.count)}
             </span>
-            {diff !== null && (
+            {diff !== null && diff !== 0 && (
               <span
                 className={cn(
                   'inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums',
@@ -257,9 +258,11 @@ export const StudentDrillDrawer: React.FC<StudentDrillDrawerProps> = ({
         render: (r) => (
           <div className="min-w-0">
             <p className="truncate font-medium text-slate-800 dark:text-slate-100">{r.fullName}</p>
-            <p className="truncate text-[11px] text-slate-500">
-              {[r.primaryPhone, r.primaryEmail].filter(Boolean).join(' · ') || 'Chưa có liên hệ'}
-            </p>
+            {(r.primaryPhone || r.primaryEmail) && (
+              <p className="truncate text-[11px] text-slate-500">
+                {[r.primaryPhone, r.primaryEmail].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
         ),
       },
@@ -366,7 +369,7 @@ export const StudentDrillDrawer: React.FC<StudentDrillDrawerProps> = ({
     >
       <div className="space-y-3">
         {tabs.length > 1 && <MetricTabs tabs={tabs} active={tab.key} onChange={setActive} prevLabel={prevLabel} />}
-        {tab.description && <p className="text-[11px] text-slate-500 dark:text-slate-400">{tab.description}</p>}
+        {tab.description && <p className="sr-only">{tab.description}</p>}
         {truncatedFetch && (
           <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             Đang hiển thị trong {numberVi(CLIENT_FETCH_LIMIT)} hồ sơ gần nhất — dùng màn hình danh sách học viên để xem đầy đủ.
@@ -570,7 +573,7 @@ export const HrDrillDrawer: React.FC<HrDrillDrawerProps> = ({
     >
       <div className="space-y-3">
         {tabs.length > 1 && <MetricTabs tabs={tabs} active={tab.key} onChange={setActive} prevLabel={prevLabel} />}
-        {tab.description && <p className="text-[11px] text-slate-500 dark:text-slate-400">{tab.description}</p>}
+        {tab.description && <p className="sr-only">{tab.description}</p>}
         <DataGrid
           data={rows.slice((page - 1) * pageSize, page * pageSize)}
           columns={columns}

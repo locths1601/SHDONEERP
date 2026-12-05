@@ -54,6 +54,8 @@ import { employeeService } from '../services/employeeService';
 import { workflowService } from '../services/workflowService';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { TodayTasksPanel } from '@/features/my-work/TodayTasksPanel';
+import { ModuleShortcuts } from './dashboard/ModuleShortcuts';
+import { greetingFor } from '@/lib/daypart';
 
 /* ================================================================== */
 /* Ngưỡng nghiệp vụ                                                    */
@@ -141,21 +143,21 @@ const Panel: React.FC<{
 }> = ({ title, subtitle, icon, action, className, bodyClassName, children }) => (
   <section
     className={cn(
-      'flex flex-col min-w-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+      'glass-panel flex flex-col min-w-0 rounded-2xl',
       className
     )}
   >
-    <header className="flex items-center justify-between gap-2 px-3 sm:px-4 h-11 border-b border-slate-100 dark:border-slate-800">
+    <header className="glass-divider flex items-center justify-between gap-2 px-3 sm:px-4 h-11 border-b">
       <div className="flex min-w-0 items-center gap-2">
         {icon && (
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
             {icon}
           </span>
         )}
-        <h2 className="truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{title}</h2>
-        {subtitle && (
-          <span className="hidden truncate text-[11px] text-slate-400 dark:text-slate-500 sm:inline">· {subtitle}</span>
-        )}
+        <h2 className="truncate text-[13px] font-semibold text-foreground" title={subtitle ? `${title} · ${subtitle}` : undefined}>
+          {title}
+          {subtitle && <span className="sr-only"> · {subtitle}</span>}
+        </h2>
       </div>
       {action}
     </header>
@@ -166,7 +168,7 @@ const Panel: React.FC<{
 const PanelLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
   <Link
     to={to}
-    className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-sky-400 dark:hover:bg-sky-950/40"
+    className="inline-flex h-[21px] shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-foreground/80 hover:bg-primary-soft hover:text-primary"
   >
     {children}
     <ArrowRight className="w-3.5 h-3.5" />
@@ -200,9 +202,9 @@ const ListSkeleton: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
 );
 
 const EmptyNote: React.FC<{ icon?: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <div className="flex flex-col items-center justify-center text-center py-8 text-slate-400">
+  <div className="flex flex-col items-center justify-center text-center py-8 text-muted-foreground">
     {icon ?? <CheckCircle2 className="w-7 h-7 text-emerald-500/70" />}
-    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{text}</p>
+    <p className="mt-2 text-xs text-muted-foreground">{text}</p>
   </div>
 );
 
@@ -224,40 +226,34 @@ interface AlertDef {
   capped?: boolean;
 }
 
-const SEVERITY_STYLE: Record<Severity, { bar: string; icon: string; count: string; label: string }> = {
+const SEVERITY_STYLE: Record<Severity, { icon: string; count: string; label: string }> = {
   critical: {
-    bar: 'bg-rose-500',
     icon: 'bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300',
     count: 'bg-rose-600 text-white',
     label: 'Khẩn',
   },
   warning: {
-    bar: 'bg-amber-500',
     icon: 'bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-300',
     count: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
     label: 'Cần làm',
   },
   info: {
-    bar: 'bg-sky-500',
     icon: 'bg-sky-50 text-sky-600 dark:bg-sky-950 dark:text-sky-300',
     count: 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200',
     label: 'Theo dõi',
   },
 };
 
-/** Một dòng việc cần xử lý: vạch màu mức độ · biểu tượng · tên + gợi ý · số lượng. */
+/** Một dòng việc cần xử lý: biểu tượng tô theo mức độ · tên + gợi ý · số lượng. */
 const AlertRow: React.FC<{ alert: AlertDef }> = ({ alert }) => {
   const s = SEVERITY_STYLE[alert.severity];
   const body = (
     <>
-      <span className={cn('absolute left-0 top-2 bottom-2 w-[3px] rounded-r', s.bar)} aria-hidden="true" />
       <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', s.icon)}>{alert.icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium text-slate-800 dark:text-slate-100" title={alert.label}>
+        <span className="block truncate text-[13px] font-medium text-foreground" title={`${alert.label} — ${alert.hint}`}>
           {alert.label}
-        </span>
-        <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400" title={alert.hint}>
-          {alert.hint}
+          <span className="sr-only"> — {alert.hint}</span>
         </span>
       </span>
       {alert.loading ? (
@@ -270,13 +266,12 @@ const AlertRow: React.FC<{ alert: AlertDef }> = ({ alert }) => {
           {alert.capped ? '+' : ''}
         </span>
       )}
-      {alert.to && <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500 dark:text-slate-600" />}
+      {alert.to && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />}
     </>
   );
-  const cls =
-    'group relative flex items-center gap-3 rounded-lg border border-slate-200/80 bg-white py-2 pl-3.5 pr-2.5 transition-colors dark:border-slate-800 dark:bg-slate-900';
+  const cls = 'glass-row group relative -mb-px flex items-center gap-3 border-b px-2 py-2';
   return alert.to ? (
-    <Link to={alert.to} className={cn(cls, 'hover:border-slate-300 hover:bg-slate-50 dark:hover:border-slate-700 dark:hover:bg-slate-800/60')}>
+    <Link to={alert.to} className={cls}>
       {body}
     </Link>
   ) : (
@@ -288,17 +283,21 @@ const AlertRow: React.FC<{ alert: AlertDef }> = ({ alert }) => {
 
 type Tone = 'blue' | 'emerald' | 'violet' | 'amber' | 'rose';
 const TONE: Record<Tone, string> = {
-  blue: 'bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300',
-  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300',
-  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-300',
-  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-300',
+  // Sắc của thế giới SHD Kính Mờ: đỏ logo, đỏ cam, chàm, than.
+  blue: 'bg-primary-soft text-primary',
+  emerald: 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
+  amber: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
   rose: 'bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300',
 };
 
+/** Một ô chỉ số trong dải số liệu của tấm kính chào (không viền riêng; vạch chia do lưới cha vẽ). */
 const KpiCard: React.FC<{
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
+  /** Diễn giải tĩnh của chỉ số: chỉ hiện ở tooltip nhãn (Rule 25 mục 6), không thành dòng chữ. */
+  description?: string;
   icon: React.ReactNode;
   tone: Tone;
   loading?: boolean;
@@ -306,41 +305,42 @@ const KpiCard: React.FC<{
   onClick?: () => void;
   /** Thanh tỉ lệ 0–100 dưới số liệu. */
   ratio?: number;
-}> = ({ label, value, hint, icon, tone, loading, onClick, ratio }) => {
+}> = ({ label, value, hint, description, icon, tone, loading, onClick, ratio }) => {
   const body = (
     <>
       {/* Hàng 1: biểu tượng + nhãn (+ mũi tên xem chi tiết) */}
-      <div className="flex h-6 items-center gap-2">
+      <div className="flex min-h-6 items-center gap-2">
         <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5', TONE[tone])}>
           {icon}
         </span>
-        <p className="min-w-0 flex-1 truncate text-xs font-medium text-slate-500 dark:text-slate-400" title={label}>
+        <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground max-sm:line-clamp-2 max-sm:whitespace-normal" title={description ? `${label} — ${description}` : label}>
           {label}
+          {description && <span className="sr-only"> — {description}</span>}
         </p>
         {onClick && (
           <ChevronRight
-            className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-colors group-hover:text-blue-600 dark:text-slate-600 dark:group-hover:text-sky-400"
+            className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-primary"
             aria-hidden="true"
           />
         )}
       </div>
       {/* Hàng 2: số liệu (+ thanh tỉ lệ bên cạnh) */}
-      <div className="mt-0.5 flex h-6 items-center gap-3">
+      <div className="mt-0.5 flex h-7 items-center gap-3 short:h-6">
         {loading ? (
-          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-6 w-20" />
         ) : (
-          <p className="text-xl font-bold leading-6 tracking-tight tabular-nums text-slate-900 dark:text-slate-50">{value}</p>
+          <p className="text-xl font-semibold leading-7 tracking-tight tabular-nums text-foreground short:text-lg short:leading-6">{value}</p>
         )}
         {ratio !== undefined && !loading && (
-          <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" title={`${Math.round(ratio)}%`}>
-            <div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, Math.max(0, ratio))}%` }} />
+          <div className="h-1 min-w-0 max-w-28 flex-1 overflow-hidden rounded-full bg-foreground/10" title={`${Math.round(ratio)}%`}>
+            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, ratio))}%` }} />
           </div>
         )}
       </div>
       {/* Hàng 3: diễn giải, một dòng */}
       {hint && (
         <p
-          className="mt-0.5 truncate text-[11px] leading-4 text-slate-500 dark:text-slate-400"
+          className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground max-sm:line-clamp-2 max-sm:whitespace-normal"
           title={typeof hint === 'string' ? hint : undefined}
         >
           {hint}
@@ -348,16 +348,15 @@ const KpiCard: React.FC<{
       )}
     </>
   );
-  const cls =
-    'group relative block w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-[7px] text-left sm:px-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900';
+  const cls = 'glass-cell group relative block w-full min-w-0 px-3.5 py-2 text-left sm:px-5 short:py-1.5';
   return onClick ? (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${label} — xem chi tiết`}
+      aria-label={`${label}${description ? ` (${description})` : ''} — xem chi tiết`}
       className={cn(
         cls,
-        'cursor-pointer transition-all hover:-translate-y-px hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:hover:border-sky-800'
+        'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
       )}
     >
       {body}
@@ -378,10 +377,10 @@ const QuickAction: React.FC<{ to: string; icon: React.ReactNode; label: string; 
   <Link
     to={to}
     className={cn(
-      'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors',
+      'inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
       primary
-        ? 'bg-blue-600 text-white hover:bg-blue-700'
-        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+        ? 'bg-btn-primary text-btn-primary-foreground shadow-[0_6px_16px_-8px_rgb(232_98_69/0.8)] hover:bg-btn-primary-hover'
+        : 'glass-tile text-foreground'
     )}
   >
     {icon}
@@ -404,24 +403,26 @@ const BarList: React.FC<{
           <>
             <span className="relative min-w-0 flex-1">
               <span
-                className="absolute inset-y-0 left-0 rounded bg-blue-100/80 transition-all dark:bg-blue-900/40"
+                className="absolute inset-y-0 left-0 rounded bg-primary/10 transition-all dark:bg-primary/20"
                 style={{ width: `${Math.max(it.value > 0 ? 2 : 0, (it.value / max) * 100)}%` }}
                 aria-hidden="true"
               />
-              <span className="relative block truncate px-2 py-1 text-xs text-slate-700 dark:text-slate-200" title={it.label}>
+              <span className="relative block truncate px-2 py-1 text-xs text-foreground/90" title={`${it.label} · ${pct}%`}>
                 {it.label}
               </span>
             </span>
-            <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100">
+            <span
+              className={cn('w-10 shrink-0 text-right text-xs font-semibold tabular-nums', it.value === 0 ? 'text-muted-foreground/60' : 'text-foreground')}
+              title={`${pct}%`}
+            >
               {numberVi(it.value)}
             </span>
-            <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-slate-400">{pct}%</span>
           </>
         );
         return (
           <li key={it.key}>
             {it.to ? (
-              <Link to={it.to} className="flex items-center gap-2 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/60">
+              <Link to={it.to} className="flex items-center gap-2 rounded-md hover:bg-foreground/[0.04]">
                 {inner}
               </Link>
             ) : (
@@ -448,7 +449,7 @@ const QualityBar: React.FC<{ complete: number; attention: number; incomplete: nu
   ];
   return (
     <div>
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-foreground/10">
         {total > 0 &&
           seg.map((s) => (
             <div key={s.key} className={s.cls} style={{ width: `${(s.value / total) * 100}%` }} title={`${s.label}: ${numberVi(s.value)}`} />
@@ -457,15 +458,15 @@ const QualityBar: React.FC<{ complete: number; attention: number; incomplete: nu
       <div className="mt-2 grid grid-cols-3 gap-2">
         {seg.map((s) => (
           <div key={s.key} className="min-w-0">
-            <p className="flex items-center gap-1.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
               <span className={cn('h-2 w-2 shrink-0 rounded-sm', s.cls)} />
               {s.label}
             </p>
-            <p className="text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">
+            <p
+              className="text-sm font-semibold tabular-nums text-foreground"
+              title={total > 0 ? `${s.label}: ${Math.round((s.value / total) * 100)}%` : undefined}
+            >
               {numberVi(s.value)}
-              <span className="ml-1 text-[11px] font-normal text-slate-400">
-                {total > 0 ? `${Math.round((s.value / total) * 100)}%` : ''}
-              </span>
             </p>
           </div>
         ))}
@@ -478,13 +479,8 @@ const QualityBar: React.FC<{ complete: number; attention: number; incomplete: nu
 /* Trang                                                               */
 /* ================================================================== */
 
-const greeting = (d: Date) => {
-  const h = d.getHours();
-  if (h < 11) return 'Chào buổi sáng';
-  if (h < 14) return 'Chào buổi trưa';
-  if (h < 18) return 'Chào buổi chiều';
-  return 'Chào buổi tối';
-};
+const KPI_COLS = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4'];
+
 
 export const DashboardPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -858,25 +854,29 @@ export const DashboardPage: React.FC = () => {
   const topSales = (stats?.topSalesmen ?? []).slice(0, 5);
   const activeRatio = stats && stats.totalStudents > 0 ? (stats.activeCount / stats.totalStudents) * 100 : undefined;
 
+  const kpiCount = (canStudents ? 3 : 0) + (canHrEvents ? 1 : 0);
+
   return (
     <div className="w-full space-y-4 short:space-y-2.5">
-      {/* ---------- Đầu trang ---------- */}
-      <section className="relative overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-r from-white via-white to-blue-50/70 px-3.5 py-3 sm:px-5 sm:py-3.5 short:py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/40">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* ---------- Tấm kính chào: lời chào, việc cần chú ý, thao tác nhanh và dải chỉ số ---------- */}
+      <section aria-labelledby="home-greeting" className="glass-panel glass-panel-focal glass-frost-in overflow-hidden rounded-2xl">
+        <div className="flex flex-col gap-2.5 px-4 pb-2.5 pt-3 sm:px-5 short:pb-2 short:pt-2.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {format(now, "EEEE, 'ngày' dd 'tháng' MM, yyyy", { locale: vi })}
-            </p>
-            <h1 className="mt-0.5 truncate text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-xl">
-              {greeting(now)}, {displayName}
+            <h1
+              id="home-greeting"
+              className="text-balance text-lg font-bold tracking-tight text-foreground sm:truncate sm:text-xl short:text-base"
+            >
+              {greetingFor(now)}, {displayName}
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-block first-letter:uppercase">{format(now, "EEEE, dd/MM/yyyy", { locale: vi })}</span>
+              <span aria-hidden="true" className="text-muted-foreground/50">·</span>
               {nothingVisible ? (
                 'Tài khoản chưa được cấp quyền xem số liệu nghiệp vụ.'
               ) : openAlertCount > 0 ? (
                 <>
                   <span>
-                    Có <b className="text-slate-800 dark:text-slate-100">{openAlertCount}</b> nhóm việc cần chú ý hôm nay
+                    Có <b className="text-foreground">{openAlertCount}</b> nhóm việc cần chú ý hôm nay
                   </span>
                   {criticalTotal > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-px text-[11px] font-semibold text-rose-700 dark:bg-rose-950 dark:text-rose-300">
@@ -904,17 +904,109 @@ export const DashboardPage: React.FC = () => {
                 disabled={isFetching}
                 title="Làm mới số liệu"
                 aria-label="Làm mới số liệu"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="glass-tile inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
               </button>
             </div>
           )}
         </div>
+
+        {kpiCount > 0 && (
+          <div
+            className={cn(
+              'grid grid-cols-2 border-t border-[color:var(--glass-divider,hsl(var(--border)))]',
+              '[&>*]:border-[color:var(--glass-divider,hsl(var(--border)))] [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t',
+              'lg:[&>*:nth-child(n)]:border-l lg:[&>*:nth-child(n)]:border-t-0 lg:[&>*:first-child]:border-l-0',
+              KPI_COLS[kpiCount]
+            )}
+          >
+            {canStudents && (
+              <>
+                <KpiCard
+                  label="Tổng học viên"
+                  value={numberVi(stats?.totalStudents)}
+                  hint={
+                    stats
+                      ? `${numberVi(stats.activeCount)} đang hoạt động${stats.inactiveCount > 0 ? ` · ${numberVi(stats.inactiveCount)} ngừng` : ''}`
+                      : undefined
+                  }
+                  ratio={activeRatio}
+                  icon={<GraduationCap className="h-4 w-4" />}
+                  tone="blue"
+                  loading={statsQ.isLoading}
+                  onClick={() => setKpiDrill('students')}
+                />
+                <KpiCard
+                  label="Học viên mới 30 ngày"
+                  value={numberVi(stats?.newLast30DaysCount)}
+                  hint={
+                    recentStudentsQ.data && recentStudentsQ.data.totalItems > 0
+                      ? `${numberVi(recentStudentsQ.data.totalItems)} hồ sơ cập nhật trong ${RECENT_DAYS} ngày`
+                      : undefined
+                  }
+                  icon={<UserPlus className="h-4 w-4" />}
+                  tone="emerald"
+                  loading={statsQ.isLoading}
+                  onClick={() => setKpiDrill('new')}
+                />
+                <KpiCard
+                  label="Có visa · Đã bay"
+                  value={
+                    <span>
+                      {numberVi(funnel?.summary.visaGrantedCount)}
+                      <span className="mx-1.5 text-muted-foreground/50">·</span>
+                      {numberVi(funnel?.summary.departedCount)}
+                    </span>
+                  }
+                  description="Kết quả đầu ra hồ sơ du học"
+                  icon={<Plane className="h-4 w-4" />}
+                  tone="violet"
+                  loading={funnelQ.isLoading}
+                  onClick={() => setKpiDrill('outcome')}
+                />
+              </>
+            )}
+            {canHrEvents && (
+              <KpiCard
+                label={`Biến động nhân sự ${HR_WINDOW_DAYS} ngày`}
+                value={numberVi(hr.total)}
+                hint={
+                  hr.hired > 0 || hr.terminated > 0 || hr.transferred > 0 ? (
+                    <span>
+                      {[
+                        hr.hired > 0 && (
+                          <span key="h" className="text-emerald-600 dark:text-emerald-400">+{numberVi(hr.hired)} tuyển</span>
+                        ),
+                        hr.terminated > 0 && (
+                          <span key="t" className="text-rose-600 dark:text-rose-400">−{numberVi(hr.terminated)} nghỉ</span>
+                        ),
+                        hr.transferred > 0 && <span key="x">{numberVi(hr.transferred)} điều chuyển</span>,
+                      ]
+                        .filter(Boolean)
+                        .map((part, i) => (
+                          <React.Fragment key={i}>
+                            {i > 0 && ' · '}
+                            {part}
+                          </React.Fragment>
+                        ))}
+                    </span>
+                  ) : undefined
+                }
+                icon={<Users className="h-4 w-4" />}
+                tone="amber"
+                loading={hrEventsQ.isLoading}
+                onClick={() => setKpiDrill('hr')}
+              />
+            )}
+          </div>
+        )}
       </section>
 
-      {/* ---------- Việc cần làm hôm nay (việc đang chờ chính người đăng nhập — theo quyền) ---------- */}
-      <TodayTasksPanel />
+      {/* ---------- Lối tắt phân hệ (theo quyền) ---------- */}
+      <ModuleShortcuts />
+
+      {nothingVisible && <TodayTasksPanel />}
 
       {nothingVisible && (
         <Panel title="Chưa có số liệu" icon={<BellRing className="w-3.5 h-3.5" />}>
@@ -925,75 +1017,144 @@ export const DashboardPage: React.FC = () => {
         </Panel>
       )}
 
-      {/* ---------- Chỉ số chính ---------- */}
-      {(canStudents || canHrEvents) && (
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-          {canStudents && (
-            <>
-              <KpiCard
-                label="Tổng học viên"
-                value={numberVi(stats?.totalStudents)}
-                hint={stats ? `${numberVi(stats.activeCount)} đang hoạt động · ${numberVi(stats.inactiveCount)} ngừng` : undefined}
-                ratio={activeRatio}
-                icon={<GraduationCap className="h-4 w-4" />}
-                tone="blue"
-                loading={statsQ.isLoading}
-                onClick={() => setKpiDrill('students')}
-              />
-              <KpiCard
-                label="Học viên mới 30 ngày"
-                value={numberVi(stats?.newLast30DaysCount)}
-                hint={
-                  recentStudentsQ.data
-                    ? `${numberVi(recentStudentsQ.data.totalItems)} hồ sơ cập nhật trong ${RECENT_DAYS} ngày`
-                    : undefined
+      {/* ---------- Việc cần xử lý & hồ sơ nghẽn | hồ sơ gần đây & tư vấn ---------- */}
+      {!nothingVisible && (
+        <div className="grid grid-cols-1 gap-4 short:gap-2.5 xl:grid-cols-3">
+          <div className="min-w-0 space-y-4 short:space-y-2.5 xl:col-span-2">
+            {/* Việc cần làm hôm nay (việc đang chờ chính người đăng nhập — theo quyền) */}
+            <TodayTasksPanel />
+            {alerts.length > 0 && (
+              <Panel
+                title="Việc cần xử lý"
+                subtitle="Sắp theo mức độ ưu tiên"
+                icon={<BellRing className="w-3.5 h-3.5" />}
+                bodyClassName="p-3 sm:p-4"
+                action={
+                  activeAlerts.length > 0 ? (
+                    <span className="glass-tile rounded-full px-2 py-0.5 text-[11px] font-semibold text-foreground/80">
+                      {activeAlerts.length} nhóm
+                    </span>
+                  ) : undefined
                 }
-                icon={<UserPlus className="h-4 w-4" />}
-                tone="emerald"
-                loading={statsQ.isLoading}
-                onClick={() => setKpiDrill('new')}
-              />
-              <KpiCard
-                label="Có visa · Đã bay"
-                value={
-                  <span>
-                    {numberVi(funnel?.summary.visaGrantedCount)}
-                    <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
-                    {numberVi(funnel?.summary.departedCount)}
-                  </span>
-                }
-                hint="Kết quả đầu ra hồ sơ du học"
-                icon={<Plane className="h-4 w-4" />}
-                tone="violet"
-                loading={funnelQ.isLoading}
-                onClick={() => setKpiDrill('outcome')}
-              />
-            </>
-          )}
-          {canHrEvents && (
-            <KpiCard
-              label={`Biến động nhân sự ${HR_WINDOW_DAYS} ngày`}
-              value={numberVi(hr.total)}
-              hint={
-                <span>
-                  <span className="text-emerald-600 dark:text-emerald-400">+{numberVi(hr.hired)} tuyển</span>
-                  {' · '}
-                  <span className="text-rose-600 dark:text-rose-400">−{numberVi(hr.terminated)} nghỉ</span>
-                  {` · ${numberVi(hr.transferred)} điều chuyển`}
-                </span>
-              }
-              icon={<Users className="h-4 w-4" />}
-              tone="amber"
-              loading={hrEventsQ.isLoading}
-              onClick={() => setKpiDrill('hr')}
-            />
-          )}
+              >
+                {activeAlerts.length > 0 ? (
+                  <div className="-mx-2 grid grid-cols-1 gap-x-4 overflow-hidden md:grid-cols-2 [&>*:last-child]:border-b-0">
+                    {activeAlerts.map((a) => (
+                      <AlertRow key={a.key} alert={a} />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyNote text="Không có việc nào cần xử lý — mọi chỉ số đang ổn." />
+                )}
+                {okAlerts.length > 0 && (
+                  <div className="glass-divider mt-3 flex flex-wrap items-center gap-1.5 border-t pt-3">
+                    <span className="mr-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Đang ổn:
+                    </span>
+                    {okAlerts.map((a) => (
+                      <span
+                        key={a.key}
+                        className="glass-tile rounded-full px-2 py-0.5 text-[11px] text-foreground/80"
+                      >
+                        {a.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </Panel>
+            )}
+
+            {(canStudents || canApplications || canWorkflows) && (
+              <Panel
+                title="Thủ tục & hồ sơ nghẽn"
+                subtitle="Tồn đọng lâu nhất cần gỡ trước"
+                icon={<AlarmClock className="w-3.5 h-3.5" />}
+              >
+                <BottleneckBoard
+                  canStudents={canStudents}
+                  canDossierDetail={canDossierDetail}
+                  overdue={overdueDossiersQ}
+                  canApplications={canApplications}
+                  applications={stuckApplications}
+                  applicationsQ={applicationsQ}
+                  canWorkflows={canWorkflows}
+                  workflows={stuckWorkflows}
+                  workflowsQ={workflowsQ}
+                />
+              </Panel>
+            )}
+          </div>
+
+          <div className="grid min-w-0 grid-cols-1 content-start gap-4 short:gap-2.5 md:grid-cols-2 xl:grid-cols-1">
+            {canStudents && (
+              <Panel
+                title="Hồ sơ cập nhật gần đây"
+                subtitle={`${RECENT_DAYS} ngày`}
+                icon={<GraduationCap className="w-3.5 h-3.5" />}
+                action={<PanelLink to="/students?sortBy=UpdatedAtUtc&sortOrder=DESC">Tất cả</PanelLink>}
+                bodyClassName="px-4 py-2"
+              >
+                {recentStudentsQ.isLoading ? (
+                  <ListSkeleton />
+                ) : recentStudentsQ.isError ? (
+                  <InlineError message="Không tải được biến động học viên." onRetry={() => recentStudentsQ.refetch()} />
+                ) : !recentStudentsQ.data?.items?.length ? (
+                  <EmptyNote icon={<GraduationCap className="w-7 h-7" />} text={`Không có hồ sơ nào thay đổi trong ${RECENT_DAYS} ngày.`} />
+                ) : (
+                  <StudentChangeList items={recentStudentsQ.data.items} />
+                )}
+              </Panel>
+            )}
+
+            {canStudents && topSales.length > 0 && (
+              <Panel title="Tư vấn phụ trách nhiều nhất" icon={<Trophy className="w-3.5 h-3.5" />} bodyClassName="px-4 py-3">
+                <ul className="space-y-2.5">
+                  {topSales.map((s) => (
+                    <li key={s.employeeId}>
+                      <Link
+                        to={`/students?salesOwnerEmployeeId=${s.employeeId}`}
+                        className="group flex items-center gap-2.5"
+                      >
+                        <span
+                          className={cn(
+                            'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
+                            s.rank === 1
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-200'
+                              : 'bg-foreground/5 text-muted-foreground'
+                          )}
+                        >
+                          {s.rank}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="truncate text-xs font-medium text-foreground group-hover:text-primary">
+                              {s.fullName}
+                            </span>
+                            <span
+                              className="shrink-0 text-xs font-semibold tabular-nums text-foreground/90"
+                              title={`${Math.round(s.sharePercentage)}%`}
+                            >
+                              {numberVi(s.studentCount)}
+                            </span>
+                          </span>
+                          <span className="mt-1 block h-1 overflow-hidden rounded-full bg-foreground/10">
+                            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, s.sharePercentage)}%` }} />
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+
+          </div>
         </div>
       )}
 
       {/* ---------- Biểu đồ biến động ---------- */}
       {(canStudents || canHrEvents) && (
-        <div className={cn('grid grid-cols-1 gap-4', canStudents && canHrEvents && 'lg:grid-cols-2')}>
+        <div className={cn('grid grid-cols-1 gap-4 short:gap-2.5', canStudents && canHrEvents && 'lg:grid-cols-2')}>
           {canStudents && (
             <Panel
               title="Biến động học viên"
@@ -1064,207 +1225,78 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* ---------- Nội dung chính ---------- */}
-      {!nothingVisible && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="min-w-0 space-y-4 xl:col-span-2">
-            {alerts.length > 0 && (
-              <Panel
-                title="Việc cần xử lý"
-                subtitle="Sắp theo mức độ ưu tiên"
-                icon={<BellRing className="w-3.5 h-3.5" />}
-                bodyClassName="p-3 sm:p-4"
-                action={
-                  activeAlerts.length > 0 ? (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {activeAlerts.length} nhóm
-                    </span>
-                  ) : undefined
-                }
-              >
-                {activeAlerts.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                    {activeAlerts.map((a) => (
-                      <AlertRow key={a.key} alert={a} />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyNote text="Không có việc nào cần xử lý — mọi chỉ số đang ổn." />
-                )}
-                {okAlerts.length > 0 && (
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <span className="mr-1 inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Đang ổn:
-                    </span>
-                    {okAlerts.map((a) => (
-                      <span
-                        key={a.key}
-                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+      {/* ---------- Tiến độ hồ sơ học viên ---------- */}
+      {canStudents && (
+        <Panel
+          title="Tiến độ hồ sơ học viên"
+          subtitle="Phân bổ theo mốc"
+          icon={<BarChart3 className="w-3.5 h-3.5" />}
+          action={<PanelLink to="/students">Danh sách</PanelLink>}
+        >
+          {funnelQ.isLoading || statsQ.isLoading ? (
+            <ListSkeleton rows={4} />
+          ) : funnelQ.isError ? (
+            <InlineError message="Không tải được tiến độ hồ sơ." onRetry={() => funnelQ.refetch()} />
+          ) : (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+              <div className="min-w-0 lg:col-span-3">
+                <h3 className="mb-2 text-xs font-semibold text-foreground/80">Mốc hồ sơ</h3>
+                {milestoneItems.length > 0 ? (
+                  <>
+                    <BarList
+                      items={showAllMilestones ? milestoneItems : milestoneItems.filter((m) => m.value > 0)}
+                      total={milestoneTotal}
+                    />
+                    {milestoneItems.some((m) => m.value === 0) && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllMilestones((v) => !v)}
+                        className="mt-1 inline-flex h-[21px] items-center text-[11px] font-medium text-foreground/80 underline-offset-2 hover:text-primary hover:underline"
                       >
-                        {a.label}
-                      </span>
-                    ))}
+                        {showAllMilestones
+                          ? 'Ẩn các mốc chưa có học viên'
+                          : `Hiện cả ${milestoneItems.filter((m) => m.value === 0).length} mốc chưa có học viên`}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Chưa cấu hình mốc hồ sơ.</p>
+                )}
+              </div>
+              <div className="min-w-0 space-y-4 glass-divider lg:col-span-2 lg:border-l lg:pl-5">
+                {dq && (
+                  <div>
+                    <h3 className="mb-2 text-xs font-semibold text-foreground/80">Chất lượng dữ liệu</h3>
+                    <QualityBar
+                      complete={dq.completeCount}
+                      attention={dq.needsAttentionCount}
+                      incomplete={dq.incompleteCount}
+                    />
                   </div>
                 )}
-              </Panel>
-            )}
-
-            {canStudents && (
-              <Panel
-                title="Tiến độ hồ sơ học viên"
-                subtitle="Phân bổ theo mốc"
-                icon={<BarChart3 className="w-3.5 h-3.5" />}
-                action={<PanelLink to="/students">Danh sách</PanelLink>}
-              >
-                {funnelQ.isLoading || statsQ.isLoading ? (
-                  <ListSkeleton rows={4} />
-                ) : funnelQ.isError ? (
-                  <InlineError message="Không tải được tiến độ hồ sơ." onRetry={() => funnelQ.refetch()} />
-                ) : (
-                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-                    <div className="min-w-0 lg:col-span-3">
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mốc hồ sơ</p>
-                      {milestoneItems.length > 0 ? (
-                        <>
-                          <BarList
-                            items={showAllMilestones ? milestoneItems : milestoneItems.filter((m) => m.value > 0)}
-                            total={milestoneTotal}
-                          />
-                          {milestoneItems.some((m) => m.value === 0) && (
-                            <button
-                              type="button"
-                              onClick={() => setShowAllMilestones((v) => !v)}
-                              className="mt-1 inline-flex h-7 items-center text-[11px] font-medium text-blue-700 hover:underline dark:text-sky-400"
-                            >
-                              {showAllMilestones
-                                ? 'Ẩn các mốc chưa có học viên'
-                                : `Hiện cả ${milestoneItems.filter((m) => m.value === 0).length} mốc chưa có học viên`}
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <p className="text-xs text-slate-500">Chưa cấu hình mốc hồ sơ.</p>
-                      )}
-                    </div>
-                    <div className="min-w-0 space-y-4 lg:col-span-2 lg:border-l lg:border-slate-100 lg:pl-5 lg:dark:border-slate-800">
-                      {dq && (
-                        <div>
-                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Chất lượng dữ liệu</p>
-                          <QualityBar
-                            complete={dq.completeCount}
-                            attention={dq.needsAttentionCount}
-                            incomplete={dq.incompleteCount}
-                          />
-                        </div>
-                      )}
-                      {funnel && (
-                        <div className="grid grid-cols-2 gap-2">
-                          {[
-                            { label: 'Chưa áp checklist', value: funnel.summary.noChecklistCount, to: '/students?dataQualityFilter=DossierNoChecklist' },
-                            { label: 'Chưa có cán bộ xử lý', value: funnel.summary.noProcessingStaffCount, to: '/students?hasProcessingStaff=false' },
-                          ].map((x) => (
-                            <Link
-                              key={x.label}
-                              to={x.to}
-                              className="rounded-lg border border-slate-200/80 px-2.5 py-2 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"
-                            >
-                              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{x.label}</p>
-                              <p className="text-base font-semibold tabular-nums text-slate-800 dark:text-slate-100">{numberVi(x.value)}</p>
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </Panel>
-            )}
-
-            {(canStudents || canApplications || canWorkflows) && (
-              <Panel
-                title="Thủ tục & hồ sơ nghẽn"
-                subtitle="Tồn đọng lâu nhất cần gỡ trước"
-                icon={<AlarmClock className="w-3.5 h-3.5" />}
-              >
-                <BottleneckBoard
-                  canStudents={canStudents}
-                  canDossierDetail={canDossierDetail}
-                  overdue={overdueDossiersQ}
-                  canApplications={canApplications}
-                  applications={stuckApplications}
-                  applicationsQ={applicationsQ}
-                  canWorkflows={canWorkflows}
-                  workflows={stuckWorkflows}
-                  workflowsQ={workflowsQ}
-                />
-              </Panel>
-            )}
-          </div>
-
-          <div className="grid min-w-0 grid-cols-1 content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
-            {canStudents && (
-              <Panel
-                title="Hồ sơ cập nhật gần đây"
-                subtitle={`${RECENT_DAYS} ngày`}
-                icon={<GraduationCap className="w-3.5 h-3.5" />}
-                action={<PanelLink to="/students?sortBy=UpdatedAtUtc&sortOrder=DESC">Tất cả</PanelLink>}
-                bodyClassName="px-4 py-2"
-              >
-                {recentStudentsQ.isLoading ? (
-                  <ListSkeleton />
-                ) : recentStudentsQ.isError ? (
-                  <InlineError message="Không tải được biến động học viên." onRetry={() => recentStudentsQ.refetch()} />
-                ) : !recentStudentsQ.data?.items?.length ? (
-                  <EmptyNote icon={<GraduationCap className="w-7 h-7" />} text={`Không có hồ sơ nào thay đổi trong ${RECENT_DAYS} ngày.`} />
-                ) : (
-                  <StudentChangeList items={recentStudentsQ.data.items} />
-                )}
-              </Panel>
-            )}
-
-            {canStudents && topSales.length > 0 && (
-              <Panel title="Tư vấn phụ trách nhiều nhất" icon={<Trophy className="w-3.5 h-3.5" />} bodyClassName="px-4 py-3">
-                <ul className="space-y-2.5">
-                  {topSales.map((s) => (
-                    <li key={s.employeeId}>
+                {funnel && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { label: 'Chưa áp checklist', value: funnel.summary.noChecklistCount, to: '/students?dataQualityFilter=DossierNoChecklist' },
+                      { label: 'Chưa có cán bộ xử lý', value: funnel.summary.noProcessingStaffCount, to: '/students?hasProcessingStaff=false' },
+                    ].map((x) => (
                       <Link
-                        to={`/students?salesOwnerEmployeeId=${s.employeeId}`}
-                        className="group flex items-center gap-2.5"
+                        key={x.label}
+                        to={x.to}
+                        className="glass-tile rounded-lg px-2.5 py-2"
                       >
-                        <span
-                          className={cn(
-                            'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
-                            s.rank === 1
-                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-200'
-                              : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                          )}
-                        >
-                          {s.rank}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-2">
-                            <span className="truncate text-xs font-medium text-slate-800 group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-sky-400">
-                              {s.fullName}
-                            </span>
-                            <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-                              {numberVi(s.studentCount)}
-                              <span className="ml-1 text-[10px] font-normal text-slate-400">{Math.round(s.sharePercentage)}%</span>
-                            </span>
-                          </span>
-                          <span className="mt-1 block h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                            <span className="block h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, s.sharePercentage)}%` }} />
-                          </span>
-                        </span>
+                        <p className="truncate text-[11px] text-muted-foreground">{x.label}</p>
+                        <p className="text-base font-semibold tabular-nums text-foreground">{numberVi(x.value)}</p>
                       </Link>
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            )}
-
-          </div>
-        </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </Panel>
       )}
+
 
       {canStudents && studentDrill !== null && (
         <StudentTrendDrawer
@@ -1305,7 +1337,7 @@ export const DashboardPage: React.FC = () => {
 /* ================================================================== */
 
 const StudentChangeList: React.FC<{ items: StudentDirectoryListItem[] }> = ({ items }) => (
-  <ul className="divide-y divide-slate-100 dark:divide-slate-800/80">
+  <ul className="divide-y divide-[color:var(--glass-divider,hsl(var(--border)))]">
     {items.map((s) => {
       const created = parseUtcDate(s.createdAtUtc);
       const updated = parseUtcDate(s.updatedAtUtc) ?? created;
@@ -1315,17 +1347,17 @@ const StudentChangeList: React.FC<{ items: StudentDirectoryListItem[] }> = ({ it
         <li key={s.partyId}>
           <Link
             to={`/students/${s.partyId}`}
-            className="flex items-center gap-3 py-2 -mx-2 px-2 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/60"
+            className="flex items-center gap-3 py-2 -mx-2 px-2 rounded-md hover:bg-foreground/[0.04]"
           >
-            <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950/50 text-[11px] font-semibold text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-primary-soft text-[11px] font-semibold text-primary flex items-center justify-center shrink-0">
               {initials(s.fullName)}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate" title={`${s.fullName} · ${s.code}`}>
-                {s.fullName} <span className="hidden text-slate-400 font-normal 2xl:inline">· {s.code}</span>
+              <p className="text-xs font-medium text-foreground truncate" title={`${s.fullName} · ${s.code}`}>
+                {s.fullName} <span className="hidden text-muted-foreground font-normal 2xl:inline">· {s.code}</span>
               </p>
               <p
-                className="text-[11px] text-slate-500 dark:text-slate-400 truncate"
+                className="text-[11px] text-muted-foreground truncate"
                 title={[updated ? format(updated, 'dd/MM/yyyy HH:mm') : null, s.updatedByName, stage].filter(Boolean).join(' · ')}
               >
                 {relative(updated)}
@@ -1333,16 +1365,11 @@ const StudentChangeList: React.FC<{ items: StudentDirectoryListItem[] }> = ({ it
                 {stage ? ` · ${stage}` : ''}
               </p>
             </div>
-            <span
-              className={cn(
-                'px-2 py-0.5 rounded text-[10.5px] font-semibold whitespace-nowrap shrink-0',
-                isNew
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-              )}
-            >
-              {isNew ? 'Mới tạo' : 'Cập nhật'}
-            </span>
+            {isNew && (
+              <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                Mới tạo
+              </span>
+            )}
           </Link>
         </li>
       );
@@ -1378,10 +1405,10 @@ const BottleneckGroup: React.FC<{
 }> = ({ title, total, link, q, empty, children, hasItems }) => (
   <div>
     <div className="flex items-center justify-between gap-2 mb-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <p className="text-xs font-semibold text-foreground/80">
         {title}
         {total !== undefined && total > 0 && (
-          <span className="ml-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-px text-[10px] text-slate-600 dark:text-slate-300 normal-case tracking-normal">
+          <span className="ml-1.5 rounded-full bg-foreground/5 px-1.5 py-px text-[10px] text-foreground/75 ">
             {numberVi(total)}
           </span>
         )}
@@ -1395,7 +1422,7 @@ const BottleneckGroup: React.FC<{
     ) : hasItems ? (
       <ul className="space-y-1">{children}</ul>
     ) : (
-      <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 py-1">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground py-1">
         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {empty}
       </p>
     )}
@@ -1431,12 +1458,12 @@ const BottleneckBoard: React.FC<{
             const late = Math.abs(Math.min(0, daysUntil(s.dossierNextDueDate ?? undefined) ?? 0));
             return (
               <li key={s.partyId}>
-                <Link to={`/students/${s.partyId}`} className={cn(rowCls, 'hover:bg-slate-50 dark:hover:bg-slate-800/60')}>
+                <Link to={`/students/${s.partyId}`} className={cn(rowCls, 'hover:bg-foreground/[0.04]')}>
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">{s.fullName}</p>
+                    <p className="text-xs font-medium text-foreground truncate">{s.fullName}</p>
                     <p
-                      className="text-[11px] text-slate-500 dark:text-slate-400 truncate"
+                      className="text-[11px] text-muted-foreground truncate"
                       title={s.dossierOverdueItemsCsv ?? undefined}
                     >
                       {numberVi(s.dossierOverdueItems)} mục quá hạn
@@ -1465,10 +1492,10 @@ const BottleneckBoard: React.FC<{
               <>
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
-                    {a.studentName} <span className="text-slate-400 font-normal">· {a.applicationCode}</span>
+                  <p className="text-xs font-medium text-foreground truncate">
+                    {a.studentName} <span className="text-muted-foreground font-normal">· {a.applicationCode}</span>
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <p className="text-[11px] text-muted-foreground truncate">
                     <StatusBadge status={a.status} label={APPLICATION_STATUS_LABEL[a.status] ?? a.status} size="sm" className="mr-1 align-middle" />
                     Giấy tờ {a.verifiedChecklistItems}/{a.totalChecklistItems}
                     {a.programName ? ` · ${a.programName}` : ''}
@@ -1480,7 +1507,7 @@ const BottleneckBoard: React.FC<{
             return (
               <li key={a.id}>
                 {p.canDossierDetail ? (
-                  <Link to={`/student-dossier/${a.studentPartyId}`} className={cn(rowCls, 'hover:bg-slate-50 dark:hover:bg-slate-800/60')}>
+                  <Link to={`/student-dossier/${a.studentPartyId}`} className={cn(rowCls, 'hover:bg-foreground/[0.04]')}>
                     {content}
                   </Link>
                 ) : (
@@ -1504,8 +1531,8 @@ const BottleneckBoard: React.FC<{
             <li key={w.id} className={rowCls}>
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">{w.workflowName}</p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-xs font-medium text-foreground truncate">{w.workflowName}</p>
+                <p className="text-[11px] text-muted-foreground truncate">
                   Bước: {w.currentStateName || w.currentState}
                   {w.assignedUserName || w.assignedGroupName ? ` · Chờ ${w.assignedUserName || w.assignedGroupName}` : ''}
                   {w.requesterName ? ` · Đề nghị: ${w.requesterName}` : ''}

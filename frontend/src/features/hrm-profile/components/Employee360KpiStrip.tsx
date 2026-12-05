@@ -95,12 +95,12 @@ export const Employee360KpiStrip: React.FC<Employee360KpiStripProps> = ({
             </button>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            {/* Giá trị chính (thâm niên) ngắn → không co; dòng phụ co + title để không cắt mất thâm niên */}
-            <span className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-slate-900 dark:text-slate-50">
+            {/* Rule 25 §6: ngày vào làm + loại hình là thông tin tĩnh → chuyển vào tooltip của giá trị chính */}
+            <span
+              className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-slate-900 dark:text-slate-50"
+              title={tenureMeta || undefined}
+            >
               {tenure || (master.hireDate ? formatDate(master.hireDate) : 'Chưa ghi nhận')}
-            </span>
-            <span className="min-w-0 truncate text-2xs text-slate-500 dark:text-slate-400" title={tenureMeta}>
-              {tenureMeta}
             </span>
           </div>
         </div>
@@ -167,10 +167,17 @@ export const Employee360KpiStrip: React.FC<Employee360KpiStripProps> = ({
             </div>
           ) : (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="max-w-[75%] shrink-0 truncate text-sm font-bold text-rose-700 dark:text-rose-300">Chưa có hợp đồng</span>
-              <span className="min-w-0 truncate text-2xs text-slate-500 dark:text-slate-400">
-                {unsignedCount > 0 ? `${unsignedCount} chờ ký` : upcomingCount > 0 ? `${upcomingCount} sắp HL` : 'Cần lập HĐ'}
+              <span
+                className="max-w-[75%] shrink-0 truncate text-sm font-bold text-rose-700 dark:text-rose-300"
+                title={unsignedCount === 0 && upcomingCount === 0 ? 'Cần lập hợp đồng' : undefined}
+              >
+                Chưa có hợp đồng
               </span>
+              {(unsignedCount > 0 || upcomingCount > 0) && (
+                <span className="min-w-0 truncate text-2xs text-slate-500 dark:text-slate-400">
+                  {unsignedCount > 0 ? `${unsignedCount} chờ ký` : `${upcomingCount} sắp HL`}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -221,8 +228,7 @@ export const Employee360KpiStrip: React.FC<Employee360KpiStripProps> = ({
               </div>
             ) : (
               <div className="flex items-baseline justify-between gap-2">
-                <span className="max-w-[75%] shrink-0 truncate text-sm font-bold text-slate-400 dark:text-slate-500">Chưa thiết lập</span>
-                <span className="min-w-0 truncate text-2xs text-slate-400">Chưa có gói lương</span>
+                <span className="max-w-[75%] shrink-0 truncate text-sm font-bold text-slate-400 dark:text-slate-500" title="Chưa có gói lương">Chưa thiết lập</span>
               </div>
             )}
           </div>
@@ -247,12 +253,17 @@ export const Employee360KpiStrip: React.FC<Employee360KpiStripProps> = ({
               )}
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <span className="max-w-[75%] shrink-0 truncate font-mono text-sm font-bold text-slate-900 dark:text-slate-50">
+              <span
+                className="max-w-[75%] shrink-0 truncate font-mono text-sm font-bold text-slate-900 dark:text-slate-50"
+                title={account?.workEmail ? undefined : 'Chưa gắn SSO'}
+              >
                 {username || 'Chưa cấp TK'}
               </span>
-              <span className="min-w-0 truncate text-2xs text-slate-500 dark:text-slate-400">
-                {account?.workEmail || 'Chưa gắn SSO'}
-              </span>
+              {account?.workEmail && (
+                <span className="min-w-0 truncate text-2xs text-slate-500 dark:text-slate-400" title={account.workEmail}>
+                  {account.workEmail}
+                </span>
+              )}
             </div>
           </div>
         </article>
@@ -296,12 +307,10 @@ export const Employee360KpiStrip: React.FC<Employee360KpiStripProps> = ({
               type="button"
               onClick={() => onSelectTab('work')}
               className="max-w-[75%] shrink-0 truncate text-left text-sm font-bold tabular-nums text-slate-900 hover:text-blue-600 dark:text-slate-50 dark:hover:text-sky-400"
+              title={latestEvent ? `Gần nhất: ${hrmEventTitle(latestEvent.title)} (${formatDate(latestEvent.effectiveDate)})` : 'Chưa có biến động'}
             >
               {timeline.length} sự kiện
             </button>
-            <span className="min-w-0 truncate text-2xs text-slate-500 dark:text-slate-400" title={latestEvent ? `${hrmEventTitle(latestEvent.title)} (${formatDate(latestEvent.effectiveDate)})` : undefined}>
-              {latestEvent ? `${hrmEventTitle(latestEvent.title)} (${formatDate(latestEvent.effectiveDate)})` : "Chưa có biến động"}
-            </span>
           </div>
         </div>
       </article>

@@ -136,10 +136,12 @@ export const FeatureList: React.FC = () => {
         <div className="min-w-0">
           <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 block">{row.name}</span>
           <div className="flex items-center gap-2 mt-1">
-            <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-sky-300 font-semibold rounded border border-blue-200 dark:border-blue-800/80">
+            <span
+              className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-sky-300 font-semibold rounded border border-blue-200 dark:border-blue-800/80"
+              title={row.moduleName || undefined}
+            >
               {row.moduleCode}
             </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 truncate">{row.moduleName}</span>
           </div>
         </div>
       ),
@@ -162,7 +164,7 @@ export const FeatureList: React.FC = () => {
               <span className="truncate">{row.apiEndpoint}</span>
             </div>
           )}
-          {!row.routePath && !row.apiEndpoint && <span className="text-slate-400 italic">Chưa thiết lập</span>}
+          {!row.routePath && !row.apiEndpoint && <span className="text-slate-400" title="Chưa thiết lập route / API">—</span>}
         </div>
       ),
     },
@@ -173,9 +175,11 @@ export const FeatureList: React.FC = () => {
       render: (row) => (
         <div className="space-y-1">
           <div>{getClassificationBadge(row.dataClassification)}</div>
-          <span className="text-xs text-slate-600 dark:text-slate-400 block truncate">
-            {row.ownerTeam || 'Chưa gán đội ngũ'}
-          </span>
+          {row.ownerTeam && (
+            <span className="text-xs text-slate-600 dark:text-slate-400 block truncate">
+              {row.ownerTeam}
+            </span>
+          )}
         </div>
       ),
     },

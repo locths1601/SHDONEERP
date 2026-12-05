@@ -90,10 +90,11 @@ export const LoadBar: React.FC<{ percent: number; level: string }> = ({ percent,
   );
 };
 
-/** Chênh lệch kỳ này so kỳ trước: ▲ +2 / ▼ -1. `higherIsBetter` đổi màu cho chỉ số tiêu cực (quá hạn). */
+/** Chênh lệch kỳ này so kỳ trước: ▲ +2 / ▼ -1. `higherIsBetter` đổi màu cho chỉ số tiêu cực (quá hạn).
+ *  Rule 25 §6: không đổi (0) thì không hiện chữ "±0" — chỉ để lại cho trình đọc màn hình. */
 export const Delta: React.FC<{ prev: number; cur: number; higherIsBetter?: boolean }> = ({ prev, cur, higherIsBetter = true }) => {
   const d = cur - prev;
-  if (d === 0) return <span className="text-[11px] text-slate-400">±0</span>;
+  if (d === 0) return <span className="sr-only">không đổi so với kỳ trước</span>;
   const good = higherIsBetter ? d > 0 : d < 0;
   return (
     <span className={cn('text-[11px] font-medium tabular-nums', good ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>

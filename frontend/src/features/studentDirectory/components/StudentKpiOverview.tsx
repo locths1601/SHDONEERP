@@ -483,7 +483,7 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
           {/* 3 — Tuổi trung bình */}
           <div
             className="flex min-w-[115px] flex-1 items-center gap-2 px-2.5 py-1"
-            title={`Tính theo ngày ${stats.referenceDate ? formatDateOnly(stats.referenceDate) : 'hiện tại'} (UTC+7). Loại trừ ${stats.missingOrInvalidDobCount} hồ sơ thiếu ngày sinh.`}
+            title={`Tính trên ${fmt(stats.validDobCount)} hồ sơ có ngày sinh hợp lệ, theo ngày ${stats.referenceDate ? formatDateOnly(stats.referenceDate) : 'hiện tại'} (UTC+7). Loại trừ ${stats.missingOrInvalidDobCount} hồ sơ thiếu ngày sinh.`}
           >
             <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
@@ -495,9 +495,6 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
                   {stats.averageAge !== null && stats.averageAge !== undefined
                     ? Number(stats.averageAge).toFixed(1).replace('.', ',')
                     : '—'}
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-none truncate">
-                  tuổi ({fmt(stats.validDobCount)})
                 </span>
               </div>
             </div>
@@ -532,9 +529,9 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
                 <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100 leading-none">
                   {visaGranted === null ? '—' : fmt(visaGranted)}
                 </span>
-                {visaGranted !== null && (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-none tabular-nums">
-                    {fmtPct(pct(visaGranted, visaBase))} · {fmt(departed)} bay
+                {visaGranted !== null && departed > 0 && (
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-none tabular-nums short:hidden max-sm:hidden">
+                    {fmt(departed)} bay
                   </span>
                 )}
               </div>
@@ -570,9 +567,11 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
                 <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100 leading-none">
                   {fmtPct(completePct)}
                 </span>
-                <span className={cn('text-[11px] leading-none truncate tabular-nums', missingInfo > 0 ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-slate-500 dark:text-slate-400')}>
-                  {missingInfo > 0 ? `${fmt(missingInfo)} thiếu` : `${fmt(dq?.completeCount ?? 0)}/${fmt(total)}`}
-                </span>
+                {missingInfo > 0 && (
+                  <span className="text-[11px] leading-none truncate tabular-nums text-amber-600 dark:text-amber-400 font-medium">
+                    {fmt(missingInfo)} thiếu
+                  </span>
+                )}
               </div>
             </div>
           </button>
@@ -830,13 +829,15 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
                   Phễu 13 mốc tiến độ hồ sơ du học
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                <p
+                  className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums"
+                  title={`Đã vào quy trình: ${fmtPct(pct(totalInMilestones - (phaseRollups[0]?.count ?? 0), totalInMilestones))}`}
+                >
                   Tổng <strong className="text-slate-700 dark:text-slate-200">{fmt(totalInMilestones)}</strong> học viên ·{' '}
                   Đã vào quy trình{' '}
                   <strong className="text-emerald-600 dark:text-emerald-400">
                     {fmt(totalInMilestones - (phaseRollups[0]?.count ?? 0))}
-                  </strong>{' '}
-                  ({fmtPct(pct(totalInMilestones - (phaseRollups[0]?.count ?? 0), totalInMilestones))})
+                  </strong>
                 </p>
               </div>
               {activeMilestoneId && (
@@ -860,19 +861,14 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
               <div
                 key={m.code}
                 className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-1.5"
+                title={`${m.name} (chưa gán mốc checklist): ${fmt(m.studentCount)} HV (${fmtPct(pct(m.studentCount, totalInMilestones))})`}
               >
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
                   <span className="w-2 h-2 rounded-full bg-slate-400" aria-hidden="true" />
                   <span>{m.name}</span>
-                  <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                    (chưa gán mốc checklist)
-                  </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs tabular-nums">
                   <span className="font-bold text-slate-900 dark:text-slate-100">{fmt(m.studentCount)} HV</span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    ({fmtPct(pct(m.studentCount, totalInMilestones))})
-                  </span>
                 </div>
               </div>
             ))}

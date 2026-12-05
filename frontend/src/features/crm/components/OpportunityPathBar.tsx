@@ -150,7 +150,7 @@ const KeyFieldItem: React.FC<{
   };
 
   return (
-    <div ref={rootRef} className="min-w-0 rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1.5">
+    <div ref={rootRef} className="relative min-w-0 rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1.5">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 truncate" title={code}>
         {fieldLabel(code)}
       </div>
@@ -189,7 +189,11 @@ const KeyFieldItem: React.FC<{
       ) : (
         <div className="mt-0.5 flex items-center gap-1 min-w-0">
           <span className="text-[13px] font-medium text-slate-800 dark:text-slate-100 truncate min-w-0">
-            {shown ?? <span className="text-slate-400 font-normal">{isStatic ? 'Chưa có' : 'Trường biểu mẫu — nhập để cập nhật'}</span>}
+            {shown ?? (
+              <span className="text-slate-400 font-normal" title={isStatic ? 'Chưa có' : 'Trường biểu mẫu — nhập để cập nhật'}>
+                —<span className="sr-only">{isStatic ? 'Chưa có' : 'Trường biểu mẫu — nhập để cập nhật'}</span>
+              </span>
+            )}
           </span>
           {canEdit && (
             <button

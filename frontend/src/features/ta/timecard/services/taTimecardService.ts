@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/apiClient';
+import { downloadApiFile } from '@/features/hrm-offboarding/api';
 import type { PagedData } from '@/types/api';
 import type {
   RecalculateTaTimecardRequest,
@@ -13,6 +14,7 @@ import type {
   TaTimecardGridRow,
   TaTimecardOverrideResult,
 } from '../types';
+import { timecardExportFileName, timecardExportPath } from '../utils/timecardExport';
 
 const BASE_URL = '/ta/timecards';
 
@@ -49,6 +51,12 @@ export const taTimecardService = {
    */
   setOverride: (dayId: string, payload: SetTaTimecardOverrideRequest) =>
     apiClient.put<TaTimecardOverrideResult>(`${BASE_URL}/${dayId}/overrides`, payload),
+
+  /**
+   * Tải tệp Excel tổng hợp công theo nhân viên của một kỳ công (T36; quyền ta.timecard.export tại pháp nhân của kỳ). Lỗi (403,
+   * `EXPORT_TOO_LARGE`, kỳ không tồn tại) ném ra với thông điệp của máy chủ để màn hình báo toast.
+   */
+  exportPeriodSummary: (periodId: string, periodCode: string) => downloadApiFile(timecardExportPath(periodId), timecardExportFileName(periodCode)),
 
   /** Gỡ sửa tay đang hiệu lực của một trường → giá trị quay về giá trị bộ tính công (quyền ta.timecard.edit). */
   removeOverride: (dayId: string, fieldName: string, rowVersionBase64: string) =>

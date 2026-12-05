@@ -96,10 +96,14 @@ export const LeadSlaStrip: React.FC<{ leadId: string }> = ({ leadId }) => {
           {sla.violationCount} lần vi phạm
         </span>
       )}
+      {/* Mã lịch làm việc là mã kỹ thuật — chỉ hiện qua icon + tooltip (Rule 25 mục 6). */}
       {sla.calendarCode && (
-        <span className="ml-auto inline-flex items-center gap-1 text-slate-500 whitespace-nowrap min-w-0" title={sla.timeZoneId ? `Múi giờ ${sla.timeZoneId}` : undefined}>
-          <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate font-mono">{sla.calendarCode}</span>
+        <span
+          className="relative ml-auto inline-flex items-center text-slate-400 shrink-0"
+          title={`Lịch làm việc ${sla.calendarCode}${sla.timeZoneId ? ` · múi giờ ${sla.timeZoneId}` : ''}`}
+        >
+          <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          <span className="sr-only">Lịch làm việc {sla.calendarCode}</span>
         </span>
       )}
     </section>

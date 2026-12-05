@@ -96,7 +96,7 @@ export const OrgChartExecutiveKpis: React.FC<OrgChartExecutiveKpisProps> = ({
             )
           }
           color={hasMissingLeader ? 'orange' : 'green'}
-          badgeText={hasMissingLeader ? `${metrics.missingLeaderCount} thiếu` : 'Đủ 100%'}
+          badgeText={hasMissingLeader ? `${metrics.missingLeaderCount} thiếu` : undefined}
           isWarning={false}
           title="Nhấn để lọc / tô sáng các đơn vị đang hoạt động nhưng chưa bổ nhiệm Trưởng đơn vị"
           onClick={() => toggleFilter('missing_leader')}
@@ -172,7 +172,7 @@ export const OrgChartExecutiveKpis: React.FC<OrgChartExecutiveKpisProps> = ({
                       key={root.id}
                       type="button"
                       onClick={() => onFocusBranch(root.id)}
-                      title={`Nhấn để tập trung xem riêng nhánh ${root.name} (${root.subtreeEmployeeCount} NS, ${root.subtreeUnitCount} đơn vị)`}
+                      title={`Nhấn để tập trung xem riêng nhánh ${root.name} (${root.subtreeEmployeeCount} NS · ${root.sharePct}%, ${root.subtreeUnitCount} đơn vị)`}
                       className={cn(
                         'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs shrink-0 transition-colors cursor-pointer',
                         isFocused
@@ -197,14 +197,6 @@ export const OrgChartExecutiveKpis: React.FC<OrgChartExecutiveKpisProps> = ({
                         )}
                       >
                         {root.subtreeEmployeeCount}
-                      </span>
-                      <span
-                        className={cn(
-                          'tabular-nums text-[10px]',
-                          isFocused ? 'text-primary-foreground/80' : 'text-muted-foreground'
-                        )}
-                      >
-                        ({root.sharePct}%)
                       </span>
                     </button>
                   );

@@ -228,13 +228,17 @@ export const UserGroupMembersDrawer: React.FC<UserGroupMembersDrawerProps> = ({
               <div key={m.membershipId} className="p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{m.fullName}</span>
+                    <span
+                      className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+                      title={[m.email, m.phoneNumber].filter(Boolean).join(' • ') || undefined}
+                    >
+                      {m.fullName}
+                    </span>
                     <span className="text-xs font-mono text-slate-500">@{m.username}</span>
                     {!m.isUserActive && (
                       <span className="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">Tài khoản khóa</span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500">{m.email} {m.phoneNumber ? `• ${m.phoneNumber}` : ''}</p>
 
                   {/* Scope gán */}
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 pt-1">

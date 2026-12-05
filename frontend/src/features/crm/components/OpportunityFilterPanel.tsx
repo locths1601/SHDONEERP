@@ -35,10 +35,10 @@ const DAY_FIELDS: Array<{ key: DayKey; label: string; hint: string }> = [
 ];
 
 const ToggleRow: React.FC<{ label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }> = ({ label, hint, checked, onChange }) => (
-  <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
+  <label className="flex items-center justify-between gap-3 cursor-pointer select-none" title={hint}>
     <span className="min-w-0">
       <span className="block text-[13px] text-slate-800 dark:text-slate-100">{label}</span>
-      {hint && <span className="block text-[11px] text-slate-500">{hint}</span>}
+      {hint && <span className="sr-only">{hint}</span>}
     </span>
     <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
   </label>
@@ -109,7 +109,7 @@ export const OpportunityFilterPanel: React.FC<Props> = ({ filters, mode, onChang
           <button
             type="button"
             aria-label="Bộ lọc"
-            title="Bộ lọc"
+            title="Bộ lọc — mọi điều kiện kết hợp theo “VÀ”, chỉ trong phạm vi của bạn"
             className={cn(
               'shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium',
               count
@@ -123,8 +123,8 @@ export const OpportunityFilterPanel: React.FC<Props> = ({ filters, mode, onChang
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={6} className="w-[min(94vw,560px)] p-0">
-          <div className="max-h-[min(72dvh,640px)] overflow-y-auto p-4 space-y-3">
-            <p className="text-[11px] text-slate-500">Mọi điều kiện kết hợp theo “VÀ”. Bạn chỉ thấy cơ hội trong phạm vi của mình.</p>
+          <div className="relative max-h-[min(72dvh,640px)] overflow-y-auto p-4 space-y-3">
+            <p className="sr-only">Mọi điều kiện kết hợp theo “VÀ”. Bạn chỉ thấy cơ hội trong phạm vi của mình.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
               <ToggleRow label="Của tôi" hint="Cơ hội tôi phụ trách" checked={Boolean(f.mine)} onChange={(v) => set({ mine: v || undefined })} />
               <ToggleRow label="Nhóm tôi" hint="Chi nhánh tôi thuộc nhóm quyền" checked={Boolean(f.myBranches)} onChange={(v) => set({ myBranches: v || undefined })} />
@@ -132,7 +132,7 @@ export const OpportunityFilterPanel: React.FC<Props> = ({ filters, mode, onChang
               {mode === 'List' ? (
                 <CustomSelect label="Trạng thái" size="sm" options={STATUS_OPTIONS} value={f.status ?? null} onChange={(v) => set({ status: (v || undefined) as OpportunityViewFilters['status'] })} isClearable placeholder="Mặc định" modal={false} />
               ) : (
-                <p className="text-[11px] text-slate-500 self-center">Kanban luôn hiện mọi giai đoạn; cột Thành công / Thất bại thu gọn.</p>
+                <p className="sr-only">Kanban luôn hiện mọi giai đoạn; cột Thành công / Thất bại thu gọn.</p>
               )}
               <BusinessUnitSelect size="sm" value={f.businessUnitId} onChange={(v) => set({ businessUnitId: v || undefined, branchId: undefined, assignedToUserId: undefined })} isClearable placeholder="Mọi đơn vị" />
               <BranchSelect size="sm" businessUnitId={f.businessUnitId} value={f.branchId} onChange={(v) => set({ branchId: v || undefined })} placeholder="Mọi cơ sở" />

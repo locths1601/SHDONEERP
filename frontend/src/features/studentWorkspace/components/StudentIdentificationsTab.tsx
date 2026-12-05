@@ -170,10 +170,14 @@ export const StudentIdentificationsTab: React.FC<StudentIdentificationsTabProps>
   return (
     <div className="space-y-3.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-xs text-muted-foreground">
-          Hộ chiếu cần còn hạn <strong className="text-foreground">tối thiểu 6 tháng</strong> tại thời điểm nộp visa.
-        </p>
-        <Button size="sm" className="h-8 shrink-0 gap-1.5" onClick={openForm}>
+        {/* Rule 25 §6: quy tắc tĩnh chuyển vào sr-only + tooltip nút; cảnh báo hạn hộ chiếu vẫn hiện theo từng giấy tờ. */}
+        <p className="sr-only">Hộ chiếu cần còn hạn tối thiểu 6 tháng tại thời điểm nộp visa.</p>
+        <Button
+          size="sm"
+          className="ml-auto h-6 shrink-0 gap-1.5"
+          onClick={openForm}
+          title="Bổ sung giấy tờ — hộ chiếu cần còn hạn tối thiểu 6 tháng tại thời điểm nộp visa"
+        >
           <Plus className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Bổ sung giấy tờ</span>
         </Button>

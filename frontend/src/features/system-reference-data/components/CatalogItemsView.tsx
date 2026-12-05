@@ -184,7 +184,7 @@ export const CatalogItemsView: React.FC<CatalogItemsViewProps> = ({ catalog, onB
             {item.value}
           </span>
         ) : (
-          <span className="text-xs text-slate-400 italic">-- Chưa đặt --</span>
+          <span className="text-xs text-slate-400" title="Chưa đặt giá trị">—</span>
         ),
     },
     {

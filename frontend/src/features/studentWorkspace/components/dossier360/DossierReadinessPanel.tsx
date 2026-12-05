@@ -174,9 +174,9 @@ export const DossierReadinessPanel: React.FC<DossierReadinessPanelProps> = ({
                   <li key={check.id} className="flex items-start gap-2.5 px-2 py-1.5">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                     <div className="min-w-0">
-                      <div className="text-xs text-foreground/80">{check.label}</div>
-                      <div className="truncate text-[11px] text-muted-foreground" title={check.hint}>
-                        {check.hint}
+                      {/* Rule 25 §6: mục đã đạt chỉ giữ nhãn; diễn giải chuyển vào tooltip. */}
+                      <div className="text-xs text-foreground/80" title={check.hint}>
+                        {check.label}
                       </div>
                     </div>
                   </li>

@@ -563,20 +563,19 @@ export const StudentProfileDrawer: React.FC<StudentProfileDrawerProps> = ({
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
             <span>Có thay đổi chưa lưu</span>
           </span>
-        ) : (
-          <span className="text-xs text-slate-400 hidden sm:inline">
-            Nhấn <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">Esc</kbd> để đóng
-          </span>
-        )}
+        ) : null}
       </div>
 
       <div className="ml-auto flex items-center gap-2">
+        {/* Rule 25 §6: gợi ý "Nhấn Esc để đóng" chuyển vào tooltip nút Hủy. */}
         <Button
           type="button"
           variant="outline"
           size="md"
           onClick={handleRequestClose}
           disabled={isSaving}
+          title="Hủy bỏ (Esc)"
+          aria-keyshortcuts="Escape"
         >
           Hủy bỏ
         </Button>

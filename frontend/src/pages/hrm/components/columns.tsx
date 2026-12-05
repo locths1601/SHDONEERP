@@ -198,7 +198,7 @@ export interface FixedColumn<T> {
  * - Cột cố định đầu (dính bên trái khi cuộn ngang), các cột người dùng chọn, các cột cố định cuối (trạng thái, thao tác).
  * - Đầy đủ tiện ích BaseDataGrid: Menu cột 3 chấm (Chọn cột, Tự động vừa vặn cột/tất cả cột, Sắp xếp A→Z/Z→A, Ghim trái, Ẩn cột, Gom nhóm, Lọc nhanh cột),
  *   Thanh công cụ (Bộ lọc điều kiện, Cột hiển thị, Gom nhóm, Sắp xếp, Tô màu có điều kiện lưu theo gridStorageKey, Độ cao dòng, Phím tắt),
- *   và Chế độ lưới Excel (Ký hiệu cột A/B/C/D, chọn vùng ô M×N, Ctrl+C copy TSV, thống kê nhanh Sum/Avg ở Footer).
+ *   và Chế độ lưới Excel (chọn vùng ô M×N, Ctrl+C copy TSV, thống kê nhanh Sum/Avg ở Footer).
  */
 export function HrmDataTable<T>({
   rows,
@@ -221,6 +221,7 @@ export function HrmDataTable<T>({
   onClearCustomFilterChips,
   loading = false,
   emptyText,
+  footer,
 }: {
   rows: T[];
   rowKey: (row: T) => string;
@@ -253,6 +254,8 @@ export function HrmDataTable<T>({
   onClearCustomFilterChips?: () => void;
   loading?: boolean;
   emptyText?: string;
+  /** Chân lưới thay cho "Tổng số bản ghi" — truyền `ServerPagination` để chân lưới và phân trang là một hàng (Rule 25 mục 6). */
+  footer?: React.ReactNode;
 }) {
   const integratedToolbar = Boolean(toolbarExtraLeft || toolbarExtraRight);
   const isMobile = useMediaQuery('(max-width: 639px)');
@@ -394,7 +397,6 @@ export function HrmDataTable<T>({
         onSelectionChange={onSelectionChange}
         isRowSelectable={isRowSelectable}
         showStt={true}
-        showColumnLetters={true}
         enableExcelMode={true}
         enableColumnResizing={true}
         enableColumnReordering={true}
@@ -405,6 +407,7 @@ export function HrmDataTable<T>({
         onSortChange={handleSortChange}
         onRowClick={onRowClick}
         enableFooter={true}
+        footerSummary={footer ? () => footer : undefined}
         enablePagination={!serverSort && rows.length > 25}
       />
     </div>

@@ -24,7 +24,7 @@ describe('ThemeProvider & ThemeCustomizerModal', () => {
     document.documentElement.removeAttribute('style');
   });
 
-  it('khởi động với giao diện mặc định SHD Đỏ Chuẩn (nền trắng, điểm nhấn đỏ, nút đỏ cam nhạt)', () => {
+  it('khởi động với giao diện mặc định SHD Kính Mờ (khung kính, điểm nhấn đỏ, nút đỏ cam nhạt)', () => {
     render(
       <ThemeProvider>
         <ThemeProbe />
@@ -32,12 +32,14 @@ describe('ThemeProvider & ThemeCustomizerModal', () => {
     );
 
     expect(screen.getByTestId('mode')).toHaveTextContent('light');
-    expect(screen.getByTestId('preset')).toHaveTextContent('shd-crimson');
-    expect(screen.getByTestId('bg')).toHaveTextContent('#FFFFFF');
+    expect(screen.getByTestId('preset')).toHaveTextContent('shd-glass');
+    expect(screen.getByTestId('bg')).toHaveTextContent('#EDEFF4');
     expect(screen.getByTestId('accent')).toHaveTextContent('#D92528');
     expect(screen.getByTestId('button')).toHaveTextContent('#E86245');
     expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#D92528');
     expect(document.documentElement.style.getPropertyValue('--brand-button')).toBe('#E86245');
+    expect(document.documentElement.dataset.material).toBe('glass');
+    expect(document.documentElement.style.getPropertyValue('--app-bg')).toBe('transparent');
   });
 
   it('cho phép chọn preset mới, xem thử trực tiếp, áp dụng và khôi phục mặc định SHD', () => {
@@ -58,11 +60,15 @@ describe('ThemeProvider & ThemeCustomizerModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Áp dụng & Lưu/i }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(localStorage.getItem('shd-oneerp-theme-preset')).toBe('catppuccin-mocha');
+    // Preset phẳng: tắt chất liệu kính và gỡ biến kính khỏi document
+    expect(document.documentElement.dataset.material).toBe('solid');
+    expect(document.documentElement.style.getPropertyValue('--glass-bg')).toBe('');
 
     // Khôi phục mặc định SHD
     fireEvent.click(screen.getByRole('button', { name: /Mặc định SHD/i }));
     expect(screen.getByTestId('mode')).toHaveTextContent('light');
-    expect(screen.getByTestId('preset')).toHaveTextContent('shd-crimson');
+    expect(screen.getByTestId('preset')).toHaveTextContent('shd-glass');
+    expect(document.documentElement.dataset.material).toBe('glass');
     expect(screen.getByTestId('accent')).toHaveTextContent('#D92528');
     expect(screen.getByTestId('button')).toHaveTextContent('#E86245');
   });

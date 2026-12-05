@@ -383,7 +383,9 @@ export const OpportunityDetailPage: React.FC = () => {
                 </Link>
               </InfoRow>
               <InfoRow label="Pipeline">
-                {opp.pipelineName} <span className="text-xs text-slate-500 tabular-nums">({opp.pipelineCode} · v{opp.pipelineVersionNo})</span>
+                <span title={`${opp.pipelineCode} · v${opp.pipelineVersionNo}`}>
+                  {opp.pipelineName} <span className="text-xs text-slate-500 tabular-nums">v{opp.pipelineVersionNo}</span>
+                </span>
               </InfoRow>
             </div>
           </Card>

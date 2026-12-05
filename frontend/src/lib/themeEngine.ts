@@ -25,6 +25,7 @@ import {
   RADIUS_VALUES,
   type CustomBrandColor,
   type ThemeAppearanceConfig,
+  type ThemeMaterial,
   type ThemeMode,
 } from '@/types/theme';
 
@@ -183,6 +184,7 @@ export function computeThemeTokens(
   rawBrand: CustomBrandColor,
   mode: ThemeMode,
   appearance: ThemeAppearanceConfig = DEFAULT_APPEARANCE,
+  material: ThemeMaterial = 'solid',
 ): ComputedThemeTokens {
   const isDarkMode = mode === 'dark';
 
@@ -327,6 +329,8 @@ export function computeThemeTokens(
     '--radius': radiusMeta.rem,
   };
 
+  if (material === 'glass') Object.assign(cssVars, glassTokens(accent, isDarkMode));
+
   return {
     cssVars,
     sidebarIsDark,
@@ -336,14 +340,85 @@ export function computeThemeTokens(
   };
 }
 
+/**
+ * Lớp kính mờ cho khung ứng dụng: menu, đầu trang và thẻ trang chủ trở thành bề mặt trong suốt
+ * nổi trên nền ánh sáng (vẽ ở `index.css`, `html[data-material='glass']`).
+ * Chữ phụ được đẩy đậm hơn bản phẳng để vẫn đạt WCAG AA khi nền phía sau sáng tối thay đổi.
+ */
+const GLASS_ONLY_VARS = [
+  '--glass-bg', '--glass-bg-focal', '--glass-bg-strong', '--glass-rim', '--glass-edge', '--glass-divider',
+  '--glass-fill', '--glass-fill-hover', '--glass-shadow',
+];
+
+function glassTokens(accent: string, isDarkMode: boolean): Record<string, string> {
+  if (isDarkMode) {
+    const activeFg = mixHex(accent, '#FFFFFF', 0.42);
+    return {
+      '--app-bg': 'transparent',
+      '--app-header-bg': 'rgb(17 19 27 / 0.5)',
+      '--muted-foreground': hexToHslTriplet('#AEB5C4'),
+      '--app-header-border': 'rgb(255 255 255 / 0.07)',
+      '--sidebar-rail-bg': 'rgb(8 9 14 / 0.3)',
+      '--sidebar-bg': 'rgb(20 22 31 / 0.44)',
+      '--sidebar-fg': '#D9DCE5',
+      '--sidebar-heading-fg': '#F7F8FB',
+      '--sidebar-muted': '#9AA3B5',
+      '--sidebar-border': 'rgb(255 255 255 / 0.07)',
+      '--sidebar-hover-bg': 'rgb(255 255 255 / 0.06)',
+      '--sidebar-group-bg': 'rgb(255 255 255 / 0.05)',
+      '--sidebar-active-bg': 'rgb(255 255 255 / 0.1)',
+      '--sidebar-active-fg': activeFg,
+      '--sidebar-active-bar': activeFg,
+      '--sidebar-icon-badge-bg': 'rgb(255 255 255 / 0.08)',
+      '--glass-bg': 'rgb(22 24 33 / 0.46)',
+      '--glass-bg-focal': 'rgb(26 28 38 / 0.42)',
+      '--glass-bg-strong': 'rgb(26 28 38 / 0.72)',
+      '--glass-rim': 'rgb(255 255 255 / 0.1)',
+      '--glass-edge': 'rgb(255 255 255 / 0.12)',
+      '--glass-divider': 'rgb(255 255 255 / 0.07)',
+      '--glass-fill': 'rgb(255 255 255 / 0.05)',
+      '--glass-fill-hover': 'rgb(255 255 255 / 0.09)',
+      '--glass-shadow': '0 18px 40px -24px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.35)',
+    };
+  }
+  return {
+    '--app-bg': 'transparent',
+    '--app-header-bg': 'rgb(255 255 255 / 0.42)',
+    '--muted-foreground': hexToHslTriplet('#4C576A'),
+    '--app-header-border': 'rgb(30 35 60 / 0.07)',
+    '--sidebar-rail-bg': 'rgb(255 255 255 / 0.28)',
+    '--sidebar-bg': 'rgb(255 255 255 / 0.5)',
+    '--sidebar-fg': '#2B3445',
+    '--sidebar-heading-fg': '#0F172A',
+    '--sidebar-muted': '#556074',
+    '--sidebar-border': 'rgb(30 35 60 / 0.07)',
+    '--sidebar-hover-bg': 'rgb(255 255 255 / 0.62)',
+    '--sidebar-group-bg': 'rgb(255 255 255 / 0.6)',
+    '--sidebar-active-bg': 'rgb(255 255 255 / 0.92)',
+    '--sidebar-active-fg': accent,
+    '--sidebar-active-bar': accent,
+    '--sidebar-icon-badge-bg': 'rgb(255 255 255 / 0.7)',
+    '--glass-bg': 'rgb(255 255 255 / 0.55)',
+    '--glass-bg-focal': 'rgb(255 255 255 / 0.46)',
+    '--glass-bg-strong': 'rgb(255 255 255 / 0.76)',
+    '--glass-rim': 'rgb(255 255 255 / 0.75)',
+    '--glass-edge': 'rgb(255 255 255 / 0.95)',
+    '--glass-divider': 'rgb(30 35 60 / 0.07)',
+    '--glass-fill': 'rgb(255 255 255 / 0.5)',
+    '--glass-fill-hover': 'rgb(255 255 255 / 0.85)',
+    '--glass-shadow': '0 18px 40px -26px rgb(40 30 60 / 0.35), 0 2px 6px -3px rgb(40 30 60 / 0.12)',
+  };
+}
+
 /** Ghi toàn bộ biến CSS, thuộc tính dữ liệu và `<meta name="color-scheme">` lên document. */
 export function applyThemeToDocument(
   brand: CustomBrandColor,
   resolvedMode: ThemeMode,
   modePreference: 'light' | 'dark' | 'system',
   appearance: ThemeAppearanceConfig = DEFAULT_APPEARANCE,
+  material: ThemeMaterial = 'solid',
 ): ComputedThemeTokens {
-  const computed = computeThemeTokens(brand, resolvedMode, appearance);
+  const computed = computeThemeTokens(brand, resolvedMode, appearance, material);
   if (typeof document === 'undefined') return computed;
 
   const root = document.documentElement;
@@ -358,6 +433,10 @@ export function applyThemeToDocument(
   root.dataset.sidebarTone = computed.sidebarIsDark ? 'dark' : 'light';
   root.dataset.density = appearance.density;
   root.dataset.radius = appearance.radius;
+  root.dataset.material = material;
+  if (material !== 'glass') {
+    for (const key of GLASS_ONLY_VARS) root.style.removeProperty(key);
+  }
 
   // Đồng bộ <meta name="color-scheme"> theo chuẩn modern-web-guidance (dark-mode-toggle)
   const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');

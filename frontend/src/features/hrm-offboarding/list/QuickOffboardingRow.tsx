@@ -82,7 +82,8 @@ export const QuickOffboardingRow: React.FC = () => {
 
   return (
     <div onKeyDown={onKey} className={`border-b border-slate-200 bg-blue-50/40 px-3 py-2.5 dark:border-slate-800 dark:bg-blue-950/10 ${serverError ? 'bg-rose-50/60 dark:bg-rose-950/20' : ''}`}>
-      <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-slate-500">Tạo nhanh — Enter để lưu</p>
+      {/* Rule 25 §6: gợi ý phím tắt → tooltip, nhãn nhóm chỉ còn "Tạo nhanh" */}
+      <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-slate-500" title="Nhấn Enter để lưu">Tạo nhanh</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 2xl:grid-cols-[minmax(220px,3fr)_repeat(2,minmax(120px,1fr))_minmax(180px,2fr)_repeat(2,minmax(120px,1fr))_minmax(120px,2fr)_auto]">
         <div>
           <CustomSelect size="sm" searchable value={employeeId} onChange={setEmployeeId} ariaLabel="Nhân sự" placeholder="Mã NV / họ tên"
