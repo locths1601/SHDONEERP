@@ -29,12 +29,16 @@ public class TaScheduleWriteService : ITaScheduleWriteService
     private readonly IShdOneErpDbContext _context;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
+    private readonly ITaPeriodLockGuard _periodLock;
 
-    public TaScheduleWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver)
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
+    public TaScheduleWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
+        ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     private Guid? UserId => _currentUser.UserId;
@@ -64,6 +68,10 @@ public class TaScheduleWriteService : ITaScheduleWriteService
 
         return await AloneOnTargetAsync(scopeType, scopeId, Result<Guid>.Fail("CONCURRENCY_CONFLICT", TargetBusyMessage), async () =>
         {
+            // T31: gán lịch mới (và phần gán lịch cũ bị tự kết thúc, nằm trong cùng khoảng) đổi lịch của các ngày [from, to].
+            if (await RefuseIfLockedAsync(legalEntityId, new[] { (from, to) }, ct) is { } locked)
+                return Result<Guid>.Fail(locked.ErrorCode!, locked.Message!);
+
             var siblings = await _context.TaScheduleAssignments
                 .Where(a => a.ScopeType == scopeType && a.ScopeId == scopeId).ToListAsync(ct);
             var overlapping = siblings.Where(a => a.Overlaps(from, to)).ToList();
@@ -118,6 +126,11 @@ public class TaScheduleWriteService : ITaScheduleWriteService
                 .FirstOrDefault(a => a.Overlaps(from, to));
             if (conflict != null) return Result.Fail("SCHEDULE_OVERLAP", OverlapMessage(conflict));
 
+            // T31: chỉ những ngày đổi lịch thật (khoảng thêm / bớt; cả hai khoảng khi đổi mẫu tuần) không được thuộc kỳ đã khóa —
+            // sửa ghi chú, hay kéo dài ngày kết thúc sau kỳ đã khóa, vẫn được.
+            var changed = TaPeriodLock.ChangedRanges(entity.EffectiveFrom, entity.EffectiveTo, from, to, entity.WeeklyPatternId != r.WeeklyPatternId);
+            if (await RefuseIfLockedAsync(entity.LegalEntityId, changed, ct) is { } locked) return locked;
+
             entity.Update(r.WeeklyPatternId, from, to, r.Note, UserId);
             await _context.SaveChangesAsync(ct);
             return Result.Ok("Đã cập nhật gán lịch.");
@@ -169,6 +182,7 @@ public class TaScheduleWriteService : ITaScheduleWriteService
 
         var concurrency = TaRowVersion.Check(entity.RowVersion, rowVersionBase64);
         if (concurrency != null) return concurrency;
+        if (await RefuseIfLockedAsync(entity.LegalEntityId, new[] { (entity.EffectiveFrom, entity.EffectiveTo) }, ct) is { } locked) return locked;
 
         _context.TaScheduleAssignments.Remove(entity);
         await _context.SaveChangesAsync(ct);
@@ -223,6 +237,9 @@ public class TaScheduleWriteService : ITaScheduleWriteService
         // Ghi theo lô, theo đúng thứ tự nhân viên gửi lên (T37): mỗi lô một giao dịch, có kết quả riêng.
         var legalEntityOf = employees.ToDictionary(e => e.Id, e => e.LegalEntityId);
         var days = employeeIds.SelectMany(id => dates.Select(date => new TaDailyOverrideDay(id, legalEntityOf[id], date, r.DailyPatternId, r.Reason))).ToList();
+        // T31: một ngày thuộc kỳ đã khóa (theo pháp nhân của nhân viên) → không đổi ca ngày nào, như mọi lỗi kiểm tra khác ở trên.
+        var lockedDay = await FirstLockedDayAsync(days, ct);
+        if (lockedDay != null) return Fail<BulkUpsertTaDailyOverridesResult>(lockedDay.ErrorCode!, lockedDay.Message!);
         var result = new BulkUpsertTaDailyOverridesResult();
         await new TaDailyOverrideChunkWriter(_context).WriteAsync(days, source, UserId, result, ct);
 
@@ -243,6 +260,7 @@ public class TaScheduleWriteService : ITaScheduleWriteService
 
         var concurrency = TaRowVersion.Check(entity.RowVersion, r.RowVersionBase64);
         if (concurrency != null) return concurrency;
+        if (await _periodLock.RefuseIfLockedAsync(entity.LegalEntityId, entity.WorkDate, entity.WorkDate, ct) is { } locked) return locked;
 
         var patternCheck = await CheckDailyPatternAsync(r.DailyPatternId, entity.LegalEntityId, ct);
         if (patternCheck != null) return patternCheck;
@@ -260,6 +278,7 @@ public class TaScheduleWriteService : ITaScheduleWriteService
 
         var concurrency = TaRowVersion.Check(entity.RowVersion, rowVersionBase64);
         if (concurrency != null) return concurrency;
+        if (await _periodLock.RefuseIfLockedAsync(entity.LegalEntityId, entity.WorkDate, entity.WorkDate, ct) is { } locked) return locked;
 
         _context.TaDailyOverrides.Remove(entity);
         await _context.SaveChangesAsync(ct);
@@ -267,6 +286,35 @@ public class TaScheduleWriteService : ITaScheduleWriteService
     }
 
     // ------------------------------------------------------------ Helpers
+
+    /// <summary>
+    /// T31: lỗi <c>TA_PERIOD_LOCKED</c> khi một trong các khoảng ngày (NULL = không có ngày kết thúc) chạm kỳ đã khóa của pháp nhân
+    /// của gán lịch; gán lịch Global (không pháp nhân) xét kỳ đã khóa của mọi pháp nhân.
+    /// </summary>
+    private async Task<Result?> RefuseIfLockedAsync(Guid? legalEntityId, IEnumerable<(DateOnly From, DateOnly? To)> ranges, CancellationToken ct)
+    {
+        foreach (var (from, to) in ranges)
+        {
+            var locked = await _periodLock.ListLockedAsync(legalEntityId is { } le ? new[] { le } : null, from, to, ct);
+            if (locked.Count > 0) return TaPeriodLock.Error(locked[0]);
+        }
+        return null;
+    }
+
+    /// <summary>T31: lỗi <c>TA_PERIOD_LOCKED</c> cho ngày đổi ca đầu tiên thuộc kỳ đã khóa của pháp nhân nhân viên; NULL = không có.</summary>
+    internal static async Task<Result?> FirstLockedDayAsync(ITaPeriodLockGuard periodLock, IReadOnlyCollection<TaDailyOverrideDay> days, CancellationToken ct)
+    {
+        if (days.Count == 0) return null;
+        var locked = await periodLock.ListLockedAsync(days.Select(d => d.LegalEntityId).Distinct().ToList(),
+            days.Min(d => d.WorkDate), days.Max(d => d.WorkDate), ct);
+        if (locked.Count == 0) return null;
+        foreach (var day in days)
+            if (TaPeriodLock.Covering(locked, day.LegalEntityId, day.WorkDate) is { } period) return TaPeriodLock.Error(period);
+        return null;
+    }
+
+    private Task<Result?> FirstLockedDayAsync(IReadOnlyCollection<TaDailyOverrideDay> days, CancellationToken ct)
+        => FirstLockedDayAsync(_periodLock, days, ct);
 
     /// <summary>ISO: 1 = Thứ 2 … 7 = Chủ nhật.</summary>
     public static int IsoDay(DateOnly date) => date.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)date.DayOfWeek;

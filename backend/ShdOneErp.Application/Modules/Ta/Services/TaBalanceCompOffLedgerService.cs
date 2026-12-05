@@ -21,14 +21,17 @@ public class TaCompOffLedgerService : ITaCompOffLedgerService
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITaCompOffLedgerReadService _read;
+    private readonly ITaPeriodLockGuard _periodLock;
 
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
     public TaCompOffLedgerService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
-        ITaCompOffLedgerReadService read)
+        ITaCompOffLedgerReadService read, ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _read = read;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     private Guid? UserId => _currentUser.UserId;
@@ -63,6 +66,8 @@ public class TaCompOffLedgerService : ITaCompOffLedgerService
         if (TaCompOffLedgerEntry.NoteError(r.Note) is { } noteError) return Result<Guid>.Fail("NOTE_REQUIRED", noteError);
         var entryDate = r.EntryDate.HasValue ? DateOnly.FromDateTime(r.EntryDate.Value) : TaClock.Today();
         if (entryDate.Year is < 2000 or > 2100) return Result<Guid>.Fail("INVALID_DATE", "Ngày điều chỉnh không hợp lệ.");
+        // T31 (TBD – default applied): dòng điều chỉnh mang ngày của kỳ đã khóa thì không ghi — kỳ đã khóa không nhận thay đổi nào.
+        if (await _periodLock.FindLockedAsync(legalEntityId.Value, entryDate, entryDate, ct) is { } locked) return TaPeriodLock.Error<Guid>(locked);
 
         var expiryMonths = await _context.TaLegalEntitySettings.AsNoTracking()
             .Where(s => s.LegalEntityId == legalEntityId.Value).Select(s => (int?)s.CompOffExpiryMonths).FirstOrDefaultAsync(ct) ?? 0;

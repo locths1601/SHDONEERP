@@ -106,4 +106,10 @@ public class TransitionTaPeriodRequest
 }
 
 /// <summary>Kỳ đã khóa chứa (một phần) khoảng ngày được hỏi — trả về bởi <c>ITaPeriodLockGuard</c>.</summary>
-public sealed record TaLockedPeriod(Guid Id, string Code, DateOnly FromDate, DateOnly ToDate);
+public sealed record TaLockedPeriod(Guid Id, string Code, DateOnly FromDate, DateOnly ToDate)
+{
+    /// <summary>Pháp nhân của kỳ (T31: dùng khi một thao tác chạm nhiều pháp nhân cùng lúc).</summary>
+    public Guid LegalEntityId { get; init; }
+
+    public bool Contains(DateOnly date) => FromDate <= date && date <= ToDate;
+}

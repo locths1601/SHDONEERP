@@ -106,6 +106,7 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
         if (period == null) return Fail<TaPeriodApprovalSyncDto>("NOT_FOUND", "Không tìm thấy kỳ công.");
         if (!await HasAsync(ManagePermission, period.LegalEntityId, ct))
             return Fail<TaPeriodApprovalSyncDto>("FORBIDDEN", $"Bạn không có quyền {ManagePermission} tại pháp nhân của kỳ công này.");
+        if (period.IsLocked) return TaPeriodLock.Error<TaPeriodApprovalSyncDto>(Locked(period));
         if (period.Status != TaPeriodStatuses.ManagerApproving)
             return Fail<TaPeriodApprovalSyncDto>("TA_PERIOD_NOT_APPROVING", $"Kỳ công {period.Code} không ở bước quản lý duyệt.");
 
@@ -144,6 +145,7 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
             return Result.Fail("FORBIDDEN", "Bảng công đơn vị này không được giao cho bạn duyệt và bạn không có quyền duyệt thay tại pháp nhân của kỳ.");
 
         if (TaRowVersion.Check(approval.RowVersion, request.RowVersionBase64) is { } stale) return stale;
+        if (period.IsLocked) return TaPeriodLock.Error(Locked(period));
         if (period.Status != TaPeriodStatuses.ManagerApproving)
             return Result.Fail("TA_PERIOD_NOT_APPROVING", $"Kỳ công {period.Code} không ở bước quản lý duyệt.");
         if (!approval.IsOpenForDecision)
@@ -200,6 +202,7 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
         if (!await HasAsync(ManagePermission, period.LegalEntityId, ct))
             return Result.Fail("FORBIDDEN", $"Bạn không có quyền {ManagePermission} tại pháp nhân của kỳ công này.");
         if (TaRowVersion.Check(approval.RowVersion, request.RowVersionBase64) is { } stale) return stale;
+        if (period.IsLocked) return TaPeriodLock.Error(Locked(period));
         if (period.Status != TaPeriodStatuses.ManagerApproving)
             return Result.Fail("TA_PERIOD_NOT_APPROVING", $"Kỳ công {period.Code} không ở bước quản lý duyệt.");
         if (approval.Status != TaTimecardApprovalStatuses.Rejected)
@@ -255,4 +258,8 @@ public class TaPeriodApprovalService : ITaPeriodApprovalService
         => TaPermissions.HasAsync(_permissionResolver, _currentUser.UserId, permission, legalEntityId, ct);
 
     private static Result<T> Fail<T>(string code, string message) => Result<T>.Fail(code, message);
+
+    /// <summary>T31: thay đổi trong kỳ đã khóa trả cùng một mã với mọi đường ghi khác của module.</summary>
+    private static TaLockedPeriod Locked(TaTimecardPeriod period)
+        => new(period.Id, period.Code, period.FromDate, period.ToDate) { LegalEntityId = period.LegalEntityId };
 }

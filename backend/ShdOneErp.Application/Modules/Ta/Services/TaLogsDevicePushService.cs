@@ -41,11 +41,14 @@ public class TaLogsDevicePushService : ITaLogsDevicePushService
 
     private readonly IShdOneErpDbContext _context;
     private readonly TimeProvider _clock;
+    private readonly ITaPeriodLockGuard _periodLock;
 
-    public TaLogsDevicePushService(IShdOneErpDbContext context, TimeProvider clock)
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
+    public TaLogsDevicePushService(IShdOneErpDbContext context, TimeProvider clock, ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _clock = clock;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     public async Task<TaAuthenticatedDevice?> AuthenticateAsync(string? presentedKey, CancellationToken ct = default)
@@ -86,6 +89,10 @@ public class TaLogsDevicePushService : ITaLogsDevicePushService
             : new HashSet<(Guid, DateTime)>();
         var today = DateOnly.FromDateTime(TaLegalEntityTime.LocalTime(legalEntityId, utcNow));
         var rows = TaLogsImportRowEvaluator.Evaluate(raw, employees, existing, today, TimeFormat);
+        // T31: log thuộc ngày của kỳ công đã khóa chỉ bị bỏ qua (báo theo dòng); lô vẫn thành công như với các lý do bỏ qua khác.
+        if (TaLogsImportRowEvaluator.AcceptedDateRange(rows) is { } range)
+            TaLogsImportRowEvaluator.MarkLocked(rows, legalEntityId,
+                await _periodLock.ListLockedAsync(new[] { legalEntityId }, range.From, range.To, ct));
 
         await SaveAcceptedAsync(rows, legalEntityId, device.Id, ct);
         await MarkSeenAsync(device, utcNow.UtcDateTime, ct);
@@ -98,6 +105,7 @@ public class TaLogsDevicePushService : ITaLogsDevicePushService
             UnknownCodeRows = rows.Count(r => r.Result == TaLogImportRowResults.UnknownCode),
             OutsideEmploymentRows = rows.Count(r => r.Result == TaLogImportRowResults.OutsideEmployment),
             InvalidRows = rows.Count(r => r.Result == TaLogImportRowResults.Invalid),
+            PeriodLockedRows = rows.Count(r => r.Result == TaLogImportRowResults.PeriodLocked),
             Skipped = rows.Where(r => r.Result != TaLogImportRowResults.Accepted).Take(MaxReportedSkips)
                 .Select(r => new TaDevicePushSkippedDto
                 {

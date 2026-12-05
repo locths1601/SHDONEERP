@@ -18,12 +18,16 @@ public class TaLogsCheckInService : ITaLogsCheckInService
     private readonly IShdOneErpDbContext _context;
     private readonly ITaCurrentEmployeeResolver _employeeResolver;
     private readonly TimeProvider _clock;
+    private readonly ITaPeriodLockGuard _periodLock;
 
-    public TaLogsCheckInService(IShdOneErpDbContext context, ITaCurrentEmployeeResolver employeeResolver, TimeProvider clock)
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
+    public TaLogsCheckInService(IShdOneErpDbContext context, ITaCurrentEmployeeResolver employeeResolver, TimeProvider clock,
+        ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _employeeResolver = employeeResolver;
         _clock = clock;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     public async Task<Result<TaWebCheckInResultDto>> CheckInAsync(CancellationToken ct = default)
@@ -42,6 +46,10 @@ public class TaLogsCheckInService : ITaLogsCheckInService
                 "Bạn chưa được phép chấm công trên web. Hãy liên hệ Phòng Nhân sự để được bật chấm công web trong hồ sơ chấm công.");
 
         var logTime = TaAttendanceLog.TruncateToMinute(TaLegalEntityTime.LocalTime(me.LegalEntityId, _clock.GetUtcNow()));
+        // T31: hôm nay thuộc kỳ đã khóa (hiếm — kỳ khóa trước khi hết kỳ) → không nhận lần chấm.
+        var logDate = DateOnly.FromDateTime(logTime);
+        if (await _periodLock.FindLockedAsync(me.LegalEntityId, logDate, logDate, ct) is { } locked)
+            return TaPeriodLock.Error<TaWebCheckInResultDto>(locked);
 
         // Kiểm trước để báo lỗi rõ; hai lần bấm đồng thời cùng qua được bước này thì index duy nhất
         // UX_Ta_AttendanceLogs_ActiveEmployeeMinute (migration 0129) chặn lần đến sau — xem catch bên dưới.

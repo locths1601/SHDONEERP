@@ -17,7 +17,8 @@ public sealed record TaLogImportEmployee(
 
 /// <summary>
 /// Xét từng dòng của tệp log (T06) — thuần tính toán, không đọc ghi dữ liệu. Thứ tự xét, dừng ở lỗi đầu tiên:
-/// thiếu mã → mã lạ → thiếu / sai thời gian → ngày chưa tới → ngoài thời gian làm việc → trùng log đang có → trùng dòng phía trên.
+/// thiếu mã → mã lạ → thiếu / sai thời gian → ngày chưa tới → ngoài thời gian làm việc → trùng log đang có → trùng dòng phía trên;
+/// sau đó <see cref="MarkLocked"/> bỏ các dòng thuộc kỳ công đã khóa (T31).
 /// Dòng không được nhận chỉ bị bỏ qua; các dòng khác vẫn được nhận.
 /// </summary>
 public static class TaLogsImportRowEvaluator
@@ -102,6 +103,29 @@ public static class TaLogsImportRowEvaluator
             dto.Result = TaLogImportRowResults.Accepted;
         }
         return result;
+    }
+
+    /// <summary>
+    /// T31: dòng đã được nhận mà ngày (theo lịch) thuộc một kỳ công đã khóa của <paramref name="legalEntityId"/> chuyển thành
+    /// <see cref="TaLogImportRowResults.PeriodLocked"/> — log không được thêm vào kỳ đã khóa; các dòng khác giữ nguyên.
+    /// </summary>
+    public static void MarkLocked(IEnumerable<TaLogImportRowDto> rows, Guid legalEntityId, IReadOnlyCollection<TaLockedPeriod> locked)
+    {
+        if (locked.Count == 0) return;
+        foreach (var row in rows.Where(r => r.Result == TaLogImportRowResults.Accepted && r.LogTime.HasValue))
+        {
+            var date = DateOnly.FromDateTime(row.LogTime!.Value);
+            if (TaPeriodLock.Covering(locked, legalEntityId, date) is { } period)
+                Reject(row, TaLogImportRowResults.PeriodLocked, TaPeriodLock.RowMessage(period, date));
+        }
+    }
+
+    /// <summary>Khoảng ngày của các dòng đã được nhận (để tra kỳ đã khóa một lần); NULL = không có dòng nào.</summary>
+    public static (DateOnly From, DateOnly To)? AcceptedDateRange(IReadOnlyCollection<TaLogImportRowDto> rows)
+    {
+        var dates = rows.Where(r => r.Result == TaLogImportRowResults.Accepted && r.LogTime.HasValue)
+            .Select(r => DateOnly.FromDateTime(r.LogTime!.Value)).ToList();
+        return dates.Count == 0 ? null : (dates.Min(), dates.Max());
     }
 
     private static void Reject(TaLogImportRowDto dto, string result, string message)

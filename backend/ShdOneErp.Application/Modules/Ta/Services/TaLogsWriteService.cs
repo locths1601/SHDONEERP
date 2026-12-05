@@ -22,12 +22,16 @@ public class TaLogsWriteService : ITaLogsWriteService
     private readonly IShdOneErpDbContext _context;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
+    private readonly ITaPeriodLockGuard _periodLock;
 
-    public TaLogsWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver)
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
+    public TaLogsWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
+        ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     private Guid? UserId => _currentUser.UserId;
@@ -48,6 +52,9 @@ public class TaLogsWriteService : ITaLogsWriteService
         // TBD – default applied: ticket không nêu; log của ngày chưa tới chỉ có thể là nhập nhầm và sẽ làm sai bảng công.
         if (DateOnly.FromDateTime(logTime) > TaClock.Today())
             return Result<Guid>.Fail("LOG_TIME_IN_FUTURE", "Không thêm được log cho ngày chưa tới. Hãy kiểm tra lại ngày chấm công.");
+        // T31: ngày của log (theo lịch, không xét ca qua đêm — TBD – default applied) thuộc kỳ đã khóa → từ chối.
+        var logDate = DateOnly.FromDateTime(logTime);
+        if (await _periodLock.FindLockedAsync(employee.LegalEntityId, logDate, logDate, ct) is { } locked) return TaPeriodLock.Error<Guid>(locked);
 
         // Kiểm trước để báo lỗi sớm; log đã hủy không tính. Hai lần ghi đồng thời cùng qua được bước này thì index duy nhất
         // UX_Ta_AttendanceLogs_ActiveEmployeeMinute (migration 0129) chặn lần đến sau — xem catch bên dưới.
@@ -87,6 +94,9 @@ public class TaLogsWriteService : ITaLogsWriteService
 
         // Thay đổi duy nhất có thể xảy ra với một log là bị hủy, nên "đã hủy" chính là "người khác vừa sửa".
         if (log.Status == TaLogStatuses.Voided) return AlreadyVoided();
+        // T31: log thuộc ngày của kỳ đã khóa không hủy được (pháp nhân ghi trên log).
+        var logDate = DateOnly.FromDateTime(log.LogTime);
+        if (await _periodLock.RefuseIfLockedAsync(log.LegalEntityId, logDate, logDate, ct) is { } locked) return locked;
 
         log.Void(reason, UserId);
         try

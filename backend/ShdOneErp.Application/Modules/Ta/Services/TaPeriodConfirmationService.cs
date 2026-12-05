@@ -127,6 +127,8 @@ public class TaPeriodConfirmationService : ITaPeriodConfirmationService
         if (row == null) return Result.Fail("NOT_FOUND", "Bạn không có bảng công cần xác nhận trong kỳ này.");
         var period = await _context.TaTimecardPeriods.FirstAsync(p => p.Id == periodId, ct);
 
+        // T31: một mã cho mọi thay đổi trong kỳ đã khóa.
+        if (period.IsLocked) return TaPeriodLock.Error(new TaLockedPeriod(period.Id, period.Code, period.FromDate, period.ToDate));
         if (period.Status != TaPeriodStatuses.EmployeeConfirming)
             return Result.Fail("TA_CONFIRMATION_CLOSED", $"Kỳ công {period.Code} không còn ở bước nhân viên xác nhận.");
         var now = _clock.GetUtcNow();

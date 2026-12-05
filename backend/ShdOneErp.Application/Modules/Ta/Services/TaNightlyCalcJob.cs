@@ -62,30 +62,29 @@ public sealed class TaNightlyCalcJob : ITaNightlyCalcJob
                 .ToListAsync(ct))
             .ToLookup(p => p.LegalEntityId, p => (p.FromDate, p.ToDate));
 
+        // Mỗi đoạn ngày liên tiếp cùng trạng thái khóa là một lần chạy: đoạn chưa khóa được tính; đoạn đã khóa vẫn được xếp hàng để
+        // worker ghi nhận nó là Skipped (T31, G16) — không gọi engine, không đụng ngày công; kỳ được mở lại trước lúc xử lý thì tính.
         var runIds = new List<Guid>();
         foreach (var legalEntityId in legalEntityIds)
-            foreach (var (rangeFrom, rangeTo) in UnlockedRanges(from, to, locked[legalEntityId].ToList()))
+            foreach (var (rangeFrom, rangeTo) in Segments(from, to, locked[legalEntityId].ToList()))
                 runIds.Add(await _queue.EnqueueSystemRunAsync(TaCalcTriggers.Nightly, legalEntityId, null, rangeFrom, rangeTo,
                     RunId(legalEntityId, today, rangeFrom), ct));
         return new TaNightlyCalcResult(today, from, to, runIds);
     }
 
-    /// <summary>Các đoạn ngày liên tiếp trong [from, to] không thuộc kỳ đã khóa nào.</summary>
-    internal static IEnumerable<(DateOnly From, DateOnly To)> UnlockedRanges(DateOnly from, DateOnly to,
+    /// <summary>Các đoạn ngày liên tiếp trong [from, to], cắt ở mỗi chỗ đổi giữa "thuộc kỳ đã khóa" và "chưa khóa".</summary>
+    internal static IEnumerable<(DateOnly From, DateOnly To)> Segments(DateOnly from, DateOnly to,
         IReadOnlyCollection<(DateOnly From, DateOnly To)> lockedPeriods)
     {
-        DateOnly? start = null;
-        for (var day = from; day <= to; day = day.AddDays(1))
+        bool IsLocked(DateOnly day) => lockedPeriods.Any(p => p.From <= day && p.To >= day);
+        var start = from;
+        for (var day = from.AddDays(1); day <= to; day = day.AddDays(1))
         {
-            var isLocked = lockedPeriods.Any(p => p.From <= day && p.To >= day);
-            if (!isLocked && start is null) start = day;
-            if (isLocked && start is { } open)
-            {
-                yield return (open, day.AddDays(-1));
-                start = null;
-            }
+            if (IsLocked(day) == IsLocked(day.AddDays(-1))) continue;
+            yield return (start, day.AddDays(-1));
+            start = day;
         }
-        if (start is { } last) yield return (last, to);
+        yield return (start, to);
     }
 
     /// <summary>

@@ -200,6 +200,7 @@ export const LogImportDrawer: React.FC<Props> = ({ isOpen, onClose, legalEntitie
             title={
               data
                 ? `${data.duplicateRows} trùng log · ${data.unknownCodeRows} mã lạ · ${data.outsideEmploymentRows} ngoài thời gian làm việc · ${data.invalidRows} sai dữ liệu` +
+                  (data.periodLockedRows > 0 ? ` · ${data.periodLockedRows} thuộc kỳ công đã khóa` : '') +
                   (data.fromDate ? ` — log từ ${formatDateVi(data.fromDate)} đến ${formatDateVi(data.toDate)} của ${data.employeeCount} nhân viên` : '')
                 : undefined
             }

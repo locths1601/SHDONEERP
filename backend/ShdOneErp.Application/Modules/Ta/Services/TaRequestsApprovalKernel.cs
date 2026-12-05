@@ -44,10 +44,13 @@ public class TaApprovalKernel : ITaApprovalKernel
     private readonly ITaCurrentEmployeeResolver _employeeResolver;
     private readonly IWorkflowExecutionService _workflow;
     private readonly ITaApprovalLevelPlanner _levels;
+    private readonly ITaPeriodLockGuard _periodLock;
 
     /// <param name="levels">Bộ lập cấp bổ sung; bỏ trống = bộ mặc định đọc <c>Ta_ApprovalLevelRules</c> qua cùng DbContext.</param>
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
     public TaApprovalKernel(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
-        ITaCurrentEmployeeResolver employeeResolver, IWorkflowExecutionService workflow, ITaApprovalLevelPlanner? levels = null)
+        ITaCurrentEmployeeResolver employeeResolver, IWorkflowExecutionService workflow, ITaApprovalLevelPlanner? levels = null,
+        ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
@@ -55,6 +58,7 @@ public class TaApprovalKernel : ITaApprovalKernel
         _employeeResolver = employeeResolver;
         _workflow = workflow;
         _levels = levels ?? new TaApprovalLevelPlanner(context);
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     // ------------------------------------------------------------------ Lập đơn
@@ -94,6 +98,7 @@ public class TaApprovalKernel : ITaApprovalKernel
         if (rowVersionBase64 != null && TaRowVersion.Check(request.RowVersion, rowVersionBase64) is { } stale) return Fail<TaApprovalRouting>(stale);
         if (request.Status != TaRequestStatuses.Draft)
             return Fail<TaApprovalRouting>("REQUEST_NOT_DRAFT", "Chỉ gửi duyệt được đơn nháp.");
+        if (await RefuseIfLockedAsync(request, ct) is { } locked) return Fail<TaApprovalRouting>(locked);
 
         if (typeChecks != null && await typeChecks(ct) is { } typeError) return Fail<TaApprovalRouting>(typeError);
 
@@ -219,6 +224,8 @@ public class TaApprovalKernel : ITaApprovalKernel
         if (TaRowVersion.Check(request.RowVersion, decision.RowVersionBase64) is { } stale) return stale;
         if (request.Status != TaRequestStatuses.Submitted)
             return Result.Fail("REQUEST_NOT_PENDING", "Đơn không còn ở trạng thái chờ duyệt.");
+        // T31 (G16): duyệt (kể cả duyệt một cấp) đơn có ngày thuộc kỳ đã khóa bị từ chối; từ chối đơn thì vẫn được.
+        if (approve && await RefuseIfLockedAsync(request, ct) is { } locked) return locked;
         if (instance?.Definition == null || instance.Status != WorkflowStatus.Pending)
             return Result.Fail("WORKFLOW_TERMINATED", "Quy trình duyệt của đơn đã kết thúc. Hãy hủy đơn và lập đơn mới.");
 
@@ -273,6 +280,8 @@ public class TaApprovalKernel : ITaApprovalKernel
         var wasApproved = request.Status == TaRequestStatuses.Approved;
         if (request.Status is not (TaRequestStatuses.Draft or TaRequestStatuses.Submitted or TaRequestStatuses.Approved))
             return Result.Fail("REQUEST_ALREADY_CLOSED", "Đơn đã kết thúc, không hủy được.");
+        // T31: hủy đơn ĐÃ DUYỆT làm đổi bảng công của các ngày trong đơn; đơn nháp / đang chờ thì hủy được.
+        if (wasApproved && await RefuseIfLockedAsync(request, ct) is { } locked) return locked;
         // Q-LEAVE-1: nhân viên tự hủy đơn đã duyệt chỉ khi chưa tới ngày đầu của đơn; từ ngày đó trở đi HR hủy.
         if (actor == TaRequestActor.Self && wasApproved && TaClock.Today() >= request.EffectFromDate)
             return Result.Fail("CANCEL_REQUIRES_HR", "Đơn đã duyệt và đã tới ngày bắt đầu — hãy liên hệ Phòng Nhân sự để hủy.");
@@ -302,6 +311,13 @@ public class TaApprovalKernel : ITaApprovalKernel
 
     public async Task<Result> SaveAsync(CancellationToken ct = default)
     {
+        // T31: kiểm lại ngay trước khi ghi cho mọi đơn sắp lưu mà làm đổi bảng công — đơn mới (kể cả nháp), đơn vừa gửi /
+        // duyệt, đơn đã duyệt vừa bị hủy: kỳ có thể vừa bị khóa sau bước kiểm tra ở trên.
+        foreach (var entry in _context.ChangeTracker.Entries<TaRequestBase>().ToList())
+        {
+            if (!AffectsTimecard(entry)) continue;
+            if (await RefuseIfLockedAsync(entry.Entity, ct) is { } locked) return locked;
+        }
         try
         {
             await _context.SaveChangesAsync(ct);
@@ -314,6 +330,22 @@ public class TaApprovalKernel : ITaApprovalKernel
     }
 
     // ------------------------------------------------------------------ Hỗ trợ
+
+    /// <summary>T31: lỗi <c>TA_PERIOD_LOCKED</c> khi khoảng ngày của đơn chạm kỳ đã khóa của pháp nhân của đơn; NULL = được.</summary>
+    private Task<Result?> RefuseIfLockedAsync(TaRequestBase request, CancellationToken ct)
+        => _periodLock.RefuseIfLockedAsync(request.LegalEntityId, request.EffectFromDate, request.EffectToDate, ct);
+
+    /// <summary>Đơn mới, đơn vừa chuyển sang chờ duyệt / đã duyệt, hoặc đơn đã duyệt vừa bị hủy.</summary>
+    private static bool AffectsTimecard(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TaRequestBase> entry)
+    {
+        if (entry.State == EntityState.Added) return true;
+        if (entry.State != EntityState.Modified) return false;
+        var original = entry.Property(r => r.Status).OriginalValue;
+        var current = entry.Entity.Status;
+        if (original == current) return false;
+        return current is TaRequestStatuses.Submitted or TaRequestStatuses.Approved
+               || (original == TaRequestStatuses.Approved && current == TaRequestStatuses.Cancelled);
+    }
 
     /// <summary>
     /// Tự phục vụ: đơn phải là của nhân viên gắn với tài khoản đăng nhập (đơn của người khác coi như không tồn tại).
