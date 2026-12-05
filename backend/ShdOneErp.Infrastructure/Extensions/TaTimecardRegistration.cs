@@ -16,6 +16,8 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<ITaTimecardEngine, TaTimecardEngine>();
+        services.AddScoped<ITaShiftSimulator, TaShiftSimulator>();                    // giả lập một ngày của ca (S3)
+        services.AddScoped<ITaShiftSimulationService, TaShiftSimulationService>();
         services.AddScoped<ITaTimecardReadService, TaTimecardReadService>();
         services.AddScoped<ITaTimecardCalculationService, TaTimecardCalculationService>();
         services.AddScoped<ITaTimecardViewService, TaTimecardViewService>();
