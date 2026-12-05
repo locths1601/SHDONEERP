@@ -1,6 +1,7 @@
 ---
 description: Tiêu chuẩn trải nghiệm người dùng enterprise và quản lý trạng thái UI
-globs: frontend/**/*
+paths:
+  - "frontend/**/*"
 ---
 
 # 25 — UI/UX ENTERPRISE STANDARDS

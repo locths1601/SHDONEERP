@@ -1,6 +1,5 @@
 ---
 description: Quy trình kiểm tra, sửa lỗi và đảm bảo chất lượng code
-globs: **/*
 ---
 
 # 30 — BUG FIX PROTOCOL & QUALITY GATES

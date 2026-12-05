@@ -73,7 +73,7 @@ HR xem xong thì bấm "Tạo đợt & trình duyệt". Đợt chuyển sang tr�
 ## Quy tắc bắt buộc của dự án
 
 Đọc trước khi code:
-- `.claude/rules/20-frontend-component-rules.mdc`, `25-ui-ux-experience.mdc`, `30-bug-fix-protocol.mdc`, `50-do-and-dont.mdc`
+- `.claude/rules/20-frontend-component-rules.md`, `25-ui-ux-experience.md`, `30-bug-fix-protocol.md`, `50-do-and-dont.md`
 - `.agents/skills/erp-forms-workflows/SKILL.md`, `erp-datagrid-patterns/SKILL.md`, `erp-ui-qa-audit/SKILL.md`
 
 Ràng buộc:

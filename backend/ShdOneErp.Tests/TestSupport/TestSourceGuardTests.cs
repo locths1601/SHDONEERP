@@ -8,6 +8,7 @@ namespace ShdOneErp.Tests.TestSupport;
 /// Guard: the database the SQL integration tests use is decided in <see cref="TestDatabase"/> and nowhere else,
 /// and no password ever sits in a test file (rule 30: no real connection string in the repository).
 /// </summary>
+[Trait("Category", "Guard")]
 public class TestSourceGuardTests
 {
     private static readonly Regex ConnectionStringOrDatabaseChoice = new(

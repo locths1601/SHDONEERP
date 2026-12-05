@@ -119,3 +119,27 @@ export const useDeleteTaOverride = () => {
     onSettled: invalidate,
   });
 };
+
+// ---------------------------------------------------------------- Nhập đổi ca từ Excel
+
+/** Xem trước tệp nhập đổi ca (không ghi gì). Lỗi hiển thị trong ngăn kéo nhập, không bật toast. */
+export const usePreviewTaOverrideImport = () =>
+  useMutation({ mutationFn: (file: File) => taScheduleService.previewOverrideImport(file) });
+
+/** Lưu tệp đã xem trước. Thành công thì làm mới bảng phân ca, danh sách đổi ca và lịch nhân viên. */
+export const useCommitTaOverrideImport = () => {
+  const invalidate = useInvalidateSchedule();
+  return useMutation({
+    mutationFn: (file: File) => taScheduleService.commitOverrideImport(file),
+    onSuccess: (result) => {
+      toast.success(`Đã nhập đổi ca: ${result?.created ?? 0} ngày thêm mới, ${result?.updated ?? 0} ngày ghi đè.`);
+      return invalidate();
+    },
+  });
+};
+
+export const useDownloadTaOverrideImportTemplate = () =>
+  useMutation({
+    mutationFn: () => taScheduleService.downloadOverrideImportTemplate(),
+    onError: taErrorToast('Không tải được file mẫu.', false),
+  });

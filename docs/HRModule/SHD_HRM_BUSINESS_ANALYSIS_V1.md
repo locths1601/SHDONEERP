@@ -40,7 +40,7 @@ Yêu cầu mới cho thấy phạm vi HR cần mở rộng đáng kể: lý lị
 ### 2.2. Căn cứ kiến trúc dự án
 
 - `00_PROJECT_VISION.md`: đa pháp nhân, Party360, deny-by-default và CQRS light.
-- `02_ARCHITECTURE.md`, `10_ADR.md`, `.mdc`: Modular Monolith + Clean Architecture; EF Core cho Command; Stored Procedure cho tất cả GET nghiệp vụ; SQL migration viết tay, bất biến.
+- `02_ARCHITECTURE.md`, `10_ADR.md`, `.claude/rules/*.md`: Modular Monolith + Clean Architecture; EF Core cho Command; Stored Procedure cho tất cả GET nghiệp vụ; SQL migration viết tay, bất biến.
 - `13_ORGANIZATION_AND_GBAC_ARCHITECTURE.md`: LegalEntity → BusinessUnit/Branch; Direct GBAC v4.2 theo scope.
 - `14_ENTERPRISE_DATA_MODEL.md`: Party, Person, PartyIdentifications, ContactMethods, Documents, Audit, Workflow, Outbox.
 - `15_MODULE_ARCHITECTURE_AND_DEPENDENCY_MAP.md`: module không được ghi trực tiếp dữ liệu của module khác.
@@ -624,7 +624,7 @@ Không gộp `headcount` và `FTE` thành một chỉ số; kiêm nhiệm và nh
 1. **Discovery trước code:** xác minh schema/callers của `Hrm_Employees`, `Party360`, `Identity`, `Organization`, CRM và current migrations. Không giả định `20261108_0028` thực sự ở repository.
 2. **ADR trước breaking change:** quyết định cách giữ Employee vs Employment, uniqueness, nullable fields, legal entity switching, contract policy ownership.
 3. **Chỉ tạo migration mới**, không sửa file đã áp dụng; lập migration path backfill dữ liệu legacy và rollback/compensation plan.
-4. **EF Core chỉ cho Commands; GET via SP** đúng `15-backend-stored-procedure.mdc`; có paging/sort whitelisting/scoping/`@AsOfDate`.
+4. **EF Core chỉ cho Commands; GET via SP** đúng `15-backend-stored-procedure.md`; có paging/sort whitelisting/scoping/`@AsOfDate`.
 5. **Cross-module writes bằng Application Service Interface hoặc Outbox**, không write trực tiếp bảng module khác.
 6. **Không bypass GBAC**; kiểm thử field security, data scope, cross-company, audit masking và document authorization.
 7. **Workflow versioned + RowVersion** cho state transition; từ chối không làm đổi data/history.

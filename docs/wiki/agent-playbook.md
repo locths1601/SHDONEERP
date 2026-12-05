@@ -1,8 +1,13 @@
 # Agent playbook
 
 Facts an implementer needs before touching the repo. Each is dated; verify against the code if in doubt.
-Binding rules are in `.claude/rules/*.mdc` (Cursor format, so they are NOT auto-loaded into a Claude context —
-read them explicitly; noted 2026-12-05).
+Binding rules are in `.claude/rules/`. Until 2026-12-05 they were Cursor-format `*.mdc` files that no Claude
+context loaded; E03 (`f80cf77`) renamed them to `*.md` with `paths:` frontmatter and added root `AGENTS.md`
+(pointers) and `CODING_STANDARDS.md` (for reviewers). Whether a live session auto-loads them was not confirmed on
+that date, so keep reading the ones your work touches explicitly.
+
+Mechanical rules are enforced by guard tests (`backend/ShdOneErp.Tests/Architecture/`, `frontend/src/test/guards/`)
+that `check.ps1` runs; each has a baseline list of old violations that may only shrink (E03, 2026-12-05).
 
 ## Layout (as of `22e117b`, 2026-12-05)
 
@@ -108,6 +113,18 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
 - 2026-12-05: on an empty lane database two `AssetSqlIntegrationTests` fail because they need demo data.
 - 2026-12-05 (E02, unrequested): `UnauthorizedAccessException` is answered with 403 instead of 401; cross-tab
   session sync was added. Check these in the code review of the integration branch.
+
+## UI verifier subagent (first used 2026-12-05)
+
+- A subagent CAN drive the built-in browser (`mcp__Claude_Browser__*`). On 2026-12-05 one signed in as
+  `dev-agent-ui`, checked session refresh, T02 parity and the four viewports in about six minutes, changing no file.
+- The coordinator starts and restarts the preview servers (they belong to the coordinator's session); the verifier
+  only navigates. Only one verifier at a time: there is one browser pane.
+- The pane may hold the owner's own session in `localStorage`. The verifier of 2026-12-05 stashed it and put it
+  back without using it; every verifier must leave the owner's session as it found it.
+- Pattern that worked for E02: corrupt only `shd_access_token`, navigate, and read the network log for
+  401 → `POST /auth/refresh-token` 200 → retries 200. A permission denial was simulated with an in-page fetch stub
+  because the agent account is an administrator; no real server 403 was exercised.
 
 ## Preview servers and UI verification (2026-12-05)
 

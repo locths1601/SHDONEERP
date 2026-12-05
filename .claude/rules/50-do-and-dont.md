@@ -1,6 +1,5 @@
 ---
 description: Các nguyên tắc Bắt buộc Làm (DO) và Tuyệt đối Cấm (DON'T) trong SHD OneERP
-globs: **/*
 ---
 
 # 50 — DO AND DON'T FOR SHD ONEERP
