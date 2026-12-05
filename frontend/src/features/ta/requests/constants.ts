@@ -3,6 +3,7 @@ import { TA_REFERENCE_ERROR_CODES } from '../shared';
 import type {
   TaExplanationMissingType,
   TaHalfDaySession,
+  TaLateEarlyReasonType,
   TaLeaveUnit,
   TaListedRequestType,
   TaMissionKind,
@@ -28,6 +29,10 @@ export const TA_OT_REQUEST_APPROVE_PERMISSION = 'ta.ot_request.approve';
 export const TA_EXPLANATION_VIEW_PERMISSION = 'ta.explanation.view';
 export const TA_EXPLANATION_CREATE_PERMISSION = 'ta.explanation.create';
 export const TA_EXPLANATION_APPROVE_PERMISSION = 'ta.explanation.approve';
+
+export const TA_LATE_EARLY_REQUEST_VIEW_PERMISSION = 'ta.late_early_request.view';
+export const TA_LATE_EARLY_REQUEST_CREATE_PERMISSION = 'ta.late_early_request.create';
+export const TA_LATE_EARLY_REQUEST_APPROVE_PERMISSION = 'ta.late_early_request.approve';
 
 /** Mã lỗi backend mà form lập đơn / hộp thoại duyệt – hủy tự hiển thị (không bật thêm toast). */
 export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
@@ -78,6 +83,11 @@ export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
   'EXPLANATION_OVERLAP',
   'INVALID_MISSING_TYPE',
   'WORK_DATE_IN_FUTURE',
+  // Đơn vào trễ / ra sớm
+  'LATE_EARLY_OVERLAP',
+  'INVALID_MINUTES',
+  'MINUTES_REQUIRED',
+  'INVALID_REASON_TYPE',
 ]);
 
 export const REQUEST_STATUS_LABELS: Record<TaRequestStatus, string> = {
@@ -155,7 +165,7 @@ export const MISSION_UNITS = Object.keys(MISSION_UNIT_LABELS) as TaMissionUnit[]
 export const MISSION_CURRENCY_OPTIONS = ['VND', 'USD', 'EUR', 'JPY', 'KRW', 'CNY', 'SGD', 'THB', 'AUD', 'GBP'].map((value) => ({ value, label: value }));
 
 /** Loại đơn đã có màn lập / xem — dùng cho bộ lọc loại đơn của "Đơn của tôi" và hộp chờ duyệt. */
-export const LISTED_REQUEST_TYPES: TaListedRequestType[] = ['Leave', 'Mission', 'Ot', 'Explanation'];
+export const LISTED_REQUEST_TYPES: TaListedRequestType[] = ['Leave', 'Mission', 'Ot', 'LateEarly', 'Explanation'];
 
 export const LISTED_REQUEST_TYPE_OPTIONS = LISTED_REQUEST_TYPES.map((value) => ({ value, label: REQUEST_TYPE_LABELS[value] }));
 
@@ -165,6 +175,7 @@ export const HR_REQUEST_PATHS: Record<TaListedRequestType, string> = {
   Mission: '/ta/mission-requests',
   Ot: '/ta/ot-requests',
   Explanation: '/ta/explanations',
+  LateEarly: '/ta/late-early-requests',
 };
 
 export const HR_REQUEST_VIEW_PERMISSIONS: Record<TaListedRequestType, string> = {
@@ -172,6 +183,7 @@ export const HR_REQUEST_VIEW_PERMISSIONS: Record<TaListedRequestType, string> = 
   Mission: TA_MISSION_REQUEST_VIEW_PERMISSION,
   Ot: TA_OT_REQUEST_VIEW_PERMISSION,
   Explanation: TA_EXPLANATION_VIEW_PERMISSION,
+  LateEarly: TA_LATE_EARLY_REQUEST_VIEW_PERMISSION,
 };
 
 /** Màu của nhãn loại đơn trong các danh sách chung (hộp chờ duyệt, "Đơn của tôi"). */
@@ -180,6 +192,7 @@ export const REQUEST_TYPE_TONES: Record<TaListedRequestType, StatusTone> = {
   Mission: 'purple',
   Ot: 'warning',
   Explanation: 'neutral',
+  LateEarly: 'success',
 };
 
 // ------------------------------------------------------------------ Đơn làm thêm giờ (T24)
@@ -222,3 +235,21 @@ export const EXPLANATION_LOG_STATUS_LABELS: Record<string, string> = {
 };
 
 export const EXPLANATION_REASON_MAX_LENGTH = 1000;
+
+// ------------------------------------------------------------------ Đơn vào trễ / ra sớm (T27)
+
+export const LATE_EARLY_REASON_TYPE_LABELS: Record<TaLateEarlyReasonType, string> = {
+  ChildCare: 'Nuôi con nhỏ',
+  Personal: 'Việc cá nhân',
+  Other: 'Lý do khác',
+};
+
+export const LATE_EARLY_REASON_TYPES = Object.keys(LATE_EARLY_REASON_TYPE_LABELS) as TaLateEarlyReasonType[];
+
+export const LATE_EARLY_REASON_TYPE_OPTIONS = LATE_EARLY_REASON_TYPES.map((value) => ({ value, label: LATE_EARLY_REASON_TYPE_LABELS[value] }));
+
+/** Số phút tối đa mỗi phía, mỗi ngày — như backend (8 giờ). */
+export const LATE_EARLY_MAX_MINUTES = 480;
+/** Một đơn phủ tối đa 366 ngày — như backend. */
+export const LATE_EARLY_MAX_DAYS = 366;
+export const LATE_EARLY_REASON_MAX_LENGTH = 1000;

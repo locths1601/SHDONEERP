@@ -36,12 +36,19 @@ import type {
   TaExplanationListItem,
   TaExplanationQuery,
   TaExplanationResult,
+  CreateLateEarlyPayload,
+  CreateMyLateEarlyPayload,
+  TaLateEarlyDetail,
+  TaLateEarlyListItem,
+  TaLateEarlyQuery,
+  TaLateEarlyResult,
 } from '../types';
 
 const HR_URL = '/ta/leave-requests';
 const HR_MISSION_URL = '/ta/mission-requests';
 const HR_OT_URL = '/ta/ot-requests';
 const HR_EXPLANATION_URL = '/ta/explanations';
+const HR_LATE_EARLY_URL = '/ta/late-early-requests';
 const ME_URL = '/me/ta';
 
 const HR_URLS: Record<TaAttachmentRequestType, string> = { Leave: HR_URL, Mission: HR_MISSION_URL };
@@ -132,6 +139,20 @@ export const taExplanationService = {
   cancel: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${HR_EXPLANATION_URL}/${id}/cancel`, payload),
 };
 
+/**
+ * Đơn vào trễ / ra sớm — đường HR (mỗi endpoint có quyền `ta.late_early_request.*` riêng). Đơn đã duyệt cộng số phút của đơn
+ * vào ngưỡng miễn trễ / sớm của mọi ngày trong khoảng; duyệt hoặc hủy đơn đã duyệt thì bảng công được tính lại.
+ */
+export const taLateEarlyRequestService = {
+  list: (q: TaLateEarlyQuery) => apiClient.get<PagedData<TaLateEarlyListItem>>(HR_LATE_EARLY_URL, { ...q }),
+  get: (id: string) => apiClient.get<TaLateEarlyDetail>(`${HR_LATE_EARLY_URL}/${id}`),
+  create: (payload: CreateLateEarlyPayload) => apiClient.post<TaLateEarlyResult>(HR_LATE_EARLY_URL, payload),
+  submit: (id: string, rowVersionBase64: string) => apiClient.post<TaLateEarlyResult>(`${HR_LATE_EARLY_URL}/${id}/submit`, { rowVersionBase64 }),
+  approve: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_LATE_EARLY_URL}/${id}/approve`, payload),
+  reject: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_LATE_EARLY_URL}/${id}/reject`, payload),
+  cancel: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${HR_LATE_EARLY_URL}/${id}/cancel`, payload),
+};
+
 const fileForm = (file: File): FormData => {
   const form = new FormData();
   form.append('file', file);
@@ -182,6 +203,12 @@ export const myTaRequestService = {
   cancelExplanation: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/explanations/${id}/cancel`, payload),
   approveExplanation: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/explanations/${id}/approve`, payload),
   rejectExplanation: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/explanations/${id}/reject`, payload),
+  getLateEarly: (id: string) => apiClient.get<TaLateEarlyDetail>(`${ME_URL}/late-early-requests/${id}`),
+  createLateEarly: (payload: CreateMyLateEarlyPayload) => apiClient.post<TaLateEarlyResult>(`${ME_URL}/late-early-requests`, payload),
+  submitLateEarly: (id: string, rowVersionBase64: string) => apiClient.post<TaLateEarlyResult>(`${ME_URL}/late-early-requests/${id}/submit`, { rowVersionBase64 }),
+  cancelLateEarly: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/late-early-requests/${id}/cancel`, payload),
+  approveLateEarly: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/late-early-requests/${id}/approve`, payload),
+  rejectLateEarly: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/late-early-requests/${id}/reject`, payload),
   approvals: () => apiClient.get<TaRequestInboxItem[]>(`${ME_URL}/approvals`),
   approveLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/approve`, payload),
   rejectLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/reject`, payload),

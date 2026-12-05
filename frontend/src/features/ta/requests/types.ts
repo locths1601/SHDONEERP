@@ -100,6 +100,9 @@ export interface TaRequestInboxItem {
   toDate: string;
   totalDays: number | null;
   totalMinutes: number | null;
+  /** Đơn vào trễ / ra sớm: số phút được phép mỗi ngày; loại đơn khác: null. */
+  lateInMinutes?: number | null;
+  earlyOutMinutes?: number | null;
   reason: string | null;
   submittedAtUtc: string | null;
   assignedToMe: boolean;
@@ -278,8 +281,8 @@ export interface TaMissionRequestQuery {
 
 // ------------------------------------------------------------------ Dùng chung mọi loại đơn
 
-/** Loại đơn đã có màn lập / xem (các loại còn lại của `TaRequestType` thêm ở ticket sau). */
-export type TaListedRequestType = 'Leave' | 'Mission' | 'Ot' | 'Explanation';
+/** Loại đơn đã có màn lập / xem — từ T27 là mọi loại của `TaRequestType`. */
+export type TaListedRequestType = 'Leave' | 'Mission' | 'Ot' | 'Explanation' | 'LateEarly';
 
 /** Loại đơn có tệp đính kèm (đơn OT không có). */
 export type TaAttachmentRequestType = 'Leave' | 'Mission';
@@ -301,8 +304,11 @@ export interface MyTaRequestListItem {
   totalMinutes: number;
   /** Số ngày quy đổi của đơn nghỉ; đơn công tác: null. */
   totalDays: number | null;
-  /** Số ngày công có khoảng công tác; đơn nghỉ: null. */
+  /** Số ngày công có khoảng công tác; đơn vào trễ / ra sớm: số ngày lịch của khoảng; đơn nghỉ: null. */
   dayCount: number | null;
+  /** Đơn vào trễ / ra sớm: số phút được phép mỗi ngày; loại đơn khác: null. */
+  lateInMinutes?: number | null;
+  earlyOutMinutes?: number | null;
   /** Lý do nghỉ / mục đích công tác / lý do làm thêm. */
   reason: string | null;
   status: TaRequestStatus;
@@ -518,6 +524,86 @@ export interface TaExplanationQuery {
   legalEntityId?: string;
   employeeId?: string;
   missingType?: string;
+  status?: string;
+  fromDate?: string;
+  toDate?: string;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  pageNumber: number;
+  pageSize: number;
+}
+
+// ------------------------------------------------------------------ Đơn vào trễ / ra sớm (T27)
+
+/** Lý do của đơn: nuôi con nhỏ, việc cá nhân, khác (bắt buộc ghi lý do). */
+export type TaLateEarlyReasonType = 'ChildCare' | 'Personal' | 'Other';
+
+export interface TaLateEarlyListItem {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string | null;
+  department: string | null;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  fromDate: string;
+  toDate: string;
+  /** Số ngày lịch của khoảng (gồm cả hai đầu). */
+  dayCount: number;
+  /** Số phút được vào trễ / ra sớm thêm mỗi ngày — cộng vào ngưỡng miễn của quy tắc khi đơn được duyệt. */
+  lateInMinutes: number;
+  earlyOutMinutes: number;
+  reasonType: TaLateEarlyReasonType;
+  reason: string | null;
+  status: TaRequestStatus;
+  submittedAtUtc: string | null;
+  decidedAtUtc: string | null;
+  decidedByUserId: string | null;
+  decidedByName: string | null;
+  decisionNote: string | null;
+  approverUserId: string | null;
+  approverName: string | null;
+  createdAtUtc: string;
+  rowVersionBase64: string | null;
+}
+
+export interface TaLateEarlyDetail extends TaLateEarlyListItem {
+  createdByUserId: string | null;
+  createdByName: string | null;
+  isMine: boolean;
+  canDecide: boolean;
+  canHrCancel: boolean;
+  canHrSubmit: boolean;
+  history: TaRequestHistoryEntry[];
+}
+
+/** Nội dung đơn nhân viên tự lập — không có mã nhân viên (backend lấy từ tài khoản đăng nhập). */
+export interface CreateMyLateEarlyPayload {
+  fromDate: string;
+  toDate: string;
+  lateInMinutes: number;
+  earlyOutMinutes: number;
+  reasonType: TaLateEarlyReasonType;
+  reason: string | null;
+  submit: boolean;
+}
+
+/** HR lập thay nhân viên. */
+export interface CreateLateEarlyPayload extends CreateMyLateEarlyPayload {
+  employeeId: string;
+}
+
+export interface TaLateEarlyResult {
+  id: string;
+  status: TaRequestStatus;
+  approverUserId: string | null;
+}
+
+export interface TaLateEarlyQuery {
+  legalEntityId?: string;
+  employeeId?: string;
+  reasonType?: string;
   status?: string;
   fromDate?: string;
   toDate?: string;

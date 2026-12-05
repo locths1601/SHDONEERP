@@ -1,14 +1,21 @@
-import { Briefcase, Clock, FileClock, FileText, Files } from 'lucide-react';
+import { Briefcase, Clock, Clock4, FileClock, FileText, Files } from 'lucide-react';
 import { defineTaArea } from '../shared';
-import { TA_EXPLANATION_VIEW_PERMISSION, TA_LEAVE_REQUEST_VIEW_PERMISSION, TA_MISSION_REQUEST_VIEW_PERMISSION, TA_OT_REQUEST_VIEW_PERMISSION } from './constants';
+import {
+  TA_EXPLANATION_VIEW_PERMISSION,
+  TA_LATE_EARLY_REQUEST_VIEW_PERMISSION,
+  TA_LEAVE_REQUEST_VIEW_PERMISSION,
+  TA_MISSION_REQUEST_VIEW_PERMISSION,
+  TA_OT_REQUEST_VIEW_PERMISSION,
+} from './constants';
 import { MyLeaveRequestsPage } from './pages/MyLeaveRequestsPage';
 import { TaMissionRequestPage } from './pages/TaMissionRequestPage';
 import { TaExplanationPage } from './pages/TaExplanationPage';
+import { TaLateEarlyRequestPage } from './pages/TaLateEarlyRequestPage';
 import { TaOtRequestPage } from './pages/TaOtRequestPage';
 import { TaRequestPage } from './pages/TaRequestPage';
 
 /**
- * TA-4: Đơn từ có duyệt — đơn nghỉ, đơn công tác và đơn làm thêm giờ (HR + tự phục vụ). Tab "Đơn chấm công" của hộp chờ duyệt đăng ký ở
+ * TA-4: Đơn từ có duyệt — đơn nghỉ, công tác, làm thêm giờ, giải trình công và vào trễ / ra sớm (HR + tự phục vụ). Tab "Đơn chấm công" của hộp chờ duyệt đăng ký ở
  * `approvalInboxTab.tsx`. Mỗi loại đơn của HR là một màn có quyền xem riêng; ô chọn loại đơn trên thanh công cụ chuyển giữa chúng.
  */
 export default defineTaArea({
@@ -66,6 +73,19 @@ export default defineTaArea({
       },
     },
     {
+      path: 'ta/late-early-requests',
+      permission: TA_LATE_EARLY_REQUEST_VIEW_PERMISSION,
+      page: TaLateEarlyRequestPage,
+      nav: {
+        group: 'ta',
+        // Sau "Giải trình công" (33); cùng feature `ta.requests` của migration 0099.
+        order: 34,
+        label: 'Đơn vào trễ / ra sớm',
+        icon: Clock4,
+        keywords: 'don vao tre ra som di tre ve som nuoi con nho che do con nho mien tre late early duyet don',
+      },
+    },
+    {
       // Tự phục vụ: mọi người đã đăng nhập; backend lấy nhân viên từ tài khoản. Đường dẫn giữ từ T19.
       path: 'me/leave-requests',
       permission: null,
@@ -75,7 +95,7 @@ export default defineTaArea({
         order: 20,
         label: 'Đơn của tôi',
         icon: Files,
-        keywords: 'don cua toi don nghi xin nghi phep nghi nua ngay nghi theo gio don cong tac lam viec tu xa wfh lam them gio ot tang ca tao don leave mission overtime',
+        keywords: 'don cua toi don nghi xin nghi phep nghi nua ngay nghi theo gio don cong tac lam viec tu xa wfh lam them gio ot tang ca vao tre ra som tao don leave mission overtime late early',
       },
     },
   ],

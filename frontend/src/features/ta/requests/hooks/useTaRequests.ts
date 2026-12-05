@@ -5,6 +5,7 @@ import { TA_REQUEST_FORM_ERROR_CODES } from '../constants';
 import {
   myTaRequestService,
   taExplanationService,
+  taLateEarlyRequestService,
   taLeaveRequestService,
   taMissionRequestService,
   taOtRequestService,
@@ -14,6 +15,9 @@ import type {
   CreateExplanationPayload,
   CreateMyExplanationPayload,
   TaExplanationQuery,
+  CreateLateEarlyPayload,
+  CreateMyLateEarlyPayload,
+  TaLateEarlyQuery,
   CreateLeaveRequestPayload,
   CreateMissionRequestPayload,
   CreateMyLeaveRequestPayload,
@@ -382,6 +386,76 @@ export const useCancelExplanation = (scope: TaRequestScope) => {
       scope === 'hr' ? taExplanationService.cancel(id, payload) : myTaRequestService.cancelExplanation(id, payload),
     onSuccess: () => toast.success('Đã hủy đơn giải trình.'),
     onError: requestErrorToast('Không thể hủy đơn giải trình.'),
+    onSettled: invalidate,
+  });
+};
+
+// ------------------------------------------------------------------ Đơn vào trễ / ra sớm (T27)
+
+export const useHrLateEarlyRequests = (q: TaLateEarlyQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_REQUESTS_QUERY_KEY, 'late-early', 'hr', q],
+    queryFn: () => taLateEarlyRequestService.list(q),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+export const useLateEarlyDetail = (scope: TaRequestScope, id: string | null | undefined) =>
+  useQuery({
+    queryKey: [...TA_REQUESTS_QUERY_KEY, 'late-early', 'detail', scope, id],
+    queryFn: () => (scope === 'hr' ? taLateEarlyRequestService.get(id!) : myTaRequestService.getLateEarly(id!)),
+    enabled: Boolean(id),
+  });
+
+export const useCreateLateEarly = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: (payload: CreateMyLateEarlyPayload | CreateLateEarlyPayload) =>
+      scope === 'hr' ? taLateEarlyRequestService.create(payload as CreateLateEarlyPayload) : myTaRequestService.createLateEarly(payload),
+    onSuccess: (result) => {
+      if (result.status === 'Draft') toast.success('Đã lưu đơn vào trễ / ra sớm ở dạng nháp. Đơn chưa được gửi duyệt.');
+      else if (result.approverUserId) toast.success('Đã gửi đơn vào trễ / ra sớm tới quản lý trực tiếp.');
+      else toast.success('Đã gửi đơn vào trễ / ra sớm. Chưa xác định được quản lý trực tiếp nên đơn chuyển cho Phòng Nhân sự duyệt.');
+    },
+    onError: requestErrorToast('Không thể lưu đơn vào trễ / ra sớm.'),
+    onSettled: invalidate,
+  });
+};
+
+export const useSubmitLateEarly = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, rowVersionBase64 }: { id: string; rowVersionBase64: string }) =>
+      scope === 'hr' ? taLateEarlyRequestService.submit(id, rowVersionBase64) : myTaRequestService.submitLateEarly(id, rowVersionBase64),
+    onSuccess: () => toast.success('Đã gửi duyệt đơn vào trễ / ra sớm.'),
+    // Gửi từ ngăn chi tiết (không có form): mọi lỗi — kể cả trùng khoảng ngày với đơn khác — báo bằng toast.
+    onError: requestErrorToast('Không thể gửi duyệt đơn vào trễ / ra sớm.', false),
+    onSettled: invalidate,
+  });
+};
+
+/** Duyệt = số phút của đơn được cộng vào ngưỡng miễn trễ / sớm của các ngày trong khoảng; bảng công được tính lại sau đó. */
+export const useDecideLateEarly = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, approve, payload }: { id: string; approve: boolean; payload: TaRequestDecisionPayload }) => {
+      if (scope === 'hr') return approve ? taLateEarlyRequestService.approve(id, payload) : taLateEarlyRequestService.reject(id, payload);
+      return approve ? myTaRequestService.approveLateEarly(id, payload) : myTaRequestService.rejectLateEarly(id, payload);
+    },
+    onSuccess: (_d, variables) =>
+      toast.success(variables.approve ? 'Đã duyệt đơn vào trễ / ra sớm — bảng công của các ngày trong đơn sẽ được tính lại.' : 'Đã từ chối đơn vào trễ / ra sớm.'),
+    onError: requestErrorToast('Không thể lưu quyết định.'),
+    onSettled: invalidate,
+  });
+};
+
+export const useCancelLateEarly = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: TaRequestCancelPayload }) =>
+      scope === 'hr' ? taLateEarlyRequestService.cancel(id, payload) : myTaRequestService.cancelLateEarly(id, payload),
+    onSuccess: () => toast.success('Đã hủy đơn vào trễ / ra sớm.'),
+    onError: requestErrorToast('Không thể hủy đơn vào trễ / ra sớm.'),
     onSettled: invalidate,
   });
 };
