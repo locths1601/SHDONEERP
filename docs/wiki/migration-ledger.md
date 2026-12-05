@@ -74,6 +74,6 @@ re-issue a returned number.
 
 | 0177 | S1 | engine source tables (shift simulation, plan 2026-12-06) | 2026-12-06 | merged into `feature/ta-core` (`aa8d2a4`); not applied to `ShdOneErpDb` |
 
-| 0178 | S2 | `sp_Ta_Timecard_Simulate` | 2026-12-06 | reserved |
+| 0178 | S2 | `sp_Ta_Timecard_Simulate` | 2026-12-06 | merged into `feature/ta-core` (`517b348`); not applied to `ShdOneErpDb` |
 
 Next free number on 2026-12-06: **0179**.
