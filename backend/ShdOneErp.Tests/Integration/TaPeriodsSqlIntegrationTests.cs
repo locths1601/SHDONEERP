@@ -11,6 +11,7 @@ using ShdOneErp.Application.Common.Models;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
+using ShdOneErp.Application.Modules.Workflow.Services;
 using ShdOneErp.Domain.Entities.Ta;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
@@ -124,7 +125,8 @@ public class TaPeriodsSqlIntegrationTests
     private static TaPeriodReadService Read(TaGoldenFixture f, Guid? userId) => new(new TransactionSpExecutor(f), As(userId));
 
     private static TaPeriodWriteService Writer(TaGoldenFixture f, ShdOneErpDbContext c, Guid userId)
-        => new(c, As(userId), AllowEverything(), Read(f, userId));
+        => new(c, As(userId), AllowEverything(), Read(f, userId),
+            new TaPeriodApprovalService(c, As(userId), AllowEverything(), new TaUnitApprovalPolicy(c), new WorkflowExecutionService(c, As(userId), AllowEverything())));
 
     private static TaTimecardCalculationService Calculator(TaGoldenFixture f, ShdOneErpDbContext c)
         => new(c, As(f.HrUserId), AllowEverything(), new FixtureEngine(f), NullLogger<TaTimecardCalculationService>.Instance);
@@ -456,7 +458,7 @@ public class TaPeriodsSqlIntegrationTests
                     .AddInterceptors(rendezvous).Options);
                 contexts.Add(context);
                 await context.TaTimecardPeriods.AsNoTracking().AnyAsync(p => p.Id == Guid.Empty);
-                var service = new TaPeriodWriteService(context, As(Guid.NewGuid()), AllowEverything(), Mock.Of<ITaPeriodReadService>());
+                var service = new TaPeriodWriteService(context, As(Guid.NewGuid()), AllowEverything(), Mock.Of<ITaPeriodReadService>(), Mock.Of<ITaPeriodApprovalService>());
                 var request = new CreateTaPeriodRequest { LegalEntityId = legalEntityId, Code = code, FromDate = DateTime.Parse(from), ToDate = DateTime.Parse(to) };
                 runs.Add(() => service.CreateAsync(request));
             }

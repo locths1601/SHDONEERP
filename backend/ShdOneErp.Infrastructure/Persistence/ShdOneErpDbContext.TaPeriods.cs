@@ -9,6 +9,22 @@ namespace ShdOneErp.Infrastructure.Persistence;
 public partial class ShdOneErpDbContext
 {
     public DbSet<TaTimecardPeriod> TaTimecardPeriods => Set<TaTimecardPeriod>();
+    public DbSet<TaTimecardApproval> TaTimecardApprovals => Set<TaTimecardApproval>();
+    public DbSet<TaTimecardApprovalEmployee> TaTimecardApprovalEmployees => Set<TaTimecardApprovalEmployee>();
+
+    /// <summary>
+    /// T35: mỗi lần lưu, thay đổi dữ liệu ngày công đưa đơn vị đã duyệt về chờ duyệt (<see cref="TaPeriodsApprovalResetOnSave"/>).
+    /// Gắn vào sự kiện <c>SavingChanges</c> — chạy trước mọi SaveChanges interceptor (nhật ký, outbox) nên thay đổi phát sinh được
+    /// ghi nhật ký và lưu cùng giao dịch. <c>OnConfiguring</c> chạy một lần cho mỗi instance, trước khi DbContext theo dõi entity nào.
+    /// </summary>
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+        SavingChanges -= ResetTaUnitApprovalsOnDataChange;
+        SavingChanges += ResetTaUnitApprovalsOnDataChange;
+    }
+
+    private void ResetTaUnitApprovalsOnDataChange(object? sender, SavingChangesEventArgs e) => TaPeriodsApprovalResetOnSave.Apply(this);
 
     /// <inheritdoc />
     /// <remarks>SQL Server <c>sp_getapplock</c> theo giao dịch — khóa tên, không khóa dòng (cùng cách với khóa gán lịch của T37).</remarks>

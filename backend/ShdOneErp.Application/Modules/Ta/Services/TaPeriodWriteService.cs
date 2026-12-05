@@ -16,8 +16,10 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///    Ngày công đã tính trước khi có kỳ được gắn vào kỳ ngay khi tạo; các lần tính sau, engine tự gắn kỳ cho mọi ngày nó ghi.
 ///  - Chuyển trạng thái: chỉ theo vòng đời của <see cref="TaTimecardPeriod"/>. Khóa kỳ bị từ chối khi còn đơn vị chưa duyệt
 ///    (T35) hoặc còn khiếu nại chưa xử lý (T34). Mở lại cần lý do; nhật ký thay đổi ghi trạng thái cũ / mới và lý do.
+///  - Vào ManagerApproving: tạo đối tượng duyệt cho từng đơn vị (<see cref="ITaPeriodApprovalService.PrepareSyncAsync"/>, T35) trong
+///    cùng lần lưu. Khóa còn bị từ chối khi có nhân viên có ngày công chưa thuộc đơn vị duyệt nào.
 ///  - Mở lại KHÔNG đụng tới xác nhận của nhân viên và đối tượng duyệt theo đơn vị: xác nhận được giữ; việc đưa đơn vị về chờ
-///    duyệt chỉ xảy ra khi dữ liệu của đơn vị đó thay đổi (Q-UNIT-2, TBD – default applied; phần reset do T35 làm).
+///    duyệt chỉ xảy ra khi dữ liệu của đơn vị đó thay đổi (Q-UNIT-2, TBD – default applied; T35: khi lưu ngày công).
 /// </summary>
 public class TaPeriodWriteService : ITaPeriodWriteService
 {
@@ -28,13 +30,16 @@ public class TaPeriodWriteService : ITaPeriodWriteService
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITaPeriodReadService _read;
+    private readonly ITaPeriodApprovalService _approvals;
 
-    public TaPeriodWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver, ITaPeriodReadService read)
+    public TaPeriodWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver, ITaPeriodReadService read,
+        ITaPeriodApprovalService approvals)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _read = read;
+        _approvals = approvals;
     }
 
     // ------------------------------------------------------------------ Tạo kỳ
@@ -143,6 +148,15 @@ public class TaPeriodWriteService : ITaPeriodWriteService
             return Result.Fail(ex.Code, ex.Message);
         }
 
+        // Vào bước quản lý duyệt: mỗi đơn vị có ngày công trong kỳ một đối tượng duyệt (T35) — lưu cùng lần chuyển trạng thái.
+        TaPeriodApprovalSyncDto? sync = null;
+        if (target == TaPeriodStatuses.ManagerApproving)
+        {
+            var prepared = await _approvals.PrepareSyncAsync(period, ct);
+            if (!prepared.Success) return Result.Fail(prepared.ErrorCode!, prepared.Message!);
+            sync = prepared.Data;
+        }
+
         try
         {
             await _context.SaveChangesAsync(ct);
@@ -151,9 +165,15 @@ public class TaPeriodWriteService : ITaPeriodWriteService
         {
             return Result.Fail("CONCURRENCY_CONFLICT", "Dữ liệu đã bị người khác thay đổi. Vui lòng tải lại trang.");
         }
-        return Result.Ok(target == TaPeriodStatuses.Open
-            ? $"Đã mở lại kỳ công {period.Code}."
-            : $"Kỳ công {period.Code} đã chuyển sang \"{StatusLabel(target)}\".");
+        catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
+        {
+            return Result.Fail("CONCURRENCY_CONFLICT", "Đơn vị duyệt của kỳ vừa được người khác cập nhật. Vui lòng tải lại trang.");
+        }
+        if (target == TaPeriodStatuses.Open) return Result.Ok($"Đã mở lại kỳ công {period.Code}.");
+        var moved = $"Kỳ công {period.Code} đã chuyển sang \"{StatusLabel(target)}\".";
+        if (sync is { EmployeesWithoutUnitCount: > 0 })
+            moved += $" {sync.EmployeesWithoutUnitCount} nhân viên chưa có đơn vị nên chưa thuộc đơn vị duyệt nào — gán đơn vị rồi bấm \"Cập nhật đơn vị duyệt\".";
+        return Result.Ok(moved);
     }
 
     /// <summary>Khóa kỳ chỉ khi mọi đơn vị đã duyệt và không còn khiếu nại chưa xử lý (spec §5.1). Không đọc được = từ chối.</summary>
@@ -165,6 +185,9 @@ public class TaPeriodWriteService : ITaPeriodWriteService
         if (blockers.PendingApprovalCount > 0)
             return Result.Fail("TA_PERIOD_UNITS_NOT_APPROVED",
                 $"Chưa khóa được kỳ {period.Code}: còn {blockers.PendingApprovalCount} đơn vị chưa duyệt bảng công.");
+        if (blockers.EmployeesWithoutApprovalCount > 0)
+            return Result.Fail("TA_PERIOD_EMPLOYEES_WITHOUT_UNIT_APPROVAL",
+                $"Chưa khóa được kỳ {period.Code}: {blockers.EmployeesWithoutApprovalCount} nhân viên có ngày công chưa thuộc đơn vị duyệt nào — bấm \"Cập nhật đơn vị duyệt\" (nhân viên chưa có đơn vị thì gán đơn vị trước).");
         if (blockers.OpenDisputeCount > 0)
             return Result.Fail("TA_PERIOD_DISPUTES_OPEN",
                 $"Chưa khóa được kỳ {period.Code}: còn {blockers.OpenDisputeCount} khiếu nại bảng công chưa xử lý.");
