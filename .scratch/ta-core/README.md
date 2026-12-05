@@ -13,7 +13,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
   `12-golden-tests`, `20-environment-audit`, plus the legacy source copy in `legacy-src/`.
 - Spec `docs/hrm/TA_CORE_SPEC_V1.md`; its status sections (§9.x) are where defaults are marked `TBD – default applied`.
 - Wiki `docs/wiki/` — owner decisions (`ta-business-decisions.md`), playbook, migration ledger, environment gaps.
-- Binding rules `.claude/rules/*.mdc` (not auto-loaded: read the ones a ticket names).
+- Binding rules `.claude/rules/*.md` (renamed from `*.mdc` on 2026-12-05; read the ones a ticket names).
 
 ## How to take a ticket
 
