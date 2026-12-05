@@ -66,7 +66,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T34](issues/34-employee-confirmation-auto-confirm.md) | Employee confirmation and auto-confirm | TA-5 | periods | T30, T07 | ready-for-agent |
 | [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | ready-for-agent |
 | [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | ready-for-agent |
-| [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | ready-for-agent |
+| [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | done `93f4784` |
 
 **Frontier on 2026-12-05 after E01, E02, T01, T02, T03: T04, T10, T11, T19, T37, E03.**
 

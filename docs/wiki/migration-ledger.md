@@ -14,7 +14,7 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0110–0111 | — | returned unused by T11; retired | 2026-12-05 | retired |
 | 0112–0113 | T19 | approval kernel + leave request | 2026-12-05 | merged `61bea01`; not yet applied to `ShdOneErpDb` |
 | 0114–0115 | — | returned unused by T19; retired | 2026-12-05 | retired |
-| 0116 | T37 | schedule hardening (overlap guard) | 2026-12-05 | handed out |
+| 0116 | — | returned unused by T37 (merged without a migration); retired | 2026-12-05 | retired |
 | 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source) | 2026-12-05 | handed out |
 | 0119–0120 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | handed out |
 | 0121–0122 | T16 | monthly timecard grid and day drawer | 2026-12-05 | handed out |
