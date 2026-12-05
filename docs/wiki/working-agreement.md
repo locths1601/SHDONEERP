@@ -11,6 +11,12 @@ The owner is the Product Owner and the only human in the loop. He writes in Viet
   (1527 files). `main` stayed at `9127376`.
 - Never push without a new explicit instruction. Before any push, the credentials listed in
   [environment-gaps.md](environment-gaps.md) must be dealt with.
+- 2026-12-05 afternoon: uncommitted edits that were not the coordinator's appeared in the main checkout — theme
+  engine, dashboard, layout, `index.css`, `.claude/rules/20-frontend-component-rules.md`, plus untracked
+  `.impeccable/`, `DESIGN.md`, `PRODUCT.md` (a design/UI pass by the owner or a tool he runs). The coordinator
+  never stages them: it commits only `.scratch/` and `docs/wiki/` by explicit path and merges TA branches around
+  them. A TA branch that touches one of those files will fail to merge; resolve with the owner, never by
+  stashing or discarding his edits.
 - Two foreign worktrees existed on 2026-12-05 and are not ours: `C:/Users/LOCLE/orca/workspaces/SHDONEERP/coho`,
   `.kilo/worktrees/green-output`. Leave them alone.
 
