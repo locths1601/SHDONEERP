@@ -49,10 +49,10 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | done `eb320ca` |
 | [T18](issues/18-recalculate-when-logs-change.md) | Recalculate when logs change | TA-3 | timecard | T17, T05 | done `3004b44` |
 | [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | done `15f54c4` |
-| [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | ready-for-agent |
+| [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | done `cdf1b44` |
 | [T21](issues/21-leave-balance-mvp.md) | Leave balance MVP | TA-4 | balance | T19 | done `91fa849` |
 | [T22](issues/22-mission-request.md) | Mission request | TA-4 | requests | T19 | done `4eb1808` |
-| [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | ready-for-agent |
+| [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | done `4785245` |
 | [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | done `762b2e9` |
 | [T25](issues/25-engine-ot-phase.md) | Engine: OT phase | TA-4 | engine-sql | T24, T23, T14, T15 | ready-for-agent |
 | [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | ready-for-agent |
@@ -64,7 +64,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | ready-for-agent |
 | [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | ready-for-agent |
 | [T34](issues/34-employee-confirmation-auto-confirm.md) | Employee confirmation and auto-confirm | TA-5 | periods | T30, T07 | ready-for-agent |
-| [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | ready-for-agent |
+| [T35](issues/35-unit-approval-of-period.md) | Unit approval of the period | TA-5 | periods | T30, T19, T17 | implemented `659686b`; done when the owner answers Q-UNIT-1 |
 | [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | ready-for-agent |
 | [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | done `93f4784` |
 
