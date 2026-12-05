@@ -6,7 +6,7 @@
 
 **Lane:** env   **Package:** env
 
-**Status:** done — (commit below)
+**Status:** done — 289f731
 
 **Read first:** `check.ps1`, `scripts/README.md`, `database/scripts/lane-db.ps1`, `database/scripts/run-migrations.ps1` (how a file maps to a `MigrationId`), `docs/wiki/agent-playbook.md` ("The three commands").
 
@@ -25,4 +25,5 @@
 - Not compared: `-Frontend`, `-Fast`, the default database (no `-Database`, no variable: the owner's dev DB is behind on purpose), unreachable server (check runs as before).
 - Tests: `backend/ShdOneErp.Tests/Scripts/MigrationStatusScriptTests.cs` (behind / extra-only / up to date on a throw-away `ShdOneErp_Lane_MigStatusProbe_*` database, dropped after; unreachable server).
 - Manual: one history row deleted → check exit 1 in 1 s via `-Database` and via the variable; `-Frontend` on the stale DB passed with the summary unchanged; the printed `lane-db.ps1` line repaired it.
+- Full check on a fresh lane DB after merging `feature/ta-core`: PASS, backend 2396 passed / 2 skipped, frontend 1347 passed.
 - Deviation: none. Unverified: a connection string with keywords System.Data.SqlClient (PS 5.1) does not know → `not compared`, not tested.
