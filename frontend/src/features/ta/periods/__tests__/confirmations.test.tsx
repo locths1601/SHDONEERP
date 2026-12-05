@@ -219,7 +219,7 @@ describe('Màn kỳ công — ngăn kéo xác nhận công (HR)', () => {
     vi.spyOn(legalEntityService, 'getLookup').mockResolvedValue([{ id: 'le1', code: 'SHD', name: 'SHD Việt Nam', status: 'Active' }] as any);
     vi.spyOn(taPeriodService, 'list').mockResolvedValue({ items: [p], page: 1, pageSize: 25, totalItems: 1, totalPages: 1 } as any);
     renderWith(<TaPeriodsPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Xem xác nhận công kỳ 2026-12' }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem xác nhận công kỳ 2026-12' }));
   };
 
   it('tiến độ, hạn, khiếu nại kèm ngày và lý do; xử lý bắt buộc ghi chú và gửi kèm phiên bản dòng', async () => {
@@ -275,7 +275,7 @@ describe('Màn kỳ công — ngăn kéo xác nhận công (HR)', () => {
     await waitFor(() => expect(list).toHaveBeenCalledWith('p1', { pageNumber: 1, pageSize: 50 }));
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Tìm nhân viên' }), { target: { value: 'NV001' } });
-    await waitFor(() => expect(list).toHaveBeenCalledWith('p1', expect.objectContaining({ searchTerm: 'NV001', pageNumber: 1 })), { timeout: 2000 });
+    await waitFor(() => expect(list).toHaveBeenCalledWith('p1', expect.objectContaining({ searchTerm: 'NV001', pageNumber: 1 })));
   });
 
   it('chỉ có quyền xem bảng công: không có nút xác nhận công trên dòng kỳ', async () => {
@@ -283,7 +283,7 @@ describe('Màn kỳ công — ngăn kéo xác nhận công (HR)', () => {
     vi.spyOn(legalEntityService, 'getLookup').mockResolvedValue([] as any);
     vi.spyOn(taPeriodService, 'list').mockResolvedValue({ items: [period()], page: 1, pageSize: 25, totalItems: 1, totalPages: 1 } as any);
     renderWith(<TaPeriodsPage />);
-    expect(await screen.findByRole('button', { name: 'Xem bảng công đơn vị kỳ 2026-12' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Xem bảng công đơn vị kỳ 2026-12' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xem xác nhận công kỳ 2026-12' })).not.toBeInTheDocument();
   });
 
