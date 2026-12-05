@@ -1,0 +1,213 @@
+/**
+ * Chấm công — khu vực Lịch làm việc: gán lịch, đổi ca theo ngày, lịch đã resolve, bảng phân ca.
+ * Khớp với backend: api/v1/ta/schedule/* (TaScheduleDtos.cs).
+ */
+import type { TaDayType } from '../shared';
+
+export type TaScheduleScopeType = 'Global' | 'LegalEntity' | 'Branch' | 'OrgUnit' | 'Employee';
+
+export interface TaScheduleAssignment {
+  id: string;
+  legalEntityId?: string | null;
+  legalEntityName?: string | null;
+  scopeType: TaScheduleScopeType;
+  scopeId?: string | null;
+  scopeCode?: string | null;
+  scopeName?: string | null;
+  weeklyPatternId: string;
+  weeklyPatternCode: string;
+  weeklyPatternName: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  note?: string | null;
+  createdAtUtc?: string;
+  updatedAtUtc?: string | null;
+  rowVersionBase64: string | null;
+}
+
+export interface TaScheduleAssignmentQuery {
+  legalEntityId?: string;
+  scopeType?: TaScheduleScopeType;
+  scopeId?: string;
+  activeOn?: string;
+  searchTerm?: string;
+  /** Cột sắp xếp phía server (whitelist ở SP); bỏ trống = thứ tự mặc định. */
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface CreateTaScheduleAssignmentRequest {
+  scopeType: TaScheduleScopeType;
+  scopeId: string | null;
+  weeklyPatternId: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  note: string | null;
+}
+
+export interface UpdateTaScheduleAssignmentRequest {
+  weeklyPatternId: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  note: string | null;
+  rowVersionBase64: string;
+}
+
+export type TaOverrideSource = 'Manual' | 'Import' | 'MissionWeekend';
+
+export interface TaDailyOverride {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName?: string | null;
+  legalEntityId: string;
+  legalEntityName?: string | null;
+  workDate: string;
+  dailyPatternId: string;
+  dailyPatternCode: string;
+  dailyPatternName: string;
+  shiftCode?: string | null;
+  shiftName?: string | null;
+  source: TaOverrideSource;
+  reason?: string | null;
+  createdAtUtc?: string;
+  updatedAtUtc?: string | null;
+  rowVersionBase64: string | null;
+}
+
+export interface TaDailyOverrideQuery {
+  legalEntityId?: string;
+  employeeId?: string;
+  fromDate?: string;
+  toDate?: string;
+  searchTerm?: string;
+  /** Cột sắp xếp phía server (whitelist ở SP); bỏ trống = thứ tự mặc định. */
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface BulkUpsertTaDailyOverridesRequest {
+  employeeIds: string[];
+  fromDate: string;
+  toDate: string;
+  dailyPatternId: string;
+  source: 'Manual';
+  reason: string | null;
+  /** 1 = Thứ 2 … 7 = Chủ nhật; null = mọi ngày. */
+  isoDaysOfWeek: number[] | null;
+}
+
+export interface BulkUpsertTaDailyOverridesResult {
+  created: number;
+  updated: number;
+}
+
+export interface UpdateTaDailyOverrideRequest {
+  dailyPatternId: string;
+  reason: string | null;
+  rowVersionBase64: string;
+}
+
+export type TaResolvedSource = 'DailyOverride' | 'Employee' | 'OrgUnit' | 'Branch' | 'LegalEntity' | 'Global' | 'None';
+
+export interface TaResolvedScheduleDay {
+  workDate: string;
+  isoDayOfWeek: number;
+  employeeId?: string;
+  legalEntityId?: string | null;
+  legalEntityName?: string | null;
+  branchId?: string | null;
+  branchName?: string | null;
+  orgUnitId?: string | null;
+  orgUnitName?: string | null;
+  hasEmployment: boolean;
+  source: TaResolvedSource;
+  overrideId?: string | null;
+  overrideSource?: string | null;
+  overrideReason?: string | null;
+  assignmentId?: string | null;
+  assignmentScopeType?: string | null;
+  weeklyPatternId?: string | null;
+  weeklyPatternCode?: string | null;
+  weeklyPatternName?: string | null;
+  dailyPatternId?: string | null;
+  dailyPatternCode?: string | null;
+  dailyPatternName?: string | null;
+  requiredOneShift: boolean;
+  shiftId?: string | null;
+  shiftCode?: string | null;
+  shiftName?: string | null;
+  shiftCardCount?: number | null;
+  startOffsetMinutes?: number | null;
+  endOffsetMinutes?: number | null;
+  calendarId?: string | null;
+  holidayName?: string | null;
+  isCompensatoryWorkingDay: boolean;
+  dayType?: TaDayType | null;
+}
+
+// ------------------------------------------------------------------ Bảng phân ca (roster)
+
+/** Một ngày của một nhân viên trên bảng phân ca — tập con của `TaResolvedScheduleDay` (cùng ý nghĩa từng trường). */
+export interface TaRosterDay {
+  workDate: string;
+  /** 1 = Thứ 2 … 7 = Chủ nhật. */
+  isoDayOfWeek: number;
+  hasEmployment: boolean;
+  source: TaResolvedSource;
+  overrideId?: string | null;
+  overrideSource?: TaOverrideSource | null;
+  overrideReason?: string | null;
+  assignmentScopeType?: string | null;
+  weeklyPatternCode?: string | null;
+  weeklyPatternName?: string | null;
+  dailyPatternId?: string | null;
+  dailyPatternCode?: string | null;
+  dailyPatternName?: string | null;
+  requiredOneShift: boolean;
+  shiftId?: string | null;
+  shiftCode?: string | null;
+  shiftName?: string | null;
+  shiftCardCount?: number | null;
+  /** Phút kể từ 00:00 của ngày công; > 1440 = sang hôm sau. */
+  startOffsetMinutes?: number | null;
+  endOffsetMinutes?: number | null;
+  holidayName?: string | null;
+  isCompensatoryWorkingDay: boolean;
+  dayType?: TaDayType | null;
+}
+
+/** Một dòng của bảng phân ca = một nhân viên, `days` đủ mỗi ngày một phần tử theo thứ tự trong khoảng xem. */
+export interface TaRosterRow {
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  legalEntityId: string;
+  legalEntityName?: string | null;
+  orgUnitId?: string | null;
+  orgUnitName?: string | null;
+  branchId?: string | null;
+  branchName?: string | null;
+  jobTitle?: string | null;
+  days: TaRosterDay[];
+}
+
+/** GET /ta/schedule/roster — phân trang THEO NHÂN VIÊN; khoảng ngày tối đa 31 ngày. */
+export interface TaRosterQuery {
+  legalEntityId?: string;
+  branchId?: string;
+  /** Gồm cả các đơn vị con. */
+  orgUnitId?: string;
+  /** Mã / tên nhân viên. */
+  searchTerm?: string;
+  fromDate: string;
+  toDate: string;
+  sortBy?: 'EmployeeCode' | 'EmployeeName' | 'OrgUnitName';
+  sortOrder?: 'ASC' | 'DESC';
+  pageNumber: number;
+  pageSize: number;
+}
