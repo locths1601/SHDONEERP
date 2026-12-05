@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
+import { ExplainDayLink, TA_EXPLANATION_VIEW_PERMISSION } from '../../requests';
 import { asTaApiError, formatDateVi, formatNumberVi, formatWeekdayDateVi, isoDayOfWeek, selectValue } from '../../shared';
 import { CALC_RUN_STATUS_LABELS, CALC_TRIGGER_LABELS, TA_TIMECARD_EDIT_PERMISSION, TA_TIMECARD_MANAGE_PERMISSION } from '../constants';
 import { useRecalculateTimecard, useTimecardDayDetail, useTimecardDays } from '../hooks/useTaTimecard';
@@ -71,13 +72,15 @@ interface DayTabProps {
   canEdit: boolean;
   onEdit: (field: string) => void;
   onRemove: (field: string) => void;
+  /** Liên kết "Giải trình" của ngày (chỉ khi người xem lập thay được); null = không hiện. */
+  explainLink?: React.ReactNode;
 }
 
 /**
  * Tab "Ngày": trạng thái, giờ vào / ra, bảng giá trị hiệu lực cạnh giá trị bộ tính công (dòng sửa tay được tô nổi). Có quyền sửa
  * tay: mỗi chỉ số có nút "Sửa tay" (và "Gỡ sửa tay" khi đang sửa); chỉ số đang ẩn vì bằng 0 chọn qua ô "Sửa tay chỉ số khác".
  */
-function DayTab({ detail, canEdit, onEdit, onRemove }: DayTabProps) {
+function DayTab({ detail, canEdit, onEdit, onRemove, explainLink }: DayTabProps) {
   const { day } = detail;
   const rows = buildTimecardDetailRows(detail);
   const shown = new Set(rows.map((r) => r.field));
@@ -94,6 +97,7 @@ function DayTab({ detail, canEdit, onEdit, onRemove }: DayTabProps) {
             <StatusBadge key={flag} status="Warning" label={flag} tone="warning" size="sm" />
           ))}
           {detail.overrides.length > 0 && <StatusBadge status="Override" label={`${detail.overrides.length} giá trị sửa tay`} tone="warning" size="sm" />}
+          {explainLink}
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           <Fact label="Ca làm việc">{day.shiftName}</Fact>
@@ -311,6 +315,8 @@ export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) 
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canManage = hasPermission(TA_TIMECARD_MANAGE_PERMISSION);
   const canEdit = hasPermission(TA_TIMECARD_EDIT_PERMISSION);
+  // Liên kết "Giải trình" mở màn "Giải trình công" (cần ta.explanation.view); ExplainDayLink tự kiểm ta.explanation.create.
+  const canOpenExplanations = hasPermission(TA_EXPLANATION_VIEW_PERMISSION);
   const [tab, setTab] = useState<DrawerTab>('day');
   /** Hộp thoại sửa tay / gỡ sửa tay đang mở cho trường nào. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -430,7 +436,23 @@ export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) 
           ) : detail.isError || !detail.data ? (
             <QueryErrorState compact error={detail.error} onRetry={() => detail.refetch()} title="Không tải được chi tiết ngày công" />
           ) : (
-            <DayTab detail={detail.data} canEdit={canEdit} onEdit={setEditing} onRemove={setRemoving} />
+            <DayTab
+              detail={detail.data}
+              canEdit={canEdit}
+              onEdit={setEditing}
+              onRemove={setRemoving}
+              explainLink={
+                canOpenExplanations ? (
+                  <ExplainDayLink
+                    scope="hr"
+                    employeeId={row.employeeId}
+                    workDate={detail.data.day.workDate}
+                    calculationStatus={detail.data.day.calculationStatus}
+                    className="ml-auto shrink-0"
+                  />
+                ) : null
+              }
+            />
           )}
         </div>
       )}

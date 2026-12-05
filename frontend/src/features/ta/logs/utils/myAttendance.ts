@@ -46,6 +46,14 @@ export function buildMyAttendanceRows(data: MyTaAttendance | undefined): MyAtten
   });
 }
 
+/**
+ * Ngày được đặt liên kết "Giải trình" (T28b) — còn tuỳ trạng thái tính công, do `ExplainDayLink` quyết: ngày đã tính và đã qua.
+ * Hôm nay không có: ngày chưa kết thúc nên "thiếu giờ ra" là bình thường cho tới khi nhân viên chấm ra (TBD – mặc định).
+ */
+export function canOfferExplanation(row: MyAttendanceRow): boolean {
+  return row.day.isCalculated && !row.isToday && !row.isFuture;
+}
+
 export interface CheckInAvailability {
   allowed: boolean;
   /** Lý do không chấm được (hiện ở nút và tooltip); null khi chấm được hoặc chưa tải xong. */
