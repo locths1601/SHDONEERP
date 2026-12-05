@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
+using ShdOneErp.Application.Modules.Workflow.Interfaces;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 
 namespace ShdOneErp.Infrastructure.Extensions;
@@ -16,5 +17,12 @@ internal sealed class TaPeriodsRegistration : ITaAreaRegistration
         services.AddScoped<ITaPeriodWriteService, TaPeriodWriteService>();
         // Mọi khu vực ghi dữ liệu TA nhận cổng này qua DI để từ chối thay đổi trong kỳ đã khóa (T31).
         services.AddScoped<ITaPeriodLockGuard, TaPeriodLockGuard>();
+
+        // Duyệt bảng công theo đơn vị (T35). Quy tắc đơn vị / người duyệt (Q-UNIT-1) chỉ nằm ở TaUnitApprovalPolicy.
+        services.AddScoped<ITaUnitApprovalPolicy, TaUnitApprovalPolicy>();
+        services.AddScoped<ITaPeriodApprovalService, TaPeriodApprovalService>();
+        services.AddScoped<ITaPeriodApprovalReadService, TaPeriodApprovalReadService>();
+        services.AddScoped<ITaPeriodApprovalViewService, TaPeriodApprovalViewService>();
+        services.AddSingleton<IWorkflowInstanceOwner, TaPeriodApprovalWorkflowOwner>();
     }
 }

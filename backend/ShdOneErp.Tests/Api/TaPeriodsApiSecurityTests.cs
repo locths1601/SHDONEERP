@@ -63,7 +63,7 @@ public class TaPeriodsApiSecurityTests
 
     private TaPeriodsController Controller(ShdOneErpDbContext db) =>
         new(new TaPeriodViewService(_read.Object, _signedInUser.Object, _permissions.Object),
-            new TaPeriodWriteService(db, _signedInUser.Object, _permissions.Object, _read.Object))
+            new TaPeriodWriteService(db, _signedInUser.Object, _permissions.Object, _read.Object, ShdOneErp.Tests.Application.TaPeriodsServiceTests.NoUnitApprovals()))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
