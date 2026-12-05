@@ -143,6 +143,18 @@ public class TaScheduleController : ApiControllerBase
     public async Task<IActionResult> GetRoster([FromQuery] TaRosterQuery q, CancellationToken ct)
         => ApiOk(await _read.GetRosterAsync(q, ct)); // Kiểm tra đầu vào: TaRosterQueryValidator
 
+    /// <summary>Đơn nghỉ / công tác / OT / trễ-sớm của các nhân viên trên trang roster.</summary>
+    [HttpGet("roster/requests")]
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> GetRosterRequests([FromQuery] TaRosterRequestsQuery q, CancellationToken ct)
+        => ApiOk(await _read.GetRosterRequestsAsync(q, ct)); // Kiểm tra đầu vào: TaRosterRequestsQueryValidator
+
+    /// <summary>Tổng hợp theo ngày cho toàn bộ tập nhân viên đã lọc.</summary>
+    [HttpGet("roster/summary")]
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> GetRosterSummary([FromQuery] TaRosterSummaryQuery q, CancellationToken ct)
+        => ApiOk(await _read.GetRosterSummaryAsync(q, ct)); // Kiểm tra đầu vào: TaRosterSummaryQueryValidator
+
     /// <summary>Tệp tối đa 5 MB (kiểm ở service) + phần bao multipart.</summary>
     private const long ImportRequestBytes = 6 * 1024 * 1024;
 
