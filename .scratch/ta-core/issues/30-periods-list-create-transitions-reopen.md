@@ -6,7 +6,7 @@
 
 **Lane:** periods   **Package:** TA-5
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 **Read first:** notes 02 §D (periods), §E (S11, S17); notes 11 §5 (item 3); notes 04 (Q-PERIOD-1, Q-PERM-1, Q-UNIT-2) · spec `docs/hrm/TA_CORE_SPEC_V1.md` §5.1 · rules `.claude/rules/15-…`, `20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 

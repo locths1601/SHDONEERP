@@ -1,0 +1,187 @@
+using Microsoft.EntityFrameworkCore;
+using ShdOneErp.Application.Common.Interfaces;
+using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Modules.Ta.DTOs;
+using ShdOneErp.Application.Modules.Ta.Interfaces;
+using ShdOneErp.Application.Modules.Ta.Shared;
+using ShdOneErp.Domain.Common;
+using ShdOneErp.Domain.Entities.Ta;
+
+namespace ShdOneErp.Application.Modules.Ta.Services;
+
+/// <summary>
+/// Kỳ công — phía ghi (TA_CORE_SPEC_V1 §5.1, ticket T30). Mọi thao tác cần <c>ta.period.manage</c> tại pháp nhân của kỳ.
+///  - Tạo: HR tạo (không sinh tự động — Q-PERIOD-1, TBD – default applied); không chồng lấn kỳ khác cùng pháp nhân, tối đa
+///    62 ngày. Đọc – kiểm tra – ghi chạy một mình trên pháp nhân (khóa ứng dụng) để hai người tạo cùng lúc không lọt chồng lấn.
+///    Ngày công đã tính trước khi có kỳ được gắn vào kỳ ngay khi tạo; các lần tính sau, engine tự gắn kỳ cho mọi ngày nó ghi.
+///  - Chuyển trạng thái: chỉ theo vòng đời của <see cref="TaTimecardPeriod"/>. Khóa kỳ bị từ chối khi còn đơn vị chưa duyệt
+///    (T35) hoặc còn khiếu nại chưa xử lý (T34). Mở lại cần lý do; nhật ký thay đổi ghi trạng thái cũ / mới và lý do.
+///  - Mở lại KHÔNG đụng tới xác nhận của nhân viên và đối tượng duyệt theo đơn vị: xác nhận được giữ; việc đưa đơn vị về chờ
+///    duyệt chỉ xảy ra khi dữ liệu của đơn vị đó thay đổi (Q-UNIT-2, TBD – default applied; phần reset do T35 làm).
+/// </summary>
+public class TaPeriodWriteService : ITaPeriodWriteService
+{
+    public const string ManagePermission = "ta.period.manage";
+    private static readonly TimeSpan LegalEntityLockTimeout = TimeSpan.FromSeconds(10);
+
+    private readonly IShdOneErpDbContext _context;
+    private readonly ICurrentUser _currentUser;
+    private readonly IPermissionResolver _permissionResolver;
+    private readonly ITaPeriodReadService _read;
+
+    public TaPeriodWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver, ITaPeriodReadService read)
+    {
+        _context = context;
+        _currentUser = currentUser;
+        _permissionResolver = permissionResolver;
+        _read = read;
+    }
+
+    // ------------------------------------------------------------------ Tạo kỳ
+
+    public async Task<Result<TaPeriodCreatedDto>> CreateAsync(CreateTaPeriodRequest r, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } userId) return Fail<TaPeriodCreatedDto>("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
+        if (r.LegalEntityId == Guid.Empty || !await HasManageAsync(userId, r.LegalEntityId, ct))
+            return Fail<TaPeriodCreatedDto>("FORBIDDEN", $"Bạn không có quyền {ManagePermission} tại pháp nhân này.");
+
+        var legalEntityId = r.LegalEntityId;
+        var from = DateOnly.FromDateTime(r.FromDate);
+        var to = DateOnly.FromDateTime(r.ToDate);
+        if (TaTimecardPeriod.RangeError(from, to) is { } rangeError) return Fail<TaPeriodCreatedDto>(rangeError.Code, rangeError.Message);
+        var code = (r.Code ?? string.Empty).Trim();
+        if (code.Length == 0 || code.Length > TaTimecardPeriod.CodeMaxLength)
+            return Fail<TaPeriodCreatedDto>("TA_PERIOD_CODE_INVALID", $"Mã kỳ công bắt buộc, tối đa {TaTimecardPeriod.CodeMaxLength} ký tự.");
+
+        var duplicate = Fail<TaPeriodCreatedDto>("DUPLICATE_CODE", $"Pháp nhân đã có kỳ công mã {code}.");
+        var busy = Fail<TaPeriodCreatedDto>("TA_PERIOD_BUSY", "Đang có người khác tạo kỳ công cho pháp nhân này. Vui lòng thử lại sau ít giây.");
+
+        return await AloneOnLegalEntityAsync(legalEntityId, busy, async () =>
+        {
+            if (await _context.TaTimecardPeriods.AnyAsync(p => p.LegalEntityId == legalEntityId && p.Code == code, ct)) return duplicate;
+
+            var overlapping = await _context.TaTimecardPeriods.AsNoTracking()
+                .Where(p => p.LegalEntityId == legalEntityId && p.FromDate <= to && p.ToDate >= from)
+                .OrderBy(p => p.FromDate)
+                .Select(p => new { p.Code, p.FromDate, p.ToDate })
+                .FirstOrDefaultAsync(ct);
+            if (overlapping != null)
+                return Fail<TaPeriodCreatedDto>("TA_PERIOD_OVERLAP",
+                    $"Khoảng ngày chồng lên kỳ {overlapping.Code} ({overlapping.FromDate:dd/MM/yyyy} – {overlapping.ToDate:dd/MM/yyyy}) của cùng pháp nhân.");
+
+            var period = new TaTimecardPeriod(legalEntityId, code, from, to, userId);
+            _context.TaTimecardPeriods.Add(period);
+            try
+            {
+                await _context.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
+            {
+                return duplicate;
+            }
+
+            // Ngày công tính trước khi có kỳ (Q-PERIOD-1): gắn vào kỳ vừa tạo. Một câu lệnh UPDATE, không nạp từng dòng.
+            var linked = await _context.LinkTaTimecardDaysToPeriodAsync(period.Id, legalEntityId, from, to, ct);
+
+            return Result<TaPeriodCreatedDto>.Ok(new TaPeriodCreatedDto { Id = period.Id, LinkedDayCount = linked },
+                linked > 0 ? $"Đã tạo kỳ công {code} và gắn {linked} ngày công đã tính." : $"Đã tạo kỳ công {code}.");
+        }, ct);
+    }
+
+    /// <summary>
+    /// Chạy <paramref name="work"/> (đọc các kỳ → kiểm tra → ghi) trong một giao dịch giữ khóa ứng dụng của pháp nhân; thất bại
+    /// nghiệp vụ thì hủy giao dịch. Người gọi đã mở giao dịch thì dùng luôn giao dịch đó.
+    /// </summary>
+    private async Task<Result<T>> AloneOnLegalEntityAsync<T>(Guid legalEntityId, Result<T> busy, Func<Task<Result<T>>> work, CancellationToken ct)
+    {
+        var database = _context.Database;
+        if (database.CurrentTransaction != null)
+            return await _context.LockTaPeriodsAsync(legalEntityId, LegalEntityLockTimeout, ct) ? await work() : busy;
+
+        var attempts = 0;
+        return await database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            // Lần thử lại sau lỗi kết nối tạm thời: bỏ kỳ đã thêm dở ở lần trước.
+            if (attempts++ > 0)
+                foreach (var stale in _context.ChangeTracker.Entries<TaTimecardPeriod>().ToList())
+                    stale.State = EntityState.Detached;
+
+            await using var tx = await database.BeginTransactionAsync(ct);
+            if (!await _context.LockTaPeriodsAsync(legalEntityId, LegalEntityLockTimeout, ct)) return busy;
+
+            var result = await work();
+            if (result.Success) await tx.CommitAsync(ct);
+            else await tx.RollbackAsync(ct);
+            return result;
+        });
+    }
+
+    // ------------------------------------------------------------------ Chuyển trạng thái
+
+    public async Task<Result> TransitionAsync(Guid id, TransitionTaPeriodRequest r, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } userId) return Result.Fail("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
+
+        var period = await _context.TaTimecardPeriods.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (period == null) return Result.Fail("NOT_FOUND", "Không tìm thấy kỳ công.");
+        if (!await HasManageAsync(userId, period.LegalEntityId, ct))
+            return Result.Fail("FORBIDDEN", $"Bạn không có quyền {ManagePermission} tại pháp nhân của kỳ công này.");
+        if (TaRowVersion.Check(period.RowVersion, r.RowVersionBase64) is { } stale) return stale;
+
+        var target = (r.ToStatus ?? string.Empty).Trim();
+        if (!TaTimecardPeriod.CanTransition(period.Status, target))
+            return Result.Fail("TA_PERIOD_INVALID_TRANSITION", $"Kỳ công {period.Code} đang {StatusLabel(period.Status)}, không chuyển sang \"{StatusLabel(target)}\" được.");
+
+        if (target == TaPeriodStatuses.Locked && await LockBlockerAsync(period, ct) is { } blocked) return blocked;
+
+        try
+        {
+            period.TransitionTo(target, r.Reason, userId, DateTime.UtcNow);
+        }
+        catch (BusinessRuleViolationException ex)
+        {
+            return Result.Fail(ex.Code, ex.Message);
+        }
+
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result.Fail("CONCURRENCY_CONFLICT", "Dữ liệu đã bị người khác thay đổi. Vui lòng tải lại trang.");
+        }
+        return Result.Ok(target == TaPeriodStatuses.Open
+            ? $"Đã mở lại kỳ công {period.Code}."
+            : $"Kỳ công {period.Code} đã chuyển sang \"{StatusLabel(target)}\".");
+    }
+
+    /// <summary>Khóa kỳ chỉ khi mọi đơn vị đã duyệt và không còn khiếu nại chưa xử lý (spec §5.1). Không đọc được = từ chối.</summary>
+    private async Task<Result?> LockBlockerAsync(TaTimecardPeriod period, CancellationToken ct)
+    {
+        var blockers = await _read.GetLockBlockersAsync(period.Id, ct);
+        if (blockers == null)
+            return Result.Fail("FORBIDDEN", "Không kiểm tra được điều kiện khóa kỳ công này với quyền hiện tại.");
+        if (blockers.PendingApprovalCount > 0)
+            return Result.Fail("TA_PERIOD_UNITS_NOT_APPROVED",
+                $"Chưa khóa được kỳ {period.Code}: còn {blockers.PendingApprovalCount} đơn vị chưa duyệt bảng công.");
+        if (blockers.OpenDisputeCount > 0)
+            return Result.Fail("TA_PERIOD_DISPUTES_OPEN",
+                $"Chưa khóa được kỳ {period.Code}: còn {blockers.OpenDisputeCount} khiếu nại bảng công chưa xử lý.");
+        return null;
+    }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        TaPeriodStatuses.Open => "Đang mở",
+        TaPeriodStatuses.EmployeeConfirming => "Nhân viên xác nhận",
+        TaPeriodStatuses.ManagerApproving => "Quản lý duyệt",
+        TaPeriodStatuses.Locked => "Đã khóa",
+        _ => status,
+    };
+
+    private Task<bool> HasManageAsync(Guid userId, Guid legalEntityId, CancellationToken ct)
+        => TaPermissions.HasAsync(_permissionResolver, userId, ManagePermission, legalEntityId, ct);
+
+    private static Result<T> Fail<T>(string code, string message) => Result<T>.Fail(code, message);
+}
