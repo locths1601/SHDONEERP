@@ -40,6 +40,7 @@ public class ControllerActionPolicyGuardTests
         ["AuthController.Logout"] = "acts on the caller's own session: revokes the caller's own refresh token",
         ["EmployeeContactCardController.ByEmployee"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
         ["EmployeeContactCardController.ByUser"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
+        ["MyTaLeaveBalanceController.GetMyLeaveBalance"] = "TA self-service (docs/hrm/TA_CORE_SPEC_V1.md section 6): the procedure derives the employee from the account; pinned by TaBalanceApiSecurityTests.SelfServiceBalance_RequiresSignIn_AndNeverAcceptsAnEmployeeId and TaLeaveBalanceSqlIntegrationTests.Mine_ReturnsOnlyTheSignedInEmployeesOwnBalance",
         ["MyTaRequestsController.ApproveLeaveRequest"] = TaSelfService,
         ["MyTaRequestsController.CancelMyLeaveRequest"] = TaSelfService,
         ["MyTaRequestsController.CreateMyLeaveRequest"] = TaSelfService,
