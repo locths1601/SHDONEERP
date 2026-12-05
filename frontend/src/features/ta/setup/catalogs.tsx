@@ -421,6 +421,7 @@ const leaveTypes = defineCatalog<TaLeaveType>({
       render: (i: TaLeaveType) => <LeavePayTypeBadge payType={i.payType} />,
     },
     { key: 'deduct', label: 'Trừ phép', width: '90px', value: (i: TaLeaveType) => yesNoText(i.deductBalance), render: (i: TaLeaveType) => yesNo(i.deductBalance) },
+    { key: 'compOff', label: 'Trừ sổ bù', width: '96px', value: (i: TaLeaveType) => yesNoText(i.debitsCompOff), render: (i: TaLeaveType) => yesNo(i.debitsCompOff) },
     {
       key: 'units',
       label: 'Đơn vị',
@@ -437,6 +438,7 @@ const leaveTypes = defineCatalog<TaLeaveType>({
   defaults: (i: TaLeaveType | null) => ({
     payType: i?.payType ?? 'Paid',
     deductBalance: i?.deductBalance ?? false,
+    debitsCompOff: i?.debitsCompOff ?? false,
     allowDay: i?.allowDay ?? true,
     allowHalfDay: i?.allowHalfDay ?? true,
     allowHour: i?.allowHour ?? false,
@@ -447,6 +449,7 @@ const leaveTypes = defineCatalog<TaLeaveType>({
   toPayload: (v) => ({
     payType: v.payType,
     deductBalance: v.payType === 'Paid' ? Boolean(v.deductBalance) : false,
+    debitsCompOff: v.payType === 'Paid' && !v.deductBalance ? Boolean(v.debitsCompOff) : false,
     allowDay: Boolean(v.allowDay),
     allowHalfDay: Boolean(v.allowHalfDay),
     allowHour: Boolean(v.allowHour),
@@ -458,6 +461,7 @@ const leaveTypes = defineCatalog<TaLeaveType>({
     const errors: Record<string, string> = {};
     if (!v.allowDay && !v.allowHalfDay && !v.allowHour) errors.allowDay = 'Phải cho phép ít nhất một đơn vị (ngày / nửa ngày / giờ).';
     if (v.deductBalance && v.payType !== 'Paid') errors.payType = 'Chỉ loại nghỉ có lương mới được trừ quỹ phép.';
+    if (v.debitsCompOff && v.payType !== 'Paid') errors.payType = 'Chỉ loại nghỉ có lương mới được trừ sổ nghỉ bù.';
     return errors;
   },
   Section: LeaveTypeFields,

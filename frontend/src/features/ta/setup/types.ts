@@ -150,6 +150,8 @@ export type TaLeavePayType = 'Paid' | 'Unpaid' | 'SocialInsurance';
 export interface TaLeaveType extends TaConfigItem {
   payType: TaLeavePayType;
   deductBalance: boolean;
+  /** Đơn loại này trừ sổ nghỉ bù (T26). Chỉ loại có lương và không trừ quỹ phép. */
+  debitsCompOff: boolean;
   allowDay: boolean;
   allowHalfDay: boolean;
   allowHour: boolean;

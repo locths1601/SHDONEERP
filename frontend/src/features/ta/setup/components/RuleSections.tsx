@@ -187,6 +187,7 @@ export function validateThresholds(rows: { minMinutes: unknown; cardCount: unkno
 export const LeaveTypeFields: React.FC<CatalogSectionProps> = ({ form }) => {
   const s = 'leave-types';
   const payType = form.watch('payType') as string;
+  const deductBalance = Boolean(form.watch('deductBalance'));
   const unitError = form.formState.errors.allowDay?.message as string | undefined;
   const unitErrorId = fieldId(s, 'units-error');
   return (
@@ -201,7 +202,10 @@ export const LeaveTypeFields: React.FC<CatalogSectionProps> = ({ form }) => {
             options={LEAVE_PAY_TYPE_OPTIONS}
             required
             onChanged={(next) => {
-              if (next !== 'Paid') form.setValue('deductBalance', false, { shouldDirty: true });
+              if (next !== 'Paid') {
+                form.setValue('deductBalance', false, { shouldDirty: true });
+                form.setValue('debitsCompOff', false, { shouldDirty: true });
+              }
             }}
           />
           <SwitchRow
@@ -211,7 +215,24 @@ export const LeaveTypeFields: React.FC<CatalogSectionProps> = ({ form }) => {
             label="Trừ quỹ phép"
             helper={payType === 'Paid' ? 'Ngày nghỉ được trừ vào quỹ phép năm.' : 'Chỉ loại nghỉ có lương mới được trừ quỹ phép.'}
             disabled={payType !== 'Paid'}
+            onChanged={(checked) => {
+              if (checked) form.setValue('debitsCompOff', false, { shouldDirty: true });
+            }}
             className="self-end"
+          />
+          <SwitchRow
+            control={form.control}
+            idScope={s}
+            name="debitsCompOff"
+            label="Trừ sổ nghỉ bù"
+            helper={
+              payType !== 'Paid'
+                ? 'Chỉ loại nghỉ có lương mới được trừ sổ nghỉ bù.'
+                : deductBalance
+                  ? 'Loại nghỉ đã trừ quỹ phép thì không trừ sổ nghỉ bù.'
+                  : 'Đơn nghỉ loại này dùng phút trong sổ nghỉ bù (OT bù đã nhân hệ số).'
+            }
+            disabled={payType !== 'Paid' || deductBalance}
           />
         </div>
       </FormSection>
