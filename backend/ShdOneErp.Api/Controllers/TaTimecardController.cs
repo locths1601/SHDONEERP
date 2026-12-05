@@ -7,7 +7,7 @@ namespace ShdOneErp.Api.Controllers;
 
 /// <summary>
 /// Bảng công (TA_CORE_SPEC_V1 §7 — Bảng công, gói TA-3): lưới tháng nhân viên × ngày, chi tiết một ngày, ngày công của một
-/// nhân viên, HR tính lại.
+/// nhân viên, HR tính lại (tức thì cho ít nhân viên, hoặc nền theo lô — T17) và danh sách lần tính.
 /// Policy của endpoint chỉ là cổng ngoài; phạm vi pháp nhân được kiểm tra lại ở tầng service / stored procedure.
 /// </summary>
 [Route("api/v1/ta/timecards")]
@@ -20,12 +20,15 @@ public class TaTimecardController : ApiControllerBase
     private readonly ITaTimecardReadService _read;
     private readonly ITaTimecardViewService _view;
     private readonly ITaTimecardCalculationService _calculation;
+    private readonly ITaCalcRunService _runs;
 
-    public TaTimecardController(ITaTimecardReadService read, ITaTimecardViewService view, ITaTimecardCalculationService calculation)
+    public TaTimecardController(ITaTimecardReadService read, ITaTimecardViewService view, ITaTimecardCalculationService calculation,
+        ITaCalcRunService runs)
     {
         _read = read;
         _view = view;
         _calculation = calculation;
+        _runs = runs;
     }
 
     /// <summary>Lưới bảng công: phân trang theo nhân viên, mỗi dòng kèm các ngày trong khoảng (tối đa 62 ngày) và tổng.</summary>
@@ -54,4 +57,19 @@ public class TaTimecardController : ApiControllerBase
     [Authorize(Policy = ManagePolicy)]
     public async Task<IActionResult> Recalculate([FromBody] RecalculateTaTimecardRequest r, CancellationToken ct)
         => FromResult(await _calculation.RecalculateAsync(r, ct));
+
+    /// <summary>
+    /// HR tính lại NỀN cho một pháp nhân (danh sách nhân viên, một đơn vị kèm đơn vị con, hoặc cả pháp nhân) trong khoảng ngày:
+    /// trả ngay lần chạy ở trạng thái Queued; worker nền xử lý theo lô 200 nhân viên (T17).
+    /// </summary>
+    [HttpPost("runs")]
+    [Authorize(Policy = ManagePolicy)]
+    public async Task<IActionResult> StartRun([FromBody] StartTaCalcRunRequest r, CancellationToken ct)
+        => FromResult(await _runs.StartAsync(r, ct)); // Kiểm tra đầu vào: StartTaCalcRunRequestValidator
+
+    /// <summary>Danh sách lần tính công (chờ / đang chạy / xong / lỗi, số lượng, lỗi) của các pháp nhân được quản lý, mới nhất trước.</summary>
+    [HttpGet("runs")]
+    [Authorize(Policy = ManagePolicy)]
+    public async Task<IActionResult> GetRuns([FromQuery] TaCalcRunQuery q, CancellationToken ct)
+        => FromResult(await _runs.GetRunsAsync(q, ct)); // Kiểm tra đầu vào: TaCalcRunQueryValidator
 }

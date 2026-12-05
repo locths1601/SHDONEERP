@@ -73,3 +73,15 @@ export const CALC_RUN_STATUS_LABELS: Record<string, string> = {
   Failed: 'Thất bại',
   Skipped: 'Bỏ qua',
 };
+
+/** Tông trạng thái lần chạy (Rule 20): đã gửi xanh dương, đang xử lý hổ phách, xong xanh lá, lỗi đỏ, bỏ qua xám. */
+export const CALC_RUN_STATUS_TONE: Record<string, StatusTone> = {
+  Queued: 'info',
+  Running: 'warning',
+  Succeeded: 'success',
+  Failed: 'danger',
+  Skipped: 'neutral',
+};
+
+/** Danh sách lần tính công (T17) — màn riêng, chỉ người có quyền tính lại. */
+export const TA_CALC_RUNS_PATH = 'ta/timecards/runs';

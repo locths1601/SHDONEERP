@@ -46,7 +46,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T14](issues/14-engine-overnight-night-minutes.md) | Engine: overnight shift and night minutes | TA-3 | engine-sql | T12 | done `f8117b0` |
 | [T15](issues/15-engine-holiday-cong-le.md) | Engine: holiday and "công lễ" | TA-3 | engine-sql | T13 | done `73f0881` |
 | [T16](issues/16-timecard-grid-day-drawer.md) | Monthly timecard grid and day drawer | TA-3 | timecard | T11 | done `378ba59` |
-| [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | ready-for-agent |
+| [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | done `eb320ca` |
 | [T18](issues/18-recalculate-when-logs-change.md) | Recalculate when logs change | TA-3 | timecard | T17, T05 | ready-for-agent |
 | [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | done `15f54c4` |
 | [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | ready-for-agent |
@@ -59,7 +59,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T27](issues/27-late-early-request-engine-threshold.md) | Late/early request + threshold shift in engine | TA-4 | requests + engine-sql | T19, T20 | ready-for-agent |
 | [T28](issues/28-attendance-explanation-to-logs.md) | Attendance explanation → logs | TA-4 | requests | T19, T18 | ready-for-agent |
 | [T29](issues/29-conditional-extra-approval-levels.md) | Conditional extra approval levels | TA-4 | requests | T22, T24 | ready-for-agent |
-| [T30](issues/30-periods-list-create-transitions-reopen.md) | Periods: list, create, transitions, reopen | TA-5 | periods | T16 | ready-for-agent |
+| [T30](issues/30-periods-list-create-transitions-reopen.md) | Periods: list, create, transitions, reopen | TA-5 | periods | T16 | done `0f388d0` |
 | [T31](issues/31-period-lock-enforcement.md) | Period lock enforcement across the module | TA-5 | periods (alone) | T30, T06, T17, T19, T32 + every write ticket merged by then | ready-for-agent |
 | [T32](issues/32-manual-overrides.md) | Manual overrides | TA-5 | timecard | T16 | ready-for-agent |
 | [T33](issues/33-nightly-calculation-job.md) | Nightly calculation job | TA-5 | timecard | T17, T30 | ready-for-agent |
