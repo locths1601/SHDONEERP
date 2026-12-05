@@ -44,6 +44,10 @@ this page records what was decided afterwards and where it was applied. Question
   minutes and an auto-approve period comes last; workday night OT stays at the period's own level (Q-OT-1 / A6).
   A15 changes pay: ask the owner.
 
+- **T08 (devices), applied 2026-12-05, see ticket 08 `## Result`** — Q-PERM-1: devices managed with
+  `ta.log.create`, listed with `ta.log.view`; at most 1000 logs and 1 MB per push; a device's legal entity is fixed
+  at creation.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

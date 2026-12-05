@@ -37,7 +37,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T05](issues/05-log-list-manual-add-void.md) | Log list, manual add, void | TA-2 | logs | T04 | done `f3c53a9` |
 | [T06](issues/06-log-import.md) | Log import (Excel/CSV preview + commit) | TA-2 | logs | T05 | done `26a4bf8` |
 | [T07](issues/07-web-check-in-my-attendance.md) | Web check-in and "Công của tôi" shell | TA-2 | logs | T05 | done `a22046c` |
-| [T08](issues/08-devices-device-push-api.md) | Devices and device push API | TA-2 | logs | T05 | ready-for-agent |
+| [T08](issues/08-devices-device-push-api.md) | Devices and device push API | TA-2 | logs | T05 | done `19fc6ba` |
 | [T09](issues/09-log-export.md) | Log export | TA-2 | logs | T05 | ready-for-agent |
 | [T10](issues/10-daily-override-excel-import.md) | Daily-override Excel import | TA-2 | schedule | T01, T02, E01, E02 | done `ced9bcd` |
 | [T11](issues/11-engine-walking-skeleton.md) | Engine walking skeleton: recalculate one employee end to end | TA-3 | engine-sql + timecard | T01, T02, T03, E01, E02 | done `02079bd` |

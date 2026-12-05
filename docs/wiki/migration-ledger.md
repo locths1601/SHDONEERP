@@ -44,7 +44,7 @@ re-issue a returned number.
 
 | 0147–0148 | T35 | unit approval of the period | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
-| 0149–0150 | T08 | devices and device push API | 2026-12-05 | handed out |
+| 0149 | T08 | devices and device push API | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0150 returned unused, retired) |
 
 | 0151–0152 | T32 | manual overrides | 2026-12-05 | handed out |
 
@@ -58,4 +58,6 @@ re-issue a returned number.
 
 | 0161–0162 | T26 | comp-off ledger | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0163**.
+| 0163–0164 | T09 | log export | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0165**.
