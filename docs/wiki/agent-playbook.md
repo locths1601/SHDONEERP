@@ -69,6 +69,18 @@ numbers, the dev seed script.
 - A lane that adds a migration tests it on its own database (`ShdOneErp_Lane_<ticket>`), never on `ShdOneErpDb`.
   Migration numbers are handed out in [migration-ledger.md](migration-ledger.md); never pick "next" yourself.
 
+## Signing in as an agent (as of `0632f71`, 2026-12-05)
+
+- Dev-only account `dev-agent-ui`, member of ADMINISTRATORS (the implementer chose that over a restricted group),
+  created on `ShdOneErpDb` on 2026-12-05 by `database/scripts/seed-dev-agent-account.sql`. The seed refuses to run
+  without `-v ThisIsADevDatabase="<exact database name>"`; re-running it re-enables a disabled account.
+- Its test credentials are in `database/scripts/seed-dev-agent-account.env.example` (keys `SHD_DEV_AGENT_USERNAME`,
+  `SHD_DEV_AGENT_PASSWORD`). Read them from that file when signing in on localhost; never paste them into chat,
+  commits or reports.
+- 2026-12-05: on an empty lane database two `AssetSqlIntegrationTests` fail because they need demo data.
+- 2026-12-05 (E02, unrequested): `UnauthorizedAccessException` is answered with 403 instead of 401; cross-tab
+  session sync was added. Check these in the code review of the integration branch.
+
 ## Preview servers and UI verification (2026-12-05)
 
 - `.claude/launch.json` (git-ignored) defines `backend-api-ta` (port 3196, built into the session scratchpad,

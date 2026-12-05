@@ -6,7 +6,7 @@ Each line gets a dated follow-up when something is done about it.
 | # | Finding (2026-12-05) | Planned as | Follow-up |
 |---|---|---|---|
 | 1 | Nothing committed since 2026-11-02; worktrees started a month stale | baseline commit | 2026-12-05 done: `22e117b` on `feature/ta-core` |
-| 2 | SPA never refreshes its token, so sessions drop to `/login` after 60 minutes; agents cannot sign in | ticket E02 | — |
+| 2 | SPA never refreshes its token, so sessions drop to `/login` after 60 minutes; agents cannot sign in | ticket E02 | 2026-12-05 merged `0632f71`: single-flight refresh on 401, permission denials answer 403, dev account `dev-agent-ui` seeded on `ShdOneErpDb`. Not verified in a browser on that date. Seven raw-`fetch` download call sites still bypass the API client and do not refresh. |
 | 3 | Two tests locate source files relative to the build output and fail under `--artifacts-path`; six test files hard-code a connection string to the dev DB; no disposable-database command | ticket E01 | — |
 | 4 | No lint, no test script, no CI, no pre-commit hook | ticket E01 (one check command), E03 (guardrail) | — |
 | 5 | No root `CLAUDE.md` / `AGENTS.md` / `CODING_STANDARDS.md`; `.claude/rules/*.mdc` are Cursor-format and not loaded into an agent's context | ticket E03 | — |

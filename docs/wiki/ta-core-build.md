@@ -19,6 +19,8 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 
 - 2026-12-05 — T01 merged (implementer commit `484b1ab`): backend TA seams. Tests 1317 → 1329, EF model unchanged.
 
+- 2026-12-05 — E02 merged in `0632f71`; dev agent account created on the dev database.
+
 ## Where things are
 
 - Tickets: `.scratch/ta-core/issues/`. Graph, lanes and waves: `ta-core/notes/03-ticket-graph.md` §0–1.

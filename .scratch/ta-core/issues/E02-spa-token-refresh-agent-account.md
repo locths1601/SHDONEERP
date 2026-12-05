@@ -6,7 +6,7 @@
 
 **Lane:** env   **Package:** env
 
-**Status:** ready-for-agent
+**Status:** done — commits `8524ce2`, `bd87734`, `18cc9df`, merged `0632f71` (2026-12-05); browser behaviour not yet verified
 
 **Read first:** notes 20 §2 (causes 1–9; fix a is in scope, fixes b and c are not), §3 (design steps 1–6), "What was not verified" · wiki: `docs/wiki/working-agreement.md` (Credentials and browser), `docs/wiki/environment-gaps.md` (finding 2), `docs/wiki/agent-playbook.md` (Preview servers and UI verification) · rules `.claude/rules/20-frontend-component-rules.mdc`, `30-bug-fix-protocol.mdc`, `40-permission-codes.mdc` · notes = exploration notes folder (location in the README, Sources)
 
