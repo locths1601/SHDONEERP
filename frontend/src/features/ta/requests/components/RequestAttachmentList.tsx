@@ -2,11 +2,11 @@ import React from 'react';
 import { Download, Paperclip } from 'lucide-react';
 import { Button, QueryErrorState, Skeleton } from '@/components/common';
 import { useDownloadRequestAttachment, useRequestAttachments } from '../hooks/useTaRequests';
-import type { TaListedRequestType, TaRequestScope } from '../types';
+import type { TaAttachmentRequestType, TaRequestScope } from '../types';
 
 interface Props {
   scope: TaRequestScope;
-  requestType: TaListedRequestType;
+  requestType: TaAttachmentRequestType;
   requestId: string;
   /** Số tệp ghi trên đơn — 0 thì không gọi API. */
   count: number;

@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { createTaErrorToast } from '../../shared';
 import { TA_REQUEST_FORM_ERROR_CODES } from '../constants';
-import { myTaRequestService, taLeaveRequestService, taMissionRequestService, taRequestAttachmentService } from '../services/taRequestsService';
+import { myTaRequestService, taLeaveRequestService, taMissionRequestService, taOtRequestService, taRequestAttachmentService } from '../services/taRequestsService';
 import type {
   CreateLeaveRequestPayload,
   CreateMissionRequestPayload,
@@ -10,7 +10,10 @@ import type {
   CreateMyMissionRequestPayload,
   MyLeaveRequestQuery,
   MyTaRequestQuery,
-  TaListedRequestType,
+  TaAttachmentRequestType,
+  CreateMyOtRequestPayload,
+  CreateOtRequestPayload,
+  TaOtRequestQuery,
   TaMissionRequestQuery,
   TaRequestAttachmentFile,
   TaLeaveRequestQuery,
@@ -88,7 +91,7 @@ export const useCreateLeaveRequest = (scope: TaRequestScope) => {
 };
 
 /** Tải tệp lên cho đơn sắp lập. Đường HR kiểm quyền lập thay của ĐÚNG loại đơn (`requestType`, mặc định đơn nghỉ). */
-export const useUploadRequestAttachment = (scope: TaRequestScope, requestType: TaListedRequestType = 'Leave') =>
+export const useUploadRequestAttachment = (scope: TaRequestScope, requestType: TaAttachmentRequestType = 'Leave') =>
   useMutation({
     mutationFn: ({ file, employeeId }: { file: File; employeeId?: string }) => {
       if (scope !== 'hr') return myTaRequestService.uploadAttachment(file);
@@ -144,14 +147,14 @@ export const useMyRequests = (q: MyTaRequestQuery, enabled = true) =>
     enabled,
   });
 
-export const useRequestAttachments = (scope: TaRequestScope, requestType: TaListedRequestType, requestId: string | null | undefined, enabled = true) =>
+export const useRequestAttachments = (scope: TaRequestScope, requestType: TaAttachmentRequestType, requestId: string | null | undefined, enabled = true) =>
   useQuery({
     queryKey: [...TA_REQUESTS_QUERY_KEY, 'attachments', scope, requestType, requestId],
     queryFn: () => taRequestAttachmentService.list(scope, requestType, requestId!),
     enabled: enabled && Boolean(requestId),
   });
 
-export const useDownloadRequestAttachment = (scope: TaRequestScope, requestType: TaListedRequestType, requestId: string) =>
+export const useDownloadRequestAttachment = (scope: TaRequestScope, requestType: TaAttachmentRequestType, requestId: string) =>
   useMutation({
     mutationFn: (file: TaRequestAttachmentFile) => taRequestAttachmentService.download(scope, requestType, requestId, file),
     onError: requestErrorToast('Không tải được tệp đính kèm.', false),
@@ -221,6 +224,84 @@ export const useCancelMissionRequest = (scope: TaRequestScope) => {
       scope === 'hr' ? taMissionRequestService.cancel(id, payload) : myTaRequestService.cancelMission(id, payload),
     onSuccess: () => toast.success('Đã hủy đơn công tác.'),
     onError: requestErrorToast('Không thể hủy đơn công tác.'),
+    onSettled: invalidate,
+  });
+};
+
+// ------------------------------------------------------------------ Đơn làm thêm giờ
+
+export const useHrOtRequests = (q: TaOtRequestQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_REQUESTS_QUERY_KEY, 'ot', 'hr', q],
+    queryFn: () => taOtRequestService.list(q),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+export const useOtRequestDetail = (scope: TaRequestScope, id: string | null | undefined) =>
+  useQuery({
+    queryKey: [...TA_REQUESTS_QUERY_KEY, 'ot', 'detail', scope, id],
+    queryFn: () => (scope === 'hr' ? taOtRequestService.get(id!) : myTaRequestService.getOt(id!)),
+    enabled: Boolean(id),
+  });
+
+/** Nghỉ bù có bật không, hạn đăng ký bổ sung: 'me' = của chính mình; 'hr' = của nhân viên được chọn (chưa chọn thì chưa tải). */
+export const useOtRequestOptions = (scope: TaRequestScope, employeeId: string | undefined, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_REQUESTS_QUERY_KEY, 'ot-options', scope, employeeId ?? 'me'],
+    queryFn: () => (scope === 'hr' ? taOtRequestService.options(employeeId!) : myTaRequestService.otOptions()),
+    enabled: enabled && (scope === 'me' || Boolean(employeeId)),
+    staleTime: 60 * 1000,
+  });
+
+export const useCreateOtRequest = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: (payload: CreateMyOtRequestPayload | CreateOtRequestPayload) =>
+      scope === 'hr' ? taOtRequestService.create(payload as CreateOtRequestPayload) : myTaRequestService.createOt(payload),
+    onSuccess: (result) => {
+      const late = result.isLateRegistration ? ' Đơn được đánh dấu đăng ký bổ sung.' : '';
+      if (result.status === 'Draft') toast.success('Đã lưu đơn làm thêm giờ ở dạng nháp. Đơn chưa được gửi duyệt.');
+      else if (result.approverUserId) toast.success(`Đã gửi đơn làm thêm giờ tới quản lý trực tiếp.${late}`);
+      else toast.success(`Đã gửi đơn làm thêm giờ. Chưa xác định được quản lý trực tiếp nên đơn chuyển cho Phòng Nhân sự duyệt.${late}`);
+    },
+    onError: requestErrorToast('Không thể lưu đơn làm thêm giờ.'),
+    onSettled: invalidate,
+  });
+};
+
+export const useSubmitOtRequest = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, rowVersionBase64 }: { id: string; rowVersionBase64: string }) =>
+      scope === 'hr' ? taOtRequestService.submit(id, rowVersionBase64) : myTaRequestService.submitOt(id, rowVersionBase64),
+    onSuccess: () => toast.success('Đã gửi duyệt đơn làm thêm giờ.'),
+    // Gửi từ ngăn chi tiết (không có form): mọi lỗi — nghỉ bù đã tắt, quá hạn đăng ký bổ sung, chồng lấn — báo bằng toast.
+    onError: requestErrorToast('Không thể gửi duyệt đơn làm thêm giờ.', false),
+    onSettled: invalidate,
+  });
+};
+
+export const useDecideOtRequest = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, approve, payload }: { id: string; approve: boolean; payload: TaRequestDecisionPayload }) => {
+      if (scope === 'hr') return approve ? taOtRequestService.approve(id, payload) : taOtRequestService.reject(id, payload);
+      return approve ? myTaRequestService.approveOt(id, payload) : myTaRequestService.rejectOt(id, payload);
+    },
+    onSuccess: (_d, variables) => toast.success(variables.approve ? 'Đã duyệt đơn làm thêm giờ.' : 'Đã từ chối đơn làm thêm giờ.'),
+    onError: requestErrorToast('Không thể lưu quyết định.'),
+    onSettled: invalidate,
+  });
+};
+
+export const useCancelOtRequest = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: TaRequestCancelPayload }) =>
+      scope === 'hr' ? taOtRequestService.cancel(id, payload) : myTaRequestService.cancelOt(id, payload),
+    onSuccess: () => toast.success('Đã hủy đơn làm thêm giờ.'),
+    onError: requestErrorToast('Không thể hủy đơn làm thêm giờ.'),
     onSettled: invalidate,
   });
 };
