@@ -172,6 +172,26 @@ public class TaLeaveRequestSqlIntegrationTests
         (await world.LeaveRead.GetLeaveTypeOptionsAsync(world.Employee)).Select(t => t.Id).Should().Contain(world.LeaveTypeId);
     }
 
+    [TaRequestDatabaseFact]
+    public async Task AnotherEmployee_SeesNeitherTheListNorTheDetail_OfSomeoneElsesRequest_ThroughSelfService()
+    {
+        await using var world = await World.CreateAsync();
+        // Đơn của quản lý (không có quản lý trực tiếp → không giao đích danh cho ai).
+        world.SignIn(world.ManagerUser);
+        var id = (await world.Leave.CreateMineAsync(new CreateMyTaLeaveRequestRequest { LeaveTypeId = world.LeaveTypeId, FromDate = Mon, ToDate = Mon, Unit = "Day" })).Data!.Id;
+        (await world.LeaveRead.GetMineAsync(new MyTaLeaveRequestQuery())).Items.Select(x => x.Id).Should().Equal(id);
+
+        // Một nhân viên khác cùng pháp nhân, có hồ sơ và tài khoản, không có quyền ta.*.
+        world.SignIn(world.EmployeeUser);
+
+        (await world.LeaveRead.GetMineAsync(new MyTaLeaveRequestQuery())).TotalItems.Should().Be(0);
+        (await world.LeaveRead.GetByIdAsync(id, TaRequestActor.Self)).Should().BeNull();
+        (await world.Inbox.GetInboxAsync()).Should().BeEmpty();
+        (await world.Leave.CancelAsync(id, TaRequestActor.Self, new TaRequestCancelRequest { RowVersionBase64 = "" })).ErrorCode.Should().Be("NOT_FOUND");
+        (await world.Leave.ApproveAsync(id, new TaRequestDecisionRequest { RowVersionBase64 = "" })).ErrorCode.Should().Be("FORBIDDEN");
+        (await world.ScalarAsync<string>("SELECT [Status] FROM [dbo].[Ta_LeaveRequests] WHERE [Id] = @id", new { id })).Should().Be("Submitted");
+    }
+
     // ------------------------------------------------------------------ Dữ liệu và service thật trên một transaction
 
     private sealed class World : IAsyncDisposable

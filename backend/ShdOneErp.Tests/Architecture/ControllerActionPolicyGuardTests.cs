@@ -24,10 +24,13 @@ public class ControllerActionPolicyGuardTests
     private const string Baseline = "controller-actions-without-permission-policy";
     private const string PermissionPolicyPrefix = "Permission:";
 
-    private const string TaSelfService =
-        "TA self-service (docs/hrm/TA_CORE_SPEC_V1.md section 6): no ta.* permission by decision; the service derives the employee from the "
-        + "account and the approval kernel enforces assignee-or-approve-permission; pinned by "
-        + "TaRequestsApiWiringTests.SelfServiceEndpoints_RequireSignIn_AndNeverAcceptAnEmployeeId";
+    // TA self-service (docs/hrm/TA_CORE_SPEC_V1.md section 6): no ta.* permission by decision. An action may be listed here only
+    // when the service restricts it to the caller's own data AND a test proves another user's request is refused; each entry
+    // names that test. No action accepts an employee id (TaRequestsApiWiringTests.SelfServiceEndpoints_RequireSignIn_AndNeverAcceptAnEmployeeId).
+    private const string TaOwn = "TA self-service, the employee comes from the account; another user's request is refused: ";
+    private const string TaDecide = "TA self-service, only the assigned approver or a holder of the type's approve permission decides; anyone else is refused: ";
+    private const string LeaveService = "TaRequestsLeaveServiceTests.";
+    private const string LeaveSql = "TaLeaveRequestSqlIntegrationTests.";
 
     /// <summary>
     /// Actions that any signed-in user may call, by a recorded decision. Key: <c>Controller.Action</c>.
@@ -40,16 +43,18 @@ public class ControllerActionPolicyGuardTests
         ["AuthController.Logout"] = "acts on the caller's own session: revokes the caller's own refresh token",
         ["EmployeeContactCardController.ByEmployee"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
         ["EmployeeContactCardController.ByUser"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
-        ["MyTaRequestsController.ApproveLeaveRequest"] = TaSelfService,
-        ["MyTaRequestsController.CancelMyLeaveRequest"] = TaSelfService,
-        ["MyTaRequestsController.CreateMyLeaveRequest"] = TaSelfService,
-        ["MyTaRequestsController.GetLeaveRequest"] = TaSelfService,
-        ["MyTaRequestsController.GetMyApprovals"] = TaSelfService,
-        ["MyTaRequestsController.GetMyLeaveRequests"] = TaSelfService,
-        ["MyTaRequestsController.GetMyLeaveTypeOptions"] = TaSelfService,
-        ["MyTaRequestsController.RejectLeaveRequest"] = TaSelfService,
-        ["MyTaRequestsController.SubmitMyLeaveRequest"] = TaSelfService,
-        ["MyTaRequestsController.UploadMyAttachment"] = TaSelfService,
+        ["MyTaRequestsController.ApproveLeaveRequest"] = TaDecide + LeaveService + "Approve_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
+        ["MyTaRequestsController.CancelMyLeaveRequest"] = TaOwn + LeaveService + "AnotherEmployee_CannotCancelSomeoneElsesRequest_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.CreateMyLeaveRequest"] = TaOwn + LeaveService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",
+        ["MyTaRequestsController.GetLeaveRequest"] = TaOwn + LeaveSql + "AnotherEmployee_SeesNeitherTheListNorTheDetail_OfSomeoneElsesRequest_ThroughSelfService",
+        ["MyTaRequestsController.GetMyApprovals"] = TaDecide + LeaveSql + "AnotherEmployee_SeesNeitherTheListNorTheDetail_OfSomeoneElsesRequest_ThroughSelfService",
+        ["MyTaRequestsController.GetMyLeaveRequests"] = TaOwn + LeaveSql + "AnotherEmployee_SeesNeitherTheListNorTheDetail_OfSomeoneElsesRequest_ThroughSelfService",
+        ["MyTaRequestsController.GetMyLeaveTypeOptions"] = "TA self-service, returns no request data: the leave types of the caller's own legal entity, nothing without an employee profile; "
+            + LeaveSql + "RequestWithoutAManager_GoesToTheApproversOfTheLegalEntity_AndLeaveTypeOptionsAreScoped",
+        ["MyTaRequestsController.RejectLeaveRequest"] = TaDecide + LeaveService + "Reject_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
+        ["MyTaRequestsController.SubmitMyLeaveRequest"] = TaOwn + LeaveService + "AnotherEmployee_CannotSubmitSomeoneElsesDraft_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.UploadMyAttachment"] = "TA self-service, the file is stored for the caller and only its uploader can attach it to a request: "
+            + LeaveService + "Create_Fails_WhenAnAttachmentWasUploadedByAnotherUser_OrForAnotherLegalEntity",
         ["UsersController.Lookup"] ="user picker; the SP fails closed; pinned by UserAccountApiWiringTests.UsersController_EveryActionGatedByIdentityUserPolicy_ExceptLookup",
     };
 
@@ -96,6 +101,23 @@ public class ControllerActionPolicyGuardTests
 
         silentlyPublic.Should().BeEmpty(
             "an action that is meant to be public says [AllowAnonymous]; every other action needs [Authorize] on it or on its controller");
+    }
+
+    /// <summary>A TA self-service entry is only as good as the test it cites: the cited test must exist.</summary>
+    [Fact]
+    public void EveryTaSelfServiceEntry_CitesATestThatExists()
+    {
+        var tests = typeof(ControllerActionPolicyGuardTests).Assembly.GetTypes()
+            .SelectMany(t => t.GetMethods().Select(m => $"{t.Name}.{m.Name}"))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var taEntries = SignedInOnlyByDesign.Where(e => e.Key.StartsWith("MyTa", StringComparison.Ordinal)).ToList();
+        taEntries.Should().NotBeEmpty();
+        foreach (var (action, reason) in taEntries)
+        {
+            var cited = reason[(reason.LastIndexOf(' ') + 1)..];
+            tests.Should().Contain(cited, $"{action} is signed-in only because of the test it cites");
+        }
     }
 
     [Fact]

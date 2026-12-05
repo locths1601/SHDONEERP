@@ -558,6 +558,65 @@ public class TaRequestsLeaveServiceTests
         started.DomainEvents.OfType<TaRequestCancelledAfterApprovalEvent>().Should().ContainSingle();
     }
 
+    // ------------------------------------------------------------------ Tự phục vụ chỉ chạm được dữ liệu của chính mình
+    // (căn cứ để các action của MyTaRequestsController nằm trong danh sách "chỉ cần đăng nhập" của ControllerActionPolicyGuardTests)
+
+    [Fact]
+    public async Task AnotherEmployee_CannotSubmitSomeoneElsesDraft_ThroughTheSelfServicePath()
+    {
+        var draft = await Service().CreateMineAsync(Days(Mon, Mon, _annual.Id, submit: false));
+        SignIn(_managerUser);
+
+        var result = await Service().SubmitAsync(draft.Data!.Id, TaRequestActor.Self, new TaRequestSubmitRequest { RowVersionBase64 = "" });
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+        (await Load(draft.Data.Id)).Status.Should().Be("Draft");
+        _c.WorkflowInstances.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Reject_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing()
+    {
+        var request = await SubmittedAsync(Mon, Tue);
+        SignIn(_strangerUser);
+
+        var result = await Service().RejectAsync(request.Id, Decision("Không đồng ý"));
+
+        result.ErrorCode.Should().Be("FORBIDDEN");
+        request.Status.Should().Be("Submitted");
+        (await Instance(request)).Status.Should().Be(WorkflowStatus.Pending);
+    }
+
+    [Fact]
+    public async Task Create_Fails_WhenAnAttachmentWasUploadedByAnotherUser_OrForAnotherLegalEntity()
+    {
+        var mine = AddAttachment(_employeeUser, _le);
+        var someoneElses = AddAttachment(_managerUser, _le);
+        var otherEntity = AddAttachment(_employeeUser, _otherLe);
+
+        var withForeign = Days(Mon, Mon, _annual.Id);
+        withForeign.AttachmentDocumentIds = new() { mine, someoneElses };
+        (await Service().CreateMineAsync(withForeign)).ErrorCode.Should().Be("INVALID_ATTACHMENT");
+
+        var withOtherEntity = Days(Mon, Mon, _annual.Id);
+        withOtherEntity.AttachmentDocumentIds = new() { otherEntity };
+        (await Service().CreateMineAsync(withOtherEntity)).ErrorCode.Should().Be("INVALID_ATTACHMENT");
+        _c.TaLeaveRequests.Should().BeEmpty();
+
+        var withOwn = Days(Mon, Mon, _annual.Id);
+        withOwn.AttachmentDocumentIds = new() { mine };
+        (await Service().CreateMineAsync(withOwn)).Success.Should().BeTrue();
+    }
+
+    private Guid AddAttachment(User owner, Guid legalEntityId)
+    {
+        var document = new Document(legalEntityId, "giay.pdf", TaRequestAttachmentService.DocumentType, DataClassification.Confidential, owner.Id,
+            $"ta/{Guid.NewGuid():N}.pdf", "giay.pdf", "application/pdf", 10, "sha");
+        _c.Documents.Add(document);
+        _c.SaveChanges();
+        return document.Id;
+    }
+
     private async Task<TaLeaveRequest> ApprovedAsync(DateOnly from, DateOnly to)
     {
         _schedule.EveryDayIsAWorkday = true;

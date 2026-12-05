@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
+using ShdOneErp.Application.Modules.Workflow.Interfaces;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 
 namespace ShdOneErp.Infrastructure.Extensions;
@@ -13,6 +14,8 @@ internal sealed class TaRequestsRegistration : ITaAreaRegistration
     {
         // Nhân duyệt (dùng chung mọi loại đơn)
         services.AddScoped<ITaApprovalKernel, TaApprovalKernel>();
+        // Engine workflow chung không chạm được instance của đơn TA: quyết định chỉ đi qua nhân duyệt.
+        services.AddSingleton<IWorkflowInstanceOwner, TaRequestWorkflowOwner>();
         services.AddScoped<ITaRequestAttachmentService, TaRequestAttachmentService>();
         services.AddScoped<ITaRequestScheduleReader, TaRequestReadService>();
         services.AddScoped<ITaRequestInboxReadService, TaRequestReadService>();
