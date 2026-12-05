@@ -11,6 +11,7 @@ namespace ShdOneErp.Tests.Domain;
 /// style 2 (hex) mà trả byte thô -> client nhận chuỗi rác. Tầng ghi luôn chờ Base64.
 /// Test quét định nghĩa MỚI NHẤT của từng SP trong database/migrations và cấm mẫu này.
 /// </summary>
+[Trait("Category", "Guard")]
 public class StoredProcedureRowVersionGuardTests
 {
     private static readonly Regex ProcHeader = new(@"CREATE\s+(?:OR\s+ALTER\s+)?PROCEDURE\s+(?:\[dbo\]\.)?\[?(\w+)\]?", RegexOptions.IgnoreCase);

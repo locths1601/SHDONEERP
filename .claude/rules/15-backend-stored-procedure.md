@@ -1,6 +1,8 @@
 ---
 description: Quy định viết và thực thi Stored Procedure cho Read-side
-globs: backend/**/*.cs, database/**/*.sql
+paths:
+  - "backend/**/*.cs"
+  - "database/**/*.sql"
 ---
 
 # 15 — BACKEND STORED PROCEDURE RULES

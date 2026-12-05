@@ -11,3 +11,7 @@
 
 database/migrations/*.sql text eol=lf
 database/scripts/*.sql  text eol=lf
+
+# Sh script run by git and the append-only lock of applied migrations: LF on every machine.
+scripts/hooks/* text eol=lf
+database/migrations.lock text eol=lf

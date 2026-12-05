@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { API_BASE_URL, apiClient } from '@/lib/apiClient';
-import { useAuthStore } from '@/stores/authStore';
+import { apiClient } from '@/lib/apiClient';
 import type { PagedData } from '@/types/api';
 import { hrmDate, todayIso } from '@/lib/hrmFormat';
 import type { StatusTone } from '@/components/common/StatusBadge';
@@ -275,14 +274,13 @@ export function fileNameFromDisposition(disposition: string | null | undefined):
 
 /**
  * Tải nội dung nhị phân từ API (đơn đính kèm, file mẫu).
- * `apiClient` chỉ đọc phong bì JSON nên chưa hỗ trợ blob — dùng cùng gốc API (`API_BASE_URL`) và token của phiên
- * đăng nhập (authStore); lỗi trả về phong bì `{ error: { message } }` được đọc ra thông báo thân thiện.
+ * Đi qua `apiClient.fetchRaw` (cùng token và cơ chế làm mới phiên với mọi request khác); lỗi trả về phong bì
+ * `{ error: { message } }` được đọc ra thông báo thân thiện.
  */
 export async function fetchApiBlob(path: string): Promise<{ blob: Blob; fileName: string | null }> {
-  const token = useAuthStore.getState().accessToken;
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    res = await apiClient.fetchRaw(path);
   } catch {
     throw new Error('Không thể kết nối đến máy chủ. Vui lòng thử lại.');
   }

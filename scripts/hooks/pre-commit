@@ -1,0 +1,60 @@
+#!/bin/sh
+# Pre-commit hook of SHD OneERP: the fast part of check.ps1 (build + rule guards, typecheck) for the
+# sides the commit touches, plus two checks on the staged change itself.
+#
+# Turn it on once per clone (it then applies to every worktree whose checkout contains this file):
+#     git config core.hooksPath scripts/hooks
+#
+# It checks the working tree, so a file that is edited but not staged is checked as edited.
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+staged=$(git diff --cached --name-only --diff-filter=ACMRD)
+[ -z "$staged" ] && exit 0
+
+fail=0
+
+# 1. A guard baseline lists known violations and only shrinks. More entries than in HEAD = someone
+#    listed a new violation instead of fixing it. (A new baseline file ships with a new guard: allowed.)
+entries() { grep -v '^[[:space:]]*#' | grep -c '[^[:space:]]'; }
+for file in $(printf '%s\n' "$staged" | grep -E '/[Bb]aselines/[^/]+\.txt$'); do
+    git cat-file -e "HEAD:$file" 2>/dev/null || continue
+    git cat-file -e ":$file" 2>/dev/null || continue
+    before=$(git show "HEAD:$file" | entries)
+    after=$(git show ":$file" | entries)
+    if [ "$after" -gt "$before" ]; then
+        echo "pre-commit: $file grew from $before to $after entries."
+        echo "            A baseline only shrinks: fix the new violation instead of listing it."
+        fail=1
+    fi
+done
+
+# 2. database/migrations.lock is append-only: a line that was there stays as it was.
+if printf '%s\n' "$staged" | grep -qx 'database/migrations.lock' && git cat-file -e HEAD:database/migrations.lock 2>/dev/null; then
+    if git diff --cached -U0 -- database/migrations.lock | grep -q '^-[^-]'; then
+        echo "pre-commit: database/migrations.lock lost or changed a line. Locked migrations are immutable (rule 10)."
+        fail=1
+    fi
+fi
+
+# 3. The fast part of the check command, for the sides this commit touches.
+sides=""
+if printf '%s\n' "$staged" | grep -qE '^(backend/|database/|scripts/|\.claude/|\.agents/|check\.ps1$|AGENTS\.md$|CLAUDE\.md$|CODING_STANDARDS\.md$)'; then
+    sides="$sides -Backend"
+fi
+if printf '%s\n' "$staged" | grep -q '^frontend/'; then
+    sides="$sides -Frontend"
+fi
+
+if [ -n "$sides" ]; then
+    # -TempArtifacts: the build must not collide with an API running from this checkout's bin folder.
+    # shellcheck disable=SC2086
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root/check.ps1" -Fast -TempArtifacts $sides || fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+    echo "pre-commit: commit stopped. Fix what is reported above and commit again."
+    exit 1
+fi
+exit 0

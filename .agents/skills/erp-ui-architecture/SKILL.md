@@ -10,10 +10,10 @@ description: >-
 # ERP UI Architecture & Workspace Layout
 
 ## Source of Truth & `.claude/rules` Mapping
-Before scaffolding or refactoring any layout in this repository, read and enforce these authoritative rules (`.claude/rules/*.mdc` always take precedence if updated):
-- **`.claude/rules/00-stack-reality.mdc`** (§3): React 18, TypeScript strict, Vite, Tailwind CSS, Lucide React, Radix UI / shadcn primitives, TanStack Query, Zustand.
-- **`.claude/rules/20-frontend-component-rules.mdc`** (§1 Shared Components First, §2 Module-First `frontend/src/features/{module}/`, §4 `frontend/src/lib/controlSize.ts` tokens & `SideDrawer` 70%/100% scale).
-- **`.claude/rules/25-ui-ux-experience.mdc`** (§3 Vietnamese + Light/Dark, §4 Full-Width Workspace & Vertical Real Estate, §5 4-Viewport Matrix, `short:` & `max-*` Tailwind variants in `frontend/tailwind.config.js`, `useMediaQuery` / `useIsDesktopLayout`).
+Before scaffolding or refactoring any layout in this repository, read and enforce these authoritative rules (`.claude/rules/*.md` always take precedence if updated):
+- **`.claude/rules/00-stack-reality.md`** (§3): React 18, TypeScript strict, Vite, Tailwind CSS, Lucide React, Radix UI / shadcn primitives, TanStack Query, Zustand.
+- **`.claude/rules/20-frontend-component-rules.md`** (§1 Shared Components First, §2 Module-First `frontend/src/features/{module}/`, §4 `frontend/src/lib/controlSize.ts` tokens & `SideDrawer` 70%/100% scale).
+- **`.claude/rules/25-ui-ux-experience.md`** (§3 Vietnamese + Light/Dark, §4 Full-Width Workspace & Vertical Real Estate, §5 4-Viewport Matrix, `short:` & `max-*` Tailwind variants in `frontend/tailwind.config.js`, `useMediaQuery` / `useIsDesktopLayout`).
 - **Design reference**: `docs/07_UI_UX_STANDARDS.md` (Deep Navy / Slate Blue + Neutral Gray palette, Light/Dark).
 - **Concrete workspace files to reuse**: `frontend/src/components/common/{PageContainer,Card,Modal,SideDrawer,ConfirmDialog,ErrorBoundary}.tsx`, `frontend/src/lib/controlSize.ts` (`CONTROL_HEIGHT`, `CONTROL_RADIUS`, `FIELD_LABEL`, `FIELD_HELP`, `FIELD_ERROR`, `FORM_GRID`, `FORM_SECTION`), `frontend/src/stores/drawerScaleStore.ts`, `frontend/src/hooks/useMediaQuery.ts`.
 
