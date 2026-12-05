@@ -31,9 +31,6 @@ public class TaGoldenCatalogue
         var pending = new Dictionary<string, string>();
         void Owned(string ticket, params string[] ids) { foreach (var id in ids) pending.Add(id, ticket); }
 
-        Owned("T20", "G5", "G6", "L1", "L2", "L3", "L4", "L5", "M7");
-        Owned("T20/T25", "C-PF-L", "H4");
-        Owned("T23", "G7", "G7b", "G12", "G13", "L6", "MW1");
         Owned("T25", "G8", "G9", "G10-ot", "G15", "G15b", "G15c", "G20", "H6", "N3", "OTB1", "OTB2", "OTB3", "OTA", "OTC", "OTD");
         Owned("T27", "G3");
         return pending;

@@ -3,6 +3,8 @@ import { downloadApiFile } from '@/features/hrm-offboarding/api';
 import type { PagedData } from '@/types/api';
 import type {
   AddTaManualLogRequest,
+  MyTaAttendance,
+  MyTaAttendanceQuery,
   SaveTaEmployeeTimeProfileRequest,
   TaAttendanceLogQuery,
   TaAttendanceLogRow,
@@ -12,6 +14,7 @@ import type {
   TaLogImportBatchRow,
   TaLogImportCommitResult,
   TaLogImportPreview,
+  TaWebCheckInResult,
   VoidTaAttendanceLogRequest,
 } from '../types';
 import { LOG_IMPORT_TEMPLATE_NAME } from '../constants';
@@ -55,4 +58,19 @@ export const taLogService = {
 
   /** Lịch sử nhập log, mới nhất trước — trong các pháp nhân người dùng được nhập. */
   listImportBatches: (q: TaLogImportBatchQuery) => apiClient.get<PagedData<TaLogImportBatchRow>>(`${IMPORT_URL}/batches`, { ...q }),
+};
+
+/**
+ * "Công của tôi" — tự phục vụ (T07), không cần quyền `ta.*`. Không hàm nào nhận mã nhân viên: máy chủ suy ra nhân viên từ
+ * tài khoản đăng nhập.
+ */
+export const myTaAttendanceService = {
+  /** Lịch, công đã tính và log của chính tôi; bỏ trống ngày = tháng hiện tại (giờ pháp nhân). */
+  getMine: (q: MyTaAttendanceQuery) => apiClient.get<MyTaAttendance>('/me/ta/attendance', { ...q }),
+
+  /**
+   * Chấm công trên web lúc này — KHÔNG có thân request (giờ là giờ máy chủ). Bấm lần hai trong cùng phút → 409 DUPLICATE_LOG;
+   * hồ sơ không cho phép → 400 WEB_CHECK_IN_NOT_ALLOWED; chưa gắn nhân viên → 400 NO_EMPLOYEE_PROFILE.
+   */
+  checkIn: () => apiClient.post<TaWebCheckInResult>('/me/ta/check-in'),
 };

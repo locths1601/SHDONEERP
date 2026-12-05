@@ -9,7 +9,7 @@ namespace ShdOneErp.Infrastructure.Services.Ta;
 /// <summary>
 /// Worker nền tính lại bảng công (T17) — cùng khuôn với các job nền khác (<c>HrmScheduledStatusHostedService</c>): vòng lặp,
 /// mỗi lần chạy một scope DI riêng, cấu hình bằng cờ.
-///  - Mỗi nhịp: đánh dấu Failed các lần chạy kẹt ở Running quá <c>Ta:CalcRunWorker:StaleRunMinutes</c> (mặc định 60), rồi xử lý
+///  - Mỗi nhịp: gộp thay đổi log đang chờ thành lần chạy LogChanged (T18, <see cref="ITaLogChangeRecalc"/>), đánh dấu Failed các lần chạy kẹt ở Running quá <c>Ta:CalcRunWorker:StaleRunMinutes</c> (mặc định 60), rồi xử lý
 ///    lần lượt các lần chạy đang chờ cho tới khi hết; nghỉ <c>Ta:CalcRunWorker:IntervalSeconds</c> (mặc định 5) giữa hai nhịp.
 ///  - Tắt bằng <c>Ta:CalcRunWorker:Enabled=false</c> (không đăng ký — <c>TaTimecardRegistration</c>): lần chạy
 ///    vẫn được xếp hàng và chờ tới khi một instance có bật worker nhận.
@@ -44,6 +44,10 @@ public sealed class TaCalcRunHostedService : BackgroundService
         {
             try
             {
+                // T18: gộp thay đổi log đang chờ (ghi bởi handler outbox) thành lần chạy LogChanged trước khi xử lý hàng đợi.
+                using (var scope = _scopeFactory.CreateScope())
+                    await scope.ServiceProvider.GetRequiredService<ITaLogChangeRecalc>().QueuePendingRunsAsync(stoppingToken);
+
                 using (var scope = _scopeFactory.CreateScope())
                     await scope.ServiceProvider.GetRequiredService<ITaCalcRunProcessor>().FailStaleRunsAsync(_staleAfter, stoppingToken);
 

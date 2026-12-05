@@ -14,6 +14,12 @@ public interface ITaLogsReadService
 
     /// <summary>Lịch sử nhập log từ tệp, mới nhất trước. Phạm vi: pháp nhân mà người dùng có <c>ta.log.import</c> (không phải quyền xem).</summary>
     Task<PagedResult<TaLogImportBatchRowDto>> GetImportBatchesAsync(TaLogImportBatchQuery query, CancellationToken ct = default);
+
+    /// <summary>
+    /// "Công của tôi" — tự phục vụ, không cần quyền <c>ta.*</c>: thủ tục suy ra nhân viên từ tài khoản đăng nhập (không nhận mã
+    /// nhân viên) nên chỉ trả dữ liệu của chính người gọi. Tài khoản chưa gắn nhân viên / bị khoá → <c>Employee = null</c>, không ngày, không log.
+    /// </summary>
+    Task<MyTaAttendanceDto> GetMineAsync(MyTaAttendanceQuery query, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -46,6 +52,21 @@ public interface ITaLogsWriteService
     /// <c>CONCURRENCY_CONFLICT</c> (log đã được hủy trước đó).
     /// </summary>
     Task<Result> VoidAsync(Guid logId, VoidTaAttendanceLogRequest request, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Nhân viên tự chấm công trên web ("Công của tôi", T07). Không cần quyền <c>ta.*</c> (spec §6, tự phục vụ): nhân viên LUÔN
+/// suy ra từ tài khoản đăng nhập (lời gọi không có tham số nào chỉ tới nhân viên) và hồ sơ chấm công phải bật
+/// <c>WebCheckInAllowed</c>. Không giới hạn mạng / IP (Q-WEB, TBD – default applied).
+/// </summary>
+public interface ITaLogsCheckInService
+{
+    /// <summary>
+    /// Ghi một log nguồn "Web" lúc này (giờ máy chủ đổi sang giờ địa phương của pháp nhân, cắt về phút). Lỗi:
+    /// <c>UNAUTHORIZED</c>, <c>NO_EMPLOYEE_PROFILE</c>, <c>WEB_CHECK_IN_NOT_ALLOWED</c>, <c>DUPLICATE_LOG</c> (đã có log còn
+    /// hiệu lực đúng phút đó — bấm hai lần).
+    /// </summary>
+    Task<Result<TaWebCheckInResultDto>> CheckInAsync(CancellationToken ct = default);
 }
 
 /// <summary>

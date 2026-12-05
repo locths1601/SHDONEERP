@@ -201,3 +201,79 @@ export interface TaLogImportBatchQuery {
   pageNumber: number;
   pageSize: number;
 }
+
+// ---------------------------------------------------------------- "Công của tôi" + chấm công web (T07)
+
+/** GET /me/ta/attendance. Cả hai ngày hoặc không ngày nào (= tháng hiện tại); tối đa 62 ngày. Không có mã nhân viên. */
+export interface MyTaAttendanceQuery {
+  /** "yyyy-MM-dd", tính cả hai đầu. */
+  fromDate?: string;
+  toDate?: string;
+}
+
+/** Nhân viên gắn với tài khoản đăng nhập + công tắc của hồ sơ chấm công. */
+export interface MyTaAttendanceEmployee {
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string | null;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  /** Chưa có hồ sơ chấm công = không được chấm trên web. */
+  hasProfile: boolean;
+  webCheckInAllowed: boolean;
+  isAttendanceExempt: boolean;
+}
+
+/** Một ngày: lịch đã resolve + công đã tính (giá trị hiệu lực, sau sửa tay) nếu ngày đã được tính. */
+export interface MyTaAttendanceDay {
+  /** "2026-12-01T00:00:00". */
+  workDate: string;
+  hasEmployment: boolean;
+  /** null = chưa có lịch. */
+  dayType: 'Workday' | 'Weekend' | 'Holiday' | null;
+  shiftCode: string | null;
+  shiftName: string | null;
+  startOffsetMinutes: number | null;
+  endOffsetMinutes: number | null;
+  holidayName: string | null;
+  isCompensatoryWorkingDay: boolean;
+  isCalculated: boolean;
+  calculationStatus: string | null;
+  /** Giờ địa phương không múi giờ. */
+  firstIn: string | null;
+  lastOut: string | null;
+  recognizedCardCount: number | null;
+  lateMinutes: number | null;
+  earlyMinutes: number | null;
+}
+
+export interface MyTaAttendanceLog {
+  id: string;
+  /** Giờ địa phương của pháp nhân, tới phút, KHÔNG kèm múi giờ. Không đưa qua `new Date()`. */
+  logTime: string;
+  source: TaLogSource;
+  status: TaLogStatus;
+  isOutOfZone: boolean;
+  deviceName: string | null;
+  voidReason: string | null;
+}
+
+export interface MyTaAttendance {
+  /** Hôm nay theo giờ của pháp nhân, "yyyy-MM-dd" — không lấy từ đồng hồ trình duyệt. */
+  today: string;
+  /** Giờ địa phương của pháp nhân lúc đọc, "yyyy-MM-ddTHH:mm:00". */
+  now: string;
+  fromDate: string;
+  toDate: string;
+  /** null = tài khoản chưa gắn hồ sơ nhân sự. */
+  employee: MyTaAttendanceEmployee | null;
+  days: MyTaAttendanceDay[];
+  /** Kể cả log đã hủy, giờ tăng dần. */
+  logs: MyTaAttendanceLog[];
+}
+
+/** POST /me/ta/check-in — không có thân request. */
+export interface TaWebCheckInResult {
+  logId: string;
+  logTime: string;
+}

@@ -36,7 +36,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T04](issues/04-attendance-profiles.md) | Attendance profiles | TA-2 | logs | T01, T02, E01, E02 | done `26b7d65` |
 | [T05](issues/05-log-list-manual-add-void.md) | Log list, manual add, void | TA-2 | logs | T04 | done `f3c53a9` |
 | [T06](issues/06-log-import.md) | Log import (Excel/CSV preview + commit) | TA-2 | logs | T05 | done `26a4bf8` |
-| [T07](issues/07-web-check-in-my-attendance.md) | Web check-in and "Công của tôi" shell | TA-2 | logs | T05 | ready-for-agent |
+| [T07](issues/07-web-check-in-my-attendance.md) | Web check-in and "Công của tôi" shell | TA-2 | logs | T05 | done `a22046c` |
 | [T08](issues/08-devices-device-push-api.md) | Devices and device push API | TA-2 | logs | T05 | ready-for-agent |
 | [T09](issues/09-log-export.md) | Log export | TA-2 | logs | T05 | ready-for-agent |
 | [T10](issues/10-daily-override-excel-import.md) | Daily-override Excel import | TA-2 | schedule | T01, T02, E01, E02 | done `ced9bcd` |
@@ -47,13 +47,13 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T15](issues/15-engine-holiday-cong-le.md) | Engine: holiday and "công lễ" | TA-3 | engine-sql | T13 | done `73f0881` |
 | [T16](issues/16-timecard-grid-day-drawer.md) | Monthly timecard grid and day drawer | TA-3 | timecard | T11 | done `378ba59` |
 | [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | done `eb320ca` |
-| [T18](issues/18-recalculate-when-logs-change.md) | Recalculate when logs change | TA-3 | timecard | T17, T05 | ready-for-agent |
+| [T18](issues/18-recalculate-when-logs-change.md) | Recalculate when logs change | TA-3 | timecard | T17, T05 | done `3004b44` |
 | [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | done `15f54c4` |
-| [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | ready-for-agent |
+| [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | done `cdf1b44` |
 | [T21](issues/21-leave-balance-mvp.md) | Leave balance MVP | TA-4 | balance | T19 | done `91fa849` |
 | [T22](issues/22-mission-request.md) | Mission request | TA-4 | requests | T19 | done `4eb1808` |
-| [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | ready-for-agent |
-| [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | ready-for-agent |
+| [T23](issues/23-engine-mission-overlay.md) | Engine: mission overlay | TA-4 | engine-sql | T22, T20 | done `4785245` |
+| [T24](issues/24-ot-request.md) | OT request | TA-4 | requests | T19 | done `762b2e9` |
 | [T25](issues/25-engine-ot-phase.md) | Engine: OT phase | TA-4 | engine-sql | T24, T23, T14, T15 | ready-for-agent |
 | [T26](issues/26-comp-off-ledger.md) | Comp-off ledger | TA-4 | balance | T25, T21 | ready-for-agent |
 | [T27](issues/27-late-early-request-engine-threshold.md) | Late/early request + threshold shift in engine | TA-4 | requests + engine-sql | T19, T20 | ready-for-agent |

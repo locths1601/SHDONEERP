@@ -2,14 +2,15 @@ import type { Column } from '@/components/common';
 import { StatusBadge } from '@/components/common';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { formatUtcDateTime } from '@/lib/utils';
-import { MISSION_KIND_LABELS, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS } from '../constants';
-import type { MyTaRequestListItem, TaLeaveUnit, TaMissionKind, TaMissionRequestListItem, TaMissionUnit, TaRequestStatus } from '../types';
+import { MISSION_KIND_LABELS, OT_COMPENSATION_LABELS, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS, REQUEST_TYPE_TONES } from '../constants';
+import type { MyTaRequestListItem, TaLeaveUnit, TaMissionKind, TaMissionRequestListItem, TaMissionUnit, TaOtCompensation, TaRequestStatus } from '../types';
 import { formatLeaveRange, formatLeaveTotal } from '../utils/leave';
 import { formatMinutes, formatMissionCost, formatMissionRange, formatMissionTotal } from '../utils/mission';
+import { formatOtRange } from '../utils/ot';
 import { RequestStatusBadge } from './RequestStatusBadge';
 
-const dash = <span className="text-xs text-slate-400 dark:text-slate-500">—</span>;
-const cell = 'whitespace-nowrap text-xs tabular-nums text-slate-700 dark:text-slate-200';
+export const dash = <span className="text-xs text-slate-400 dark:text-slate-500">—</span>;
+export const cell = 'whitespace-nowrap text-xs tabular-nums text-slate-700 dark:text-slate-200';
 
 interface Handled {
   status: TaRequestStatus;
@@ -26,7 +27,7 @@ const handlerOf = (r: Handled): { userId: string | null; name: string } | null =
   return null;
 };
 
-const handlerColumn = <T extends Handled>(): Column<T> => ({
+export const handlerColumn = <T extends Handled>(): Column<T> => ({
   key: 'handler',
   header: 'Người duyệt',
   sortable: false,
@@ -43,7 +44,7 @@ const handlerColumn = <T extends Handled>(): Column<T> => ({
   },
 });
 
-const statusColumn = <T extends { status: TaRequestStatus }>(): Column<T> => ({
+export const statusColumn = <T extends { status: TaRequestStatus }>(): Column<T> => ({
   key: 'status',
   header: 'Trạng thái',
   width: '120px',
@@ -51,7 +52,7 @@ const statusColumn = <T extends { status: TaRequestStatus }>(): Column<T> => ({
   render: (r) => <RequestStatusBadge status={r.status} />,
 });
 
-const submittedColumn = <T extends { submittedAtUtc: string | null }>(): Column<T> => ({
+export const submittedColumn = <T extends { submittedAtUtc: string | null }>(): Column<T> => ({
   key: 'submittedAt',
   header: 'Gửi lúc',
   width: '150px',
@@ -59,7 +60,7 @@ const submittedColumn = <T extends { submittedAtUtc: string | null }>(): Column<
   render: (r) => (r.submittedAtUtc ? <span className="whitespace-nowrap text-xs tabular-nums text-slate-600 dark:text-slate-300">{formatUtcDateTime(r.submittedAtUtc)}</span> : dash),
 });
 
-const textColumn = <T,>(key: string, header: string, value: (r: T) => string | null, minWidth = '160px'): Column<T> => ({
+export const textColumn = <T,>(key: string, header: string, value: (r: T) => string | null, minWidth = '160px'): Column<T> => ({
   key,
   header,
   sortable: false,
@@ -119,23 +120,27 @@ export function missionRequestColumns(): Column<TaMissionRequestListItem>[] {
   ];
 }
 
-// ------------------------------------------------------------------ "Đơn của tôi": đơn nghỉ + đơn công tác chung một lưới
+// ------------------------------------------------------------------ "Đơn của tôi": đơn nghỉ + công tác + làm thêm giờ chung một lưới
 
-/** Nội dung chính của một đơn: tên loại nghỉ, hoặc loại công tác kèm địa điểm. */
-export const myRequestTitle = (r: MyTaRequestListItem): string =>
-  r.requestType === 'Mission'
-    ? [MISSION_KIND_LABELS[r.title as TaMissionKind] ?? r.title, r.place].filter(Boolean).join(' · ')
-    : (r.title ?? '');
+/** Nội dung chính của một đơn: tên loại nghỉ, loại công tác kèm địa điểm, hoặc "Làm thêm giờ · hình thức". */
+export const myRequestTitle = (r: MyTaRequestListItem): string => {
+  if (r.requestType === 'Mission') return [MISSION_KIND_LABELS[r.title as TaMissionKind] ?? r.title, r.place].filter(Boolean).join(' · ');
+  if (r.requestType === 'Ot') return `Làm thêm giờ · ${OT_COMPENSATION_LABELS[r.title as TaOtCompensation] ?? r.title ?? ''}`;
+  return r.title ?? '';
+};
 
-export const myRequestRange = (r: MyTaRequestListItem): string =>
-  r.requestType === 'Mission'
-    ? formatMissionRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaMissionUnit | null, startAt: r.startAt, endAt: r.endAt })
-    : formatLeaveRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaLeaveUnit | null, halfDaySession: r.halfDaySession });
+export const myRequestRange = (r: MyTaRequestListItem): string => {
+  if (r.requestType === 'Mission')
+    return formatMissionRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaMissionUnit | null, startAt: r.startAt, endAt: r.endAt });
+  if (r.requestType === 'Ot') return formatOtRange({ workDate: r.fromDate, mode: r.unit, startAt: r.startAt, endAt: r.endAt, requestedMinutes: r.totalMinutes });
+  return formatLeaveRange({ fromDate: r.fromDate, toDate: r.toDate, unit: r.unit as TaLeaveUnit | null, halfDaySession: r.halfDaySession });
+};
 
-export const myRequestTotal = (r: MyTaRequestListItem): string =>
-  r.requestType === 'Mission'
-    ? formatMissionTotal(r.unit as TaMissionUnit | null, r.totalMinutes, r.dayCount)
-    : formatLeaveTotal(r.totalDays, r.totalMinutes, r.unit as TaLeaveUnit | null);
+export const myRequestTotal = (r: MyTaRequestListItem): string => {
+  if (r.requestType === 'Mission') return formatMissionTotal(r.unit as TaMissionUnit | null, r.totalMinutes, r.dayCount);
+  if (r.requestType === 'Ot') return formatMinutes(r.totalMinutes);
+  return formatLeaveTotal(r.totalDays, r.totalMinutes, r.unit as TaLeaveUnit | null);
+};
 
 /** Cột của lưới "Đơn của tôi" (sp_Ta_Request_GetMine). */
 export function myRequestColumns(): Column<MyTaRequestListItem>[] {
@@ -146,7 +151,7 @@ export function myRequestColumns(): Column<MyTaRequestListItem>[] {
       width: '130px',
       sortable: false,
       accessorFn: (r) => REQUEST_TYPE_LABELS[r.requestType] ?? r.requestType,
-      render: (r) => <StatusBadge status={r.requestType} label={REQUEST_TYPE_LABELS[r.requestType] ?? r.requestType} tone={r.requestType === 'Mission' ? 'purple' : 'info'} size="sm" />,
+      render: (r) => <StatusBadge status={r.requestType} label={REQUEST_TYPE_LABELS[r.requestType] ?? r.requestType} tone={REQUEST_TYPE_TONES[r.requestType] ?? 'info'} size="sm" />,
     },
     textColumn<MyTaRequestListItem>('title', 'Nội dung', myRequestTitle, '200px'),
     {

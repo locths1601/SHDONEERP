@@ -33,9 +33,13 @@ public interface ITaCalcRunQueue
 {
     /// <param name="trigger">Nightly | RequestApproved | LogChanged (Manual dành cho HR, đi qua <see cref="ITaCalcRunService"/>).</param>
     /// <param name="employeeIds">null = cả pháp nhân; có giá trị = đúng các nhân viên đó (không được rỗng).</param>
+    /// <param name="runId">
+    /// Id cố định cho lần chạy theo sự kiện (T20): đã có lần chạy mang Id này thì KHÔNG xếp hàng thêm và trả Id đó — xử lý lại cùng
+    /// một sự kiện không tạo lần chạy thứ hai. null = Id mới.
+    /// </param>
     /// <returns>Id của lần chạy vừa xếp hàng (chưa SaveChanges bên ngoài — hàm tự lưu).</returns>
     Task<Guid> EnqueueSystemRunAsync(string trigger, Guid legalEntityId, IReadOnlyCollection<Guid>? employeeIds, DateOnly fromDate, DateOnly toDate,
-        CancellationToken ct = default);
+        Guid? runId = null, CancellationToken ct = default);
 }
 
 /// <summary>Worker nền: nhận và xử lý lần chạy đang chờ. Mỗi lần chạy chỉ được nhận MỘT lần, kể cả khi nhiều instance cùng chạy.</summary>
