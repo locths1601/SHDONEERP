@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CalendarRange, ClipboardCheck, RotateCcw, Users } from 'lucide-react';
-import { Button, EmptyState, QueryErrorState, StatusBadge, TableSkeleton } from '@/components/common';
+import { AlertTriangle, ClipboardCheck, Loader2, RotateCcw, UserMinus, Users } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button, ConfirmDialog, EmptyState, QueryErrorState, StatusBadge, TableSkeleton } from '@/components/common';
 import { BaseDataGrid, type CellChange, type DataGridColumn } from '@/components/common/datagrid/index';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { cn } from '@/lib/utils';
-import { TaMutationBanner, asTaApiError, isTaConcurrencyConflict } from '../../shared';
+import { TaMutationBanner, asTaApiError, isTaConcurrencyConflict, toIsoDate } from '../../shared';
 import { MAX_BULK_EMPLOYEES } from '../constants';
 import {
   useCommitTaOverrideImportRows,
+  useLoadTaGridEntryRoster,
   usePreviewTaOverrideImportRows,
   useTaOverrideGridRoster,
   useTaOverrideImportPatterns,
@@ -21,20 +23,33 @@ import {
   cellKey,
   changedCells,
   dayColumnWidth,
+  describeGridAddResult,
+  dropEdits,
   editsSignature,
   gridBaseValues,
   gridDateColumns,
+  gridRangeError,
+  gridRangeLabel,
+  mergeGridBase,
+  mergeGridMembers,
   normalizePatternCode,
   patternOptionsFor,
   previewErrorsByCell,
+  pruneEdits,
+  sameGridRange,
+  toGridMember,
   toImportRows,
   type GridCellError,
   type GridEdits,
+  type GridEntryMember,
+  type GridEntryRange,
   type GridEntryRow,
   type GridEntryScope,
   type GridPatternOption,
   type GridSentCell,
 } from '../utils/gridEntry';
+import { GridEntryAddEmployees, type GridEntryAddRequest } from './GridEntryAddEmployees';
+import { GridEntryRangeControl } from './GridEntryRangeControl';
 
 interface Props {
   scope: GridEntryScope;
@@ -55,6 +70,18 @@ interface CheckedEdits {
   result: TaOverrideImportPreview;
 }
 
+/** Khoảng ngày, nhân viên trên lưới (thứ tự dòng) và mã mẫu ngày đang có của từng ô đã nạp. */
+interface GridWorkspace {
+  range: GridEntryRange;
+  members: GridEntryMember[];
+  base: Map<string, string>;
+}
+
+/** Thay đổi sẽ bỏ ô đã sửa: chờ người dùng xác nhận. */
+type PendingChange =
+  | { kind: 'range'; range: GridEntryRange; dropped: number }
+  | { kind: 'remove'; employeeIds: string[]; dropped: number };
+
 const NO_ROWS: TaRosterRow[] = [];
 const CLEAR_HINT = 'Xoá ô = giữ nguyên mẫu ngày đang có (không xoá đổi ca). Muốn xoá đổi ca, dùng tab "Đổi ca theo ngày".';
 
@@ -63,23 +90,40 @@ const CLEAR_HINT = 'Xoá ô = giữ nguyên mẫu ngày đang có (không xoá �
  * đang có. Người dùng sửa như Excel (gõ / chọn / dán từ Excel / kéo điền / hoàn tác); chỉ các ô đã đổi được gửi đi.
  * "Kiểm tra" gọi `rows/preview` (lỗi hiện ngay trên ô), "Lưu" gọi `rows/commit` và chỉ bật sau một lần kiểm tra sạch
  * của đúng các ô đang sửa. Quyền `ta.schedule.import` (máy chủ kiểm lại theo pháp nhân của từng nhân viên).
+ *
+ * T40: ngay trong lưới, đổi khoảng ngày (≤ 31 ngày) và thêm / bớt nhân viên (tối đa `MAX_BULK_EMPLOYEES`). Ô đã sửa còn
+ * thấy được giữ nguyên; thay đổi làm mất ô đã sửa thì hỏi trước; mọi thay đổi ngày / nhân viên buộc "Kiểm tra" lại.
+ * Dòng mới và ngày mới được nạp sẵn bằng một lần đọc bảng phân ca theo danh sách nhân viên (`employeeIds`).
  */
 export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyChange, onCancel, onSaved }) => {
-  const { filter, periodLabel } = scope;
+  const { filter } = scope;
   const roster = useTaOverrideGridRoster(filter, MAX_BULK_EMPLOYEES);
   const patterns = useTaOverrideImportPatterns();
   const preview = usePreviewTaOverrideImportRows();
   const commit = useCommitTaOverrideImportRows();
+  const loader = useLoadTaGridEntryRoster();
   const gridHostRef = useRef<HTMLDivElement>(null);
+  const today = toIsoDate(new Date());
 
   const [edits, setEdits] = useState<GridEdits>({});
   const [checked, setChecked] = useState<CheckedEdits | null>(null);
+  /** Khoảng ngày / nhân viên / lịch đã nạp sau lần đổi đầu tiên; trước đó lấy thẳng từ bảng phân ca lúc mở (T39). */
+  const [changed, setChanged] = useState<GridWorkspace | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
 
-  const rosterRows = roster.data?.rows ?? NO_ROWS;
-  const dateColumns = useMemo(() => gridDateColumns(filter), [filter]);
+  const initialRows = roster.data?.rows ?? NO_ROWS;
+  const opened = useMemo<GridWorkspace>(
+    () => ({ range: { from: filter.from, to: filter.to }, members: initialRows.map(toGridMember), base: gridBaseValues(initialRows) }),
+    [filter.from, filter.to, initialRows]
+  );
+  const workspace = changed ?? opened;
+  const { range, members, base } = workspace;
+  const periodLabel = gridRangeLabel(range);
+
+  const dateColumns = useMemo(() => gridDateColumns(range), [range]);
   const dates = useMemo(() => dateColumns.map((c) => c.date), [dateColumns]);
-  const base = useMemo(() => gridBaseValues(rosterRows), [rosterRows]);
-  const rows = useMemo(() => buildGridRows(rosterRows, dates, base, edits), [rosterRows, dates, base, edits]);
+  const rows = useMemo(() => buildGridRows(members, dates, base, edits), [members, dates, base, edits]);
   const sent = useMemo(() => changedCells(rows, dates, edits), [rows, dates, edits]);
   const signature = useMemo(() => editsSignature(sent), [sent]);
   const changedCount = sent.length;
@@ -99,16 +143,114 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
   }, [checked, edits]);
   const errorByKey = useMemo(() => new Map(cellErrors.map((e) => [e.key, e])), [cellErrors]);
 
-  const busy = preview.isPending || commit.isPending;
+  const busy = preview.isPending || commit.isPending || loader.isPending;
   const canSave = Boolean(current?.result.canCommit) && dirty && !busy;
 
   // ---------------------------------------------------------------- Danh sách chọn theo pháp nhân của nhân viên
   const optionsByLegalEntity = useMemo(() => {
     const cache = new Map<string, GridPatternOption[]>();
-    for (const r of rosterRows)
+    for (const r of members)
       if (!cache.has(r.legalEntityId)) cache.set(r.legalEntityId, patternOptionsFor(patterns.data ?? [], r.legalEntityId));
     return cache;
-  }, [rosterRows, patterns.data]);
+  }, [members, patterns.data]);
+
+  // ---------------------------------------------------------------- Đổi khoảng ngày / thêm / bớt nhân viên (T40)
+  /** Mọi thay đổi ngày hay nhân viên làm bản kiểm tra cũ hết hiệu lực: phải "Kiểm tra" lại trước khi "Lưu". */
+  const invalidateCheck = () => {
+    setChecked(null);
+    preview.reset();
+    commit.reset();
+  };
+
+  const applyRange = (next: GridEntryRange) => {
+    const keep = (_: string, date: string) => date >= next.from && date <= next.to;
+    const ids = members.map((m) => m.employeeId);
+    const finish = (rows: readonly TaRosterRow[]) => {
+      const nextBase = mergeGridBase(base, rows);
+      setChanged({ range: next, members, base: nextBase });
+      setEdits((prev) => pruneEdits(dropEdits(prev, keep).edits, nextBase));
+      invalidateCheck();
+    };
+    if (!ids.length) return finish([]);
+    loader.mutate({ employeeIds: ids, range: next }, { onSuccess: (result) => finish(result.rows) });
+  };
+
+  const requestRange = (next: GridEntryRange) => {
+    if (sameGridRange(next, range) || gridRangeError(next)) return;
+    const { dropped } = dropEdits(edits, (_, date) => date >= next.from && date <= next.to);
+    if (dropped > 0) setPendingChange({ kind: 'range', range: next, dropped });
+    else applyRange(next);
+  };
+
+  const applyRemove = (employeeIds: readonly string[]) => {
+    const gone = new Set(employeeIds);
+    setChanged({ range, members: members.filter((m) => !gone.has(m.employeeId)), base });
+    setEdits((prev) => dropEdits(prev, (employeeId) => !gone.has(employeeId)).edits);
+    setSelectedIds([]);
+    invalidateCheck();
+  };
+
+  const requestRemove = (employeeIds: readonly string[]) => {
+    if (!employeeIds.length) return;
+    const gone = new Set(employeeIds);
+    const { dropped } = dropEdits(edits, (employeeId) => !gone.has(employeeId));
+    if (dropped > 0) setPendingChange({ kind: 'remove', employeeIds: [...employeeIds], dropped });
+    else applyRemove(employeeIds);
+  };
+
+  const addEmployees = (request: GridEntryAddRequest, done: () => void) => {
+    const load =
+      'orgUnitId' in request
+        ? { orgUnitId: request.orgUnitId, legalEntityId: filter.legalEntityId, range, maxEmployees: MAX_BULK_EMPLOYEES }
+        : { employeeIds: request.employeeIds, range };
+    loader.mutate(load, {
+      onSuccess: (result) => {
+        const merge = mergeGridMembers(members, result.rows.map(toGridMember), MAX_BULK_EMPLOYEES);
+        const outcome = {
+          added: merge.added.length,
+          duplicates: merge.duplicates,
+          missing: 'employeeIds' in request ? Math.max(0, request.employeeIds.length - result.rows.length) : 0,
+          // Cả đơn vị: nhân viên của đơn vị vượt quá số đã đọc cũng là phần không thêm được vì trần.
+          overCap: merge.overCap + Math.max(0, result.totalItems - result.rows.length),
+        };
+        if (merge.added.length) {
+          setChanged({ range, members: merge.members, base: mergeGridBase(base, result.rows) });
+          invalidateCheck();
+        }
+        const message = describeGridAddResult(outcome, MAX_BULK_EMPLOYEES);
+        if (merge.added.length && !outcome.duplicates && !outcome.missing && !outcome.overCap) toast.success(message);
+        else toast.warning(message);
+        done();
+      },
+    });
+  };
+
+  const confirmPending = () => {
+    const change = pendingChange;
+    setPendingChange(null);
+    if (change?.kind === 'range') applyRange(change.range);
+    else if (change?.kind === 'remove') applyRemove(change.employeeIds);
+  };
+
+  /** Nạp lại lịch đang có của mọi ô trên lưới (xung đột khi lưu, hoặc còn lô chưa lưu). */
+  const reloadBase = () => {
+    const ids = members.map((m) => m.employeeId);
+    if (!changed) return void roster.refetch();
+    if (!ids.length) return;
+    loader.mutate(
+      { employeeIds: ids, range },
+      {
+        onSuccess: (result) => {
+          const nextBase = mergeGridBase(base, result.rows);
+          setChanged({ range, members, base: nextBase });
+          setEdits((prev) => pruneEdits(prev, nextBase));
+        },
+      }
+    );
+  };
+
+  const memberIds = useMemo(() => new Set(members.map((m) => m.employeeId)), [members]);
+  const selectedOnGrid = useMemo(() => selectedIds.filter((id) => memberIds.has(id)), [selectedIds, memberIds]);
 
   // ---------------------------------------------------------------- Sửa ô
   const handleCellsChange = useCallback(
@@ -144,8 +286,10 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
             onSaved();
             return;
           }
-          // Còn lô bị người khác tranh chấp: ở lại, bảng phân ca đã được làm mới — kiểm tra rồi lưu lần nữa.
+          // Còn lô bị người khác tranh chấp: ở lại, nạp lại lịch đang có — kiểm tra rồi lưu lần nữa.
+          // (Chưa đổi ngày / nhân viên thì bảng phân ca lúc mở đã tự làm mới khi lưu xong.)
           setChecked(null);
+          if (changed) reloadBase();
         },
         onError: (err) => {
           // Dữ liệu đổi giữa lúc kiểm tra và lúc lưu (mẫu ngày vừa ngừng, kỳ vừa khóa…): kiểm tra lại để chỉ ra đúng ô lỗi.
@@ -298,17 +442,30 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
   // ---------------------------------------------------------------- Thân
   const loadError = roster.error ?? patterns.error;
   const loading = roster.isLoading || patterns.isLoading;
-  const capped = roster.data?.capped ?? false;
+  const capped = !changed && (roster.data?.capped ?? false);
+  const full = members.length >= MAX_BULK_EMPLOYEES;
+
+  const addControl = (
+    <GridEntryAddEmployees
+      legalEntityId={filter.legalEntityId}
+      remaining={MAX_BULK_EMPLOYEES - members.length}
+      max={MAX_BULK_EMPLOYEES}
+      disabled={busy}
+      isPending={loader.isPending}
+      onAdd={addEmployees}
+    />
+  );
 
   const toolbarLeft = (
     <div className="flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-none text-xs short:gap-1.5">
-      <span className="inline-flex shrink-0 items-center gap-1 text-slate-600 dark:text-slate-300" title="Kỳ và bộ lọc lấy từ tab Bảng phân ca">
-        <CalendarRange className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-medium tabular-nums">{periodLabel}</span>
-      </span>
-      <span className="inline-flex shrink-0 items-center gap-1 text-slate-600 dark:text-slate-300" title="Số nhân viên trên lưới">
+      <GridEntryRangeControl range={range} today={today} disabled={busy} onChange={requestRange} />
+      <span
+        data-testid="ta-override-grid-members"
+        className={cn('inline-flex shrink-0 items-center gap-1', full ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300')}
+        title={full ? `Lưới đã đủ ${MAX_BULK_EMPLOYEES} nhân viên (trần một lần nhập)` : `Số nhân viên trên lưới (tối đa ${MAX_BULK_EMPLOYEES})`}
+      >
         <Users className="h-3.5 w-3.5" aria-hidden />
-        <span className="tabular-nums">{rosterRows.length}</span>
+        <span className="tabular-nums">{full ? `${members.length}/${MAX_BULK_EMPLOYEES}` : members.length}</span>
       </span>
       {capped && (
         <span
@@ -317,6 +474,12 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
         >
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
           Chỉ nạp {MAX_BULK_EMPLOYEES}/{roster.data?.totalItems} nhân viên
+        </span>
+      )}
+      {loader.isPending && (
+        <span role="status" className="inline-flex shrink-0 items-center gap-1 text-slate-500 dark:text-slate-400">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          Đang nạp lịch…
         </span>
       )}
       <span
@@ -329,17 +492,34 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
   );
 
   const toolbarRight = (
-    <Button variant="outline" size="sm" className="shrink-0" onClick={undoAll} disabled={!dirty || busy} title="Hoàn tác tất cả — về mẫu ngày đã nạp" aria-label="Hoàn tác tất cả">
-      <RotateCcw className="h-3.5 w-3.5 lg:mr-1.5" />
-      <span className="hidden lg:inline">Hoàn tác tất cả</span>
-    </Button>
+    <div className="flex shrink-0 items-center gap-2 short:gap-1.5">
+      {selectedOnGrid.length > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={() => requestRemove(selectedOnGrid)}
+          disabled={busy}
+          aria-label={`Bỏ ${selectedOnGrid.length} nhân viên khỏi lưới`}
+          title={`Bỏ ${selectedOnGrid.length} nhân viên đã chọn khỏi lưới (chỉ bỏ khỏi lưới, không xoá gì trên hệ thống)`}
+        >
+          <UserMinus className="h-3.5 w-3.5 lg:mr-1.5" />
+          <span className="hidden lg:inline">Bỏ {selectedOnGrid.length} nhân viên khỏi lưới</span>
+        </Button>
+      )}
+      {addControl}
+      <Button variant="outline" size="sm" className="shrink-0" onClick={undoAll} disabled={!dirty || busy} title="Hoàn tác tất cả — về mẫu ngày đã nạp" aria-label="Hoàn tác tất cả">
+        <RotateCcw className="h-3.5 w-3.5 lg:mr-1.5" />
+        <span className="hidden lg:inline">Hoàn tác tất cả</span>
+      </Button>
+    </div>
   );
 
   return (
     <>
       {footerSlot && createPortal(footer, footerSlot)}
 
-      {/* 403 / 409 / kỳ đã khóa / lỗi khác khi kiểm tra hoặc lưu. Xung đột: tải lại bảng phân ca rồi kiểm tra lại. */}
+      {/* 403 / 409 / kỳ đã khóa / lỗi khác khi kiểm tra hoặc lưu. Xung đột: tải lại lịch đang có rồi kiểm tra lại. */}
       <TaMutationBanner
         className="shrink-0"
         error={commit.error && asTaApiError(commit.error).code !== 'IMPORT_HAS_ERRORS' ? commit.error : preview.error}
@@ -348,12 +528,14 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
             ? () => {
                 commit.reset();
                 setChecked(null);
-                void roster.refetch();
+                reloadBase();
               }
             : undefined
         }
-        isReloading={roster.isFetching}
+        isReloading={roster.isFetching || loader.isPending}
       />
+      {/* Đọc thêm bảng phân ca (đổi ngày / thêm nhân viên) không được: lưới giữ nguyên như trước. */}
+      <TaMutationBanner className="shrink-0" error={loader.error} />
 
       {cellErrors.length > 0 && (
         <div
@@ -391,24 +573,28 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
             if (patterns.error) void patterns.refetch();
           }}
         />
-      ) : rosterRows.length === 0 ? (
+      ) : members.length === 0 ? (
         <EmptyState
           icon={<Users className="h-6 w-6" />}
           title="Không có nhân viên nào để nhập"
-          description={`Bảng phân ca không có nhân viên nào theo bộ lọc đang chọn (${periodLabel}). Đổi pháp nhân, đơn vị hoặc từ khoá ở tab Bảng phân ca rồi mở lại ngăn này.`}
+          description={`Lưới chưa có nhân viên nào (${periodLabel}). Thêm nhân viên ngay tại đây, hoặc đổi pháp nhân, đơn vị, từ khoá ở tab Bảng phân ca rồi mở lại ngăn này.`}
+          action={addControl}
         />
       ) : (
-        <div ref={gridHostRef} className="flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-md border border-slate-200 dark:border-slate-800">
+        <div ref={gridHostRef} className="flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-md border border-slate-200 short:min-h-[200px] dark:border-slate-800">
           <BaseDataGrid<GridEntryRow>
             data={rows}
             columns={columns}
             keyExtractor={(r) => r.key}
-            editable={!commit.isPending}
+            editable={!commit.isPending && !loader.isPending}
             enableExcelMode
             allowClipboard
             allowDragToFill
             allowHistory
             onCellsChange={handleCellsChange}
+            selectable
+            selectedIds={selectedOnGrid}
+            onSelectionChange={setSelectedIds}
             compact
             defaultRowHeight="compact"
             hideToolbarSearch
@@ -422,6 +608,21 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
           />
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={pendingChange !== null}
+        onClose={() => setPendingChange(null)}
+        title={`Bỏ ${pendingChange?.dropped ?? 0} ô đã sửa?`}
+        message={
+          pendingChange?.kind === 'range'
+            ? `Khoảng ngày mới ${gridRangeLabel(pendingChange.range)} không còn chứa ${pendingChange.dropped} ô đã sửa. Đổi khoảng ngày sẽ bỏ các ô này (chưa lưu).`
+            : `${pendingChange?.dropped ?? 0} ô đã sửa thuộc nhân viên sắp bỏ khỏi lưới. Bỏ nhân viên sẽ bỏ các ô này (chưa lưu); không xoá gì trên hệ thống.`
+        }
+        confirmLabel="Bỏ các ô này"
+        cancelLabel="Giữ nguyên"
+        variant="danger"
+        onConfirm={confirmPending}
+      />
     </>
   );
 };

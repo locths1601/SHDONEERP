@@ -24,6 +24,13 @@ import { OVERRIDE_IMPORT_TEMPLATE_NAME } from '../constants';
 const BASE_URL = '/ta/schedule';
 const IMPORT_URL = `${BASE_URL}/daily-overrides/import`;
 
+const employeeIdsQuery = (ids: readonly string[] | undefined): string => {
+  if (!ids?.length) return '';
+  const params = new URLSearchParams();
+  for (const id of ids) params.append('employeeIds', id);
+  return `?${params.toString()}`;
+};
+
 const fileForm = (file: File): FormData => {
   const form = new FormData();
   form.append('file', file);
@@ -83,5 +90,7 @@ export const taScheduleService = {
     apiClient.get<TaResolvedScheduleDay[]>(`${BASE_URL}/resolved`, { employeeId, fromDate, toDate }),
 
   // ---------------------------------------------------------------- Bảng phân ca (nhân viên × ngày)
-  getRoster: (q: TaRosterQuery) => apiClient.get<PagedData<TaRosterRow>>(`${BASE_URL}/roster`, { ...q }),
+  /** `employeeIds` đi thành nhiều tham số lặp lại (`?employeeIds=a&employeeIds=b`) — ASP.NET gắn vào `List<Guid>`. */
+  getRoster: ({ employeeIds, ...q }: TaRosterQuery) =>
+    apiClient.get<PagedData<TaRosterRow>>(`${BASE_URL}/roster${employeeIdsQuery(employeeIds)}`, { ...q }),
 };

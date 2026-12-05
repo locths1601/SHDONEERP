@@ -97,5 +97,10 @@ public class TaRosterQueryValidator : AbstractValidator<TaRosterQuery>
         RuleFor(x => x).Must(x => (x.ToDate.Date - x.FromDate.Date).TotalDays < MaxDays)
             .WithName("ToDate").WithMessage($"Bảng phân ca xem tối đa {MaxDays} ngày một lần.");
         RuleFor(x => x.SearchTerm).MaximumLength(100).WithMessage("Từ khóa tối đa 100 ký tự.");
+        RuleFor(x => x.EmployeeIds!.Count).LessThanOrEqualTo(MaxEmployeeIds).When(x => x.EmployeeIds != null)
+            .WithName("EmployeeIds").WithMessage($"Mỗi lần đọc tối đa {MaxEmployeeIds} nhân viên theo danh sách.");
     }
+
+    /// <summary>Bằng cỡ trang tối đa của SP: danh sách nhân viên luôn vừa một trang.</summary>
+    public const int MaxEmployeeIds = 100;
 }

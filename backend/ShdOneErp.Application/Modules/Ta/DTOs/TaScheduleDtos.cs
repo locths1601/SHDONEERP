@@ -208,6 +208,11 @@ public class TaRosterQuery
     /// <summary>Lọc theo đơn vị, gồm cả đơn vị con.</summary>
     public Guid? OrgUnitId { get; set; }
     public string? SearchTerm { get; set; }
+    /// <summary>
+    /// Chỉ các nhân viên này (T40 — lưới nhập đổi ca nạp sẵn nhân viên vừa thêm); query <c>?employeeIds=…&amp;employeeIds=…</c>.
+    /// Bỏ trống = mọi nhân viên theo các bộ lọc khác. Phạm vi quyền vẫn áp dụng: id ngoài phạm vi không trả về gì.
+    /// </summary>
+    public List<Guid>? EmployeeIds { get; set; }
     public DateTime FromDate { get; set; }
     public DateTime ToDate { get; set; }
     /// <summary>EmployeeCode | EmployeeName | OrgUnitName; bỏ trống = theo đơn vị rồi mã nhân viên.</summary>

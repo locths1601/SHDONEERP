@@ -14,7 +14,15 @@ import type {
 import { createTaErrorToast } from '../../shared';
 import { TA_SCHEDULE_FORM_ERROR_CODES } from '../constants';
 import { describeOverrideWrite, type TaOverrideWriteNotice } from '../utils/overrideWrite';
-import { GRID_ENTRY_PAGE_SIZE, gridEntryRosterQuery, type GridEntryFilter, type GridEntryRoster } from '../utils/gridEntry';
+import {
+  GRID_ENTRY_PAGE_SIZE,
+  gridEntryIdChunks,
+  gridEntryIdsRosterQuery,
+  gridEntryRosterQuery,
+  type GridEntryFilter,
+  type GridEntryRange,
+  type GridEntryRoster,
+} from '../utils/gridEntry';
 
 export const TA_SCHEDULE_QUERY_KEY = ['ta-schedule'] as const;
 
@@ -169,20 +177,49 @@ export const useTaOverrideImportPatterns = (enabled = true) =>
 export const useTaOverrideGridRoster = (filter: GridEntryFilter, maxEmployees: number, enabled = true) =>
   useQuery({
     queryKey: [...TA_SCHEDULE_QUERY_KEY, 'grid-entry-roster', filter, maxEmployees],
-    queryFn: async (): Promise<GridEntryRoster> => {
-      const rows: GridEntryRoster['rows'] = [];
-      let totalItems = 0;
-      for (let page = 1; rows.length < maxEmployees; page++) {
-        const result = await taScheduleService.getRoster(gridEntryRosterQuery(filter, page));
-        totalItems = result.totalItems;
-        rows.push(...result.items);
-        if (result.items.length < GRID_ENTRY_PAGE_SIZE || page >= result.totalPages) break;
-      }
-      return { rows: rows.slice(0, maxEmployees), totalItems, capped: totalItems > maxEmployees };
-    },
+    queryFn: () => readGridRosterPages(filter, maxEmployees),
     enabled,
     // Lưới giữ các ô đang sửa trên dữ liệu đã nạp: không tự tải lại khi quay lại cửa sổ.
     refetchOnWindowFocus: false,
+  });
+
+/** Đọc lần lượt từng trang bảng phân ca theo bộ lọc tới khi đủ `maxEmployees` nhân viên hoặc hết dữ liệu. */
+async function readGridRosterPages(filter: GridEntryFilter, maxEmployees: number): Promise<GridEntryRoster> {
+  const rows: GridEntryRoster['rows'] = [];
+  let totalItems = 0;
+  for (let page = 1; rows.length < maxEmployees; page++) {
+    const result = await taScheduleService.getRoster(gridEntryRosterQuery(filter, page));
+    totalItems = result.totalItems;
+    rows.push(...result.items);
+    if (result.items.length < GRID_ENTRY_PAGE_SIZE || page >= result.totalPages) break;
+  }
+  return { rows: rows.slice(0, maxEmployees), totalItems, capped: totalItems > maxEmployees };
+}
+
+/** Một lần đọc thêm bảng phân ca cho lưới nhập (T40): đúng các nhân viên này, hoặc cả một đơn vị (gồm đơn vị con). */
+export type GridEntryRosterLoad =
+  | { employeeIds: string[]; range: GridEntryRange }
+  | { orgUnitId: string; legalEntityId?: string; range: GridEntryRange; maxEmployees: number };
+
+/**
+ * Đổi khoảng ngày / thêm nhân viên trong lưới nhập (T40): đọc bảng phân ca của đúng các nhân viên cần nạp sẵn.
+ * Theo danh sách: từng nhóm `GRID_ENTRY_ID_CHUNK` id (URL không quá dài), song song. Theo đơn vị: từng trang như lúc mở lưới.
+ * Là mutation vì người dùng bấm mới đọc và kết quả được gộp vào lưới (không phải dữ liệu tự làm mới).
+ */
+export const useLoadTaGridEntryRoster = () =>
+  useMutation({
+    mutationFn: async (load: GridEntryRosterLoad): Promise<GridEntryRoster> => {
+      if ('orgUnitId' in load)
+        return readGridRosterPages(
+          { orgUnitId: load.orgUnitId, legalEntityId: load.legalEntityId, from: load.range.from, to: load.range.to },
+          load.maxEmployees
+        );
+      const pages = await Promise.all(
+        gridEntryIdChunks(load.employeeIds).map((ids) => taScheduleService.getRoster(gridEntryIdsRosterQuery(ids, load.range)))
+      );
+      const rows = pages.flatMap((p) => p.items);
+      return { rows, totalItems: rows.length, capped: false };
+    },
   });
 
 /** Kiểm tra các ô đã sửa trên lưới (không ghi gì). Lỗi hiển thị trong ngăn kéo, không bật toast. */
