@@ -7,12 +7,12 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 |---|---|---|---|---|
 | 0098–0103 | TA-0 / TA-1 | schema, permissions, read procedures, roster | — | applied to `ShdOneErpDb` by 2026-12-05, in `22e117b` |
 | 0104 | T03 | `dbo.GuidList` table type | 2026-12-05 | merged `687c4de`; applied to `ShdOneErpDb` 2026-12-05 |
-| 0105 | T04 | attendance profiles (`sp_Ta_Log_Profile_GetPaged`) | 2026-12-05 | merged `1f7e704`; not yet applied to `ShdOneErpDb` |
+| 0105 | T04 | attendance profiles (`sp_Ta_Log_Profile_GetPaged`) | 2026-12-05 | merged `1f7e704`; applied to `ShdOneErpDb` 2026-12-05 |
 | 0106 | — | returned unused by T04; retired (gaps are harmless, and re-issuing a low number risks colliding with the migration lock) | 2026-12-05 | retired |
-| 0107 | T10 | daily shift-change import (`TaScheduleImportPatternList`) | 2026-12-05 | merged `bb3a8ce`; not yet applied to `ShdOneErpDb` |
-| 0108–0109 | T11 | engine walking skeleton (orchestrator + phase procedures, timecard reads) | 2026-12-05 | merged `d648b7c`; not yet applied to `ShdOneErpDb` |
+| 0107 | T10 | daily shift-change import (`TaScheduleImportPatternList`) | 2026-12-05 | merged `bb3a8ce`; applied to `ShdOneErpDb` 2026-12-05 |
+| 0108–0109 | T11 | engine walking skeleton (orchestrator + phase procedures, timecard reads) | 2026-12-05 | merged `d648b7c`; applied to `ShdOneErpDb` 2026-12-05 |
 | 0110–0111 | — | returned unused by T11; retired | 2026-12-05 | retired |
-| 0112–0113 | T19 | approval kernel + leave request | 2026-12-05 | merged `61bea01`; not yet applied to `ShdOneErpDb` |
+| 0112–0113 | T19 | approval kernel + leave request | 2026-12-05 | merged `61bea01`; applied to `ShdOneErpDb` 2026-12-05 |
 | 0114–0115 | — | returned unused by T19; retired | 2026-12-05 | retired |
 | 0116 | — | returned unused by T37 (merged without a migration); retired | 2026-12-05 | retired |
 | 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source; 2026-12-05 one-time grant of `hrm.employee.view` to groups holding `ta.log.view`/`ta.log.create`) | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 |
@@ -24,7 +24,7 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0134 | T15 follow-up | timecard grid reads show `HolidayCardCount` (DayEffective, Day_GetList, Day_GetDetail) | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 |
 | 0135–0136 | T17 | background recalculation and run tracking; 0136 creates service user `svc-ta-calc` (no password, timecard view + manage) | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 |
 | 0137 | T30 | periods: list, create, transitions, reopen | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 (0138 returned unused, retired) |
-| 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; not yet applied to `ShdOneErpDb` (0122 returned unused, retired) |
+| 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; applied to `ShdOneErpDb` 2026-12-05 (0122 returned unused, retired) |
 | 0123 | T21 | leave balance MVP | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 (0124 returned unused, retired) |
 | 0125–0126 | T22 | mission request | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 |
 
