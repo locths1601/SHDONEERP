@@ -384,6 +384,80 @@ Bảng phân ca dạng roster (bổ sung theo yêu cầu PO 2026-12-05):
 Tồn tại đã biết (chưa xử lý, đề xuất gộp vào TA-5 cùng khóa kỳ):
 - Hai người cùng tạo gán lịch cho một đối tượng trong cùng tích tắc có thể sinh 2 khoảng chồng lấn (kiểm tra ở tầng ứng dụng, DB chưa có ràng buộc). Bộ resolve vẫn cho kết quả xác định (ngày hiệu lực mới nhất thắng).
 - Bulk đổi ca tối đa 200 NV × 62 ngày ghi trong một giao dịch và sinh số dòng audit tương ứng.
+- Cập nhật 2026-12-05 (T37): cả hai mục trên đã xử lý — tạo / sửa gán lịch khóa theo đối tượng (`sp_getapplock`; người sau nhận `SCHEDULE_OVERLAP`, hết thời gian chờ khóa nhận `CONCURRENCY_CONFLICT`); bulk và import đổi ca ghi theo khối ≤ 1.000 ngày. Mặc định "lưu một phần" khi xung đột: xem 9.7.
+
+### 9.4 TA-2 — Mặc định đã áp dụng (2026-12-05, TBD – chờ PO)
+
+Các mục 9.4–9.7 ghi những gì bản build TA core áp dụng mặc định khi chưa có quyết định PO (nguồn: mục `## Result` của từng ticket trong `.scratch/ta-core/issues/`). Quyết định PO đã chốt (A1, Q-HOL-1 / A5 công lễ + OT lễ, Q-COMP-1 / A4 nghỉ bù × hệ số, A7 thiếu log) nằm ở `docs/wiki/ta-business-decisions.md`, không thuộc danh sách này. Mục ghi **Cần PO trả lời** là mục wiki đang hỏi PO.
+
+- **Q-PERM-1** — Hồ sơ chấm công nhân viên sửa bằng quyền `ta.log.create` — T04.
+- **Q-PERM-1** — Máy chấm công quản lý bằng `ta.log.create`, xem bằng `ta.log.view`; mỗi lần push ≤ 1.000 log và 1 MB; pháp nhân của máy cố định khi tạo — T08.
+- **Q-LOGSRC** — Nguồn log mới `Manual`, hiển thị "HR nhập tay" (migration 0117); log nhập tay có ngày sau hôm nay (giờ Việt Nam) bị từ chối `LOG_TIME_IN_FUTURE` — T05.
+- **Q-PERM-2** — Nhóm đang giữ `ta.log.view` / `ta.log.create` khi chạy 0117 được cấp thêm `hrm.employee.view` (một lần); nhóm tạo sau phải được quản trị cấp — T05.
+- **Q-IMPORT** — Import log chỉ theo mẫu hệ thống (`Mã chấm công *`, `Thời gian *`, xlsx/csv), ≤ 10.000 dòng và 5 MB; bỏ qua dòng sau hôm nay hoặc ngoài thời gian có hợp đồng; mẫu theo hãng máy để sau — T06.
+- **Q-WEB** — Web check-in không giới hạn mạng / IP, chỉ theo cờ `WebCheckInAllowed` của hồ sơ (không có hồ sơ = từ chối) — T07.
+- **Xuất log** — Tối đa 20.000 dòng, vượt thì từ chối `EXPORT_TOO_LARGE` (không cắt bớt); bắt buộc từ ngày – đến ngày; thứ tự cố định; nhóm cần được cấp `ta.log.export` (không có migration cấp quyền) — T09.
+- **Import đổi ca** — Giới hạn như bulk (≤ 200 NV, ≤ 62 ngày liên tiếp, 5 MB); không kiểm tra ngày hợp đồng hay ngày quá khứ; lý do trống xóa lý do cũ của ngày bị ghi đè — T10.
+- **Import đổi ca** — NV ngoài phạm vi import của người gọi báo "không tìm thấy" (không trả tên / pháp nhân) thay vì "không có quyền" — T10.
+
+### 9.5 TA-3 — Mặc định đã áp dụng (2026-12-05, TBD – chờ PO)
+
+- **Q-CORE** — Đối chiếu CORE: **NOT_VERIFIED**; chưa có lần chạy tham chiếu của engine cũ, bộ golden §10 là bằng chứng cho tới khi PO cung cấp dữ liệu — T11.
+- **A13 / A14 / A18 / A31** — Ngày không bắt buộc có `RequiredMinutes` / `ShiftCardCount` = 0; `DayType` lưu theo hàm (NULL ⇒ Workday), OT coi `RequiredOneShift = 0` là Weekend; NV không có dòng hợp đồng coi như đang làm; thiếu rule tham chiếu thì dùng mặc định (log 120/240/240/360, không châm chước, không làm tròn, Ratio 3 số lẻ) — T11.
+- **A19** — Engine kiểm `ta.timecard.view` nên tính lại cần cả manage và view; lần chạy do hệ thống kích hoạt (đêm / sự kiện) chạy bằng user dịch vụ `svc-ta-calc` (migration 0136); engine fail-closed khi user NULL — T11, T17.
+- **A3** — Trễ / sớm: `BasedOnShiftEndPoints = 1` trừ ngưỡng miễn một lần mỗi ngày, `= 0` trừ theo từng period — T12.
+- **Trùng log** — Engine áp `RejectDuplicateWithinMinutes`: log cách giờ vào ≤ N phút là cùng lần chấm, không làm giờ ra (`0` = hành vi cũ; không có rule = 1) — T12.
+- **A8 / A22 / A25 / A28** — Quy công: HalfStep = Ratio làm tròn nửa công; Threshold đọc phút quy công (phút làm trên period quy công + phút châm chước), bậc là công tuyệt đối; PresenceFixed cần cặp vào/ra hợp lệ có giờ làm trên period thường; mọi chế độ không vượt công của ca — T13.
+- **A15** — Miễn chấm công (ca hoặc hồ sơ): đủ giờ, đủ công, không đọc log, trạng thái `Exempt`; hiện diện giả lập cũng được giờ đêm (ca đêm miễn chấm công → Night 480) — T13, T14.
+- **Q-HOL-3** — Công lễ: cột riêng `HolidayCardCount`, cộng vào công được hưởng (bảng công hiện cột riêng và trong "Công được hưởng") — T15, T16.
+- **A17** — Cờ ApplyOnHoliday bỏ qua ở v1: ngày lễ không có trễ / sớm — T15.
+- **Q-HOL-2 (phần ngày làm việc)** — Được công lễ khi có hợp đồng hiệu lực ngày đó, kể cả thử việc; mẫu ngày không bắt buộc trên ngày lễ vẫn có công lễ — T15. **Cần PO trả lời (ảnh hưởng lương).**
+
+### 9.6 TA-4 — Mặc định đã áp dụng (2026-12-05, TBD – chờ PO)
+
+- **Q-APPR-1** — Người gửi không có quản lý trực tiếp (hoặc quản lý không có tài khoản) → chuyển cho người giữ quyền duyệt của loại đơn trong pháp nhân — T19.
+- **Q-APPR-3** — Không có ủy quyền / người duyệt thay ở v1; HR quyết thay — T19.
+- **Q-LEAVE-1** — NV hủy khi đơn đang chờ, sau khi duyệt chỉ trước ngày đầu tiên; còn lại HR hủy (cần quyền duyệt và lý do); cho phép ngày quá khứ khi kỳ chưa khóa. Áp chung cho công tác, OT (ngày đầu = ngày làm việc), trễ-sớm; NV không hủy được giải trình đã duyệt, HR hủy được — T19, T22, T24, T27, T28.
+- **Q-LEAVE-2** — Nửa ngày tách tại khoảng nghỉ đầu tiên của ca, không có nghỉ thì tại giữa giờ chuẩn; nửa ngày = 0,5 ngày; đơn nửa ngày / theo giờ chỉ trong một ngày — T19.
+- **Q-PERM-2** — Migration của từng loại đơn (nghỉ, công tác, OT, trễ-sớm, giải trình) cấp một lần `hrm.employee.view` cho nhóm giữ quyền của loại đơn đó — T19, T22, T24, T27, T28.
+- **A23 / A10 / A9** — Nghỉ phép: chỉ đơn đã duyệt; ưu tiên Có lương > BHXH > Không lương; nghỉ trên ngày lễ / ngày không bắt buộc bị bỏ qua; Day / HalfDay tính lại từ ca đã resolve, Hour giữ giờ đã lưu; nửa ngày trên ca lệch quy công theo tỷ lệ phút — T20.
+- **Q-HOL-2 (phần nghỉ phép, TBD – owner decision pending)** — Đơn nghỉ Không lương / BHXH đã duyệt phủ mọi period bắt buộc của ngày lễ thì mất công lễ; nghỉ Có lương trên ngày lễ giữ công lễ (H4). Quy tắc là một dòng `NOT EXISTS (… 'HolidayCoveredByUnpaidLeave')` trong `sp_Ta_Timecard_Calc_HolidayCard`; xóa dòng đó để giữ công lễ — T20. **Cần PO trả lời (ảnh hưởng lương).**
+- **A11 (báo, chưa đổi)** — G5 chỉ đạt với cửa sổ log rộng `LOG_G` (AfterTimeIn 360); `LOG_STD` mẫu (240) làm ngày nghỉ buổi sáng thành `MissingIn`. Nới cấu hình là quyết định của PO — T20.
+- **Q-BAL-1** — Đơn vượt số dư quỹ phép bị chặn; đơn chờ duyệt giữ chỗ; HR tạo hộ cùng quy tắc — T21.
+- **Q-BAL-2** — Nghỉ theo giờ đổi ra ngày = phút ÷ phút chuẩn không OT của ca ngày đó, 3 số lẻ — T21.
+- **Q-BAL-3** — Quỹ theo tháng dùng được từ tháng đó; không chuyển sang năm sau — T21.
+- **Công tác** — Chỉ đơn đã duyệt; chỉ phủ period bắt buộc không OT (D12 — ngày không ca = 0, HR đổi ca "công tác cuối tuần"); Day / MultiDay tính lại từ ca đã resolve, HalfDay / Hour giữ giờ đã lưu (A10) — T23.
+- **A2 / G7** — Khoảng hở giữa log cuối và giờ bắt đầu công tác là vắng / về sớm theo thuật toán; "Late/Early 0" của G7 chỉ đúng khi công tác bắt đầu đúng giờ hết nghỉ (G7b) — T23.
+- **Công tác ngày lễ** — Công tác trên ngày lễ / ngày không bắt buộc bị bỏ qua (ngày lễ giữ công lễ, như nghỉ phép A23) — T23. **Cần PO trả lời (ảnh hưởng lương).**
+- **Q-OT-3** — Không áp trần OT luật định; hiện tổng OT lũy kế tháng (từ đầu tháng tới ngày làm việc) ở chi tiết đơn và hộp duyệt — T24.
+- **Q-OT-2** — Đơn OT không kiểm tra ca; ngày không có ca không có OT trừ khi HR đổi ca theo ngày — T24, T25.
+- **Q-OT-1 / A6** — Mức OT theo period trên ngày thường, kể cả phút đêm; theo dòng hệ số (loại ngày, đêm) trên ngày lễ / ngày không bắt buộc — T25.
+- **A16** — Period tự duyệt OT không cần đơn — T25.
+- **A15 (OT)** — Người miễn chấm công không có OT kể cả khi có đơn đã duyệt — T25. **Cần PO trả lời (ảnh hưởng lương).**
+- **OT chồng lấn** — Đơn tạo trước giữ phần chồng, period tự duyệt ưu tiên thấp nhất; đơn phủ period tự duyệt thắng tự duyệt; mức tối thiểu tính trên tổng OT thực trong ngày (Pay + CompOff) — T25.
+- **Sổ nghỉ bù** — Dòng ngày công giữ phút làm thực, sổ ghi phút đã quy đổi theo hệ số (Q-COMP-1 đã chốt), làm tròn nửa lên; thiếu hệ số thì tính 1 : 1 — T26.
+- **Q-COMP-2** — Dùng nghỉ bù qua loại nghỉ có cờ trừ sổ nghỉ bù; không đủ số dư thì chặn; đơn đã gửi và đơn đã duyệt chưa ghi sổ giữ chỗ — T26.
+- **Hạn nghỉ bù** — Hạn = ngày phát sinh + `CompOffExpiryMonths` (0 = không hạn), cảnh báo trước 30 ngày, dùng FIFO theo hạn; điều chỉnh của HR có thể làm số dư âm, |điều chỉnh| ≤ 60.000 phút, bắt buộc ghi chú — T26.
+- **Trễ-sớm** — Lý do chỉ bắt buộc với "Khác"; ≤ 366 ngày mỗi đơn; các đơn đã duyệt chồng nhau cộng dồn; ngày không có rule trễ / sớm nhận riêng phút của đơn, trừ một lần mỗi ngày; rule theo period cộng phút từng period; ngày lễ không ảnh hưởng — T27.
+- **Giải trình** — Không cho ngày tương lai; không đính kèm; không kiểm tra lịch; log sinh ra lấy pháp nhân của đơn, người tạo log = người duyệt, người void = người hủy; giờ ra qua đêm chọn rõ "ngày hôm sau"; ngày `NeedsExplanation` điền sẵn "cả hai" — T28.
+- **Link giải trình** — "Công của tôi" không có link giải trình cho hôm nay (ngày chưa kết thúc); drawer của HR không áp quy tắc này — T28b.
+- **Q-APPR-2** — Cấp duyệt bổ sung theo điều kiện phát hành không có rule; cấp không có người duyệt, người duyệt là người gửi hoặc tài khoản ngừng → HR; mỗi cấp một người quyết khác nhau; ngưỡng so sánh ">" chặt; tháng OT dùng cửa sổ lũy kế của T24 — T29.
+
+### 9.7 TA-5 — Mặc định đã áp dụng (2026-12-05, TBD – chờ PO)
+
+- **Q-PERIOD-1** — HR tạo kỳ, ngày đề xuất tiếp nối kỳ gần nhất theo `PeriodStartDay`, mã = năm-tháng của ngày kết thúc, kỳ ≤ 62 ngày (tính cả hai đầu); tính công không cần kỳ, ngày ngoài kỳ coi là chưa khóa và được job đêm tính — T30, T33.
+- **Q-PERM-1** — Xem danh sách / chi tiết kỳ bằng `ta.timecard.view` — T30.
+- **Q-UNIT-2** — Mở lại kỳ giữ xác nhận NV và duyệt đơn vị; chỉ đơn vị có dữ liệu ngày thay đổi quay về Pending (`ResetCount`, `Wf_History` "Reset") — T30, T35.
+- **Sửa tay** — Công hưởng (Recognized) đi theo các thành phần đã sửa (Working, LeavePaid, Mission, Holiday) trừ khi chính nó bị sửa; phút 0…1440, công 0…10 (3 số lẻ); lý do ≤ 1000 ký tự, gỡ override không cần lý do; `TA_PERIOD_LOCKED` → 400 — T32.
+- **Job đêm** — Pháp nhân `Inactive` hoặc không có NV không chạy; lỡ 02:00 (server tắt) thì chạy bù khi server khởi động trong cùng ngày; job tự bỏ qua ngày đã khóa — T33.
+- **Q-CONF-1** — NV không có tài khoản vẫn có dòng xác nhận và tự xác nhận khi đến hạn như NV im lặng — T34.
+- **Xác nhận công** — Hạn = hôm nay + `ConfirmationDays` (3 nếu chưa cấu hình), nhận trả lời tới hết ngày hạn; mỗi NV trả lời một lần; HR chuyển bước thì các dòng còn chờ tự xác nhận (khiếu nại đang mở vẫn chặn); kỳ không tự chuyển bước khi đến hạn — T34.
+- **Q-UNIT-1 (TBD – owner decision pending)** — Duyệt theo đơn vị chính của NV vào ngày cuối kỳ; người duyệt = trưởng đơn vị → trưởng đơn vị cha → HR có `ta.timecard.approve`; chỉ nằm trong `TaUnitApprovalPolicy` (thay qua DI). Notes 02 §E (S13) gợi ý mặc định khác; T35 chưa done tới khi PO trả lời — T35. **Cần PO trả lời (quy trình duyệt kỳ).**
+- **Q-EXPORT** — Excel bảng công: bảng phẳng một dòng một NV + dòng Tổng cộng, OT một cột cho mỗi cặp (mức, hệ số) phát sinh trong kỳ; xuất được cả kỳ chưa khóa, phải chọn kỳ; hệ số đọc từ bộ hệ số hiện hành của ca (không lưu lúc tính); cột số là ô số thật từ T36b (T36 ghi dạng chữ) — T36, T36b.
+- **Q-HOL-3** — Excel / payroll feed: công lễ cột riêng và nằm trong công được hưởng — T36.
+- **A24** — Giờ thường / giờ đêm chỉ tính ngày bắt buộc không phải ngày lễ (ngày không bắt buộc cũng không tính) — T36.
+- **Ghi đổi ca theo khối** — Khối xung đột với thay đổi của người khác bị bỏ qua và báo lại, các khối khác vẫn lưu; chỉ trả `CONCURRENCY_CONFLICT` khi không khối nào lưu được; import vẫn giữ "file có lỗi → không lưu gì" — T37.
+- T31 (khóa kỳ toàn phân hệ, G16) chưa làm (`ready-for-agent`): chưa có mặc định nào.
 
 ---
 
@@ -401,7 +475,7 @@ Ca chuẩn HC: 08:00–12:00 (NonOT) | 12:00–13:30 (nghỉ) | 13:30–17:30 (N
 | G6 | Nghỉ phép cả ngày nhưng vẫn có log | Tính Leave, không Working (ưu tiên Leave) |
 | G7 | Công tác 14:00–17:30 + log 08:00 / 12:00 | Mission 210, Working 240, Late/Early 0 |
 | G8 | Đăng ký OT 17:30–19:30, log ra 19:00 | OtReal = OtApproved = 90 phút → Ot1 |
-| G9 | OT như G8 với `Compensation = CompOff` | `OtCompOffMin` 90; ghi sổ nghỉ bù +90 |
+| G9 | OT như G8 với `Compensation = CompOff` | `OtCompOffMin` 90; ghi sổ nghỉ bù +135 (90 phút × 150 % — PO chốt Q-COMP-1 ngày 2026-12-05) |
 | G10 | Ngày lễ (BusinessCalendar) có đi làm + OT | DayType Holiday; OT vào mức hệ số lễ (D2) |
 | G11 | Thứ Bảy "Ca off" (RequiredOneShift = 0), không log | Không Absent |
 | G12 | Thứ Bảy có đơn công tác, **không** đổi ca | Mission 0 (hành vi đã chấp nhận, D12) |
