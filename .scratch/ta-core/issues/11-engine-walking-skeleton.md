@@ -6,7 +6,7 @@
 
 **Lane:** engine-sql + timecard   **Package:** TA-3
 
-**Status:** ready-for-agent
+**Status:** done — 02079bd
 
 **Read first:** spec `docs/hrm/TA_CORE_SPEC_V1.md` §2, §4, §10; ADR-013 in `docs/10_ADR.md` · notes 10 (phases 1, 2, 4, 5, 6, 8, save); notes 11 §2 (contract), §3 (P0–P2, P4–P6, card count), §4 (output columns), §5 (wrapper), §6 (X1–X25), §7 (A1, A13, A14, A18, A19, A31); notes 12 §0–§2 and cases G1, G11a, G11b, G18, G18b, G19, E1–E3, AP1–AP3; notes 01 §0 (legacy source copy), §10, §12; notes 02 §B, §E (S2); notes 04 (Q-CORE) · wiki: `docs/wiki/ta-business-decisions.md` (A1, Q-CORE), `docs/wiki/migration-ledger.md` · rules `.claude/rules/10-…`, `15-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
