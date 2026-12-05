@@ -3,10 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
+using ShdOneErp.Infrastructure.Services.Ta;
 
 namespace ShdOneErp.Infrastructure.Extensions;
 
-/// <summary>TA — bảng công: engine tính công, lưu kết quả và lần chạy, đọc ngày công (TA-3).</summary>
+/// <summary>TA — bảng công: engine tính công, lưu kết quả và lần chạy, đọc ngày công (TA-3); tính lại nền + worker (T17).</summary>
 internal sealed class TaTimecardRegistration : ITaAreaRegistration
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
@@ -15,5 +16,15 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
         services.AddScoped<ITaTimecardReadService, TaTimecardReadService>();
         services.AddScoped<ITaTimecardCalculationService, TaTimecardCalculationService>();
         services.AddScoped<ITaTimecardViewService, TaTimecardViewService>();
+
+        // Tính lại nền (T17): một lớp phục vụ cả HR (ITaCalcRunService) lẫn lần chạy hệ thống (ITaCalcRunQueue — T18, T20, T33).
+        services.AddScoped<TaCalcRunService>();
+        services.AddScoped<ITaCalcRunService>(sp => sp.GetRequiredService<TaCalcRunService>());
+        services.AddScoped<ITaCalcRunQueue>(sp => sp.GetRequiredService<TaCalcRunService>());
+        services.AddScoped<ITaCalcRunReadService, TaTimecardRunReadService>();
+        services.AddScoped<ITaCalcRunProcessor, TaCalcRunProcessor>();
+        services.AddScoped<ITaServiceUser, TaTimecardServiceUser>();
+        if (configuration.GetValue(TaCalcRunHostedService.EnabledKey, true))
+            services.AddHostedService<TaCalcRunHostedService>();
     }
 }

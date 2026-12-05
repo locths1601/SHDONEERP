@@ -6,7 +6,7 @@
 
 **Lane:** timecard   **Package:** TA-3
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 **Read first:** spec §4.2, §5.2 · notes 01 §5 (background jobs); notes 02 §B (calc runs); notes 11 §5 (items 1–3, 10), §6 (X4, X22), §7 (A19) · wiki: `docs/wiki/ta-business-decisions.md` (A19), `docs/wiki/working-agreement.md` (Database) · rules `.claude/rules/25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
