@@ -207,3 +207,158 @@ export interface SaveTaLegalEntitySettingRequest {
   /** null khi pháp nhân chưa có bản ghi cài đặt (hasSetting = false). */
   rowVersionBase64: string | null;
 }
+
+// ------------------------------------------------------------------ Giả lập một ngày của ca đã lưu
+// POST api/v1/ta/setup/shifts/{id}/simulate (TaShiftSimulationDtos.cs). Mọi giờ là PHÚT kể từ 00:00 của ngày công
+// (0 … 2880; > 1440 = hôm sau), giống `startOffsetMinutes` của ca.
+
+/** Required = ngày làm bắt buộc · Optional = ngày nghỉ tuần có ca · Holiday = ngày lễ. */
+export type TaSimDayKind = 'Required' | 'Optional' | 'Holiday';
+export type TaSimSession = 'AM' | 'PM';
+export type TaSimLeaveUnit = 'Day' | 'HalfDay' | 'Hour';
+export type TaSimMissionUnit = 'Hour' | 'HalfDay' | 'Day' | 'MultiDay';
+export type TaSimOtMode = 'TimeRange' | 'ByHour';
+export type TaSimCompensation = 'Pay' | 'CompOff';
+
+export interface TaSimPunch {
+  minute: number;
+  outOfZone: boolean;
+}
+
+export interface TaSimLeave {
+  leaveTypeId: string;
+  unit: TaSimLeaveUnit;
+  halfDaySession: TaSimSession | null;
+  startMinute: number | null;
+  endMinute: number | null;
+}
+
+export interface TaSimMission {
+  unit: TaSimMissionUnit;
+  halfDaySession: TaSimSession | null;
+  startMinute: number | null;
+  endMinute: number | null;
+}
+
+export interface TaSimOt {
+  mode: TaSimOtMode;
+  startMinute: number | null;
+  endMinute: number | null;
+  beforeHours: number | null;
+  centerHours: number | null;
+  afterHours: number | null;
+  compensation: TaSimCompensation;
+}
+
+export interface TaSimLateEarly {
+  lateInMinutes: number;
+  earlyOutMinutes: number;
+}
+
+export interface TaShiftSimulationRequest {
+  legalEntityId: string;
+  dayKind: TaSimDayKind;
+  punches: TaSimPunch[];
+  leaves: TaSimLeave[];
+  missions: TaSimMission[];
+  ots: TaSimOt[];
+  /** null = không có đơn trễ / sớm. */
+  lateEarly: TaSimLateEarly | null;
+}
+
+/** Dòng ngày giả lập — cùng cột với dòng bảng công (`employeeId` / `dailyPatternId` luôn rỗng, không hiển thị). */
+export interface TaSimDay {
+  workDate: string;
+  shiftId?: string | null;
+  shiftName?: string | null;
+  dayType: string;
+  holidayName?: string | null;
+  firstIn?: string | null;
+  lastOut?: string | null;
+  requiredMinutes: number;
+  rawLogMinutes: number;
+  workingMinutes: number;
+  nonOtMinutes: number;
+  leaveMinutes: number;
+  paidLeaveMinutes: number;
+  unpaidLeaveMinutes: number;
+  socialInsuranceLeaveMinutes: number;
+  missionMinutes: number;
+  absentMinutes: number;
+  nightMinutes: number;
+  realLateMinutes: number;
+  calculatedLateMinutes: number;
+  realEarlyMinutes: number;
+  calculatedEarlyMinutes: number;
+  otRealMinutes: number;
+  otApprovedMinutes: number;
+  otCompOffMinutes: number;
+  shiftCardCount: number;
+  workingCardCount: number;
+  leavePaidCardCount: number;
+  leaveUnpaidCardCount: number;
+  leaveSocialInsuranceCardCount: number;
+  missionCardCount: number;
+  absentCardCount: number;
+  holidayCardCount: number;
+  recognizedCardCount: number;
+  calculationStatus?: string | null;
+  debugNote?: string | null;
+  hasOverlapConflict: boolean;
+  hasOutOfZoneLog: boolean;
+}
+
+/** Phút OT theo đơn; `otRequestId` null = khoảng tự duyệt OT của ca. */
+export interface TaSimOtRow {
+  otRequestId?: string | null;
+  compensation: string;
+  periodSeq: number;
+  otIndex?: number | null;
+  ratePercent?: number | null;
+  rawMinutes: number;
+  realMinutes: number;
+  approvedMinutes: number;
+}
+
+/** Một khoảng của ca sau khi tính (bộ debug PeriodCalculation). */
+export interface TaSimPeriodRow {
+  periodSeq: number;
+  pStart: string;
+  pEnd: string;
+  isWorking: boolean;
+  isRequired: boolean;
+  useForCardCount: boolean;
+  otIndex: number;
+  periodMinutes: number;
+  workMinutes: number;
+  paidMinutes: number;
+  siMinutes: number;
+  unpaidMinutes: number;
+  missionMinutes: number;
+  absentMinutes: number;
+  nightMinutes: number;
+  lateMinutes: number;
+  earlyMinutes: number;
+}
+
+/** Một đoạn thời gian bộ tính công đã chia (bộ debug Timeline). */
+export interface TaSimSegmentRow {
+  periodSeq: number;
+  segStart: string;
+  segEnd: string;
+  segMinutes: number;
+  /** Break | Leave | Mission | Working | Absent | Outside. */
+  segType?: string | null;
+  leavePay?: string | null;
+  hasOt: boolean;
+  nightMinutes: number;
+}
+
+export interface TaShiftSimulationResult {
+  day: TaSimDay;
+  otRows: TaSimOtRow[];
+  /** Phút được cộng vào sổ nghỉ bù — đã nhân hệ số (90 phút × 150% = 135). */
+  compOffCreditMinutes: number;
+  periods: TaSimPeriodRow[];
+  segments: TaSimSegmentRow[];
+}
