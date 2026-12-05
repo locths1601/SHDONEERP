@@ -19,6 +19,7 @@ import { orgUnitService } from '@/services/orgUnitService';
 import type { OrgUnitTreeItem } from '@/types/organization';
 import { ALL_SCOPES, currentMonth, formatMonthVi, monthRange, readServerSort, serverSortPatch, shiftMonth, toIsoDate, type ServerSortMap } from '../../shared';
 import { TIMECARD_GRID_DEFAULT_PAGE_SIZE, TIMECARD_GRID_PAGE_SIZES } from '../constants';
+import { PeriodFilterSelect, periodDateRange, periodOptionLabel, useTaPeriod, type TaPeriod } from '../../periods';
 import { useTimecardGrid } from '../hooks/useTaTimecard';
 import type { TaTimecardGridQuery, TaTimecardGridSortBy } from '../types';
 import { buildTimecardColumns, normalizeTimecardMonth } from '../utils/timecardGrid';
@@ -116,12 +117,17 @@ interface Props {
  * Bảng công tháng: ma trận nhân viên × ngày (giá trị hiệu lực), cuối dòng là các cột tổng; bấm một ô mở ngăn chi tiết ngày.
  * Trạng thái nằm trên URL: `month` ("yyyy-MM"; bỏ trống = tháng này), `le`, `ou`, `q`, `page`, `size`, `sort`, `dir`,
  * và ô đang mở (`emp`, `day`) — tải lại trang / chia sẻ liên kết vẫn mở đúng ô.
+ * `period` (T30) = xem đúng khoảng ngày của một kỳ công thay cho tháng; kỳ không xem được thì quay về tháng.
  */
 export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
   const today = toIsoDate(new Date());
   const thisMonth = currentMonth();
   const month = normalizeTimecardMonth(params.get('month'));
-  const range = useMemo(() => monthRange(month)!, [month]);
+  const periodId = params.get('period') || undefined;
+  const periodQuery = useTaPeriod(periodId);
+  const period = periodId ? periodQuery.data ?? null : null;
+  const waitingForPeriod = Boolean(periodId) && periodQuery.isPending;
+  const range = useMemo(() => (period ? periodDateRange(period) : monthRange(month)!), [period, month]);
   const legalEntityId = params.get('le') || undefined;
   const orgUnitId = params.get('ou') || undefined;
   const searchTerm = params.get('q') ?? '';
@@ -135,16 +141,19 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
       legalEntityId,
       orgUnitId,
       searchTerm: searchTerm.trim() || undefined,
-      fromDate: range.from,
-      toDate: range.to,
+      // Đang chờ kỳ: khoảng rỗng = chưa gọi lưới (không tải nhầm tháng rồi mới đổi sang kỳ).
+      fromDate: waitingForPeriod ? '' : range.from,
+      toDate: waitingForPeriod ? '' : range.to,
       sortBy: sort.sortBy as TaTimecardGridSortBy | undefined,
       sortOrder: sort.sortOrder,
       pageNumber,
       pageSize,
     }),
-    [legalEntityId, orgUnitId, searchTerm, range.from, range.to, sort.sortBy, sort.sortOrder, pageNumber, pageSize]
+    [legalEntityId, orgUnitId, searchTerm, waitingForPeriod, range.from, range.to, sort.sortBy, sort.sortOrder, pageNumber, pageSize]
   );
-  const { data, isLoading, isFetching, isError, error, refetch, isPlaceholderData } = useTimecardGrid(query);
+  const grid = useTimecardGrid(query);
+  const { data, isFetching, isError, error, refetch, isPlaceholderData } = grid;
+  const isLoading = grid.isLoading || waitingForPeriod;
   const rows = useMemo(() => data?.items ?? [], [data]);
   // Trong lúc tải tháng mới lưới còn hiện dữ liệu tháng cũ → giữ luôn cột ngày của tháng cũ.
   const settledRange = useRef(range);
@@ -194,19 +203,21 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
   const orgUnitName = useMemo(() => (orgUnitId && orgTree ? findOrgUnit(orgTree, orgUnitId)?.name ?? null : null), [orgTree, orgUnitId]);
   const legalEntityName = legalEntityId ? legalEntities.find((le) => le.id === legalEntityId)?.name ?? 'đã chọn' : null;
   const activeSearch = searchTerm.trim();
-  const hasFilter = Boolean(legalEntityId || orgUnitId || activeSearch);
+  const hasFilter = Boolean(legalEntityId || orgUnitId || activeSearch || periodId);
   const clearFilters = () => {
     pushedSearch.current = '';
     setSearchDraft('');
-    updateParams({ le: null, ou: null, q: null, page: null });
+    updateParams({ le: null, ou: null, q: null, period: null, page: null });
   };
 
-  // ---------------------------------------------------------------- Tháng đang xem
-  const isThisMonth = month === thisMonth;
-  const monthLabel = formatMonthVi(month);
-  const monthPhrase = monthLabel.toLowerCase();
-  /** Tháng hiện tại thì bỏ `month` khỏi URL (liên kết luôn mở đúng tháng này). Đổi tháng đóng ô đang mở. */
-  const goMonth = (next: string) => updateParams({ month: next === thisMonth ? null : next, page: null, emp: null, day: null });
+  // ---------------------------------------------------------------- Tháng (hoặc kỳ công) đang xem
+  const isThisMonth = month === thisMonth && !periodId;
+  const monthLabel = period ? `Kỳ ${period.code}` : formatMonthVi(month);
+  const monthPhrase = period ? `kỳ công ${period.code}` : monthLabel.toLowerCase();
+  /** Tháng hiện tại thì bỏ `month` khỏi URL (liên kết luôn mở đúng tháng này). Đổi tháng bỏ lọc theo kỳ và đóng ô đang mở. */
+  const goMonth = (next: string) => updateParams({ month: next === thisMonth ? null : next, period: null, page: null, emp: null, day: null });
+  const choosePeriod = (next: TaPeriod | null) =>
+    updateParams({ period: next?.id ?? null, le: next ? next.legalEntityId : legalEntityId ?? null, ou: next ? null : orgUnitId ?? null, page: null, emp: null, day: null });
 
   // Trang vượt quá tổng số trang (vd. đổi bộ lọc làm số nhân viên giảm) → về trang 1 thay vì hiện lưới trống.
   useEffect(() => {
@@ -254,6 +265,7 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
               className="min-w-[7rem] whitespace-nowrap text-center text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100"
               aria-live="polite"
               data-testid="ta-timecard-period"
+              title={period ? periodOptionLabel(period, true) : undefined}
             >
               {monthLabel}
             </span>
@@ -277,7 +289,7 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
             <CustomSelect
               options={legalEntityOptions}
               value={legalEntityId ?? ALL_SCOPES}
-              onChange={(next) => updateParams({ le: next && next !== ALL_SCOPES ? next : null, ou: null, page: null })}
+              onChange={(next) => updateParams({ le: next && next !== ALL_SCOPES ? next : null, ou: null, period: null, page: null })}
               isClearable={false}
               searchable={legalEntities.length > 8}
               size="sm"
@@ -285,6 +297,7 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
               title="Lọc theo pháp nhân"
             />
           </div>
+          <PeriodFilterSelect className="w-36 shrink-0 xl:w-48" legalEntityId={legalEntityId} value={periodId ?? null} onChange={choosePeriod} />
           {/* `relative`: nhãn sr-only (absolute) phải neo trong vùng cuộn ngang này, không kéo giãn trang */}
           <div className="relative w-40 shrink-0 xl:w-52" title="Lọc theo đơn vị (gồm cả đơn vị con)">
             <label htmlFor={ORG_UNIT_SELECT_ID} className="sr-only">
@@ -312,7 +325,13 @@ export const TimecardGridView: React.FC<Props> = ({ params, updateParams }) => {
           </div>
           {hasFilter && (
             <InlineFilterChips onClearAll={clearFilters} className="min-w-[96px]">
-              {legalEntityName && <FilterChip label={`Pháp nhân: ${legalEntityName}`} onRemove={() => updateParams({ le: null, ou: null, page: null })} />}
+              {periodId && (
+                <FilterChip
+                  label={`Kỳ: ${period ? period.code : waitingForPeriod ? '…' : 'không xem được'}`}
+                  onRemove={() => updateParams({ period: null, page: null, emp: null, day: null })}
+                />
+              )}
+              {legalEntityName && <FilterChip label={`Pháp nhân: ${legalEntityName}`} onRemove={() => updateParams({ le: null, ou: null, period: null, page: null })} />}
               {orgUnitId && <FilterChip label={`Đơn vị: ${orgUnitName ?? 'đã chọn'}`} onRemove={() => updateParams({ ou: null, page: null })} />}
               {activeSearch && <FilterChip label={`Từ khoá: ${activeSearch}`} onRemove={clearSearch} />}
             </InlineFilterChips>
