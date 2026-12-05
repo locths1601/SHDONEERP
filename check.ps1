@@ -13,6 +13,10 @@
     Name of the database on localhost the SQL integration tests must use (integrated security).
     Sets SHD_TEST_DB_CONNECTION_STRING for this run only. Without it the variable already set in
     the environment is used, else the default in backend/ShdOneErp.Tests/TestSupport/TestDatabase.cs.
+    With -Database or the variable set, a backend run first compares database/migrations with that
+    database (database/scripts/migration-status.ps1) and stops before building when a file is not
+    applied, naming the files and the lane-db.ps1 command that applies them. -Frontend and -Fast
+    skip the comparison.
 .PARAMETER TempArtifacts
     Build into a temp artifacts path instead of the repo's bin/obj folders. Use it in a checkout
     whose build output is locked by a running API.
@@ -84,6 +88,37 @@ function Get-DatabaseLabel {
     if ($value -match '(?i)(?:Server|Data Source)\s*=\s*([^;]+)') { $server = $Matches[1].Trim() }
     if ($value -match '(?i)(?:Database|Initial Catalog)\s*=\s*([^;]+)') { $db = $Matches[1].Trim() }
     return "$db on $server ($envName)"
+}
+
+# A test database behind the migration files fails dozens of unrelated SQL tests after ~8 minutes:
+# stop before building instead. Only the database named by -Database or the variable is compared;
+# the default (the owner's dev database) is left alone, as before. Exit codes: see the script.
+$migrationStatus = $null
+if ($runBackend -and -not $Fast) {
+    if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($envName))) {
+        $migrationStatus = 'not compared (default database; pass -Database)'
+    } else {
+        Write-StepHeader 'migrations applied'
+        $global:LASTEXITCODE = 0
+        $statusLines = @(& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $repoRoot 'database\scripts\migration-status.ps1') | ForEach-Object { "$_" })
+        $statusExit = $LASTEXITCODE
+        $statusText = ($statusLines -join ' ').Trim()
+        if ($statusExit -eq 1 -and $statusText -match 'is missing') {
+            Write-Host $statusText -ForegroundColor Red
+            Write-Host 'RESULT: FAIL (the test database is behind the migration files; nothing was built or tested)' -ForegroundColor Red
+            exit 1
+        }
+        foreach ($line in $statusLines) { Write-Host $line }
+        if ($statusExit -eq 0) {
+            $migrationStatus = 'up to date'
+            $warning = @($statusLines | Where-Object { $_ -match 'warning - ' })
+            if ($warning.Count -gt 0) { $migrationStatus += '; ' + ($warning[0] -replace '^.*warning - ', 'warning: ') }
+        } else {
+            $reason = 'migration-status.ps1 exited with code ' + $statusExit
+            if ($statusText -match 'not compared - (.+)$') { $reason = $Matches[1] }
+            $migrationStatus = "not compared ($reason)"
+        }
+    }
 }
 
 if ($runBackend) {
@@ -213,6 +248,7 @@ function Get-MigrationLockLabel {
 Write-Host ''
 Write-Host '================ CHECK SUMMARY ================'
 if ($runBackend -and -not $Fast) { Write-Host "test database: $(Get-DatabaseLabel)" }
+if ($null -ne $migrationStatus) { Write-Host "migrations applied: $migrationStatus" }
 Write-Host "known violations (guard baselines): $((Get-BaselineCounts) -join ', ')"
 Write-Host "migrations: $(Get-MigrationLockLabel)"
 foreach ($r in $results) {
