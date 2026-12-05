@@ -1,12 +1,13 @@
-import { Briefcase, FileText, Files } from 'lucide-react';
+import { Briefcase, Clock, FileText, Files } from 'lucide-react';
 import { defineTaArea } from '../shared';
-import { TA_LEAVE_REQUEST_VIEW_PERMISSION, TA_MISSION_REQUEST_VIEW_PERMISSION } from './constants';
+import { TA_LEAVE_REQUEST_VIEW_PERMISSION, TA_MISSION_REQUEST_VIEW_PERMISSION, TA_OT_REQUEST_VIEW_PERMISSION } from './constants';
 import { MyLeaveRequestsPage } from './pages/MyLeaveRequestsPage';
 import { TaMissionRequestPage } from './pages/TaMissionRequestPage';
+import { TaOtRequestPage } from './pages/TaOtRequestPage';
 import { TaRequestPage } from './pages/TaRequestPage';
 
 /**
- * TA-4: Đơn từ có duyệt — đơn nghỉ và đơn công tác (HR + tự phục vụ). Tab "Đơn chấm công" của hộp chờ duyệt đăng ký ở
+ * TA-4: Đơn từ có duyệt — đơn nghỉ, đơn công tác và đơn làm thêm giờ (HR + tự phục vụ). Tab "Đơn chấm công" của hộp chờ duyệt đăng ký ở
  * `approvalInboxTab.tsx`. Mỗi loại đơn của HR là một màn có quyền xem riêng; ô chọn loại đơn trên thanh công cụ chuyển giữa chúng.
  */
 export default defineTaArea({
@@ -38,6 +39,19 @@ export default defineTaArea({
       },
     },
     {
+      path: 'ta/ot-requests',
+      permission: TA_OT_REQUEST_VIEW_PERMISSION,
+      page: TaOtRequestPage,
+      nav: {
+        group: 'ta',
+        // Sau "Đơn công tác" (31); cùng feature `ta.requests` của migration 0099.
+        order: 32,
+        label: 'Đơn làm thêm giờ',
+        icon: Clock,
+        keywords: 'don lam them gio ot overtime tang ca nghi bu comp off dang ky bo sung duyet don',
+      },
+    },
+    {
       // Tự phục vụ: mọi người đã đăng nhập; backend lấy nhân viên từ tài khoản. Đường dẫn giữ từ T19.
       path: 'me/leave-requests',
       permission: null,
@@ -47,7 +61,7 @@ export default defineTaArea({
         order: 20,
         label: 'Đơn của tôi',
         icon: Files,
-        keywords: 'don cua toi don nghi xin nghi phep nghi nua ngay nghi theo gio don cong tac lam viec tu xa wfh tao don leave mission',
+        keywords: 'don cua toi don nghi xin nghi phep nghi nua ngay nghi theo gio don cong tac lam viec tu xa wfh lam them gio ot tang ca tao don leave mission overtime',
       },
     },
   ],

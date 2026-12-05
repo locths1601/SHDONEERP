@@ -1,6 +1,6 @@
 import type { StatusTone } from '@/components/common';
 import { TA_REFERENCE_ERROR_CODES } from '../shared';
-import type { TaHalfDaySession, TaLeaveUnit, TaListedRequestType, TaMissionKind, TaMissionUnit, TaRequestStatus, TaRequestType } from './types';
+import type { TaHalfDaySession, TaLeaveUnit, TaListedRequestType, TaMissionKind, TaMissionUnit, TaOtCompensation, TaOtMode, TaRequestStatus, TaRequestType } from './types';
 
 export const TA_LEAVE_REQUEST_VIEW_PERMISSION = 'ta.leave_request.view';
 export const TA_LEAVE_REQUEST_CREATE_PERMISSION = 'ta.leave_request.create';
@@ -9,6 +9,10 @@ export const TA_LEAVE_REQUEST_APPROVE_PERMISSION = 'ta.leave_request.approve';
 export const TA_MISSION_REQUEST_VIEW_PERMISSION = 'ta.mission_request.view';
 export const TA_MISSION_REQUEST_CREATE_PERMISSION = 'ta.mission_request.create';
 export const TA_MISSION_REQUEST_APPROVE_PERMISSION = 'ta.mission_request.approve';
+
+export const TA_OT_REQUEST_VIEW_PERMISSION = 'ta.ot_request.view';
+export const TA_OT_REQUEST_CREATE_PERMISSION = 'ta.ot_request.create';
+export const TA_OT_REQUEST_APPROVE_PERMISSION = 'ta.ot_request.approve';
 
 /** Mã lỗi backend mà form lập đơn / hộp thoại duyệt – hủy tự hiển thị (không bật thêm toast). */
 export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
@@ -44,6 +48,17 @@ export const TA_REQUEST_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
   'INVALID_CURRENCY_CODE',
   'INVALID_COST',
   'TOO_MANY_ATTACHMENTS',
+  // Đơn làm thêm giờ
+  'OT_OVERLAP',
+  'INVALID_OT_MODE',
+  'INVALID_COMPENSATION',
+  'INVALID_TIME',
+  'INVALID_OT_HOURS',
+  'OT_HOURS_REQUIRED',
+  'OT_TOO_LONG',
+  'COMP_OFF_DISABLED',
+  'OT_LATE_REGISTRATION_EXPIRED',
+  'REASON_TOO_LONG',
 ]);
 
 export const REQUEST_STATUS_LABELS: Record<TaRequestStatus, string> = {
@@ -121,7 +136,7 @@ export const MISSION_UNITS = Object.keys(MISSION_UNIT_LABELS) as TaMissionUnit[]
 export const MISSION_CURRENCY_OPTIONS = ['VND', 'USD', 'EUR', 'JPY', 'KRW', 'CNY', 'SGD', 'THB', 'AUD', 'GBP'].map((value) => ({ value, label: value }));
 
 /** Loại đơn đã có màn lập / xem — dùng cho bộ lọc loại đơn của "Đơn của tôi" và hộp chờ duyệt. */
-export const LISTED_REQUEST_TYPES: TaListedRequestType[] = ['Leave', 'Mission'];
+export const LISTED_REQUEST_TYPES: TaListedRequestType[] = ['Leave', 'Mission', 'Ot'];
 
 export const LISTED_REQUEST_TYPE_OPTIONS = LISTED_REQUEST_TYPES.map((value) => ({ value, label: REQUEST_TYPE_LABELS[value] }));
 
@@ -129,9 +144,39 @@ export const LISTED_REQUEST_TYPE_OPTIONS = LISTED_REQUEST_TYPES.map((value) => (
 export const HR_REQUEST_PATHS: Record<TaListedRequestType, string> = {
   Leave: '/ta/requests',
   Mission: '/ta/mission-requests',
+  Ot: '/ta/ot-requests',
 };
 
 export const HR_REQUEST_VIEW_PERMISSIONS: Record<TaListedRequestType, string> = {
   Leave: TA_LEAVE_REQUEST_VIEW_PERMISSION,
   Mission: TA_MISSION_REQUEST_VIEW_PERMISSION,
+  Ot: TA_OT_REQUEST_VIEW_PERMISSION,
 };
+
+/** Màu của nhãn loại đơn trong các danh sách chung (hộp chờ duyệt, "Đơn của tôi"). */
+export const REQUEST_TYPE_TONES: Record<TaListedRequestType, StatusTone> = {
+  Leave: 'info',
+  Mission: 'purple',
+  Ot: 'warning',
+};
+
+// ------------------------------------------------------------------ Đơn làm thêm giờ (T24)
+
+export const OT_MODE_LABELS: Record<TaOtMode, string> = {
+  TimeRange: 'Theo khoảng giờ',
+  ByHour: 'Theo số giờ',
+};
+
+export const OT_MODES = Object.keys(OT_MODE_LABELS) as TaOtMode[];
+
+export const OT_COMPENSATION_LABELS: Record<TaOtCompensation, string> = {
+  Pay: 'Trả lương',
+  CompOff: 'Nghỉ bù',
+};
+
+export const OT_COMPENSATION_OPTIONS = (Object.keys(OT_COMPENSATION_LABELS) as TaOtCompensation[]).map((value) => ({ value, label: OT_COMPENSATION_LABELS[value] }));
+
+export const OT_MODE_OPTIONS = OT_MODES.map((value) => ({ value, label: OT_MODE_LABELS[value] }));
+
+/** Một đơn (và mỗi ô số giờ) tối đa một ngày — như backend. */
+export const OT_MAX_HOURS = 24;

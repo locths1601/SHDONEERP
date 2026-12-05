@@ -326,12 +326,14 @@ public class TaCalcRun
 
     /// <summary>
     /// Đưa một lần chạy vào hàng đợi (trạng thái Queued) để worker nền xử lý (T17). <paramref name="requestedByUserId"/> = null:
-    /// lần chạy hệ thống (đêm, sự kiện) — chạy dưới tài khoản dịch vụ tính công (A19).
+    /// lần chạy hệ thống (đêm, sự kiện) — chạy dưới tài khoản dịch vụ tính công (A19). <paramref name="id"/>: Id cố định do người gọi
+    /// tính ra (lần chạy theo sự kiện, T20 — xếp hàng lại cùng sự kiện không tạo lần chạy thứ hai); null = Id mới.
     /// </summary>
     public static TaCalcRun Queue(string trigger, Guid legalEntityId, DateOnly fromDate, DateOnly toDate, Guid? requestedByUserId,
-        string? parametersJson, DateTime createdAtUtc)
+        string? parametersJson, DateTime createdAtUtc, Guid? id = null)
     {
         var run = Start(trigger, legalEntityId, fromDate, toDate, requestedByUserId, parametersJson, createdAtUtc);
+        if (id is { } fixedId && fixedId != Guid.Empty) run.Id = fixedId;
         run.Status = TaCalcRunStatuses.Queued;
         run.StartedAtUtc = null;
         run.CreatedAtUtc = createdAtUtc;
