@@ -13,7 +13,14 @@ import type {
   MyTaRequestQuery,
   TaLeaveRequestResult,
   TaLeaveTypeOption,
-  TaListedRequestType,
+  TaAttachmentRequestType,
+  CreateMyOtRequestPayload,
+  CreateOtRequestPayload,
+  TaOtRequestDetail,
+  TaOtRequestListItem,
+  TaOtRequestOptions,
+  TaOtRequestQuery,
+  TaOtRequestResult,
   TaMissionRequestDetail,
   TaMissionRequestListItem,
   TaMissionRequestQuery,
@@ -27,12 +34,13 @@ import type {
 
 const HR_URL = '/ta/leave-requests';
 const HR_MISSION_URL = '/ta/mission-requests';
+const HR_OT_URL = '/ta/ot-requests';
 const ME_URL = '/me/ta';
 
-const HR_URLS: Record<TaListedRequestType, string> = { Leave: HR_URL, Mission: HR_MISSION_URL };
+const HR_URLS: Record<TaAttachmentRequestType, string> = { Leave: HR_URL, Mission: HR_MISSION_URL };
 
 /** Đường dẫn tệp đính kèm của một đơn theo đường gọi: HR theo loại đơn, tự phục vụ dùng chung một endpoint. */
-const attachmentsUrl = (scope: 'me' | 'hr', requestType: TaListedRequestType, requestId: string) =>
+const attachmentsUrl = (scope: 'me' | 'hr', requestType: TaAttachmentRequestType, requestId: string) =>
   scope === 'hr' ? `${HR_URLS[requestType]}/${requestId}/attachments` : `${ME_URL}/requests/${requestType}/${requestId}/attachments`;
 
 /**
@@ -70,11 +78,11 @@ async function downloadFile(path: string, fileName: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/** Tệp đính kèm của một đơn (nghỉ / công tác): liệt kê và tải — backend chỉ trả cho người xem được đơn. */
+/** Tệp đính kèm của một đơn (nghỉ / công tác; đơn OT không có): liệt kê và tải — backend chỉ trả cho người xem được đơn. */
 export const taRequestAttachmentService = {
-  list: (scope: 'me' | 'hr', requestType: TaListedRequestType, requestId: string) =>
+  list: (scope: 'me' | 'hr', requestType: TaAttachmentRequestType, requestId: string) =>
     apiClient.get<TaRequestAttachmentFile[]>(attachmentsUrl(scope, requestType, requestId)),
-  download: (scope: 'me' | 'hr', requestType: TaListedRequestType, requestId: string, file: Pick<TaRequestAttachmentFile, 'documentId' | 'fileName'>) =>
+  download: (scope: 'me' | 'hr', requestType: TaAttachmentRequestType, requestId: string, file: Pick<TaRequestAttachmentFile, 'documentId' | 'fileName'>) =>
     downloadFile(`${attachmentsUrl(scope, requestType, requestId)}/${file.documentId}`, file.fileName),
 };
 
@@ -89,6 +97,18 @@ export const taMissionRequestService = {
   approve: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_MISSION_URL}/${id}/approve`, payload),
   reject: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_MISSION_URL}/${id}/reject`, payload),
   cancel: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${HR_MISSION_URL}/${id}/cancel`, payload),
+};
+
+/** Đơn làm thêm giờ — đường HR (mỗi endpoint có quyền `ta.ot_request.*` riêng). Đơn OT không có tệp đính kèm. */
+export const taOtRequestService = {
+  list: (q: TaOtRequestQuery) => apiClient.get<PagedData<TaOtRequestListItem>>(HR_OT_URL, { ...q }),
+  get: (id: string) => apiClient.get<TaOtRequestDetail>(`${HR_OT_URL}/${id}`),
+  options: (employeeId: string) => apiClient.get<TaOtRequestOptions>(`${HR_OT_URL}/options`, { employeeId }),
+  create: (payload: CreateOtRequestPayload) => apiClient.post<TaOtRequestResult>(HR_OT_URL, payload),
+  submit: (id: string, rowVersionBase64: string) => apiClient.post<TaOtRequestResult>(`${HR_OT_URL}/${id}/submit`, { rowVersionBase64 }),
+  approve: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_OT_URL}/${id}/approve`, payload),
+  reject: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_OT_URL}/${id}/reject`, payload),
+  cancel: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${HR_OT_URL}/${id}/cancel`, payload),
 };
 
 const fileForm = (file: File): FormData => {
@@ -120,7 +140,7 @@ export const myTaRequestService = {
   uploadAttachment: (file: File) => apiClient.upload<TaRequestAttachment>(`${ME_URL}/request-attachments`, fileForm(file)),
   submitLeave: (id: string, rowVersionBase64: string) => apiClient.post<TaLeaveRequestResult>(`${ME_URL}/leave-requests/${id}/submit`, { rowVersionBase64 }),
   cancelLeave: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/leave-requests/${id}/cancel`, payload),
-  /** Đơn của tôi — đơn nghỉ và đơn công tác chung một danh sách, lọc theo `requestType`. */
+  /** Đơn của tôi — đơn nghỉ, công tác và làm thêm giờ chung một danh sách, lọc theo `requestType`. */
   listMine: (q: MyTaRequestQuery) => apiClient.get<PagedData<MyTaRequestListItem>>(`${ME_URL}/requests`, { ...q }),
   getMission: (id: string) => apiClient.get<TaMissionRequestDetail>(`${ME_URL}/mission-requests/${id}`),
   createMission: (payload: CreateMyMissionRequestPayload) => apiClient.post<TaMissionRequestResult>(`${ME_URL}/mission-requests`, payload),
@@ -128,6 +148,13 @@ export const myTaRequestService = {
   cancelMission: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/mission-requests/${id}/cancel`, payload),
   approveMission: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/mission-requests/${id}/approve`, payload),
   rejectMission: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/mission-requests/${id}/reject`, payload),
+  otOptions: () => apiClient.get<TaOtRequestOptions>(`${ME_URL}/ot-request-options`),
+  getOt: (id: string) => apiClient.get<TaOtRequestDetail>(`${ME_URL}/ot-requests/${id}`),
+  createOt: (payload: CreateMyOtRequestPayload) => apiClient.post<TaOtRequestResult>(`${ME_URL}/ot-requests`, payload),
+  submitOt: (id: string, rowVersionBase64: string) => apiClient.post<TaOtRequestResult>(`${ME_URL}/ot-requests/${id}/submit`, { rowVersionBase64 }),
+  cancelOt: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/ot-requests/${id}/cancel`, payload),
+  approveOt: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/ot-requests/${id}/approve`, payload),
+  rejectOt: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/ot-requests/${id}/reject`, payload),
   approvals: () => apiClient.get<TaRequestInboxItem[]>(`${ME_URL}/approvals`),
   approveLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/approve`, payload),
   rejectLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/reject`, payload),

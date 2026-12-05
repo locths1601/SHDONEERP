@@ -51,12 +51,14 @@ describe('khu vực đơn từ TA — đăng ký', () => {
     expect(area.key).toBe('requests');
     expect(screen('ta/requests')?.permission).toBe('ta.leave_request.view');
     expect(screen('ta/mission-requests')?.permission).toBe('ta.mission_request.view');
+    expect(screen('ta/ot-requests')?.permission).toBe('ta.ot_request.view');
     expect(screen('me/leave-requests')?.permission).toBeNull();
   });
 
   it('mục menu: "Đơn từ" (30, migration 0099) rồi "Đơn công tác" trong nhóm chấm công; "Đơn của tôi" trong nhóm Của tôi', () => {
     expect(screen('ta/requests')?.nav).toMatchObject({ group: 'ta', order: 30, label: 'Đơn từ' });
     expect(screen('ta/mission-requests')?.nav).toMatchObject({ group: 'ta', order: 31, label: 'Đơn công tác' });
+    expect(screen('ta/ot-requests')?.nav).toMatchObject({ group: 'ta', order: 32, label: 'Đơn làm thêm giờ' });
     expect(screen('me/leave-requests')?.nav).toMatchObject({ group: 'me', label: 'Đơn của tôi' });
   });
 });
@@ -70,6 +72,15 @@ describe('thao tác trên một đơn công tác dùng chung quy tắc với đ�
     expect(leaveRequestActions(mission(), 'me', '2026-12-09')).toMatchObject({ cancel: true, reasonRequired: true });
     expect(leaveRequestActions(mission(), 'me', '2026-12-10').cancel).toBe(false);
     expect(leaveRequestActions(mission({ isMine: false, canHrCancel: true }), 'hr', '2026-12-10')).toMatchObject({ cancel: true, reasonRequired: true });
+  });
+});
+
+describe('thao tác trên một đơn làm thêm giờ dùng chung quy tắc với đơn nghỉ (ngày đầu = ngày làm thêm)', () => {
+  const ot = { status: 'Approved' as TaLeaveRequestDetail['status'], fromDate: '2026-12-10T00:00:00', isMine: true, canDecide: false, canHrCancel: false, canHrSubmit: false };
+
+  it('chủ đơn hủy đơn OT đã duyệt chỉ trước ngày làm thêm; từ ngày đó HR hủy', () => {
+    expect(leaveRequestActions(ot, 'me', '2026-12-09')).toMatchObject({ cancel: true, reasonRequired: true });
+    expect(leaveRequestActions(ot, 'me', '2026-12-10').cancel).toBe(false);
   });
 });
 

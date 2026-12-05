@@ -28,6 +28,10 @@ internal sealed class TaRequestsRegistration : ITaAreaRegistration
         services.AddScoped<ITaMissionRequestReadService, TaMissionRequestReadService>();
         services.AddScoped<ITaMissionRequestService, TaMissionRequestService>();
 
+        // Đơn làm thêm giờ
+        services.AddScoped<ITaOtRequestReadService, TaOtRequestReadService>();
+        services.AddScoped<ITaOtRequestService, TaOtRequestService>();
+
         // Mọi loại đơn: "đơn của tôi" và tệp đính kèm của một đơn
         services.AddScoped<ITaMyRequestReadService, TaRequestSharedReadService>();
         services.AddScoped<ITaRequestAttachmentListReader, TaRequestSharedReadService>();
