@@ -172,8 +172,9 @@ public class TaShiftSimulationService : ITaShiftSimulationService
 
         if (r.LateEarly is { } le)
         {
-            if (le.LateInMinutes < 0) Add("lateEarly.lateInMinutes", "Số phút không được âm.");
-            if (le.EarlyOutMinutes < 0) Add("lateEarly.earlyOutMinutes", "Số phút không được âm.");
+            // Trần 1440 phút / ngày: Calc_Allowance cộng số này với phút của quy định dưới dạng INT, số quá lớn làm tràn (500).
+            CheckLateEarly(le.LateInMinutes, "lateEarly.lateInMinutes");
+            CheckLateEarly(le.EarlyOutMinutes, "lateEarly.earlyOutMinutes");
         }
 
         return errors;
@@ -192,6 +193,12 @@ public class TaShiftSimulationService : ITaShiftSimulationService
                 return false;
             }
             return true;
+        }
+
+        void CheckLateEarly(int minutes, string field)
+        {
+            if (minutes < 0) Add(field, "Số phút không được âm.");
+            else if (minutes > TaShiftSimulation.MaxLateEarlyMinutes) Add(field, $"Tối đa {TaShiftSimulation.MaxLateEarlyMinutes} phút.");
         }
 
         void CheckRange(int start, int end, string field)

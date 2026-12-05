@@ -1,7 +1,6 @@
 import React from 'react';
 import { CollapsibleCard, StatusBadge } from '@/components/common';
 import type { StatusTone } from '@/components/common/StatusBadge';
-import { FIELD_LABEL } from '@/lib/controlSize';
 import { cn } from '@/lib/utils';
 import { formatNumberVi } from '../../shared';
 import type { TaShiftSimulationResult, TaSimDay, TaSimOtRow } from '../types';
@@ -71,7 +70,7 @@ function Metric({ testId, label, hint, value, zero, sub, subTitle }: MetricProps
       data-zero={zero ? 'true' : undefined}
       className="min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 short:py-1.5 dark:border-slate-700 dark:bg-slate-800/60"
     >
-      <span className={cn(FIELD_LABEL, 'cursor-help truncate')} title={hint}>
+      <span className="block cursor-help break-words text-xs font-medium text-slate-600 line-clamp-2 dark:text-slate-300" title={hint}>
         {label}
       </span>
       <div
