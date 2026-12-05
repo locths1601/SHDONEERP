@@ -123,6 +123,13 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   their own timecard (medium); HR paths let a user override or add logs for their own record (low);
   `sp_Ta_Request_ScheduleDay_GetList` takes no `@CurrentUserId` (low, not exploitable via current callers).
   These and T31's in-transaction gap went into ticket T38.
+- 2026-12-05 evening — UI verifier on `ShdOneErpDb` (after 0105–0171 applied), branch tip + owner's uncommitted UI
+  edits, preview 3195/3119: every TA-2…TA-5 screen loads, 144 API calls with no 4xx/5xx, no console errors, no
+  page-level horizontal scroll at the 4 viewports, ≥ 5 rows at 1280×540 where data exists; dark mode checked on six
+  screens. Minor: a drawer opened wide keeps its width when the window shrinks (overflowed 108 px at 900);
+  `/me/attendance` repeats the "account not linked to an employee" message (banner + empty state). Not exercised
+  for lack of data: "Giải trình" link (`dev-agent-ui` has no employee record), period approvals, inbox rows,
+  grid rows on empty lists. Supersedes the "not yet browser-checked" list above for these screens.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
