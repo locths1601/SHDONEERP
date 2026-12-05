@@ -3,6 +3,7 @@ using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Models;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
+using ShdOneErp.Application.Modules.Ta.Shared;
 using ShdOneErp.Domain.Entities.Ta;
 
 namespace ShdOneErp.Application.Modules.Ta.Services;
@@ -415,12 +416,7 @@ public class TaSetupWriteService : ITaSetupWriteService
     }
 
     private Task<bool> CanManageAsync(Guid? legalEntityId, CancellationToken ct)
-    {
-        if (!UserId.HasValue) return Task.FromResult(false);
-        return legalEntityId.HasValue
-            ? _permissionResolver.HasPermissionAsync(UserId.Value, ManagePermission, legalEntityId.Value, cancellationToken: ct)
-            : _permissionResolver.HasGlobalPermissionAsync(UserId.Value, ManagePermission, ct);
-    }
+        => TaPermissions.HasAsync(_permissionResolver, UserId, ManagePermission, legalEntityId, ct);
 
     private static string ForbiddenMessage(Guid? legalEntityId) => legalEntityId.HasValue
         ? $"Bạn không có quyền {ManagePermission} tại pháp nhân này."
@@ -429,44 +425,4 @@ public class TaSetupWriteService : ITaSetupWriteService
     private static Result Forbidden(Guid? legalEntityId) => Result.Fail("FORBIDDEN", ForbiddenMessage(legalEntityId));
 
     private static Result NotFound() => Result.Fail("NOT_FOUND", "Không tìm thấy mục cấu hình.");
-}
-
-internal static class TaRowVersion
-{
-    public static Result? Check(byte[] current, string? rowVersionBase64)
-    {
-        byte[] client;
-        try
-        {
-            client = Convert.FromBase64String((rowVersionBase64 ?? string.Empty).Trim().Replace(' ', '+'));
-        }
-        catch (FormatException)
-        {
-            return Result.Fail("INVALID_ROW_VERSION", "Phiên bản dữ liệu không hợp lệ. Vui lòng tải lại trang.");
-        }
-
-        return current.SequenceEqual(client)
-            ? null
-            : Result.Fail("CONCURRENCY_CONFLICT", "Dữ liệu đã bị người khác thay đổi. Vui lòng tải lại trang.");
-    }
-}
-
-/// <summary>"Hôm nay" theo giờ Việt Nam — máy chủ chạy UTC nên 00:00–07:00 giờ VN vẫn là ngày hôm trước theo UTC.</summary>
-internal static class TaClock
-{
-    private static readonly TimeZoneInfo Vietnam = ShdOneErp.Application.Common.Scheduling.CalendarSnapshot.ResolveTimeZone("SE Asia Standard Time");
-
-    public static DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Vietnam));
-}
-
-internal static class TaDbErrors
-{
-    /// <summary>Vi phạm unique index / unique constraint của SQL Server (lỗi 2601 / 2627).</summary>
-    public static bool IsDuplicateKey(DbUpdateException ex)
-    {
-        if (ex is DbUpdateConcurrencyException) return false;
-        var message = ex.InnerException?.Message ?? string.Empty;
-        return message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase)
-               || message.Contains("UNIQUE KEY constraint", StringComparison.OrdinalIgnoreCase);
-    }
 }
