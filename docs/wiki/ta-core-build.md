@@ -13,6 +13,12 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — coordinated build started: three exploration notes sets written, baseline committed on
   `feature/ta-core`, tickets drafted (37 feature tickets + environment tickets).
 
+- 2026-12-05 — tickets published in `1051c33` (E01–E03, T01–T37; frontier E01, E02, T01, T02, T03). The
+  publisher added E01+E02 as blockers of T04, T10, T11, T19 and moved the service user (A19) into T17.
+- 2026-12-05 — T03 merged in `687c4de`.
+
+- 2026-12-05 — T01 merged (implementer commit `484b1ab`): backend TA seams. Tests 1317 → 1329, EF model unchanged.
+
 ## Where things are
 
 - Tickets: `.scratch/ta-core/issues/`. Graph, lanes and waves: `ta-core/notes/03-ticket-graph.md` §0–1.

@@ -3,6 +3,7 @@ using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Models;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
+using ShdOneErp.Application.Modules.Ta.Shared;
 using ShdOneErp.Domain.Entities.Ta;
 
 namespace ShdOneErp.Application.Modules.Ta.Services;
@@ -288,12 +289,7 @@ public class TaScheduleWriteService : ITaScheduleWriteService
            + " chồng lấn khoảng này.";
 
     private Task<bool> CanEditAsync(Guid? legalEntityId, CancellationToken ct)
-    {
-        if (!UserId.HasValue) return Task.FromResult(false);
-        return legalEntityId.HasValue
-            ? _permissionResolver.HasPermissionAsync(UserId.Value, EditPermission, legalEntityId.Value, cancellationToken: ct)
-            : _permissionResolver.HasGlobalPermissionAsync(UserId.Value, EditPermission, ct);
-    }
+        => TaPermissions.HasAsync(_permissionResolver, UserId, EditPermission, legalEntityId, ct);
 
     private static string ForbiddenMessage(Guid? legalEntityId) => legalEntityId.HasValue
         ? $"Bạn không có quyền {EditPermission} tại pháp nhân này."

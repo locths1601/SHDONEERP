@@ -9,11 +9,10 @@ using ShdOneErp.Domain.Entities.Party;
 using ShdOneErp.Domain.Entities.StudentDirectory;
 using ShdOneErp.Domain.Entities.System;
 using ShdOneErp.Domain.Entities.WorkTasks;
-using ShdOneErp.Domain.Entities.Ta;
 
 namespace ShdOneErp.Application.Common.Interfaces;
 
-public interface IShdOneErpDbContext
+public partial interface IShdOneErpDbContext
 {
     // Identity & Access
     DbSet<User> Users { get; }
@@ -236,19 +235,6 @@ public interface IShdOneErpDbContext
     DbSet<WorkTaskRecurrenceRelation> WorkTaskRecurrenceRelations { get; }
     DbSet<WorkTaskReviewRule> WorkTaskReviewRules { get; }
     DbSet<WorkTaskRelationEntityType> WorkTaskRelationEntityTypes { get; }
-
-    // Chấm công & Nghỉ phép (TA-1)
-    DbSet<TaLogRule> TaLogRules { get; }
-    DbSet<TaLateEarlyRule> TaLateEarlyRules { get; }
-    DbSet<TaGeneralRule> TaGeneralRules { get; }
-    DbSet<TaOtScaleSet> TaOtScaleSets { get; }
-    DbSet<TaShift> TaShifts { get; }
-    DbSet<TaDailyPattern> TaDailyPatterns { get; }
-    DbSet<TaWeeklyPattern> TaWeeklyPatterns { get; }
-    DbSet<TaLeaveType> TaLeaveTypes { get; }
-    DbSet<TaLegalEntitySetting> TaLegalEntitySettings { get; }
-    DbSet<TaScheduleAssignment> TaScheduleAssignments { get; }
-    DbSet<TaDailyOverride> TaDailyOverrides { get; }
 
     // Asset Management (AST-01)
     DbSet<AssetCategory> AssetCategories { get; }

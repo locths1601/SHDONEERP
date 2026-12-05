@@ -4,22 +4,6 @@ using ShdOneErp.Domain.Entities.Ta;
 
 namespace ShdOneErp.Infrastructure.Persistence.Configurations;
 
-/// <summary>Ánh xạ EF cho module TA — schema tạo bởi migration 20261204_0098_TaCoreSchema.sql (không dùng EF migrations).</summary>
-internal static class TaMapping
-{
-    public static void MapConfigItem<T>(EntityTypeBuilder<T> builder, string table) where T : TaConfigItem
-    {
-        builder.ToTable(table);
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
-        builder.Property(x => x.Name).HasMaxLength(200).IsRequired();
-        builder.Property(x => x.IsActive).HasDefaultValue(true);
-        builder.Property(x => x.RowVersion).IsRowVersion();
-        builder.Ignore(x => x.DomainEvents);
-        builder.HasIndex(x => new { x.LegalEntityId, x.Code }).IsUnique();
-    }
-}
-
 public class TaLogRuleConfiguration : IEntityTypeConfiguration<TaLogRule>
 {
     public void Configure(EntityTypeBuilder<TaLogRule> builder) => TaMapping.MapConfigItem(builder, "Ta_LogRules");
@@ -126,33 +110,5 @@ public class TaLegalEntitySettingConfiguration : IEntityTypeConfiguration<TaLega
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.Ignore(x => x.DomainEvents);
         builder.HasIndex(x => x.LegalEntityId).IsUnique();
-    }
-}
-
-public class TaScheduleAssignmentConfiguration : IEntityTypeConfiguration<TaScheduleAssignment>
-{
-    public void Configure(EntityTypeBuilder<TaScheduleAssignment> builder)
-    {
-        builder.ToTable("Ta_ScheduleAssignments");
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.ScopeType).HasMaxLength(20).IsRequired();
-        builder.Property(x => x.Note).HasMaxLength(500);
-        builder.Property(x => x.RowVersion).IsRowVersion();
-        builder.Ignore(x => x.DomainEvents);
-        builder.HasIndex(x => new { x.ScopeType, x.ScopeId, x.EffectiveFrom });
-    }
-}
-
-public class TaDailyOverrideConfiguration : IEntityTypeConfiguration<TaDailyOverride>
-{
-    public void Configure(EntityTypeBuilder<TaDailyOverride> builder)
-    {
-        builder.ToTable("Ta_DailyOverrides");
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Source).HasMaxLength(20).IsRequired();
-        builder.Property(x => x.Reason).HasMaxLength(500);
-        builder.Property(x => x.RowVersion).IsRowVersion();
-        builder.Ignore(x => x.DomainEvents);
-        builder.HasIndex(x => new { x.EmployeeId, x.WorkDate }).IsUnique();
     }
 }

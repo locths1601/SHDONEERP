@@ -42,7 +42,7 @@ public class UserGroupWriteService : IUserGroupWriteService
     {
         // 1. Kiểm tra quyền tạo nhóm
         if (!await HasGlobalOrScopePermissionAsync("identity.group.create", cancellationToken))
-            return Result<Guid>.Fail("UNAUTHORIZED", "Bạn không có quyền tạo nhóm người dùng.");
+            return Result<Guid>.Fail("FORBIDDEN", "Bạn không có quyền tạo nhóm người dùng.");
 
         // 2. Nếu nhóm có Scope Global, bắt buộc người tạo phải có quyền Global
         if (request.ScopeType == ScopeType.Global && !_currentUser.IsAdmin)
@@ -72,7 +72,7 @@ public class UserGroupWriteService : IUserGroupWriteService
             return Result.Fail("NOT_FOUND", "Không tìm thấy nhóm người dùng.");
 
         if (!await HasGlobalOrScopePermissionAsync("identity.group.edit", cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền chỉnh sửa nhóm người dùng.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền chỉnh sửa nhóm người dùng.");
 
         if (!Convert.TryFromBase64String(request.RowVersionBase64, new byte[8], out var bytesWritten) || bytesWritten != 8)
             return Result.Fail("INVALID_ROW_VERSION", "RowVersion không hợp lệ. Vui lòng tải lại trang.");
@@ -115,7 +115,7 @@ public class UserGroupWriteService : IUserGroupWriteService
             return Result.Fail("CANNOT_DELETE_SYSTEM_GROUP", "Không thể xóa nhóm thuộc hệ thống.");
 
         if (!await HasGlobalOrScopePermissionAsync("identity.group.delete", cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền xóa nhóm người dùng.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền xóa nhóm người dùng.");
 
         if (group.Members.Count > 0)
             return Result.Fail("HAS_MEMBERS", $"Nhóm đang có {group.Members.Count} thành viên. Vui lòng loại bỏ thành viên trước khi xóa nhóm.");
@@ -139,7 +139,7 @@ public class UserGroupWriteService : IUserGroupWriteService
     public async Task<Result> AssignMemberAsync(Guid userGroupId, AssignUserGroupMemberRequest request, CancellationToken cancellationToken = default)
     {
         if (!await HasGlobalOrScopePermissionAsync("identity.group.assign", cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền gán thành viên vào nhóm.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền gán thành viên vào nhóm.");
 
         var group = await _context.UserGroups.FirstOrDefaultAsync(x => x.Id == userGroupId, cancellationToken);
         if (group is null)
@@ -215,7 +215,7 @@ public class UserGroupWriteService : IUserGroupWriteService
     public async Task<Result> RemoveMemberAsync(Guid userGroupId, Guid membershipId, CancellationToken cancellationToken = default)
     {
         if (!await HasGlobalOrScopePermissionAsync("identity.group.assign", cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền quản lý thành viên nhóm.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền quản lý thành viên nhóm.");
 
         var membership = await _context.UserGroupMembers
             .Include(x => x.UserGroup)
@@ -254,7 +254,7 @@ public class UserGroupWriteService : IUserGroupWriteService
     public async Task<Result> UpdatePermissionsAsync(Guid userGroupId, UpdateGroupPermissionsRequest request, CancellationToken cancellationToken = default)
     {
         if (!await HasGlobalOrScopePermissionAsync("identity.permission.assign", cancellationToken))
-            return Result.Fail("UNAUTHORIZED", "Bạn không có quyền phân bổ quyền cho nhóm.");
+            return Result.Fail("FORBIDDEN", "Bạn không có quyền phân bổ quyền cho nhóm.");
 
         var group = await _context.UserGroups
             .Include(x => x.GroupPermissions)

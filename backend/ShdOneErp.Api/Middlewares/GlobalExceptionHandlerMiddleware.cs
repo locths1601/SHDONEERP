@@ -86,9 +86,11 @@ public class GlobalExceptionHandlerMiddleware
                 message = domEx.Message;
                 break;
 
+            // Người dùng đã đăng nhập nhưng không được phép: 403. (401 chỉ dành cho phiên không hợp lệ —
+            // SPA sẽ làm mới token / đăng xuất khi gặp 401.)
             case UnauthorizedAccessException:
-                statusCode = HttpStatusCode.Unauthorized;
-                errorCode = "UNAUTHORIZED";
+                statusCode = HttpStatusCode.Forbidden;
+                errorCode = "FORBIDDEN";
                 message = "Bạn không có quyền truy cập vào tài nguyên này.";
                 break;
         }
