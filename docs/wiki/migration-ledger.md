@@ -50,6 +50,8 @@ re-issue a returned number.
 
 | 0153–0154 | T28 | attendance explanation → logs | 2026-12-05 | handed out |
 
-| 0155–0156 | T23 | engine: mission overlay | 2026-12-05 | handed out |
+| 0155 | T23 | engine: mission phase | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0156 returned unused, retired) |
 
-Next free number on 2026-12-05: **0157**.
+| 0157–0158 | T25 | engine: OT phase | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0159**.
