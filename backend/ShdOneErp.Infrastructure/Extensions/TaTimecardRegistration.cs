@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ShdOneErp.Application.Common.Events;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
+using ShdOneErp.Domain.Events;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 using ShdOneErp.Infrastructure.Services.Ta;
 
@@ -24,6 +26,11 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
         services.AddScoped<ITaCalcRunReadService, TaTimecardRunReadService>();
         services.AddScoped<ITaCalcRunProcessor, TaCalcRunProcessor>();
         services.AddScoped<ITaServiceUser, TaTimecardServiceUser>();
+
+        // Log thay đổi ⇒ tính lại (T18): handler outbox ghi nhận, worker nền gộp thành lần chạy LogChanged.
+        services.AddScoped<TaLogChangeRecalcService>();
+        services.AddScoped<IEventHandler<TaAttendanceLogChangedEvent>>(sp => sp.GetRequiredService<TaLogChangeRecalcService>());
+        services.AddScoped<ITaLogChangeRecalc>(sp => sp.GetRequiredService<TaLogChangeRecalcService>());
         if (configuration.GetValue(TaCalcRunHostedService.EnabledKey, true))
             services.AddHostedService<TaCalcRunHostedService>();
     }
