@@ -274,4 +274,28 @@ describe('TaSchedulePage', () => {
     await waitFor(() => expect(listAssignments).toHaveBeenCalled());
     expect(listAssignments).toHaveBeenLastCalledWith(expect.objectContaining({ sortBy: undefined, sortOrder: undefined }));
   });
+
+  it('Nhập Excel là quyền riêng: chỉ có quyền sửa thì không thấy nút nhập; chỉ có quyền nhập thì không thấy đổi ca hàng loạt', async () => {
+    vi.spyOn(taScheduleService, 'listDailyOverrides').mockResolvedValue(paged([override()]));
+
+    useAuthStore.setState({ isAuthenticated: true, user: { isAdmin: false, permissions: ['ta.schedule.view', 'ta.schedule.edit'], roles: [] } as any });
+    const editor = wrap('/ta/schedule?tab=overrides');
+    expect(await screen.findByRole('button', { name: 'Đổi ca hàng loạt' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nhập đổi ca từ Excel' })).toBeNull();
+    editor.unmount();
+
+    useAuthStore.setState({ isAuthenticated: true, user: { isAdmin: false, permissions: ['ta.schedule.view', 'ta.schedule.import'], roles: [] } as any });
+    wrap('/ta/schedule?tab=overrides');
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhập đổi ca từ Excel' }));
+    expect(screen.queryByRole('button', { name: 'Đổi ca hàng loạt' })).toBeNull();
+    expect(await screen.findByText('Chưa chọn tệp')).toBeInTheDocument();
+  });
+
+  it('Nhập Excel chỉ có ở tab Bảng phân ca và Đổi ca theo ngày', async () => {
+    vi.spyOn(taScheduleService, 'listAssignments').mockResolvedValue(paged([assignment()]));
+    wrap('/ta/schedule?tab=assignments');
+
+    expect(await screen.findByRole('button', { name: 'Gán lịch' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nhập đổi ca từ Excel' })).toBeNull();
+  });
 });

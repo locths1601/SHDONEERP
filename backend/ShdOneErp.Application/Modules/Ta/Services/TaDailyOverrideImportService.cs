@@ -1,0 +1,399 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using ShdOneErp.Application.Common.Interfaces;
+using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Modules.Hrm.Legal;
+using ShdOneErp.Application.Modules.StudentDirectory.Common;
+using ShdOneErp.Application.Modules.Ta.DTOs;
+using ShdOneErp.Application.Modules.Ta.Interfaces;
+using ShdOneErp.Application.Modules.Ta.Shared;
+using ShdOneErp.Domain.Entities.Ta;
+
+namespace ShdOneErp.Application.Modules.Ta.Services;
+
+/// <summary>
+/// Nhập đổi ca theo ngày từ Excel / CSV (TA_CORE_SPEC_V1 §7 — Lịch, ticket T10). Mỗi dòng: mã nhân viên × ngày × mã mẫu ngày.
+///  - Quyền <c>ta.schedule.import</c> tại pháp nhân của nhân viên; không cần và không thay được bằng <c>ta.schedule.edit</c>.
+///    Nhân viên ngoài phạm vi được báo như "không tìm thấy" để không lộ hồ sơ của pháp nhân khác.
+///  - Xem trước và lưu dùng CHUNG một lần đọc + kiểm tra (<see cref="AnalyzeAsync"/>): lưu là đọc lại chính tệp đó,
+///    còn bất kỳ dòng lỗi nào thì không ghi dòng nào.
+///  - Ngày đã có đổi ca thì ghi đè và nguồn thành <see cref="TaDailyOverrideSources.Import"/>.
+///  - Giới hạn như đổi ca hàng loạt: tối đa 200 nhân viên, các ngày nằm trong 62 ngày liên tiếp.
+/// </summary>
+public class TaDailyOverrideImportService : ITaDailyOverrideImportService
+{
+    public const string ImportPermission = "ta.schedule.import";
+    public const int MaxEmployees = TaScheduleWriteService.MaxBulkEmployees;
+    public const int MaxDays = TaScheduleWriteService.MaxBulkDays;
+    public const int MaxRows = MaxEmployees * MaxDays;
+    public const int MaxReasonLength = 500;
+    public const long MaxFileBytes = 5 * 1024 * 1024;
+    public const string TemplateFileName = "Mau_nhap_doi_ca.xlsx";
+
+    // Tiêu đề cột của file mẫu (khi đọc: không phân biệt dấu, hoa thường, dấu "*").
+    public const string ColEmployee = "Mã NV *";
+    public const string ColDate = "Ngày *";
+    public const string ColPattern = "Mã mẫu ngày *";
+    public const string ColReason = "Lý do";
+    private static readonly string[] Columns = { ColEmployee, ColDate, ColPattern, ColReason };
+    private static readonly string[] RequiredColumns = { ColEmployee, ColDate, ColPattern };
+
+    private readonly IShdOneErpDbContext _context;
+    private readonly ICurrentUser _currentUser;
+    private readonly IPermissionResolver _permissions;
+    private readonly ITaScheduleReadService _read;
+
+    public TaDailyOverrideImportService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissions, ITaScheduleReadService read)
+    {
+        _context = context;
+        _currentUser = currentUser;
+        _permissions = permissions;
+        _read = read;
+    }
+
+    private Guid? UserId => _currentUser.UserId;
+
+    // ------------------------------------------------------------ File mẫu
+
+    public async Task<Result<DownloadedFile>> TemplateAsync(CancellationToken ct = default)
+    {
+        var denied = await DenyAsync(ct);
+        if (denied != null) return Fail<DownloadedFile>(denied);
+
+        // Danh mục mẫu ngày người gọi được dùng — đọc qua stored procedure (rule 15), đã lọc theo quyền nhập.
+        var patterns = await _read.GetImportPatternsAsync(ct);
+        var patternRows = patterns.Select(p => (IReadOnlyList<string?>)new[]
+        {
+            p.Code,
+            StudentExcelPackageHelper.SanitizeSpreadsheetFormula(p.Name),
+            p.ShiftCode ?? "Ngày nghỉ",
+            p.StartOffsetMinutes.HasValue && p.EndOffsetMinutes.HasValue
+                ? $"{TaShift.Format(p.StartOffsetMinutes.Value)} – {TaShift.Format(p.EndOffsetMinutes.Value)}"
+                : string.Empty,
+            StudentExcelPackageHelper.SanitizeSpreadsheetFormula(p.LegalEntityName ?? "Dùng chung"),
+        }).ToList();
+        var guide = new List<IReadOnlyList<string?>>
+        {
+            new[] { ColEmployee, "Bắt buộc", "Mã nhân viên thuộc pháp nhân bạn được nhập đổi ca (VD: SHD260001)." },
+            new[] { ColDate, "Bắt buộc", "dd/MM/yyyy — ngày được đổi ca. Mỗi nhân viên một dòng cho mỗi ngày." },
+            new[] { ColPattern, "Bắt buộc", "Mã ở sheet \"Mẫu ngày\": mẫu dùng chung hoặc mẫu riêng của pháp nhân của nhân viên." },
+            new[] { ColReason, "Không bắt buộc", $"Tối đa {MaxReasonLength} ký tự." },
+            new[] { "Giới hạn", "", $"Mỗi tệp tối đa {MaxEmployees} nhân viên; các ngày trong tệp nằm trong {MaxDays} ngày liên tiếp." },
+            new[] { "Ghi đè", "", "Ngày đã có đổi ca sẽ được ghi đè bằng mẫu ngày trong tệp và ghi nguồn \"Nhập Excel\"." },
+            new[] { "Lưu", "", "Tệp còn dòng lỗi thì không dòng nào được lưu — sửa tệp rồi tải lên lại." },
+        };
+        var bytes = StudentExcelPackageHelper.BuildXlsx(
+            new StudentExcelPackageHelper.ExcelSheetInput("Đổi ca", Columns, Array.Empty<IReadOnlyList<string?>>()),
+            new StudentExcelPackageHelper.ExcelSheetInput("Mẫu ngày", new[] { "Mã mẫu ngày", "Tên mẫu ngày", "Ca", "Giờ ca", "Pháp nhân" }, patternRows),
+            new StudentExcelPackageHelper.ExcelSheetInput("Hướng dẫn", new[] { "Cột", "Bắt buộc", "Cách nhập" }, guide));
+        return Result<DownloadedFile>.Ok(new DownloadedFile
+        {
+            Content = new MemoryStream(bytes),
+            FileName = TemplateFileName,
+            ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+    }
+
+    // ------------------------------------------------------------ Xem trước / Lưu
+
+    public async Task<Result<TaDailyOverrideImportPreviewDto>> PreviewAsync(IUploadedFile file, CancellationToken ct = default)
+    {
+        var analysis = await AnalyzeAsync(file, trackExisting: false, ct);
+        return analysis.Success
+            ? Result<TaDailyOverrideImportPreviewDto>.Ok(analysis.Data!.Preview)
+            : Fail<TaDailyOverrideImportPreviewDto>(analysis);
+    }
+
+    public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitAsync(IUploadedFile file, CancellationToken ct = default)
+    {
+        var analysis = await AnalyzeAsync(file, trackExisting: true, ct);
+        if (!analysis.Success) return Fail<TaDailyOverrideImportCommitResultDto>(analysis);
+
+        var (preview, plan) = analysis.Data!;
+        if (!preview.CanCommit)
+        {
+            var bad = preview.Rows.Where(r => !r.IsValid).Select(r => r.RowNumber).ToList();
+            var listed = string.Join(", ", bad.Take(10)) + (bad.Count > 10 ? "…" : string.Empty);
+            return Fail<TaDailyOverrideImportCommitResultDto>("IMPORT_HAS_ERRORS",
+                $"Tệp còn {bad.Count} dòng lỗi (dòng {listed}). Không có dòng nào được lưu — hãy sửa tệp rồi tải lên lại.");
+        }
+
+        var result = new TaDailyOverrideImportCommitResultDto
+        {
+            EmployeeCount = preview.EmployeeCount, FromDate = preview.FromDate!.Value, ToDate = preview.ToDate!.Value,
+        };
+        foreach (var item in plan)
+        {
+            var row = item.Row;
+            if (item.Existing != null)
+            {
+                item.Existing.Update(row.DailyPatternId!.Value, row.Reason, UserId, TaDailyOverrideSources.Import);
+                result.Updated++;
+            }
+            else
+            {
+                _context.TaDailyOverrides.Add(new TaDailyOverride(row.EmployeeId!.Value, row.LegalEntityId!.Value,
+                    DateOnly.FromDateTime(row.WorkDate!.Value), row.DailyPatternId!.Value, TaDailyOverrideSources.Import, row.Reason, UserId));
+                result.Created++;
+            }
+        }
+
+        try
+        {
+            // Một lần SaveChanges = một giao dịch: cả tệp cùng được ghi hoặc không dòng nào.
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
+        {
+            // Người khác vừa đổi ca cho cùng nhân viên / ngày (unique EmployeeId + WorkDate).
+            return Fail<TaDailyOverrideImportCommitResultDto>("CONCURRENCY_CONFLICT",
+                "Có ngày vừa được người khác đổi ca. Không có dòng nào được lưu — vui lòng xem trước lại rồi lưu.");
+        }
+        return Result<TaDailyOverrideImportCommitResultDto>.Ok(result, $"Đã nhập đổi ca: thêm {result.Created}, ghi đè {result.Updated} ngày.");
+    }
+
+    // ------------------------------------------------------------ Đọc + kiểm tra tệp (dùng chung cho xem trước và lưu)
+
+    private sealed record PlannedRow(TaDailyOverrideImportRowDto Row, TaDailyOverride? Existing);
+
+    private sealed record Analysis(TaDailyOverrideImportPreviewDto Preview, List<PlannedRow> Plan);
+
+    /// <summary>Một dòng của tệp sau khi tách ô, trước khi tra cứu.</summary>
+    private sealed record RawRow(TaDailyOverrideImportRowDto Dto, DateOnly? Date);
+
+    /// <param name="trackExisting">true khi sắp ghi: đổi ca có sẵn được EF theo dõi để cập nhật.</param>
+    private async Task<Result<Analysis>> AnalyzeAsync(IUploadedFile file, bool trackExisting, CancellationToken ct)
+    {
+        var denied = await DenyAsync(ct);
+        if (denied != null) return Fail<Analysis>(denied);
+        var userId = UserId!.Value;
+
+        var read = ReadRows(file);
+        if (!read.Success) return Fail<Analysis>(read);
+        var rows = read.Data!;
+
+        // ---- Giới hạn của cả tệp (giống đổi ca hàng loạt)
+        var codes = rows.Select(r => r.Dto.EmployeeCode).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (codes.Count > MaxEmployees)
+            return Fail<Analysis>("TOO_MANY_EMPLOYEES", $"Tệp có {codes.Count} nhân viên; mỗi lần nhập tối đa {MaxEmployees} nhân viên.");
+
+        var dates = rows.Where(r => r.Date.HasValue).Select(r => r.Date!.Value).ToList();
+        DateOnly? minDate = dates.Count > 0 ? dates.Min() : null;
+        DateOnly? maxDate = dates.Count > 0 ? dates.Max() : null;
+        if (minDate.HasValue && maxDate!.Value.DayNumber - minDate.Value.DayNumber + 1 > MaxDays)
+            return Fail<Analysis>("DATE_RANGE_TOO_LONG",
+                $"Các ngày trong tệp trải từ {Vi(minDate.Value)} đến {Vi(maxDate.Value)} ({maxDate.Value.DayNumber - minDate.Value.DayNumber + 1} ngày); mỗi lần nhập tối đa {MaxDays} ngày.");
+
+        // ---- Tra cứu một lần cho cả tệp
+        // Mã nhân viên: tìm cả dạng viết hoa để kết quả không phụ thuộc collation của cột.
+        var lookupCodes = codes.Concat(codes.Select(c => c.ToUpperInvariant())).Distinct().ToList();
+        var found = await _context.Employees.AsNoTracking()
+            .Where(e => lookupCodes.Contains(e.EmployeeCode) && !e.IsDeleted)
+            .Select(e => new EmployeeRef(e.Id, e.EmployeeCode, e.LegalEntityId, e.PartyId)).ToListAsync(ct);
+
+        // Phạm vi: chỉ nhân viên của pháp nhân mà người gọi có quyền nhập mới được coi là "tìm thấy".
+        var allowedLegalEntities = new HashSet<Guid>();
+        foreach (var le in found.Select(e => e.LegalEntityId).Distinct())
+            if (await _permissions.HasPermissionAsync(userId, ImportPermission, le, cancellationToken: ct))
+                allowedLegalEntities.Add(le);
+        var employees = found.Where(e => allowedLegalEntities.Contains(e.LegalEntityId))
+            .GroupBy(e => e.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var partyIds = employees.Values.SelectMany(g => g).Select(e => e.PartyId).Distinct().ToList();
+        var names = (await _context.Persons.AsNoTracking().Where(p => partyIds.Contains(p.PartyId))
+                .Select(p => new { p.PartyId, p.LastName, p.FirstName }).ToListAsync(ct))
+            .ToDictionary(p => p.PartyId, p => $"{p.LastName} {p.FirstName}".Trim());
+        var legalEntityNames = await _context.LegalEntities.AsNoTracking().Where(l => allowedLegalEntities.Contains(l.Id))
+            .ToDictionaryAsync(l => l.Id, l => l.Name, ct);
+
+        var patternCodes = rows.Select(r => r.Dto.PatternCode).Where(c => c.Length > 0).Distinct().ToList();
+        var patternsByCode = (await _context.TaDailyPatterns.AsNoTracking().Where(p => patternCodes.Contains(p.Code)).ToListAsync(ct))
+            .GroupBy(p => p.Code).ToDictionary(g => g.Key, g => g.ToList());
+
+        var employeeIds = employees.Values.SelectMany(g => g).Select(e => e.Id).Distinct().ToList();
+        var existing = new Dictionary<(Guid EmployeeId, DateOnly WorkDate), TaDailyOverride>();
+        if (employeeIds.Count > 0 && minDate.HasValue)
+        {
+            var from = minDate.Value;
+            var to = maxDate!.Value;
+            var query = _context.TaDailyOverrides.Where(o => employeeIds.Contains(o.EmployeeId) && o.WorkDate >= from && o.WorkDate <= to);
+            if (!trackExisting) query = query.AsNoTracking();
+            existing = (await query.ToListAsync(ct)).ToDictionary(o => (o.EmployeeId, o.WorkDate));
+        }
+
+        // Mã mẫu ngày đang có của các ngày sẽ bị ghi đè + mã ca của mẫu ngày trong tệp — chỉ để hiển thị.
+        var currentPatternIds = existing.Values.Select(o => o.DailyPatternId).Distinct().ToList();
+        var currentPatternCodes = await _context.TaDailyPatterns.AsNoTracking().Where(p => currentPatternIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.Code, ct);
+        var shiftIds = patternsByCode.Values.SelectMany(g => g).Where(p => p.ShiftId.HasValue).Select(p => p.ShiftId!.Value).Distinct().ToList();
+        var shiftCodes = await _context.TaShifts.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Code, ct);
+
+        // ---- Từng dòng
+        var plan = new List<PlannedRow>(rows.Count);
+        var firstRowOf = new Dictionary<(Guid, DateOnly), int>();
+        foreach (var raw in rows)
+        {
+            var dto = raw.Dto;
+            var errors = dto.Errors;
+
+            EmployeeRef? employee = null;
+            if (dto.EmployeeCode.Length == 0) errors.Add("Thiếu mã nhân viên.");
+            else
+            {
+                employee = Match(employees, dto.EmployeeCode);
+                if (employee == null)
+                    errors.Add($"Không tìm thấy nhân viên {dto.EmployeeCode} trong phạm vi bạn được nhập đổi ca.");
+            }
+            if (employee != null)
+            {
+                dto.EmployeeId = employee.Id;
+                dto.EmployeeCode = employee.Code;
+                dto.EmployeeName = names.GetValueOrDefault(employee.PartyId) ?? employee.Code;
+                dto.LegalEntityId = employee.LegalEntityId;
+                dto.LegalEntityName = legalEntityNames.GetValueOrDefault(employee.LegalEntityId);
+            }
+
+            if (dto.DateText.Length == 0) errors.Add("Thiếu ngày.");
+            else if (raw.Date == null) errors.Add($"Ngày \"{dto.DateText}\" không đúng định dạng dd/MM/yyyy.");
+            else dto.WorkDate = raw.Date.Value.ToDateTime(TimeOnly.MinValue);
+
+            if (dto.PatternCode.Length == 0) errors.Add("Thiếu mã mẫu ngày.");
+            else if (employee != null)
+            {
+                // Mẫu ngày dùng được cho nhân viên: dùng chung hoặc cùng pháp nhân (ưu tiên mẫu riêng của pháp nhân).
+                var candidates = patternsByCode.GetValueOrDefault(dto.PatternCode) ?? new List<TaDailyPattern>();
+                var pattern = candidates.Where(p => p.IsUsableFrom(employee.LegalEntityId)).OrderByDescending(p => p.LegalEntityId.HasValue).FirstOrDefault();
+                if (pattern == null)
+                    errors.Add(candidates.Count > 0
+                        ? $"Mẫu ngày {dto.PatternCode} thuộc pháp nhân khác với nhân viên."
+                        : $"Không có mẫu ngày {dto.PatternCode}.");
+                else if (!pattern.IsActive) errors.Add($"Mẫu ngày {dto.PatternCode} đang ngừng sử dụng.");
+                else
+                {
+                    dto.DailyPatternId = pattern.Id;
+                    dto.DailyPatternName = pattern.Name;
+                    dto.ShiftCode = pattern.ShiftId.HasValue ? shiftCodes.GetValueOrDefault(pattern.ShiftId.Value) : null;
+                }
+            }
+
+            if (dto.Reason is { Length: > MaxReasonLength }) errors.Add($"Lý do tối đa {MaxReasonLength} ký tự.");
+
+            TaDailyOverride? current = null;
+            if (employee != null && raw.Date.HasValue)
+            {
+                var key = (employee.Id, raw.Date.Value);
+                if (firstRowOf.TryGetValue(key, out var firstRow)) errors.Add($"Trùng nhân viên và ngày với dòng {firstRow}.");
+                else firstRowOf[key] = dto.RowNumber;
+
+                if (existing.TryGetValue(key, out current))
+                {
+                    dto.Action = TaDailyOverrideImportActions.Update;
+                    dto.CurrentPatternCode = currentPatternCodes.GetValueOrDefault(current.DailyPatternId);
+                    dto.CurrentSource = current.Source;
+                }
+                else dto.Action = TaDailyOverrideImportActions.Create;
+            }
+            plan.Add(new PlannedRow(dto, current));
+        }
+
+        var valid = plan.Where(p => p.Row.IsValid).Select(p => p.Row).ToList();
+        var preview = new TaDailyOverrideImportPreviewDto
+        {
+            FileName = file.FileName,
+            TotalRows = plan.Count,
+            ValidRows = valid.Count,
+            ErrorRows = plan.Count - valid.Count,
+            ToCreate = valid.Count(r => r.Action == TaDailyOverrideImportActions.Create),
+            ToUpdate = valid.Count(r => r.Action == TaDailyOverrideImportActions.Update),
+            EmployeeCount = codes.Count,
+            FromDate = minDate?.ToDateTime(TimeOnly.MinValue),
+            ToDate = maxDate?.ToDateTime(TimeOnly.MinValue),
+            CanCommit = valid.Count == plan.Count,
+            Rows = plan.Select(p => p.Row).ToList(),
+        };
+        return Result<Analysis>.Ok(new Analysis(preview, plan));
+    }
+
+    private sealed record EmployeeRef(Guid Id, string Code, Guid LegalEntityId, Guid PartyId);
+
+    /// <summary>Khớp mã nhân viên không phân biệt hoa thường; có nhiều hồ sơ chỉ khác hoa thường thì phải khớp chính xác.</summary>
+    private static EmployeeRef? Match(Dictionary<string, List<EmployeeRef>> employees, string code)
+    {
+        if (!employees.TryGetValue(code, out var candidates)) return null;
+        return candidates.FirstOrDefault(e => e.Code == code) ?? (candidates.Count == 1 ? candidates[0] : null);
+    }
+
+    /// <summary>Tách tệp thành các dòng thô (mã nhân viên, ngày, mã mẫu ngày, lý do); chưa tra cứu dữ liệu.</summary>
+    private static Result<List<RawRow>> ReadRows(IUploadedFile file)
+    {
+        if (file.Length == 0) return Result<List<RawRow>>.Fail("INVALID_FILE", "Tệp rỗng.");
+        if (file.Length > MaxFileBytes) return Result<List<RawRow>>.Fail("FILE_TOO_LARGE", "Tệp quá lớn (tối đa 5 MB).");
+
+        StudentExcelPackageHelper.ParsedTabularData parsed;
+        try
+        {
+            using var stream = file.OpenReadStream();
+            parsed = StudentExcelPackageHelper.ParseFile(stream, file.FileName, MaxRows + 1);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Xml.XmlException or IOException)
+        {
+            return Result<List<RawRow>>.Fail("INVALID_FILE", ex is InvalidDataException ? ex.Message : "Không đọc được tệp. Hãy dùng file mẫu .xlsx.");
+        }
+
+        var headers = parsed.Headers.Where(h => !string.IsNullOrWhiteSpace(h)).GroupBy(TaImportText.HeaderKey).ToDictionary(g => g.Key, g => g.First());
+        string? Header(string column) => headers.GetValueOrDefault(TaImportText.HeaderKey(column));
+        var missing = RequiredColumns.Where(c => Header(c) == null).Select(c => c.TrimEnd(' ', '*')).ToList();
+        if (missing.Count > 0)
+            return Result<List<RawRow>>.Fail("TEMPLATE_MISMATCH", $"Tệp thiếu cột: {string.Join(", ", missing)}. Hãy dùng file mẫu.");
+
+        var dataRows = parsed.Rows.Where(r => r.Values.Any(v => !string.IsNullOrWhiteSpace(v))).ToList();
+        if (dataRows.Count == 0) return Result<List<RawRow>>.Fail("EMPTY_FILE", "Tệp chưa có dòng dữ liệu nào.");
+        if (dataRows.Count > MaxRows)
+            return Result<List<RawRow>>.Fail("TOO_MANY_ROWS",
+                $"Tối đa {MaxRows} dòng mỗi lần nhập ({MaxEmployees} nhân viên × {MaxDays} ngày).");
+
+        string Cell(Dictionary<string, string> row, string column)
+        {
+            var header = Header(column);
+            return header != null && row.TryGetValue(header, out var value) ? value.Trim() : string.Empty;
+        }
+
+        var rows = new List<RawRow>(dataRows.Count);
+        for (var i = 0; i < dataRows.Count; i++)
+        {
+            var row = dataRows[i];
+            var dateText = Cell(row, ColDate);
+            var reason = Cell(row, ColReason);
+            rows.Add(new RawRow(
+                new TaDailyOverrideImportRowDto
+                {
+                    RowNumber = i + 2, // dòng 1 là tiêu đề
+                    EmployeeCode = Cell(row, ColEmployee),
+                    DateText = dateText,
+                    PatternCode = Cell(row, ColPattern).ToUpperInvariant(), // mã danh mục TA luôn lưu viết hoa
+                    Reason = reason.Length == 0 ? null : reason,
+                },
+                dateText.Length > 0 && TaImportText.TryParseDate(dateText, out var date) ? date : null));
+        }
+        return Result<List<RawRow>>.Ok(rows);
+    }
+
+    // ------------------------------------------------------------ Helpers
+
+    /// <summary>Cổng fail-closed của service: chưa đăng nhập hoặc không có quyền nhập ở bất kỳ pháp nhân nào → từ chối.</summary>
+    private async Task<Result?> DenyAsync(CancellationToken ct)
+    {
+        if (UserId is not { } userId) return Result.Fail("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
+        // Rule 40: .import là quyền độc lập — có ta.schedule.edit mà không có ta.schedule.import thì không được nhập.
+        return await _permissions.HasAnyScopePermissionAsync(userId, ImportPermission, ct)
+            ? null
+            : Result.Fail("FORBIDDEN", $"Bạn không có quyền {ImportPermission}.");
+    }
+
+    private static string Vi(DateOnly date) => date.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);
+
+    private static Result<T> Fail<T>(Result failure) => Result<T>.Fail(failure.ErrorCode!, failure.Message!);
+
+    private static Result<T> Fail<T>(string code, string message) => Result<T>.Fail(code, message);
+}
