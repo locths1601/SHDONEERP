@@ -266,6 +266,24 @@ public class TaTimecardCalculationSqlIntegrationTests
             .Should().Be(1);
     }
 
+    // ------------------------------------------------------------------ Công lễ (T15): lưu ở cột riêng, đã gồm trong công hưởng
+
+    [TaEngineFact]
+    public async Task HolidayCard_IsStoredInItsOwnColumn_AndIncludedInTheRecognisedTotal()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        var employee = await f.NewEmployeeAsync();
+        await using var app = new App(f, f.HrUserId);
+
+        await app.RecalculateAsync(employee, Holiday);
+
+        // Thủ tục đọc ngày công (0109, lane timecard) chưa trả cột mới — đọc thẳng bảng lưu.
+        var stored = await f.Connection.QuerySingleAsync<(string DayType, decimal HolidayCardCount, decimal WorkingCardCount, decimal RecognizedCardCount)>(
+            "SELECT [DayType], [HolidayCardCount], [WorkingCardCount], [RecognizedCardCount] FROM [dbo].[Ta_TimecardDays] WHERE [EmployeeId] = @Emp AND [WorkDate] = @Date",
+            new { Emp = employee, Date = Holiday.ToDateTime(TimeOnly.MinValue) }, f.Transaction);
+        stored.Should().Be(("Holiday", 1.000m, 0m, 1.000m));
+    }
+
     // ------------------------------------------------------------------ Dữ liệu sửa tay
 
     [TaEngineFact]
