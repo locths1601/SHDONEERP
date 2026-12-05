@@ -107,6 +107,26 @@ public class TaScheduleController : ApiControllerBase
             ? ApiError("INVALID_FILE", "Không có tệp nào được tải lên.")
             : FromResult(await _import.CommitAsync(new FormFileUpload(file), ct));
 
+    /// <summary>T39 — mẫu ngày người gọi được dùng khi nhập (danh sách chọn của lưới nhập đổi ca).</summary>
+    [HttpGet("daily-overrides/import/patterns")]
+    [Authorize(Policy = ImportPolicy)]
+    public async Task<IActionResult> ImportPatterns(CancellationToken ct)
+        => FromResult(await _import.PatternsAsync(ct));
+
+    /// <summary>T39 — kiểm tra các ô đã sửa trên lưới; <c>rowNumber</c> của kết quả = vị trí (từ 0) trong <c>rows</c>. Không ghi gì.</summary>
+    [HttpPost("daily-overrides/import/rows/preview")]
+    [Authorize(Policy = ImportPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> ImportRowsPreview([FromBody] TaDailyOverrideImportRowsRequest? r, CancellationToken ct)
+        => FromResult(await _import.PreviewRowsAsync(r ?? new TaDailyOverrideImportRowsRequest(), ct));
+
+    /// <summary>T39 — lưu các ô đã sửa trên lưới: kiểm tra lại toàn bộ, còn ô lỗi thì không ghi ô nào.</summary>
+    [HttpPost("daily-overrides/import/rows/commit")]
+    [Authorize(Policy = ImportPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> ImportRowsCommit([FromBody] TaDailyOverrideImportRowsRequest? r, CancellationToken ct)
+        => FromResult(await _import.CommitRowsAsync(r ?? new TaDailyOverrideImportRowsRequest(), ct));
+
     // ---------------------------------------------------------------- Lịch đã resolve
 
     /// <summary>Lịch từng ngày của 1 nhân viên (tối đa 62 ngày) — cùng logic resolve engine tính công dùng.</summary>

@@ -7,6 +7,7 @@ import { taScheduleService } from '../services/taScheduleService';
 import { TA_SCHEDULE_QUERY_KEY } from '../hooks/useTaSchedule';
 import type { TaOverrideImportPreview, TaOverrideImportRow } from '../types';
 import { OverrideImportDrawer } from '../components/OverrideImportDrawer';
+import type { GridEntryScope } from '../utils/gridEntry';
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -79,17 +80,27 @@ const apiError = (status: number, code: string, message: string) => Object.assig
 
 const file = () => new File(['x'], 'doi-ca.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 
+/** Ngăn kéo mở ở tab lưới (T39): lưới cần bảng phân ca + danh mục mẫu ngày; các test tệp chuyển sang tab "Tải tệp Excel". */
+const SCOPE: GridEntryScope = { view: 'week', periodLabel: '07/12 – 13/12/2026', filter: { from: '2026-12-07', to: '2026-12-13' } };
+const stubGridTab = () => {
+  vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue({ items: [], page: 1, pageSize: 100, totalItems: 0, totalPages: 0 });
+  vi.spyOn(taScheduleService, 'listOverrideImportPatterns').mockResolvedValue([]);
+};
+const openFileTab = () => fireEvent.click(screen.getByRole('radio', { name: 'Tải tệp Excel' }));
+
 const setup = () => {
+  stubGridTab();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
   const onClose = vi.fn();
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <OverrideImportDrawer isOpen onClose={onClose} />
+        <OverrideImportDrawer isOpen onClose={onClose} scope={SCOPE} />
       </MemoryRouter>
     </QueryClientProvider>
   );
+  openFileTab();
   return { onClose, invalidate };
 };
 
@@ -100,7 +111,7 @@ const chooseFile = (f: File = file()) => {
 
 const saveButton = () => screen.getByRole('button', { name: /^Lưu/ });
 
-describe('OverrideImportDrawer — nhập đổi ca từ Excel', () => {
+describe('OverrideImportDrawer — tab "Tải tệp Excel" (T10, giữ nguyên sau T39)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     useAuthStore.setState({ isAuthenticated: true, user: { isAdmin: true, permissions: [], roles: [] } as any });

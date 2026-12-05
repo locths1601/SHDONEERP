@@ -8,7 +8,9 @@ import type {
   TaDailyOverride,
   TaDailyOverrideQuery,
   TaOverrideImportCommitResult,
+  TaOverrideImportPattern,
   TaOverrideImportPreview,
+  TaOverrideImportRowsRequest,
   TaResolvedScheduleDay,
   TaRosterQuery,
   TaRosterRow,
@@ -63,6 +65,18 @@ export const taScheduleService = {
 
   /** Lưu chính tệp đã xem trước; máy chủ kiểm tra lại và chỉ ghi khi cả tệp hợp lệ. */
   commitOverrideImport: (file: File) => apiClient.upload<TaOverrideImportCommitResult>(`${IMPORT_URL}/commit`, fileForm(file)),
+
+  // ---------------------------------------------------------------- Nhập đổi ca bằng lưới (T39, quyền ta.schedule.import)
+  /** Mẫu ngày người gọi được dùng khi nhập (danh sách chọn của lưới). */
+  listOverrideImportPatterns: () => apiClient.get<TaOverrideImportPattern[]>(`${IMPORT_URL}/patterns`),
+
+  /** Kiểm tra các ô đã sửa — không ghi gì. `rowNumber` của kết quả = vị trí trong `rows`. */
+  previewOverrideImportRows: (payload: TaOverrideImportRowsRequest) =>
+    apiClient.post<TaOverrideImportPreview>(`${IMPORT_URL}/rows/preview`, payload),
+
+  /** Lưu các ô đã sửa; máy chủ kiểm tra lại và chỉ ghi khi mọi ô hợp lệ. */
+  commitOverrideImportRows: (payload: TaOverrideImportRowsRequest) =>
+    apiClient.post<TaOverrideImportCommitResult>(`${IMPORT_URL}/rows/commit`, payload),
 
   // ---------------------------------------------------------------- Lịch đã resolve
   getResolved: (employeeId: string, fromDate: string, toDate: string) =>

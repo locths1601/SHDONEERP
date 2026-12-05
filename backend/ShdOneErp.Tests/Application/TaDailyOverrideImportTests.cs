@@ -429,6 +429,178 @@ public class TaDailyOverrideImportTests
         result.ErrorCode.Should().Be("UNAUTHORIZED");
     }
 
+    // ------------------------------------------------------------------ T39: lưới trên màn hình (các ô đã sửa thay cho tệp)
+
+    private static TaDailyOverrideImportRowsRequest Cells(params (string? Code, string? Date, string? Pattern)[] cells) => new()
+    {
+        Rows = cells.Select(c => (TaDailyOverrideImportRowInput?)new TaDailyOverrideImportRowInput
+        {
+            EmployeeCode = c.Code, WorkDate = c.Date, PatternCode = c.Pattern,
+        }).ToList(),
+    };
+
+    [Fact]
+    public async Task Rows_Preview_SharesTheFileChecks_AndRowNumberIsTheIndexTheClientSent()
+    {
+        await using var c = CreateContext();
+        var hc = AddPattern(c, null, "HC");
+        AddPattern(c, _otherLe, "RIENG2");
+        var emp = AddEmployee(c, _le, "NV001");
+        c.TaDailyOverrides.Add(new TaDailyOverride(emp.Id, _le, new DateOnly(2026, 12, 8), hc.Id, TaDailyOverrideSources.Manual, null, _userId));
+        await c.SaveChangesAsync();
+
+        var result = await Import(c).PreviewRowsAsync(Cells(
+            ("NV001", "2026-12-07", "hc"),        // 0: thêm mới (mã không phân biệt hoa thường)
+            ("NV001", "2026-12-08", "HC"),        // 1: ghi đè
+            ("NV999", "2026-12-09", "HC"),        // 2: không có nhân viên
+            ("NV001", "07/12/2026", "HC"),        // 3: lưới gửi ngày ISO, định dạng khác là lỗi
+            ("NV001", "2026-12-10", "RIENG2"),    // 4: mẫu ngày của pháp nhân khác
+            ("NV001", "2026-12-11", "KHONGCO"))); // 5: mã gõ / dán không có trong danh mục
+
+        result.Success.Should().BeTrue(result.Message);
+        var preview = result.Data!;
+        preview.Rows.Select(r => r.RowNumber).Should().Equal(0, 1, 2, 3, 4, 5);
+        preview.FileName.Should().BeEmpty();
+        preview.ToCreate.Should().Be(1);
+        preview.ToUpdate.Should().Be(1);
+        preview.ErrorRows.Should().Be(4);
+        preview.CanCommit.Should().BeFalse();
+        preview.Rows[0].DailyPatternId.Should().Be(hc.Id);
+        preview.Rows[1].Action.Should().Be("Update");
+        preview.Rows[2].Errors.Should().ContainSingle().Which.Should().Contain("Không tìm thấy nhân viên NV999");
+        preview.Rows[3].Errors.Should().ContainSingle().Which.Should().Contain("yyyy-MM-dd");
+        preview.Rows[4].Errors.Should().ContainSingle().Which.Should().Contain("pháp nhân khác");
+        preview.Rows[5].Errors.Should().ContainSingle().Which.Should().Contain("Không có mẫu ngày KHONGCO");
+        (await c.TaDailyOverrides.CountAsync()).Should().Be(1, "xem trước không ghi gì");
+    }
+
+    [Fact]
+    public async Task Rows_DuplicateEmployeeAndDay_IsAnErrorOnTheSecondRow()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        AddEmployee(c, _le, "NV001");
+        await c.SaveChangesAsync();
+
+        var preview = (await Import(c).PreviewRowsAsync(Cells(("NV001", "2026-12-07", "HC"), ("nv001", "2026-12-07", "HC")))).Data!;
+
+        preview.Rows[0].IsValid.Should().BeTrue();
+        preview.Rows[1].Errors.Should().ContainSingle().Which.Should().Contain("Trùng nhân viên và ngày với dòng 0");
+    }
+
+    [Fact]
+    public async Task Rows_OutOfScopeEmployee_IsReportedAsNotFound()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        AddEmployee(c, _otherLe, "NV002");
+        await c.SaveChangesAsync();
+        GrantAt(ImportPermission, _otherLe, false);
+
+        var row = (await Import(c).PreviewRowsAsync(Cells(("NV002", "2026-12-07", "HC")))).Data!.Rows.Single();
+
+        row.Errors.Should().ContainSingle().Which.Should().Contain("Không tìm thấy nhân viên NV002");
+        row.EmployeeId.Should().BeNull();
+        row.EmployeeName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Rows_Limits_AreTheFileLimits()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        for (var i = 1; i <= 201; i++) AddEmployee(c, _le, $"NV{i:000}");
+        await c.SaveChangesAsync();
+
+        var empty = await Import(c).PreviewRowsAsync(new TaDailyOverrideImportRowsRequest());
+        var tooManyEmployees = await Import(c).PreviewRowsAsync(Cells(Enumerable.Range(1, 201).Select(i => ((string?)$"NV{i:000}", (string?)"2026-12-07", (string?)"HC")).ToArray()));
+        var tooLong = await Import(c).PreviewRowsAsync(Cells(("NV001", "2026-12-01", "HC"), ("NV001", "2027-02-01", "HC")));
+        var tooManyRows = await Import(c).PreviewRowsAsync(Cells(Enumerable.Range(0, TaDailyOverrideImportService.MaxRows + 1)
+            .Select(_ => ((string?)"NV001", (string?)"2026-12-07", (string?)"HC")).ToArray()));
+        var request = Cells(("NV001", "2026-12-07", "HC"));
+        request.Rows[0]!.Reason = new string('x', 501);
+        var longReason = await Import(c).PreviewRowsAsync(request);
+
+        empty.ErrorCode.Should().Be("EMPTY_ROWS");
+        tooManyEmployees.ErrorCode.Should().Be("TOO_MANY_EMPLOYEES");
+        tooLong.ErrorCode.Should().Be("DATE_RANGE_TOO_LONG");
+        tooManyRows.ErrorCode.Should().Be("TOO_MANY_ROWS");
+        longReason.Data!.Rows.Single().Errors.Should().ContainSingle().Which.Should().Contain("500 ký tự");
+    }
+
+    [Fact]
+    public async Task Rows_Commit_WritesImportSourcedDays_AndReportsCreatedAndUpdated()
+    {
+        await using var c = CreateContext();
+        var hc = AddPattern(c, null, "HC");
+        var dem = AddPattern(c, _le, "DEM");
+        var emp = AddEmployee(c, _le, "NV001");
+        c.TaDailyOverrides.Add(new TaDailyOverride(emp.Id, _le, new DateOnly(2026, 12, 8), hc.Id, TaDailyOverrideSources.Manual, "Đổi tay", _userId));
+        await c.SaveChangesAsync();
+
+        var result = await Import(c).CommitRowsAsync(Cells(("NV001", "2026-12-07", "HC"), ("NV001", "2026-12-08", "DEM")));
+
+        result.Success.Should().BeTrue(result.Message);
+        result.Data!.Created.Should().Be(1);
+        result.Data.Updated.Should().Be(1);
+        result.Data.Failed.Should().Be(0);
+        result.Data.Chunks.Should().ContainSingle().Which.Saved.Should().BeTrue();
+        result.Data.FromDate.Should().Be(new DateTime(2026, 12, 7));
+        result.Data.ToDate.Should().Be(new DateTime(2026, 12, 8));
+        var stored = await c.TaDailyOverrides.AsNoTracking().OrderBy(o => o.WorkDate).ToListAsync();
+        stored.Should().OnlyContain(o => o.Source == TaDailyOverrideSources.Import && o.EmployeeId == emp.Id);
+        stored.Select(o => o.DailyPatternId).Should().Equal(hc.Id, dem.Id);
+    }
+
+    [Fact]
+    public async Task Rows_Commit_WithOneInvalidCell_WritesNothingAtAll()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        AddEmployee(c, _le, "NV001");
+        await c.SaveChangesAsync();
+
+        var result = await Import(c).CommitRowsAsync(Cells(("NV001", "2026-12-07", "HC"), ("NV001", "2026-12-08", "KHONGCO")));
+
+        result.ErrorCode.Should().Be("IMPORT_HAS_ERRORS");
+        result.Message.Should().Contain("1 ô lỗi").And.Contain("Không có ô nào được lưu");
+        (await c.TaDailyOverrides.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Rows_UserWithEditButWithoutImportPermission_CannotListPatternsPreviewOrCommit()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        AddEmployee(c, _le, "NV001");
+        await c.SaveChangesAsync();
+        Grant(ImportPermission, false);
+        Grant(EditPermission, true);
+
+        var patterns = await Import(c).PatternsAsync();
+        var preview = await Import(c).PreviewRowsAsync(Cells(("NV001", "2026-12-07", "HC")));
+        var commit = await Import(c).CommitRowsAsync(Cells(("NV001", "2026-12-07", "HC")));
+
+        patterns.ErrorCode.Should().Be("FORBIDDEN");
+        preview.ErrorCode.Should().Be("FORBIDDEN");
+        commit.ErrorCode.Should().Be("FORBIDDEN");
+        (await c.TaDailyOverrides.CountAsync()).Should().Be(0);
+        _read.Verify(r => r.GetImportPatternsAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Rows_Patterns_AreTheTemplateCatalogue()
+    {
+        await using var c = CreateContext();
+        var catalogue = new List<TaDailyOverrideImportPatternDto> { new() { Code = "HC", Name = "Hành chính" } };
+        _read.Setup(r => r.GetImportPatternsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(catalogue);
+
+        var result = await Import(c).PatternsAsync();
+
+        result.Success.Should().BeTrue();
+        result.Data.Should().BeSameAs(catalogue);
+    }
+
     // ------------------------------------------------------------------ File mẫu
 
     [Fact]

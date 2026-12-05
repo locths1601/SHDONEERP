@@ -10,6 +10,7 @@ import { TA_SCHEDULE_QUERY_KEY, useBulkUpsertTaOverrides } from '../hooks/useTaS
 import type { TaOverrideImportCommitResult, TaOverrideImportPreview, TaOverrideWriteChunk } from '../types';
 import { describeOverrideWrite, hasUnsavedOverrideDays } from '../utils/overrideWrite';
 import { OverrideImportDrawer } from '../components/OverrideImportDrawer';
+import type { GridEntryScope } from '../utils/gridEntry';
 
 /**
  * T37 — đổi ca hàng loạt và nhập Excel được máy chủ ghi theo từng lô. Mọi lô lưu được thì thông báo như cũ; có lô
@@ -21,6 +22,14 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 } as unknown as typeof ResizeObserver;
+
+/** Ngăn kéo mở ở tab lưới (T39): lưới cần bảng phân ca + danh mục mẫu ngày; các test tệp chuyển sang tab "Tải tệp Excel". */
+const SCOPE: GridEntryScope = { view: 'week', periodLabel: '07/12 – 13/12/2026', filter: { from: '2026-12-07', to: '2026-12-13' } };
+const stubGridTab = () => {
+  vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue({ items: [], page: 1, pageSize: 100, totalItems: 0, totalPages: 0 });
+  vi.spyOn(taScheduleService, 'listOverrideImportPatterns').mockResolvedValue([]);
+};
+const openFileTab = () => fireEvent.click(screen.getByRole('radio', { name: 'Tải tệp Excel' }));
 
 const chunk = (over: Partial<TaOverrideWriteChunk>): TaOverrideWriteChunk => ({
   index: 1,
@@ -140,7 +149,9 @@ describe('nhập đổi ca từ Excel — có lô không lưu được', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     const onClose = vi.fn();
     const Wrapper = wrapper(queryClient);
-    render(<Wrapper><OverrideImportDrawer isOpen onClose={onClose} /></Wrapper>);
+    stubGridTab();
+    render(<Wrapper><OverrideImportDrawer isOpen onClose={onClose} scope={SCOPE} /></Wrapper>);
+    openFileTab();
 
     const file = new File(['x'], 'doi-ca.xlsx');
     fireEvent.change(screen.getByLabelText('Tệp nhập đổi ca'), { target: { files: [file] } });

@@ -5,6 +5,7 @@ import type {
   BulkUpsertTaDailyOverridesRequest,
   CreateTaScheduleAssignmentRequest,
   TaDailyOverrideQuery,
+  TaOverrideImportRowsRequest,
   TaRosterQuery,
   TaScheduleAssignmentQuery,
   UpdateTaDailyOverrideRequest,
@@ -13,6 +14,7 @@ import type {
 import { createTaErrorToast } from '../../shared';
 import { TA_SCHEDULE_FORM_ERROR_CODES } from '../constants';
 import { describeOverrideWrite, type TaOverrideWriteNotice } from '../utils/overrideWrite';
+import { GRID_ENTRY_PAGE_SIZE, gridEntryRosterQuery, type GridEntryFilter, type GridEntryRoster } from '../utils/gridEntry';
 
 export const TA_SCHEDULE_QUERY_KEY = ['ta-schedule'] as const;
 
@@ -148,3 +150,53 @@ export const useDownloadTaOverrideImportTemplate = () =>
     mutationFn: () => taScheduleService.downloadOverrideImportTemplate(),
     onError: taErrorToast('Không tải được file mẫu.', false),
   });
+
+// ---------------------------------------------------------------- Nhập đổi ca bằng lưới (T39)
+
+/** Mẫu ngày người gọi được nhập (danh sách chọn của lưới) — đọc qua SP lọc theo quyền `ta.schedule.import`. */
+export const useTaOverrideImportPatterns = (enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'import-patterns'],
+    queryFn: () => taScheduleService.listOverrideImportPatterns(),
+    enabled,
+    staleTime: 60 * 1000,
+  });
+
+/**
+ * Dữ liệu ban đầu của lưới nhập: bảng phân ca của đúng bộ lọc đang xem, đọc lần lượt từng trang (tối đa 100 nhân viên
+ * mỗi trang) tới khi đủ `MAX_BULK_EMPLOYEES` nhân viên hoặc hết dữ liệu. `capped` = còn nhân viên không nạp được.
+ */
+export const useTaOverrideGridRoster = (filter: GridEntryFilter, maxEmployees: number, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'grid-entry-roster', filter, maxEmployees],
+    queryFn: async (): Promise<GridEntryRoster> => {
+      const rows: GridEntryRoster['rows'] = [];
+      let totalItems = 0;
+      for (let page = 1; rows.length < maxEmployees; page++) {
+        const result = await taScheduleService.getRoster(gridEntryRosterQuery(filter, page));
+        totalItems = result.totalItems;
+        rows.push(...result.items);
+        if (result.items.length < GRID_ENTRY_PAGE_SIZE || page >= result.totalPages) break;
+      }
+      return { rows: rows.slice(0, maxEmployees), totalItems, capped: totalItems > maxEmployees };
+    },
+    enabled,
+    // Lưới giữ các ô đang sửa trên dữ liệu đã nạp: không tự tải lại khi quay lại cửa sổ.
+    refetchOnWindowFocus: false,
+  });
+
+/** Kiểm tra các ô đã sửa trên lưới (không ghi gì). Lỗi hiển thị trong ngăn kéo, không bật toast. */
+export const usePreviewTaOverrideImportRows = () =>
+  useMutation({ mutationFn: (payload: TaOverrideImportRowsRequest) => taScheduleService.previewOverrideImportRows(payload) });
+
+/** Lưu các ô đã sửa. Thành công thì làm mới bảng phân ca, danh sách đổi ca và lịch nhân viên. */
+export const useCommitTaOverrideImportRows = () => {
+  const invalidate = useInvalidateSchedule();
+  return useMutation({
+    mutationFn: (payload: TaOverrideImportRowsRequest) => taScheduleService.commitOverrideImportRows(payload),
+    onSuccess: (result) => {
+      toastOverrideWrite(describeOverrideWrite('import', result));
+      return invalidate();
+    },
+  });
+};

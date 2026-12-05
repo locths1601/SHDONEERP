@@ -13,7 +13,7 @@ using Xunit;
 namespace ShdOneErp.Tests.Api;
 
 /// <summary>
-/// T10 — cổng ngoài của nhập đổi ca từ Excel: cả 3 endpoint chỉ mở bằng policy <c>ta.schedule.import</c> (rule 40:
+/// T10 / T39 — cổng ngoài của nhập đổi ca (tệp Excel và lưới trên màn hình): mọi endpoint nhập chỉ mở bằng policy <c>ta.schedule.import</c> (rule 40:
 /// quyền .import độc lập, không gộp vào .edit) và không endpoint nào khác của lịch làm việc mượn policy này.
 /// Cổng trong (kiểm tra theo pháp nhân ở service) nằm ở <c>TaDailyOverrideImportTests</c>.
 /// </summary>
@@ -37,6 +37,9 @@ public class TaScheduleImportApiWiringTests
     [InlineData("GET daily-overrides/import/template")]
     [InlineData("POST daily-overrides/import/preview")]
     [InlineData("POST daily-overrides/import/commit")]
+    [InlineData("GET daily-overrides/import/patterns")]
+    [InlineData("POST daily-overrides/import/rows/preview")]
+    [InlineData("POST daily-overrides/import/rows/commit")]
     public void ImportEndpoint_RequiresTheImportPermission_AndNothingElse(string route)
     {
         var action = Actions().Should().ContainSingle(a => RouteOf(a) == route).Subject;
@@ -50,7 +53,8 @@ public class TaScheduleImportApiWiringTests
         var byPolicy = Actions().ToLookup(PolicyOf, RouteOf);
 
         byPolicy[ImportPolicy].Should().BeEquivalentTo(
-            "GET daily-overrides/import/template", "POST daily-overrides/import/preview", "POST daily-overrides/import/commit");
+            "GET daily-overrides/import/template", "POST daily-overrides/import/preview", "POST daily-overrides/import/commit",
+            "GET daily-overrides/import/patterns", "POST daily-overrides/import/rows/preview", "POST daily-overrides/import/rows/commit");
         byPolicy.Select(g => g.Key).Should().BeEquivalentTo(ImportPolicy, "Permission:ta.schedule.view", "Permission:ta.schedule.edit");
         // Đổi ca bằng tay / hàng loạt vẫn là quyền sửa — quyền nhập không mở được chúng.
         byPolicy["Permission:ta.schedule.edit"].Should().Contain("POST daily-overrides/bulk");

@@ -62,6 +62,7 @@ public class TaPeriodLockEnforcementTests
         ["TaLogsController.SaveProfile"] = "Hồ sơ chấm công (mã máy, quyền chấm web) không gắn ngày công.",
         ["TaLogsController.ImportPreview"] = "Xem trước không ghi gì; dòng thuộc kỳ đã khóa hiện kết quả PeriodLocked (test riêng bên dưới).",
         ["TaScheduleController.ImportPreview"] = "Xem trước không ghi gì; ngày thuộc kỳ đã khóa là dòng lỗi (test riêng bên dưới).",
+        ["TaScheduleController.ImportRowsPreview"] = "Xem trước không ghi gì; ngày thuộc kỳ đã khóa là ô lỗi (cùng kiểm tra với ImportPreview).",
         ["TaPeriodsController.Create"] = "Tạo kỳ mới; chồng lên kỳ đã có bị chặn ở T30.",
         ["TaPeriodsController.Transition"] = "Chính là thao tác khóa / mở lại kỳ.",
         ["TaLeaveRequestsController.UploadAttachment"] = "Tệp được tải lên trước khi lập đơn, chưa gắn ngày nào.",
@@ -132,6 +133,7 @@ public class TaPeriodLockEnforcementTests
         ["TaScheduleController.UpdateDailyOverride"] = OtherLane,
         ["TaScheduleController.DeleteDailyOverride"] = OtherLane,
         ["TaScheduleController.ImportCommit"] = OtherLane,
+        ["TaScheduleController.ImportRowsCommit"] = OtherLane,
         ["TaCompOffLedgerController.Adjust"] = OtherLane,
         ["MyTaRequestsController.CancelMyLeaveRequest"] = SelfCancelReason,
         ["MyTaRequestsController.CancelMyMissionRequest"] = SelfCancelReason,
@@ -279,6 +281,19 @@ public class TaPeriodLockEnforcementTests
         await w.LockAsync();
 
         var preview = await w.OverrideImport().PreviewAsync(w.OverrideFile(LockWorld.Day));
+
+        preview.Success.Should().BeTrue(preview.Message);
+        preview.Data!.CanCommit.Should().BeFalse();
+        preview.Data.Rows.Single().Errors.Should().ContainSingle().Which.Should().Contain(w.Period.Code);
+    }
+
+    [Fact]
+    public async Task DailyOverrideImportRowsPreview_ReportsADayOfTheLockedPeriodAsAnErrorOnThatCell()
+    {
+        using var w = new LockWorld();
+        await w.LockAsync();
+
+        var preview = await w.OverrideImport().PreviewRowsAsync(w.OverrideRows(LockWorld.Day));
 
         preview.Success.Should().BeTrue(preview.Message);
         preview.Data!.CanCommit.Should().BeFalse();
@@ -451,6 +466,11 @@ public class TaPeriodLockEnforcementTests
             {
                 await w.LockAsync();
                 return await w.OverrideImport().CommitAsync(w.OverrideFile(LockWorld.Day));
+            },
+            ["TaScheduleController.ImportRowsCommit"] = async w =>
+            {
+                await w.LockAsync();
+                return await w.OverrideImport().CommitRowsAsync(w.OverrideRows(LockWorld.Day));
             },
 
             // ---- Bảng công
@@ -952,6 +972,11 @@ public class TaPeriodLockEnforcementTests
             => new Upload("doi-ca.xlsx", StudentExcelPackageHelper.BuildXlsx(new StudentExcelPackageHelper.ExcelSheetInput("Đổi ca",
                 new[] { TaDailyOverrideImportService.ColEmployee, TaDailyOverrideImportService.ColDate, TaDailyOverrideImportService.ColPattern, TaDailyOverrideImportService.ColReason },
                 new List<IReadOnlyList<string?>> { new[] { Employee.EmployeeCode, $"{day:dd/MM/yyyy}", Off.Code, "Đổi ca" } })));
+
+        public TaDailyOverrideImportRowsRequest OverrideRows(DateOnly day) => new()
+        {
+            Rows = { new TaDailyOverrideImportRowInput { EmployeeCode = Employee.EmployeeCode, WorkDate = $"{day:yyyy-MM-dd}", PatternCode = Off.Code, Reason = "Đổi ca" } }
+        };
 
         public Task<Result<TaDevicePushResultDto>> Push(TaDevice device, params DateOnly[] days)
             => new TaLogsDevicePushService(C, TimeProvider.System, Guard).PushAsync(new TaAuthenticatedDevice(device.Id, Le), new TaDevicePushRequest

@@ -284,3 +284,34 @@ export interface TaOverrideImportCommitResult extends TaOverrideWriteResult {
   fromDate: string;
   toDate: string;
 }
+
+// ------------------------------------------------------------------ Nhập đổi ca bằng lưới (T39)
+
+/** Một ô đã sửa của lưới nhập đổi ca: nhân viên × ngày ("yyyy-MM-dd") × mã mẫu ngày. */
+export interface TaOverrideImportRowInput {
+  employeeCode: string;
+  workDate: string;
+  patternCode: string;
+  reason?: string | null;
+}
+
+/**
+ * POST …/daily-overrides/import/rows/{preview|commit}. `rowNumber` của từng dòng kết quả = vị trí (đếm từ 0)
+ * của dòng đó trong `rows`.
+ */
+export interface TaOverrideImportRowsRequest {
+  rows: TaOverrideImportRowInput[];
+}
+
+/** Mẫu ngày người nhập được dùng (GET …/daily-overrides/import/patterns — cùng danh mục với file mẫu). */
+export interface TaOverrideImportPattern {
+  id: string;
+  legalEntityId?: string | null;
+  legalEntityName?: string | null;
+  code: string;
+  name: string;
+  shiftCode?: string | null;
+  shiftName?: string | null;
+  startOffsetMinutes?: number | null;
+  endOffsetMinutes?: number | null;
+}

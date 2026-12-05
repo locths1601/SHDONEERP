@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarPlus, FileSpreadsheet, Info, Repeat } from 'lucide-react';
@@ -10,6 +10,8 @@ import { OverridesTab } from '../components/OverridesTab';
 import { RosterTab } from '../components/RosterTab';
 import { ResolvedScheduleView } from '../components/ResolvedScheduleView';
 import { TA_SCHEDULE_EDIT_PERMISSION, TA_SCHEDULE_IMPORT_PERMISSION } from '../constants';
+import { gridEntryScopeFromParams } from '../utils/gridEntry';
+import { toIsoDate } from '../../shared';
 
 type ScheduleTab = 'roster' | 'assignments' | 'overrides' | 'calendar';
 
@@ -45,7 +47,7 @@ const TAB_ITEMS: { id: ScheduleTab; label: string; shortLabel: string; descripti
 
 /**
  * Lịch làm việc (TA-1): bảng phân ca (mặc định), gán lịch, đổi ca theo ngày, xem lịch đã resolve của nhân viên;
- * nhập đổi ca từ Excel (T10) mở từ header của tab Bảng phân ca / Đổi ca theo ngày.
+ * nhập đổi ca (lưới T39 / tệp Excel T10) mở từ header của tab Bảng phân ca / Đổi ca theo ngày.
  * Tab và bộ lọc được giữ trên URL; đổi tab thì xoá bộ lọc của tab cũ.
  */
 export const TaSchedulePage: React.FC = () => {
@@ -64,6 +66,8 @@ export const TaSchedulePage: React.FC = () => {
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // Lưới nhập đổi ca nạp sẵn đúng bộ lọc + kỳ của Bảng phân ca đang xem (T39).
+  const importScope = useMemo(() => gridEntryScopeFromParams(searchParams, toIsoDate(new Date())), [searchParams]);
 
   const { data: legalEntities = [] } = useQuery({
     queryKey: ['legal-entities-lookup'],
@@ -148,7 +152,7 @@ export const TaSchedulePage: React.FC = () => {
       )}
       {activeTab === 'calendar' && <ResolvedScheduleView params={searchParams} updateParams={updateParams} />}
 
-      <OverrideImportDrawer isOpen={importOpen} onClose={() => setImportOpen(false)} />
+      <OverrideImportDrawer isOpen={importOpen} onClose={() => setImportOpen(false)} scope={importScope} />
     </PageContainer>
   );
 };
