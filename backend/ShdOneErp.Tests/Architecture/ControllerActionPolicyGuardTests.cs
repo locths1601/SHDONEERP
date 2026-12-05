@@ -93,6 +93,30 @@ public class ControllerActionPolicyGuardTests
         ["UsersController.Lookup"] ="user picker; the SP fails closed; pinned by UserAccountApiWiringTests.UsersController_EveryActionGatedByIdentityUserPolicy_ExceptLookup",
     };
 
+    /// <summary>
+    /// Actions anyone may call without signing in ([AllowAnonymous]), each with its reason. Key: <c>Controller.Action</c>.
+    /// A machine endpoint (no user session, e.g. a TA device) must authenticate the caller some other way and cite, as the last
+    /// word of its reason, the test proving that an unknown or revoked caller is refused.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> AnonymousByDesign = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["AuthController.Bootstrap"] = "creates the first administrator; once an administrator exists the service requires the configured bootstrap secret",
+        ["AuthController.Login"] = "the caller has no session yet: it is how a session starts",
+        ["AuthController.RefreshToken"] = "the access token has expired; the refresh token in the body is the credential",
+        ["CommPublicController.Unsubscribe"] = "one-click unsubscribe link from an e-mail (SCR-PUB-01); the token in the URL is the credential",
+        ["CommPublicController.UnsubscribeInfo"] = "one-click unsubscribe link from an e-mail (SCR-PUB-01); the token in the URL is the credential",
+        ["CommPublicController.Webhook"] = "provider webhook; the adapter verifies the provider's signature",
+        ["HealthController.Check"] = "liveness probe; returns no business data",
+        ["SsoController.Callback"] = "identity-provider redirect back to the API; the SSO service validates the state and code",
+        ["SsoController.Exchange"] = "trades a one-time SSO code for a session; the code is the credential",
+        ["SsoController.Providers"] = "lists the sign-in buttons shown before signing in; no user data",
+        ["SsoController.Start"] = "starts the identity-provider redirect before a session exists",
+        ["TaDevicePushController.Push"] = "TA device push (docs/hrm/TA_CORE_SPEC_V1.md section 3.3 TA-DEC-05, ticket T08): a machine with no user session; "
+            + "TaDeviceKeyAuthorizationFilter authenticates the per-device API key (only its SHA-256 hash is stored) before the body is read; "
+            + "a missing, unknown, rotated or inactive key gets the same 401; pinned by "
+            + "TaLogsDeviceApiSecurityTests.Push_IsRefusedWith401_ForAMissingUnknownRotatedOrInactiveKey_WithTheSameBodyAndNoDetail",
+    };
+
     private readonly ITestOutputHelper _output;
 
     public ControllerActionPolicyGuardTests(ITestOutputHelper output) => _output = output;
@@ -136,6 +160,39 @@ public class ControllerActionPolicyGuardTests
 
         silentlyPublic.Should().BeEmpty(
             "an action that is meant to be public says [AllowAnonymous]; every other action needs [Authorize] on it or on its controller");
+    }
+
+    [Fact]
+    public void EveryAnonymousAction_IsListedWithAReason_AndNoListedEntryIsStale()
+    {
+        var anonymous = Inventory(typeof(ApiControllerBase).Assembly)
+            .Where(a => a.Protection == Protection.Anonymous)
+            .Select(a => a.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+        anonymous.Where(key => !AnonymousByDesign.ContainsKey(key)).Should().BeEmpty(
+            "an action reachable without signing in needs a recorded reason in AnonymousByDesign; a machine endpoint also needs a test "
+            + "proving an unknown or revoked caller is refused");
+        AnonymousByDesign.Keys.Where(key => !anonymous.Contains(key)).Should().BeEmpty(
+            "an entry whose action is gone or is no longer anonymous must be removed");
+        AnonymousByDesign.Where(entry => string.IsNullOrWhiteSpace(entry.Value)).Should().BeEmpty("every entry needs its reason");
+    }
+
+    /// <summary>A TA machine endpoint is only as good as the refusal test it cites: the cited test must exist.</summary>
+    [Fact]
+    public void EveryTaAnonymousEntry_CitesATestThatExists()
+    {
+        var tests = typeof(ControllerActionPolicyGuardTests).Assembly.GetTypes()
+            .SelectMany(t => t.GetMethods().Select(m => $"{t.Name}.{m.Name}"))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var taEntries = AnonymousByDesign.Where(e => e.Key.StartsWith("Ta", StringComparison.Ordinal)).ToList();
+        taEntries.Should().NotBeEmpty();
+        foreach (var (action, reason) in taEntries)
+        {
+            var cited = reason[(reason.LastIndexOf(' ') + 1)..];
+            tests.Should().Contain(cited, $"{action} is anonymous only because of the test it cites");
+        }
     }
 
     /// <summary>A TA self-service entry is only as good as the test it cites: the cited test must exist.</summary>

@@ -45,6 +45,16 @@ export const LOG_IMPORT_TEMPLATE_NAME = 'Mau_nhap_log_cham_cong.xlsx';
 /** Giới hạn của một tệp (máy chủ kiểm: `TaLogsImportService.MaxRows`, 5 MB). */
 export const LOG_IMPORT_MAX_ROWS = 10000;
 
+// ---------------------------------------------------------------- Thiết bị chấm công (T08)
+
+/** Độ dài tối đa (cột `Serial`, `Name` của Ta_Devices). */
+export const DEVICE_SERIAL_MAX_LENGTH = 100;
+export const DEVICE_NAME_MAX_LENGTH = 200;
+/** Đường dẫn máy / middleware đẩy log (ghép sau địa chỉ API). */
+export const DEVICE_PUSH_PATH = '/api/v1/ta/logs/device-push';
+/** Số log tối đa một lần đẩy (máy chủ: `TaLogsDevicePushService.MaxLogsPerPush`). */
+export const DEVICE_PUSH_MAX_LOGS = 1000;
+
 export const LOG_IMPORT_RESULT_LABELS: Record<TaLogImportRowResult, string> = {
   Accepted: 'Nhận',
   Duplicate: 'Trùng log',

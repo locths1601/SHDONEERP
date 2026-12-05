@@ -19,5 +19,8 @@ internal sealed class TaLogsRegistration : ITaAreaRegistration
         // T07 — chấm công web của chính nhân viên; đồng hồ hệ thống thay được trong test.
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ITaLogsCheckInService, TaLogsCheckInService>();
+        // T08 — thiết bị chấm công và máy đẩy log bằng khóa API.
+        services.AddScoped<ITaLogsDeviceService, TaLogsDeviceService>();
+        services.AddScoped<ITaLogsDevicePushService, TaLogsDevicePushService>();
     }
 }

@@ -22,14 +22,18 @@ public sealed record TaLogImportEmployee(
 /// </summary>
 public static class TaLogsImportRowEvaluator
 {
+    public const string DefaultTimeFormat = "dd/MM/yyyy HH:mm";
+
     /// <param name="employees">Nhân viên của pháp nhân đã chọn có mã chấm công xuất hiện trong tệp.</param>
     /// <param name="existingActiveLogs">Log còn hiệu lực đang có (nhân viên, giờ tới phút).</param>
     /// <param name="today">"Hôm nay" theo giờ địa phương — log của ngày chưa tới bị từ chối như khi HR nhập tay.</param>
+    /// <param name="expectedTimeFormat">Định dạng thời gian nêu trong lý do khi không đọc được giờ (tệp và máy đẩy khác nhau).</param>
     public static List<TaLogImportRowDto> Evaluate(
         IReadOnlyList<TaLogImportRawRow> rows,
         IReadOnlyCollection<TaLogImportEmployee> employees,
         IReadOnlySet<(Guid EmployeeId, DateTime LogTime)> existingActiveLogs,
-        DateOnly today)
+        DateOnly today,
+        string expectedTimeFormat = DefaultTimeFormat)
     {
         var byCode = employees.GroupBy(e => e.AttendanceCode, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
@@ -64,7 +68,7 @@ public static class TaLogsImportRowEvaluator
             }
             if (raw.LogTime == null)
             {
-                Reject(dto, TaLogImportRowResults.Invalid, $"Thời gian \"{raw.TimeText}\" không đúng định dạng dd/MM/yyyy HH:mm.");
+                Reject(dto, TaLogImportRowResults.Invalid, $"Thời gian \"{raw.TimeText}\" không đúng định dạng {expectedTimeFormat}.");
                 continue;
             }
             var logTime = TaAttendanceLog.TruncateToMinute(raw.LogTime.Value);
