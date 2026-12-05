@@ -719,3 +719,160 @@ describe('TaTimecardPage — ngăn chi tiết ngày', () => {
     expect(await within(drawer).findByText('02/12/2026')).toBeInTheDocument();
   });
 });
+
+describe('TaTimecardPage — sửa tay ngày công (T32)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TODAY);
+    signIn(['ta.timecard.view', 'ta.timecard.edit']);
+    vi.spyOn(legalEntityService, 'getLookup').mockResolvedValue([{ id: 'le1', code: 'SHD', name: 'SHD Việt Nam', status: 'Active' }] as never);
+    vi.spyOn(orgUnitService, 'getTree').mockResolvedValue([] as never);
+    vi.spyOn(taTimecardService, 'getGrid').mockResolvedValue(paged(ROWS));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const openDay = async () => {
+    const drawer = await screen.findByTestId('ta-timecard-day-drawer');
+    await within(drawer).findByTestId('ta-timecard-day-values');
+    return drawer;
+  };
+
+  const overrideForm = () => screen.findByTestId('ta-timecard-override-form');
+
+  it('không có ta.timecard.edit: không có nút sửa tay / gỡ sửa tay, vẫn thấy ai sửa, lúc nào, lý do', async () => {
+    signIn(['ta.timecard.view', 'ta.timecard.manage']);
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    expect(within(drawer).queryByRole('button', { name: /^Sửa tay / })).toBeNull();
+    expect(within(drawer).queryByRole('button', { name: /^Gỡ sửa tay / })).toBeNull();
+    const working = within(drawer).getByTestId('ta-timecard-value-WorkingCardCount');
+    expect(within(working).getByText('HR xác nhận làm nửa ngày')).toBeInTheDocument();
+    expect(within(working).getByText('Trần HR')).toBeInTheDocument();
+    expect(within(working).getByText('05/12/2026 09:00')).toBeInTheDocument();
+  });
+
+  it('có ta.timecard.edit: mỗi chỉ số có nút "Sửa tay", trừ tổng OT; dòng đang sửa tay có thêm "Gỡ sửa tay"', async () => {
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    expect(within(drawer).getByRole('button', { name: 'Sửa tay Công làm việc' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: 'Gỡ sửa tay Công làm việc' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: 'Sửa tay Đi trễ (tính công)' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Gỡ sửa tay Đi trễ (tính công)' })).toBeNull();
+    expect(within(drawer).queryByRole('button', { name: /Sửa tay Tổng OT/ })).toBeNull();
+  });
+
+  it('sửa tay: điền sẵn giá trị hiệu lực, bắt buộc lý do, gửi tên cột + giá trị + lý do + phiên bản ngày rồi tải lại chi tiết', async () => {
+    const getDay = vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    const setOverride = vi.spyOn(taTimecardService, 'setOverride').mockResolvedValue({ timecardDayId: 'd-2026-12-02', overrideId: 'o2' });
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Sửa tay Đi trễ (tính công)' }));
+    const form = await overrideForm();
+    expect(screen.getByText('Sửa tay: Đi trễ (tính công)')).toBeInTheDocument();
+    const value = within(form).getByLabelText(/Giá trị mới/);
+    expect(value).toHaveValue('0:15');
+
+    fireEvent.change(value, { target: { value: '0:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa tay' }));
+    expect(await within(form).findByText('Phải nhập lý do sửa tay.')).toBeInTheDocument();
+    expect(setOverride).not.toHaveBeenCalled();
+
+    fireEvent.change(within(form).getByLabelText(/Lý do/), { target: { value: '  Kẹt xe có xác nhận  ' } });
+    const before = getDay.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa tay' }));
+
+    await waitFor(() =>
+      expect(setOverride).toHaveBeenCalledWith('d-2026-12-02', {
+        fieldName: 'CalculatedLateMinutes',
+        value: 0,
+        reason: 'Kẹt xe có xác nhận',
+        rowVersionBase64: 'rv',
+      })
+    );
+    await waitFor(() => expect(getDay.mock.calls.length).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByTestId('ta-timecard-override-form')).toBeNull());
+  });
+
+  it('giá trị sai định dạng: báo lỗi ngay ở ô nhập, không gọi máy chủ', async () => {
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    const setOverride = vi.spyOn(taTimecardService, 'setOverride');
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Sửa tay Công làm việc' }));
+    const form = await overrideForm();
+    expect(within(form).getByLabelText(/Giá trị mới/)).toHaveValue('0,5');
+    fireEvent.change(within(form).getByLabelText(/Giá trị mới/), { target: { value: '0,1234' } });
+    fireEvent.change(within(form).getByLabelText(/Lý do/), { target: { value: 'Sai công' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa tay' }));
+
+    expect(await within(form).findByText(/tối đa 3 chữ số thập phân/)).toBeInTheDocument();
+    expect(setOverride).not.toHaveBeenCalled();
+  });
+
+  it('409 khi lưu: hộp thoại giữ mở, báo xung đột kèm "Tải lại mới nhất"; tải lại xong lưu với phiên bản mới', async () => {
+    const getDay = vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    const setOverride = vi
+      .spyOn(taTimecardService, 'setOverride')
+      .mockRejectedValueOnce(Object.assign(new Error('Ngày công đã bị người khác thay đổi.'), { status: 409, code: 'CONCURRENCY_CONFLICT' }))
+      .mockResolvedValue({ timecardDayId: 'd-2026-12-02', overrideId: 'o2' });
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Sửa tay Công làm việc' }));
+    const form = await overrideForm();
+    fireEvent.change(within(form).getByLabelText(/Giá trị mới/), { target: { value: '1' } });
+    fireEvent.change(within(form).getByLabelText(/Lý do/), { target: { value: 'Đi làm đủ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa tay' }));
+
+    const banner = await within(form).findByRole('alert');
+    expect(banner).toHaveTextContent('Ngày công đã bị người khác thay đổi.');
+    getDay.mockResolvedValue({ ...DETAIL, day: { ...DETAIL.day, rowVersionBase64: 'rv2' } });
+    fireEvent.click(within(banner).getByRole('button', { name: /Tải lại mới nhất/ }));
+    await waitFor(() => expect(within(form).queryByRole('alert')).toBeNull());
+
+    expect(within(form).getByLabelText(/Lý do/)).toHaveValue('Đi làm đủ');
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa tay' }));
+    await waitFor(() => expect(setOverride).toHaveBeenLastCalledWith('d-2026-12-02', expect.objectContaining({ value: 1, rowVersionBase64: 'rv2' })));
+  });
+
+  it('403 khi lưu (không có quyền tại pháp nhân của ngày): báo rõ không có quyền trong hộp thoại', async () => {
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    vi.spyOn(taTimecardService, 'setOverride').mockRejectedValue(
+      Object.assign(new Error('Bạn không có quyền sửa tay bảng công của pháp nhân này.'), { status: 403, code: 'FORBIDDEN' })
+    );
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Sửa tay Công làm việc' }));
+    const form = await overrideForm();
+    fireEvent.change(within(form).getByLabelText(/Lý do/), { target: { value: 'Đi làm đủ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sửa tay' }));
+
+    expect(await within(form).findByText('Bạn không có quyền thực hiện thao tác này')).toBeInTheDocument();
+  });
+
+  it('gỡ sửa tay: hộp xác nhận nút đỏ nêu giá trị bộ tính công sẽ dùng lại; xác nhận thì gọi máy chủ với phiên bản ngày', async () => {
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    const removeOverride = vi.spyOn(taTimecardService, 'removeOverride').mockResolvedValue({ timecardDayId: 'd-2026-12-02', overrideId: null });
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Gỡ sửa tay Công làm việc' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('giá trị bộ tính công (0,45)');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gỡ sửa tay' }));
+
+    await waitFor(() => expect(removeOverride).toHaveBeenCalledWith('d-2026-12-02', 'WorkingCardCount', 'rv'));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+});

@@ -1,20 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { Bug, Calculator, CalendarClock, CalendarX, PencilLine } from 'lucide-react';
-import { Button, EmptyState, QueryErrorState, SideDrawer, Skeleton, Tabs } from '@/components/common';
+import { Bug, Calculator, CalendarClock, CalendarX, Pencil, PencilLine, Undo2 } from 'lucide-react';
+import { Button, EmptyState, IconButton, QueryErrorState, Select, SideDrawer, Skeleton, Tabs } from '@/components/common';
 import { DataGrid } from '@/components/common/DataGrid';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
-import { asTaApiError, formatDateVi, formatNumberVi, formatWeekdayDateVi, isoDayOfWeek } from '../../shared';
-import { CALC_RUN_STATUS_LABELS, CALC_TRIGGER_LABELS, TA_TIMECARD_MANAGE_PERMISSION } from '../constants';
+import { asTaApiError, formatDateVi, formatNumberVi, formatWeekdayDateVi, isoDayOfWeek, selectValue } from '../../shared';
+import { CALC_RUN_STATUS_LABELS, CALC_TRIGGER_LABELS, TA_TIMECARD_EDIT_PERMISSION, TA_TIMECARD_MANAGE_PERMISSION } from '../constants';
 import { useRecalculateTimecard, useTimecardDayDetail, useTimecardDays } from '../hooks/useTaTimecard';
 import type { TaTimecardDayDetail, TaTimecardGridRow } from '../types';
 import { buildRecalculateRequest, formatLogTime, formatMinutes } from '../utils/timecard';
-import { buildTimecardDetailRows, formatUtcDateTimeVi, parseLogPairs } from '../utils/timecardDetail';
+import { TIMECARD_DETAIL_FIELDS, buildTimecardDetailRows, formatUtcDateTimeVi, parseLogPairs } from '../utils/timecardDetail';
+import { isOverridableField } from '../utils/timecardOverride';
 import { timecardDayFlags } from '../utils/timecardGrid';
 import { RecalculateErrorBanner } from './RecalculateErrorBanner';
 import { CalculationStatusBadge, TimecardDayTypeBadge } from './TimecardBadges';
+import { TimecardOverrideEditDialog, TimecardOverrideRemoveDialog } from './TimecardOverrideDialogs';
 import { TIMECARD_COLUMNS } from './timecardColumns';
 
 type DrawerTab = 'day' | 'period' | 'debug';
@@ -40,7 +42,9 @@ function Fact({ label, children, className }: { label: string; children: React.R
   return (
     <div className={cn('min-w-0', className)}>
       <dt className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="mt-0.5 min-w-0 break-words text-sm text-slate-800 dark:text-slate-100">{children || <span className="text-slate-400 dark:text-slate-500">—</span>}</dd>
+      <dd className="mt-0.5 min-w-0 break-words text-sm text-slate-800 dark:text-slate-100">
+        {children || <span className="text-slate-400 dark:text-slate-500">—</span>}
+      </dd>
     </div>
   );
 }
@@ -61,10 +65,23 @@ function DetailSkeleton() {
   );
 }
 
-/** Tab "Ngày": trạng thái, giờ vào / ra, bảng giá trị hiệu lực cạnh giá trị bộ tính công (dòng sửa tay được tô nổi). */
-function DayTab({ detail }: { detail: TaTimecardDayDetail }) {
+interface DayTabProps {
+  detail: TaTimecardDayDetail;
+  /** Người dùng có ta.timecard.edit (server kiểm lại tại pháp nhân của ngày). */
+  canEdit: boolean;
+  onEdit: (field: string) => void;
+  onRemove: (field: string) => void;
+}
+
+/**
+ * Tab "Ngày": trạng thái, giờ vào / ra, bảng giá trị hiệu lực cạnh giá trị bộ tính công (dòng sửa tay được tô nổi). Có quyền sửa
+ * tay: mỗi chỉ số có nút "Sửa tay" (và "Gỡ sửa tay" khi đang sửa); chỉ số đang ẩn vì bằng 0 chọn qua ô "Sửa tay chỉ số khác".
+ */
+function DayTab({ detail, canEdit, onEdit, onRemove }: DayTabProps) {
   const { day } = detail;
   const rows = buildTimecardDetailRows(detail);
+  const shown = new Set(rows.map((r) => r.field));
+  const hiddenEditable = TIMECARD_DETAIL_FIELDS.filter((f) => isOverridableField(f.field) && !shown.has(f.field));
   const pairs = parseLogPairs(day.logPairsJson, day.workDate);
   const flags = timecardDayFlags(day);
   return (
@@ -95,7 +112,26 @@ function DayTab({ detail }: { detail: TaTimecardDayDetail }) {
       </section>
 
       <section className={SECTION} aria-label="Kết quả tính công">
-        <h3 className={SECTION_TITLE}>Kết quả tính công</h3>
+        <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+          <h3 className={cn(SECTION_TITLE, 'mb-0 min-w-0 truncate')}>Kết quả tính công</h3>
+          {canEdit && hiddenEditable.length > 0 && (
+            <Select
+              size="sm"
+              className="w-44 shrink-0 sm:w-56"
+              aria-label="Sửa tay chỉ số khác"
+              placeholder="Sửa tay chỉ số khác…"
+              value=""
+              options={hiddenEditable.map((f) => ({
+                value: f.field,
+                label: f.label,
+              }))}
+              onChange={(v: unknown) => {
+                const field = selectValue(v);
+                if (field) onEdit(field);
+              }}
+            />
+          )}
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[420px] border-separate border-spacing-0 text-sm" data-testid="ta-timecard-day-values">
             <thead>
@@ -121,22 +157,48 @@ function DayTab({ detail }: { detail: TaTimecardDayDetail }) {
                     {r.label}
                   </th>
                   <td className={cn(TD, 'text-right font-semibold tabular-nums text-slate-900 dark:text-white')}>{r.effective}</td>
-                  <td className={cn(TD, 'text-right tabular-nums', r.changed ? 'text-slate-500 line-through dark:text-slate-400' : 'text-slate-500 dark:text-slate-400')}>
+                  <td
+                    className={cn(
+                      TD,
+                      'text-right tabular-nums',
+                      r.changed ? 'text-slate-500 line-through dark:text-slate-400' : 'text-slate-500 dark:text-slate-400'
+                    )}
+                  >
                     {r.engine || '—'}
                   </td>
                   <td className={cn(TD, 'text-left text-xs text-slate-600 dark:text-slate-300')}>
-                    {r.override && (
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="inline-flex min-w-0 items-center gap-1">
-                          <PencilLine className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
-                          <span className="min-w-0 break-words">{r.override.reason}</span>
+                    <div className="flex min-w-0 items-start gap-1.5">
+                      {r.override && (
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <PencilLine className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+                            <span className="min-w-0 break-words">{r.override.reason}</span>
+                          </span>
+                          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-2xs text-slate-500 dark:text-slate-400">
+                            <EmployeeNameTag
+                              userId={r.override.createdByUserId}
+                              name={r.override.createdByName ?? 'Người dùng'}
+                              nameClassName="text-2xs font-medium"
+                            />
+                            <span className="tabular-nums">{formatUtcDateTimeVi(r.override.createdAtUtc)}</span>
+                          </span>
+                        </div>
+                      )}
+                      {canEdit && isOverridableField(r.field) && (
+                        <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                          <IconButton size="xs" icon={Pencil} label={`Sửa tay ${r.label}`} onClick={() => onEdit(r.field)} />
+                          {r.override && (
+                            <IconButton
+                              size="xs"
+                              icon={Undo2}
+                              label={`Gỡ sửa tay ${r.label}`}
+                              className="text-rose-600 hover:text-rose-700 dark:text-rose-400"
+                              onClick={() => onRemove(r.field)}
+                            />
+                          )}
                         </span>
-                        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-2xs text-slate-500 dark:text-slate-400">
-                          <EmployeeNameTag userId={r.override.createdByUserId} name={r.override.createdByName ?? 'Người dùng'} nameClassName="text-2xs font-medium" />
-                          <span className="tabular-nums">{formatUtcDateTimeVi(r.override.createdAtUtc)}</span>
-                        </span>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -246,16 +308,25 @@ function PeriodTab({ employeeId, range }: { employeeId: string; range: { from: s
  */
 export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) {
   const isOpen = Boolean(row && date);
-  const canManage = useAuthStore((s) => s.hasPermission)(TA_TIMECARD_MANAGE_PERMISSION);
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const canManage = hasPermission(TA_TIMECARD_MANAGE_PERMISSION);
+  const canEdit = hasPermission(TA_TIMECARD_EDIT_PERMISSION);
   const [tab, setTab] = useState<DrawerTab>('day');
+  /** Hộp thoại sửa tay / gỡ sửa tay đang mở cho trường nào. */
+  const [editing, setEditing] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const employeeId = row?.employeeId;
-  const detail = useTimecardDayDetail(employeeId, date ?? undefined, { enabled: isOpen && hasDay });
+  const detail = useTimecardDayDetail(employeeId, date ?? undefined, {
+    enabled: isOpen && hasDay,
+  });
   const recalc = useRecalculateTimecard();
   const { reset: resetRecalc } = recalc;
 
   // Mở ô khác → về tab "Ngày" và bỏ lỗi tính lại của ô trước.
   useEffect(() => {
     setTab('day');
+    setEditing(null);
+    setRemoving(null);
     resetRecalc();
   }, [employeeId, date, resetRecalc]);
 
@@ -269,7 +340,15 @@ export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) 
   const tabs = [
     { id: 'day', label: 'Ngày' },
     { id: 'period', label: 'Cả kỳ' },
-    ...(canManage ? [{ id: 'debug', label: 'Debug', icon: <Bug className="h-3.5 w-3.5" aria-hidden /> }] : []),
+    ...(canManage
+      ? [
+          {
+            id: 'debug',
+            label: 'Debug',
+            icon: <Bug className="h-3.5 w-3.5" aria-hidden />,
+          },
+        ]
+      : []),
   ];
   const activeTab: DrawerTab = tab === 'debug' && !canManage ? 'day' : tab;
   const dayLabel = date ? formatWeekdayDateVi(date, isoDayOfWeek(date)) : '';
@@ -285,7 +364,12 @@ export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) 
       footer={
         canManage && row && date ? (
           <div className="flex w-full flex-wrap items-center justify-end gap-2">
-            <Button variant="outline" onClick={() => runRecalc(range.from, range.to)} disabled={recalc.isPending} title={`Tính lại từ ${formatDateVi(range.from)} đến ${formatDateVi(range.to)} cho nhân viên này`}>
+            <Button
+              variant="outline"
+              onClick={() => runRecalc(range.from, range.to)}
+              disabled={recalc.isPending}
+              title={`Tính lại từ ${formatDateVi(range.from)} đến ${formatDateVi(range.to)} cho nhân viên này`}
+            >
               Tính lại cả kỳ
             </Button>
             <Button onClick={() => runRecalc(date, date)} loading={recalc.isPending} aria-busy={busy} leftIcon={<Calculator className="h-4 w-4" aria-hidden />}>
@@ -300,12 +384,19 @@ export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) 
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div className="min-w-0">
               <EmployeeNameTag employeeId={row.employeeId} name={row.employeeName ?? row.employeeCode} code={row.employeeCode} nameClassName="text-sm" />
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">{[row.jobTitle, row.orgUnitName, row.legalEntityName].filter(Boolean).join(' · ') || '—'}</p>
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                {[row.jobTitle, row.orgUnitName, row.legalEntityName].filter(Boolean).join(' · ') || '—'}
+              </p>
             </div>
             <Tabs tabs={tabs} activeTab={activeTab} onChange={(id) => setTab(id as DrawerTab)} size="sm" showDropdown={false} />
           </div>
 
-          <RecalculateErrorBanner error={recalc.error} onReload={() => detail.refetch().then(() => resetRecalc())} isReloading={detail.isFetching} onDismiss={resetRecalc} />
+          <RecalculateErrorBanner
+            error={recalc.error}
+            onReload={() => detail.refetch().then(() => resetRecalc())}
+            isReloading={detail.isFetching}
+            onDismiss={resetRecalc}
+          />
 
           {activeTab === 'period' ? (
             <PeriodTab employeeId={row.employeeId} range={range} />
@@ -322,7 +413,13 @@ export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) 
               }
               action={
                 canManage ? (
-                  <Button size="sm" onClick={() => runRecalc(date, date)} loading={recalc.isPending} aria-busy={busy} leftIcon={<Calculator className="h-4 w-4" aria-hidden />}>
+                  <Button
+                    size="sm"
+                    onClick={() => runRecalc(date, date)}
+                    loading={recalc.isPending}
+                    aria-busy={busy}
+                    leftIcon={<Calculator className="h-4 w-4" aria-hidden />}
+                  >
                     Tính công ngày này
                   </Button>
                 ) : undefined
@@ -333,9 +430,21 @@ export function TimecardDayDrawer({ row, date, hasDay, range, onClose }: Props) 
           ) : detail.isError || !detail.data ? (
             <QueryErrorState compact error={detail.error} onRetry={() => detail.refetch()} title="Không tải được chi tiết ngày công" />
           ) : (
-            <DayTab detail={detail.data} />
+            <DayTab detail={detail.data} canEdit={canEdit} onEdit={setEditing} onRemove={setRemoving} />
           )}
         </div>
+      )}
+      {detail.data && (
+        <>
+          <TimecardOverrideEditDialog
+            detail={detail.data}
+            field={editing}
+            onClose={() => setEditing(null)}
+            onReload={() => detail.refetch()}
+            isReloading={detail.isFetching}
+          />
+          <TimecardOverrideRemoveDialog detail={detail.data} field={removing} onClose={() => setRemoving(null)} />
+        </>
       )}
     </SideDrawer>
   );

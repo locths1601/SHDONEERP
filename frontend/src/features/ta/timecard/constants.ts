@@ -4,6 +4,8 @@ import type { TaCalculationStatus } from './types';
 
 export const TA_TIMECARD_VIEW_PERMISSION = 'ta.timecard.view';
 export const TA_TIMECARD_MANAGE_PERMISSION = 'ta.timecard.manage';
+/** Sửa tay bảng công (T32) — server kiểm lại tại pháp nhân của ngày. */
+export const TA_TIMECARD_EDIT_PERMISSION = 'ta.timecard.edit';
 
 /** Gốc khoá truy vấn của khu vực — mọi truy vấn bảng công bắt đầu bằng khoá này. */
 export const TA_TIMECARD_QUERY_KEY = ['ta-timecard'] as const;

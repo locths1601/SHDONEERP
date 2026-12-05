@@ -239,6 +239,17 @@ public class TaTimecardDay : BaseEntity
         return true;
     }
 
+    /// <summary>
+    /// Tính năng sửa tay (T32) vừa thêm / thay / gỡ một sửa tay của ngày: ghi lại cờ <see cref="HasOverride"/> (còn sửa tay đang hiệu
+    /// lực hay không) và đánh dấu dòng đã đổi — nhờ vậy RowVersion của ngày đổi sau MỖI lần sửa tay, người khác đang mở ngày cũ bị
+    /// từ chối (409). Giá trị engine không đổi.
+    /// </summary>
+    public void RecordOverrideChange(bool hasActiveOverride)
+    {
+        HasOverride = hasActiveOverride;
+        MarkUpdated();
+    }
+
     /// <summary>Cặp (thuộc tính của <see cref="TaTimecardDayValues"/>, thuộc tính cùng tên của entity) — mỗi cột engine một cặp.</summary>
     private static readonly (PropertyInfo Source, PropertyInfo Target)[] ValueColumns =
         typeof(TaTimecardDayValues).GetProperties(BindingFlags.Public | BindingFlags.Instance)

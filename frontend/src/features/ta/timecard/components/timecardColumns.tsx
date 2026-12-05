@@ -46,7 +46,7 @@ const dayFlags = (d: TaTimecardDay): string[] =>
   [d.hasOverlapConflict && 'Có dữ liệu chồng giờ', d.hasOutOfZoneLog && 'Có log ngoài vùng chấm công'].filter((x): x is string => Boolean(x));
 
 const statusTitle = (d: TaTimecardDay): string =>
-  [calculationStatusMeta(d.calculationStatus).label, ...dayFlags(d), d.hasOverride && 'Ngày có đổi ca', d.debugNote]
+  [calculationStatusMeta(d.calculationStatus).label, ...dayFlags(d), d.hasOverride && 'Có giá trị sửa tay', d.debugNote]
     .filter((x): x is string => Boolean(x))
     .join(' · ');
 

@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { createTaErrorToast, isTaConcurrencyConflict } from '../../shared';
 import { TA_TIMECARD_FORM_ERROR_CODES, TA_TIMECARD_QUERY_KEY } from '../constants';
 import { taTimecardService } from '../services/taTimecardService';
-import type { RecalculateTaTimecardRequest, StartTaCalcRunRequest, TaCalcRunQuery, TaTimecardGridQuery } from '../types';
+import type { RecalculateTaTimecardRequest, SetTaTimecardOverrideRequest, StartTaCalcRunRequest, TaCalcRunQuery, TaTimecardGridQuery } from '../types';
 import { calcRunPollInterval } from '../utils/calcRuns';
 import { describeCalcRun, validateTimecardRange } from '../utils/timecard';
 
@@ -94,6 +94,46 @@ export const useStartCalcRun = () => {
     onSuccess: () => {
       toast.success('Đã xếp hàng tính lại. Tiến độ hiện ở danh sách lần chạy.');
       return queryClient.invalidateQueries({ queryKey: CALC_RUNS_QUERY_KEY });
+    },
+  });
+};
+
+// ------------------------------------------------------------------ Sửa tay — T32
+
+/**
+ * Ghi sửa tay một trường của ngày công. Xong hoặc gặp xung đột phiên bản (409) thì làm mới mọi truy vấn bảng công (ô lưới đổi ký hiệu,
+ * ngăn kéo có phiên bản mới). Lỗi do hộp thoại sửa tay hiển thị (banner) — hook không bật toast lỗi.
+ */
+export const useSetTimecardOverride = () => {
+  const queryClient = useQueryClient();
+  const invalidateTimecard = () => queryClient.invalidateQueries({ queryKey: TA_TIMECARD_QUERY_KEY });
+  return useMutation({
+    mutationFn: ({ dayId, payload }: { dayId: string; payload: SetTaTimecardOverrideRequest }) => taTimecardService.setOverride(dayId, payload),
+    onSuccess: () => {
+      toast.success('Đã lưu giá trị sửa tay. Tính lại công sẽ không ghi đè giá trị này.');
+      return invalidateTimecard();
+    },
+    onError: (err) => {
+      if (isTaConcurrencyConflict(err)) void invalidateTimecard();
+    },
+  });
+};
+
+/** Gỡ sửa tay của một trường; lỗi báo bằng toast (hộp xác nhận đã đóng), 409 thì làm mới để người dùng thấy dữ liệu mới nhất. */
+export const useRemoveTimecardOverride = () => {
+  const queryClient = useQueryClient();
+  const invalidateTimecard = () => queryClient.invalidateQueries({ queryKey: TA_TIMECARD_QUERY_KEY });
+  const reportError = taErrorToast('Không thể gỡ sửa tay.', false);
+  return useMutation({
+    mutationFn: ({ dayId, fieldName, rowVersionBase64 }: { dayId: string; fieldName: string; rowVersionBase64: string }) =>
+      taTimecardService.removeOverride(dayId, fieldName, rowVersionBase64),
+    onSuccess: () => {
+      toast.success('Đã gỡ sửa tay; giá trị quay về giá trị bộ tính công.');
+      return invalidateTimecard();
+    },
+    onError: (err) => {
+      if (isTaConcurrencyConflict(err)) void invalidateTimecard();
+      reportError(err);
     },
   });
 };
