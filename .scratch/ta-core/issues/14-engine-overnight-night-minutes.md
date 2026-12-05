@@ -6,7 +6,7 @@
 
 **Lane:** engine-sql   **Package:** TA-3
 
-**Status:** done — (commit pending)
+**Status:** done — f8117b0
 
 **Read first:** spec §4.1 (Night, D7) · notes 10 (Night); notes 11 §3 (P2 day bounds, P4), §7 (A26); notes 12 cases G14, N2; notes 02 §B, §E (S2) · wiki: `docs/wiki/migration-ledger.md` · notes = exploration notes folder (location in the README, Sources)
 
