@@ -250,6 +250,7 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
   };
 
   const memberIds = useMemo(() => new Set(members.map((m) => m.employeeId)), [members]);
+  const memberIdList = useMemo(() => [...memberIds], [memberIds]);
   const selectedOnGrid = useMemo(() => selectedIds.filter((id) => memberIds.has(id)), [selectedIds, memberIds]);
 
   // ---------------------------------------------------------------- Sửa ô
@@ -450,6 +451,7 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
       legalEntityId={filter.legalEntityId}
       remaining={MAX_BULK_EMPLOYEES - members.length}
       max={MAX_BULK_EMPLOYEES}
+      memberIds={memberIdList}
       disabled={busy}
       isPending={loader.isPending}
       onAdd={addEmployees}

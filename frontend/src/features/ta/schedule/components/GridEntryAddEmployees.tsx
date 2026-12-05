@@ -20,6 +20,8 @@ interface Props {
   /** Số nhân viên còn thêm được trước khi lưới chạm trần. */
   remaining: number;
   max: number;
+  /** Nhân viên đang có trên lưới: ẩn khỏi danh sách chọn để không chọn trùng. */
+  memberIds: readonly string[];
   disabled?: boolean;
   isPending: boolean;
   /** Đọc bảng phân ca cho nhân viên được chọn rồi nối vào lưới; gọi `done` khi xong để đóng ô chọn. */
@@ -30,7 +32,7 @@ interface Props {
  * "Thêm nhân viên" của lưới nhập (T40): ô chọn nổi ngay trên thanh công cụ — chọn từng người (tìm theo mã / tên) hoặc
  * cả một đơn vị (gồm đơn vị con). Dòng thêm vào được nạp sẵn mẫu ngày đang có của khoảng ngày đang xem.
  */
-export const GridEntryAddEmployees: React.FC<Props> = ({ legalEntityId, remaining, max, disabled, isPending, onAdd }) => {
+export const GridEntryAddEmployees: React.FC<Props> = ({ legalEntityId, remaining, max, memberIds, disabled, isPending, onAdd }) => {
   const baseId = useId();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>('pick');
@@ -67,7 +69,11 @@ export const GridEntryAddEmployees: React.FC<Props> = ({ legalEntityId, remainin
       <PopoverContent align="end" className="w-80 space-y-3 p-3 sm:w-96 short:space-y-2 short:p-2.5" aria-label="Thêm nhân viên vào lưới">
         <ChoiceButtons<Mode> size="sm" ariaLabel="Cách thêm nhân viên" value={mode} onChange={setMode} options={MODE_OPTIONS} />
         {mode === 'pick' ? (
-          <EmployeeMultiSelect id={`${baseId}-employees`} value={employeeIds} onChange={setEmployeeIds} legalEntityId={legalEntityId} max={Math.max(remaining, 0)} />
+          <EmployeeMultiSelect id={`${baseId}-employees`} value={employeeIds} onChange={setEmployeeIds} legalEntityId={legalEntityId}
+            max={Math.max(remaining, 0)}
+            excludeIds={memberIds}
+            allExcludedText="Mọi nhân viên trong phạm vi này đã có trên lưới."
+          />
         ) : (
           <div>
             <OrgUnitTreeSelect

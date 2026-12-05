@@ -209,7 +209,31 @@ describe('OverrideGridEntry — đổi ngày, thêm / bớt nhân viên ngay tro
     await waitFor(() => expect(getRoster).toHaveBeenCalledWith(expect.objectContaining({ employeeIds: ['e1', 'e2'], fromDate: D1, toDate: '2026-12-31' })));
   });
 
-  it('thêm nhân viên đã chọn: một lần đọc bảng phân ca cho họ, dòng mới nạp sẵn; người đã có / ngoài phạm vi không thêm và được báo', async () => {
+  it('danh sách chọn không hiện nhân viên đã có trên lưới (so id không phân biệt hoa thường)', async () => {
+    setup();
+    // Lookup HRM trả GUID khác hoa/thường so với bảng phân ca.
+    vi.spyOn(employeeService, 'getLookup').mockResolvedValue(
+      [
+        { id: 'E1', employeeCode: 'NV001', fullName: 'Nguyễn Văn A', department: 'Kho' },
+        { id: 'e3', employeeCode: 'NV003', fullName: 'Lê Văn C', department: 'Kho' },
+      ] as any
+    );
+    await waitFor(() => expect(cell('e1', D1)).toHaveTextContent('D_HC'));
+
+    const popover = await openAddPopover();
+    expect(await within(popover).findByRole('checkbox', { name: /Lê Văn C/ })).toBeInTheDocument();
+    expect(within(popover).queryByRole('checkbox', { name: /Nguyễn Văn A/ })).toBeNull();
+
+    // Thêm e3 rồi mở lại: e3 cũng biến khỏi danh sách, còn lại báo đã có hết trên lưới.
+    fireEvent.click(within(popover).getByRole('checkbox', { name: /Lê Văn C/ }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'Thêm vào lưới' }));
+    await waitFor(() => expect(cell('e3', D1)).toHaveTextContent('D_HC'));
+    const again = await openAddPopover();
+    expect(await within(again).findByText('Mọi nhân viên trong phạm vi này đã có trên lưới.')).toBeInTheDocument();
+    expect(within(again).queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('thêm nhân viên đã chọn: một lần đọc bảng phân ca cho họ, dòng mới nạp sẵn; người ngoài phạm vi không thêm và được báo', async () => {
     const warning = vi.spyOn(toast, 'warning');
     const { getRoster } = setup();
     await waitFor(() => expect(cell('e1', D1)).toHaveTextContent('D_HC'));
@@ -217,18 +241,17 @@ describe('OverrideGridEntry — đổi ngày, thêm / bớt nhân viên ngay tro
 
     const popover = await openAddPopover();
     fireEvent.click(await within(popover).findByRole('checkbox', { name: /Lê Văn C/ }));
-    fireEvent.click(within(popover).getByRole('checkbox', { name: /Nguyễn Văn A/ }));
     fireEvent.click(within(popover).getByRole('checkbox', { name: /Ngoài Phạm Vi/ }));
     fireEvent.click(within(popover).getByRole('button', { name: 'Thêm vào lưới' }));
 
     await waitFor(() => expect(cell('e3', D2)).toHaveTextContent('D_HC'));
     expect(getRoster.mock.calls.filter(([q]) => byIds(q))).toEqual([
-      [expect.objectContaining({ employeeIds: ['e3', 'e1', 'eOut'], fromDate: D1, toDate: D2 })],
+      [expect.objectContaining({ employeeIds: ['e3', 'eOut'], fromDate: D1, toDate: D2 })],
     ]);
     expect(document.querySelectorAll(`[data-grid-entry-cell="${cellKey('e1', D1)}"]`)).toHaveLength(1);
     expect(screen.getByTestId('ta-override-grid-members')).toHaveTextContent('3');
     expect(warning).toHaveBeenCalledWith(
-      'Đã thêm 1 nhân viên vào lưới. 1 nhân viên đã có trên lưới. 1 nhân viên không có trong bảng phân ca của khoảng ngày này (ngoài phạm vi quyền hoặc không làm việc).'
+      'Đã thêm 1 nhân viên vào lưới. 1 nhân viên không có trong bảng phân ca của khoảng ngày này (ngoài phạm vi quyền hoặc không làm việc).'
     );
     expect(cell('e1', D1)).toHaveAttribute('data-changed', 'true');
     expect(saveButton()).toBeDisabled();
