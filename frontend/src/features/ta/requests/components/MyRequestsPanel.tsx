@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Briefcase, CalendarOff, Clock, FileText, RefreshCw } from 'lucide-react';
+import { Briefcase, CalendarOff, Clock, FileClock, FileText, RefreshCw } from 'lucide-react';
 import { Button, CustomSelect, DataGrid } from '@/components/common';
 import { ALL_SCOPES } from '../../shared';
 import { LISTED_REQUEST_TYPES, LISTED_REQUEST_TYPE_OPTIONS, REQUEST_STATUS_OPTIONS, REQUEST_TYPE_LABELS } from '../constants';
 import { useMyRequests } from '../hooks/useTaRequests';
 import type { TaListedRequestType } from '../types';
+import { readMyExplanationPrefill } from '../utils/explanation';
+import { ExplanationDetailDrawer } from './ExplanationDetailDrawer';
+import { ExplanationFormDrawer } from './ExplanationFormDrawer';
 import { LeaveRequestDetailDrawer } from './LeaveRequestDetailDrawer';
 import { LeaveRequestFormDrawer } from './LeaveRequestFormDrawer';
 import { MissionRequestDetailDrawer } from './MissionRequestDetailDrawer';
@@ -20,9 +23,10 @@ const asListedType = (value: string | null): TaListedRequestType | undefined =>
   LISTED_REQUEST_TYPES.find((t) => t === value);
 
 /**
- * "Đơn của tôi": đơn nghỉ, đơn công tác và đơn làm thêm giờ của chính người đăng nhập trong MỘT danh sách (lọc theo loại đơn, trạng thái) +
- * tạo đơn + xem / gửi / hủy. Tự chứa (lưới, form, chi tiết) để đặt được làm một tab của màn "Công của tôi" (T07) —
- * trạng thái lọc và đơn đang mở nằm trên URL với tiền tố `lr`.
+ * "Đơn của tôi": đơn nghỉ, đơn công tác, đơn làm thêm giờ và đơn giải trình công của chính người đăng nhập trong MỘT danh sách
+ * (lọc theo loại đơn, trạng thái) + tạo đơn + xem / gửi / hủy. Tự chứa (lưới, form, chi tiết) để đặt được làm một tab của màn
+ * "Công của tôi" (T07) — trạng thái lọc và đơn đang mở nằm trên URL với tiền tố `lr`. `lrExplain=<ngày>&lrMissing=<In|Out|Both>`
+ * mở sẵn form giải trình cho ngày đó (liên kết `ExplainDayLink` từ một ngày thiếu chấm công).
  */
 export const MyRequestsPanel: React.FC = () => {
   const [params, setParams] = useSearchParams();
@@ -42,6 +46,11 @@ export const MyRequestsPanel: React.FC = () => {
   const query = useMemo(() => ({ requestType, status, pageNumber, pageSize }), [requestType, status, pageNumber, pageSize]);
   const { data, isLoading, isFetching, isError, error, refetch } = useMyRequests(query);
   const [createType, setCreateType] = useState<TaListedRequestType | null>(null);
+  const explainPrefill = readMyExplanationPrefill(params);
+  const closeCreate = () => {
+    setCreateType(null);
+    if (explainPrefill) update({ lrExplain: null, lrMissing: null });
+  };
 
   const hasFilter = Boolean(requestType || status);
   const closeDetail = () => update({ lrOpen: null, lrOpenType: null });
@@ -63,6 +72,14 @@ export const MyRequestsPanel: React.FC = () => {
     <Button size="sm" className="shrink-0" onClick={() => setCreateType('Ot')} title="Tạo đơn làm thêm giờ" aria-label="Tạo đơn làm thêm giờ">
       <Clock className="h-4 w-4 sm:mr-1.5" />
       <span className="hidden sm:inline">Tạo đơn OT</span>
+    </Button>
+  );
+
+  // Nhãn hiện từ `lg`: bốn nút tạo đơn cùng hàng với hai ô lọc vẫn vừa một hàng ở 900px.
+  const createExplanation = (
+    <Button size="sm" className="shrink-0" onClick={() => setCreateType('Explanation')} title="Tạo đơn giải trình công" aria-label="Tạo đơn giải trình công">
+      <FileClock className="h-4 w-4 lg:mr-1.5" />
+      <span className="hidden lg:inline">Giải trình công</span>
     </Button>
   );
 
@@ -123,6 +140,7 @@ export const MyRequestsPanel: React.FC = () => {
             {createLeave}
             {createMission}
             {createOt}
+            {createExplanation}
           </>
         }
         emptyIcon={<FileText className="h-6 w-6" />}
@@ -131,7 +149,11 @@ export const MyRequestsPanel: React.FC = () => {
             ? `Không có ${requestType ? REQUEST_TYPE_LABELS[requestType].toLowerCase() : 'đơn'} nào${status ? ' ở trạng thái này' : ''}`
             : 'Bạn chưa có đơn nào'
         }
-        emptyDescription={hasFilter ? 'Chọn loại đơn hoặc trạng thái khác để xem các đơn còn lại.' : 'Tạo đơn nghỉ, đơn công tác hoặc đơn làm thêm giờ để gửi quản lý trực tiếp duyệt.'}
+        emptyDescription={
+          hasFilter
+            ? 'Chọn loại đơn hoặc trạng thái khác để xem các đơn còn lại.'
+            : 'Tạo đơn nghỉ, đơn công tác, đơn làm thêm giờ hoặc giải trình ngày thiếu chấm công để gửi quản lý trực tiếp duyệt.'
+        }
         emptyAction={
           hasFilter ? (
             <Button size="sm" variant="outline" onClick={() => update({ lrType: null, lrStatus: null, lrPage: null })}>
@@ -142,6 +164,7 @@ export const MyRequestsPanel: React.FC = () => {
               {createLeave}
               {createMission}
               {createOt}
+              {createExplanation}
             </div>
           )
         }
@@ -153,6 +176,8 @@ export const MyRequestsPanel: React.FC = () => {
       <MissionRequestDetailDrawer requestId={openType === 'Mission' ? openId : null} onClose={closeDetail} scope="me" />
       <OtRequestFormDrawer isOpen={createType === 'Ot'} onClose={() => setCreateType(null)} scope="me" />
       <OtRequestDetailDrawer requestId={openType === 'Ot' ? openId : null} onClose={closeDetail} scope="me" />
+      <ExplanationFormDrawer isOpen={createType === 'Explanation' || Boolean(explainPrefill)} onClose={closeCreate} scope="me" prefill={explainPrefill} />
+      <ExplanationDetailDrawer requestId={openType === 'Explanation' ? openId : null} onClose={closeDetail} scope="me" />
     </>
   );
 };

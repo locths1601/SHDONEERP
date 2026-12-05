@@ -2,8 +2,18 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { createTaErrorToast } from '../../shared';
 import { TA_REQUEST_FORM_ERROR_CODES } from '../constants';
-import { myTaRequestService, taLeaveRequestService, taMissionRequestService, taOtRequestService, taRequestAttachmentService } from '../services/taRequestsService';
+import {
+  myTaRequestService,
+  taExplanationService,
+  taLeaveRequestService,
+  taMissionRequestService,
+  taOtRequestService,
+  taRequestAttachmentService,
+} from '../services/taRequestsService';
 import type {
+  CreateExplanationPayload,
+  CreateMyExplanationPayload,
+  TaExplanationQuery,
   CreateLeaveRequestPayload,
   CreateMissionRequestPayload,
   CreateMyLeaveRequestPayload,
@@ -302,6 +312,76 @@ export const useCancelOtRequest = (scope: TaRequestScope) => {
       scope === 'hr' ? taOtRequestService.cancel(id, payload) : myTaRequestService.cancelOt(id, payload),
     onSuccess: () => toast.success('Đã hủy đơn làm thêm giờ.'),
     onError: requestErrorToast('Không thể hủy đơn làm thêm giờ.'),
+    onSettled: invalidate,
+  });
+};
+
+// ------------------------------------------------------------------ Giải trình công (T28)
+
+export const useHrExplanations = (q: TaExplanationQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_REQUESTS_QUERY_KEY, 'explanation', 'hr', q],
+    queryFn: () => taExplanationService.list(q),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+export const useExplanationDetail = (scope: TaRequestScope, id: string | null | undefined) =>
+  useQuery({
+    queryKey: [...TA_REQUESTS_QUERY_KEY, 'explanation', 'detail', scope, id],
+    queryFn: () => (scope === 'hr' ? taExplanationService.get(id!) : myTaRequestService.getExplanation(id!)),
+    enabled: Boolean(id),
+  });
+
+export const useCreateExplanation = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: (payload: CreateMyExplanationPayload | CreateExplanationPayload) =>
+      scope === 'hr' ? taExplanationService.create(payload as CreateExplanationPayload) : myTaRequestService.createExplanation(payload),
+    onSuccess: (result) => {
+      if (result.status === 'Draft') toast.success('Đã lưu đơn giải trình ở dạng nháp. Đơn chưa được gửi duyệt.');
+      else if (result.approverUserId) toast.success('Đã gửi đơn giải trình tới quản lý trực tiếp.');
+      else toast.success('Đã gửi đơn giải trình. Chưa xác định được quản lý trực tiếp nên đơn chuyển cho Phòng Nhân sự duyệt.');
+    },
+    onError: requestErrorToast('Không thể lưu đơn giải trình.'),
+    onSettled: invalidate,
+  });
+};
+
+export const useSubmitExplanation = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, rowVersionBase64 }: { id: string; rowVersionBase64: string }) =>
+      scope === 'hr' ? taExplanationService.submit(id, rowVersionBase64) : myTaRequestService.submitExplanation(id, rowVersionBase64),
+    onSuccess: () => toast.success('Đã gửi duyệt đơn giải trình.'),
+    // Gửi từ ngăn chi tiết (không có form): mọi lỗi — kể cả trùng đơn giải trình khác — báo bằng toast.
+    onError: requestErrorToast('Không thể gửi duyệt đơn giải trình.', false),
+    onSettled: invalidate,
+  });
+};
+
+/** Duyệt = tạo log chấm công nguồn Giải trình (cùng transaction); bảng công được tính lại sau đó. */
+export const useDecideExplanation = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, approve, payload }: { id: string; approve: boolean; payload: TaRequestDecisionPayload }) => {
+      if (scope === 'hr') return approve ? taExplanationService.approve(id, payload) : taExplanationService.reject(id, payload);
+      return approve ? myTaRequestService.approveExplanation(id, payload) : myTaRequestService.rejectExplanation(id, payload);
+    },
+    onSuccess: (_d, variables) =>
+      toast.success(variables.approve ? 'Đã duyệt đơn giải trình — log chấm công theo giờ đề xuất đã được ghi, bảng công sẽ được tính lại.' : 'Đã từ chối đơn giải trình.'),
+    onError: requestErrorToast('Không thể lưu quyết định.'),
+    onSettled: invalidate,
+  });
+};
+
+export const useCancelExplanation = (scope: TaRequestScope) => {
+  const invalidate = useInvalidateRequests();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: TaRequestCancelPayload }) =>
+      scope === 'hr' ? taExplanationService.cancel(id, payload) : myTaRequestService.cancelExplanation(id, payload),
+    onSuccess: () => toast.success('Đã hủy đơn giải trình.'),
+    onError: requestErrorToast('Không thể hủy đơn giải trình.'),
     onSettled: invalidate,
   });
 };

@@ -279,7 +279,7 @@ export interface TaMissionRequestQuery {
 // ------------------------------------------------------------------ Dùng chung mọi loại đơn
 
 /** Loại đơn đã có màn lập / xem (các loại còn lại của `TaRequestType` thêm ở ticket sau). */
-export type TaListedRequestType = 'Leave' | 'Mission' | 'Ot';
+export type TaListedRequestType = 'Leave' | 'Mission' | 'Ot' | 'Explanation';
 
 /** Loại đơn có tệp đính kèm (đơn OT không có). */
 export type TaAttachmentRequestType = 'Leave' | 'Mission';
@@ -429,6 +429,95 @@ export interface TaOtRequestQuery {
   employeeId?: string;
   mode?: string;
   compensation?: string;
+  status?: string;
+  fromDate?: string;
+  toDate?: string;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  pageNumber: number;
+  pageSize: number;
+}
+
+// ------------------------------------------------------------------ Giải trình công (T28)
+
+/** Phía bị thiếu chấm công: In = thiếu giờ vào, Out = thiếu giờ ra, Both = thiếu cả hai. */
+export type TaExplanationMissingType = 'In' | 'Out' | 'Both';
+
+export interface TaExplanationListItem {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string | null;
+  department: string | null;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  workDate: string;
+  missingType: TaExplanationMissingType;
+  /** Giờ địa phương; chỉ có ở phía bị thiếu. Giờ ra có thể thuộc ngày kế tiếp (ca qua đêm). */
+  proposedIn: string | null;
+  proposedOut: string | null;
+  reason: string | null;
+  status: TaRequestStatus;
+  submittedAtUtc: string | null;
+  decidedAtUtc: string | null;
+  decidedByUserId: string | null;
+  decidedByName: string | null;
+  decisionNote: string | null;
+  approverUserId: string | null;
+  approverName: string | null;
+  createdAtUtc: string;
+  rowVersionBase64: string | null;
+}
+
+/** Một log chấm công do đơn tạo ra khi được duyệt (Voided = đã hủy theo đơn). */
+export interface TaExplanationLog {
+  id: string;
+  logTime: string;
+  status: string;
+  voidReason: string | null;
+}
+
+export interface TaExplanationDetail extends TaExplanationListItem {
+  createdByUserId: string | null;
+  createdByName: string | null;
+  isMine: boolean;
+  canDecide: boolean;
+  canHrCancel: boolean;
+  canHrSubmit: boolean;
+  logs: TaExplanationLog[];
+  history: TaRequestHistoryEntry[];
+}
+
+/** Nội dung đơn giải trình nhân viên tự lập — không có mã nhân viên (backend lấy từ tài khoản đăng nhập). */
+export interface CreateMyExplanationPayload {
+  workDate: string;
+  missingType: TaExplanationMissingType;
+  /** "HH:mm" — chỉ khi thiếu giờ vào. */
+  proposedInTime: string | null;
+  /** "HH:mm" — chỉ khi thiếu giờ ra. */
+  proposedOutTime: string | null;
+  /** Giờ ra thuộc ngày kế tiếp (ca qua đêm). */
+  outNextDay: boolean;
+  reason: string | null;
+  submit: boolean;
+}
+
+/** HR lập thay nhân viên. */
+export interface CreateExplanationPayload extends CreateMyExplanationPayload {
+  employeeId: string;
+}
+
+export interface TaExplanationResult {
+  id: string;
+  status: TaRequestStatus;
+  approverUserId: string | null;
+}
+
+export interface TaExplanationQuery {
+  legalEntityId?: string;
+  employeeId?: string;
+  missingType?: string;
   status?: string;
   fromDate?: string;
   toDate?: string;
