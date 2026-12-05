@@ -272,14 +272,22 @@ describe('Bảng phân ca — dòng tổng và cột tổng theo chế độ', (
     await screen.findByTestId('ta-roster-table');
     const total = () => screen.getByTestId('ta-roster-total-e1');
     // Tổng hợp: 5 ngày có ca, nghỉ phép cả ngày 01/12 → 4 ngày làm · 1 ngày phép.
-    await waitFor(() => expect(total()).toHaveTextContent('4 ngày làm · 1 ngày phép'));
+    await waitFor(() => expect(total()).toHaveAttribute('aria-label', '4 ngày làm · 1 ngày phép'));
+    // Ô hiện nhãn gọn (một nhãn chính + một dòng phụ), toàn văn ở nhãn đọc được.
+    expect(screen.getByTestId('ta-roster-total-main-e1')).toHaveTextContent(/^4 làm$/);
+    expect(screen.getByTestId('ta-roster-total-sub-e1')).toHaveTextContent(/^1 phép$/);
+    // Tooltip không lặp dòng giải thích.
+    const tip = total().getAttribute('title') ?? '';
+    expect(tip.split('Số ngày làm · số ngày nghỉ phép đã duyệt').length).toBe(2);
     expect(screen.getByTestId('ta-roster-total-head').getAttribute('title')).toContain('ngày nghỉ phép');
 
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Chế độ bảng phân ca' })).getByRole('radio', { name: 'Tăng ca' }));
-    await waitFor(() => expect(total()).toHaveTextContent('3h OT · chờ 1h'));
+    await waitFor(() => expect(total()).toHaveAttribute('aria-label', '3h OT · chờ 1h'));
+    expect(screen.getByTestId('ta-roster-total-main-e1')).toHaveTextContent(/^3h OT$/);
+    expect(screen.getByTestId('ta-roster-total-sub-e1')).toHaveTextContent(/^chờ 1h$/);
     expect(screen.getByTestId('ta-roster-total-head').getAttribute('title')).toContain('Giờ OT');
 
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Chế độ bảng phân ca' })).getByRole('radio', { name: 'Phân ca' }));
-    await waitFor(() => expect(total()).toHaveTextContent('5 ngày · 5 công'));
+    await waitFor(() => expect(total()).toHaveAttribute('aria-label', '5 ngày · 5 công'));
   });
 });

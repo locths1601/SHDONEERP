@@ -1,5 +1,5 @@
 import { dateOnly, formatNumberVi } from '../../shared';
-import { describeRosterTotals, formatRosterTotals, rosterRowTotals } from './roster';
+import { describeRosterTotals, formatRosterTotals, rosterRowTotals, rosterTotalCards, rosterTotalDays } from './roster';
 import type { TaRosterDay, TaRosterRequest, TaRosterRequestType, TaRosterRow, TaRosterShiftCount, TaRosterSummaryDay } from '../types';
 
 /**
@@ -285,33 +285,70 @@ function tallyPerson(row: TaRosterRow, requestsByKey: Map<string, TaRosterReques
   return t;
 }
 
-/** Cột tổng mỗi người theo chế độ (spec §6.4). `title` = dòng giải thích cho tooltip. */
-export function rosterPersonTotals(mode: RosterMode, row: TaRosterRow, requestsByKey: Map<string, TaRosterRequest[]>): { text: string; title: string } {
+/**
+ * Cột tổng của một người. `text` = toàn văn (nhãn đọc được, tooltip); `main` / `sub` = nhãn gọn hiển thị trên ô — một nhãn chính
+ * + tối đa một dòng phụ (Rule 25 §6), đủ ngắn cho cột 72px (2 tuần / tháng, ~56px chữ) với số 2 chữ số và phần lẻ ("10,5 phép").
+ * `subNarrow`: dòng phụ ở cột hẹp khi khác `sub` (chỉ phân ca: công lễ chỉ hiện ở kiểu tuần, cột hẹp để trong tooltip).
+ * `title` = giải thích cho tooltip.
+ */
+export interface RosterPersonTotals {
+  text: string;
+  title: string;
+  main: string;
+  sub: string | null;
+  subNarrow: string | null;
+}
+
+/** Cột tổng mỗi người theo chế độ (spec §6.4). */
+export function rosterPersonTotals(mode: RosterMode, row: TaRosterRow, requestsByKey: Map<string, TaRosterRequest[]>): RosterPersonTotals {
+  const n = formatNumberVi;
   if (mode === 'shifts') {
     const totals = rosterRowTotals(row.days);
-    return { text: formatRosterTotals(totals), title: describeRosterTotals(totals) };
+    const cards = `${n(rosterTotalCards(totals))} công`;
+    const sub = totals.holidayDays > 0 ? `${cards} · lễ ${n(totals.holidayCards)}` : cards;
+    return {
+      text: formatRosterTotals(totals),
+      title: `${ROSTER_TOTAL_MEASURE.shifts[0]} · ${describeRosterTotals(totals)}`,
+      main: `${n(rosterTotalDays(totals))} ngày`,
+      sub,
+      subNarrow: cards,
+    };
   }
   const t = tallyPerson(row, requestsByKey);
-  const leave = `${formatNumberVi(t.leaveDays)} ngày phép`;
+  const leave = n(t.leaveDays);
+  const parts = (text: string, title: string, main: string, sub: string | null): RosterPersonTotals => ({ text, title, main, sub, subNarrow: sub });
   switch (mode) {
     case 'overview':
-      return { text: `${formatNumberVi(t.workDays)} ngày làm · ${leave}`, title: ROSTER_TOTAL_MEASURE.overview.join(' · ') };
+      return parts(
+        `${n(t.workDays)} ngày làm · ${leave} ngày phép`,
+        ROSTER_TOTAL_MEASURE.overview.join(' · '),
+        `${n(t.workDays)} làm`,
+        t.leaveDays > 0 ? `${leave} phép` : null
+      );
     case 'leave':
-      return { text: `${leave} · ${formatNumberVi(t.missionDays)} ngày CT`, title: ROSTER_TOTAL_MEASURE.leave.join(' · ') };
-    case 'ot':
-      return {
-        text: `${formatHoursShort(t.otApproved)} OT${t.otPending > 0 ? ` · chờ ${formatHoursShort(t.otPending)}` : ''}`,
-        title: ROSTER_TOTAL_MEASURE.ot.join(' · '),
-      };
+      return parts(
+        `${leave} ngày phép · ${n(t.missionDays)} ngày CT`,
+        ROSTER_TOTAL_MEASURE.leave.join(' · '),
+        `${leave} phép`,
+        t.missionDays > 0 ? `${n(t.missionDays)} CT` : null
+      );
+    case 'ot': {
+      const pending = t.otPending > 0 ? `chờ ${formatHoursShort(t.otPending)}` : null;
+      return parts(
+        `${formatHoursShort(t.otApproved)} OT${pending ? ` · ${pending}` : ''}`,
+        ROSTER_TOTAL_MEASURE.ot.join(' · '),
+        `${formatHoursShort(t.otApproved)} OT`,
+        pending
+      );
+    }
     case 'hours':
     default:
-      return {
-        text: formatHoursShort(t.planned),
-        title: [
-          ...ROSTER_TOTAL_MEASURE.hours,
-          ...(t.atRisk > 0 ? [`Có thể mất ${formatHoursShort(t.atRisk)} nếu phép chờ duyệt được duyệt`] : []),
-        ].join(' · '),
-      };
+      return parts(
+        formatHoursShort(t.planned),
+        [...ROSTER_TOTAL_MEASURE.hours, ...(t.atRisk > 0 ? [`Có thể mất ${formatHoursShort(t.atRisk)} nếu phép chờ duyệt được duyệt`] : [])].join(' · '),
+        formatHoursShort(t.planned),
+        null
+      );
   }
 }
 

@@ -14,9 +14,6 @@ import {
   ROSTER_EMPLOYEE_LETTER,
   rosterDayCellTooltip,
   rosterDayLetter,
-  rosterRowTotals,
-  rosterTotalCards,
-  rosterTotalDays,
   rosterTotalLetter,
   shortShiftLabel,
   type RosterCellKind,
@@ -469,11 +466,10 @@ interface RosterRowProps {
 }
 
 const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByKey, columns, today, activeDate, stackedName, rowNumber }: RosterRowProps) {
-  const totals = useMemo(() => rosterRowTotals(row.days), [row.days]);
   const person = useMemo(() => rosterPersonTotals(mode, row, requestsByKey), [mode, row, requestsByKey]);
   const orgTitle = [row.legalEntityName, row.branchName, row.orgUnitName, row.jobTitle].filter(Boolean).join(' · ');
   const totalsText = person.text;
-  const [totalsMain, ...totalsRest] = totalsText.split(' · ');
+  const totalsSub = view === 'week' ? person.sub : person.subNarrow;
   return (
     <tr className="group" data-testid={`ta-roster-row-${row.employeeId}`}>
       <td
@@ -553,27 +549,18 @@ const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByK
           'whitespace-nowrap border-b border-l bg-white px-2 py-1 text-right align-middle text-2xs leading-tight tabular-nums text-slate-700 group-hover:bg-slate-50 short:py-0.5 lg:sticky lg:right-0 lg:z-10 dark:bg-slate-900 dark:text-slate-200 dark:group-hover:bg-slate-800',
           GRID_LINE
         )}
-        title={excelCellTooltip(`${rosterTotalLetter(columns.length)}${rowNumber}`, 'Tổng', totalsText, [ROSTER_TOTAL_MEASURE[mode][0], person.title])}
+        title={excelCellTooltip(`${rosterTotalLetter(columns.length)}${rowNumber}`, 'Tổng', totalsText, [person.title])}
         aria-label={totalsText}
         data-testid={`ta-roster-total-${row.employeeId}`}
       >
-        {view === 'week' ? (
-          <span className="block truncate">{totalsText}</span>
-        ) : mode !== 'shifts' ? (
-          // Cột hẹp: nhãn chính + một dòng phụ ("4 ngày làm" / "1 ngày phép").
-          <>
-            <span className="block truncate font-medium">{totalsMain}</span>
-            {totalsRest.length > 0 && <span className="block truncate text-slate-500 dark:text-slate-400">{totalsRest.join(' · ')}</span>}
-          </>
-        ) : (
-          // Cột hẹp (2 tuần / tháng): tách hai dòng "22 ngày" / "22 công".
-          <>
-            <span className="block font-medium">{formatNumberVi(rosterTotalDays(totals))} ngày</span>
-            <span className="block text-slate-500 dark:text-slate-400">{formatNumberVi(rosterTotalCards(totals))} công</span>
-            {totals.holidayDays > 0 && (
-              <span className="block font-medium text-rose-600 dark:text-rose-300">lễ {formatNumberVi(totals.holidayCards)}</span>
-            )}
-          </>
+        {/* Nhãn gọn: một nhãn chính + tối đa một dòng phụ (Rule 25 §6); toàn văn ở nhãn đọc được và tooltip. */}
+        <span className="block truncate font-medium" data-testid={`ta-roster-total-main-${row.employeeId}`}>
+          {person.main}
+        </span>
+        {totalsSub && (
+          <span className="block truncate text-slate-500 dark:text-slate-400" data-testid={`ta-roster-total-sub-${row.employeeId}`}>
+            {totalsSub}
+          </span>
         )}
       </td>
     </tr>

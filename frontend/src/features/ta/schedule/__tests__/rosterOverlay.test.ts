@@ -225,6 +225,47 @@ describe('rosterOverlay — cột tổng mỗi người', () => {
     expect(rosterPersonTotals('hours', personRow, byKey).text).toBe('36h');
   });
 
+  it('nhãn gọn trên ô: một nhãn chính + tối đa một dòng phụ theo chế độ', () => {
+    const pick = (mode: Parameters<typeof rosterPersonTotals>[0], map = byKey) => {
+      const { main, sub, subNarrow } = rosterPersonTotals(mode, personRow, map);
+      return { main, sub, subNarrow };
+    };
+    expect(pick('overview')).toEqual({ main: '5 làm', sub: '1,5 phép', subNarrow: '1,5 phép' });
+    expect(pick('leave')).toEqual({ main: '1,5 phép', sub: '2 CT', subNarrow: '2 CT' });
+    expect(pick('ot')).toEqual({ main: '6h OT', sub: 'chờ 2h', subNarrow: 'chờ 2h' });
+    expect(pick('hours')).toEqual({ main: '36h', sub: null, subNarrow: null });
+    // Phân ca: công lễ chỉ ở dòng phụ kiểu tuần; cột hẹp chỉ còn số công (lễ trong tooltip / nhãn đọc được).
+    expect(pick('shifts')).toEqual({ main: '7 ngày', sub: '7 công · lễ 1', subNarrow: '7 công' });
+    // Giá trị 0 không thành dòng phụ.
+    const none = new Map<string, TaRosterRequest[]>();
+    expect(pick('overview', none)).toEqual({ main: '6 làm', sub: null, subNarrow: null });
+    expect(pick('leave', none)).toEqual({ main: '0 phép', sub: null, subNarrow: null });
+    expect(pick('ot', none)).toEqual({ main: '0h OT', sub: null, subNarrow: null });
+  });
+
+  // OT: 125 phút / ngày × 31 ngày = 64h35 (đã vượt trần OT tháng theo luật) — đủ làm trường hợp xấu nhất.
+  it('nhãn gọn vừa cột hẹp (~56px ≈ 9 ký tự) với số lớn nhất thực tế của một tháng', () => {
+    const month = Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+    const big: TaRosterRow = {
+      ...personRow,
+      days: month.map((d, i) => day({ workDate: `${d}T00:00:00`, isoDayOfWeek: (i % 7) + 1, shiftCardCount: 1.5 })),
+    };
+    const map = groupRosterRequests(
+      month.flatMap((d, i) => [
+        ...(i < 21 ? [at(d, { requestId: `l${i}`, unit: 'HalfDay', minutes: 240 })] : []),
+        at(d, { requestId: `m${i}`, requestType: 'Mission', minutes: 480 }),
+        at(d, { requestId: `o${i}`, requestType: 'Ot', minutes: 125 }),
+        at(d, { requestId: `p${i}`, requestType: 'Ot', status: 'Submitted', minutes: 125 }),
+      ])
+    );
+    for (const mode of ROSTER_MODE_OPTIONS.map((o) => o.value)) {
+      const { main, subNarrow } = rosterPersonTotals(mode, big, map);
+      expect(main.length, `${mode} main "${main}"`).toBeLessThanOrEqual(9);
+      if (subNarrow) expect(subNarrow.length, `${mode} sub "${subNarrow}"`).toBeLessThanOrEqual(9);
+    }
+    expect(rosterPersonTotals('overview', big, map).subNarrow).toBe('10,5 phép');
+  });
+
   it('mỗi chế độ có tooltip giải thích (không rỗng)', () => {
     for (const mode of ROSTER_MODE_OPTIONS.map((o) => o.value)) {
       expect(rosterPersonTotals(mode, personRow, byKey).title.length).toBeGreaterThan(0);
