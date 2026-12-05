@@ -31,6 +31,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [E02](issues/E02-spa-token-refresh-agent-account.md) | SPA token refresh and dev-only agent account | env | env | — | done `0632f71` |
 | [E03](issues/E03-guardrails-agent-docs-guard-tests.md) | Guardrails: agent pointers, coding standards, guard tests, pre-commit check | env | env | E01, E02 | done `f80cf77` |
 | [E04](issues/E04-check-fails-fast-on-stale-lane-db.md) | check.ps1 fails fast on a stale lane database | env | env | E01 | done `289f731` |
+| [E05](issues/E05-frontend-tests-time-out-under-load.md) | Frontend unit tests time out under load | env | env | E01 | ready-for-agent |
 | [T01](issues/01-prefactor-backend-ta-composition-seams.md) | Prefactor: backend TA composition seams | pre | all backend | — | done `484b1ab` |
 | [T02](issues/02-prefactor-frontend-ta-composition-seams.md) | Prefactor: frontend TA composition seams | pre | all frontend | — | done `713db67` |
 | [T03](issues/03-prefactor-sp-executor-table-parameters.md) | Prefactor: SP executor table parameters + per-call timeout, GUID list type | pre | platform | — | done `687c4de` |
