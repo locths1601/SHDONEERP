@@ -33,6 +33,25 @@ read them explicitly; noted 2026-12-05).
 - `sqlcmd` needs `-I` (QUOTED_IDENTIFIER) for TA tables and `-f 65001` for Vietnamese text. In Git Bash quote
   Windows paths: `-i 'E:\…\file.sql'`.
 
+## Adding a backend TA slice (recipe from T01, as of `484b1ab`, 2026-12-05)
+
+`<Area>` = Logs, Timecard, Requests, Balance, Periods. Add files only; do not edit another area's files.
+
+1. Entities in `Domain/Entities/Ta/`.
+2. DbSets in partials: `Application/Common/Interfaces/IShdOneErpDbContext.Ta<Area>.cs` and
+   `Infrastructure/Persistence/ShdOneErpDbContext.Ta<Area>.cs`.
+3. EF mapping in `Persistence/Configurations/Ta<Area>Configurations.cs` (public parameterless constructor;
+   `ApplyTaConfigurations()` discovers it by reflection).
+4. Application code in `Modules/Ta/{DTOs,Interfaces,Services,Validators}/Ta<Area>*.cs`.
+5. Read service in `StoredProcedures/ReadServices/Ta<Area>ReadService.Sp.cs`.
+6. DI in `Infrastructure/Extensions/Ta<Area>Registration.cs : ITaAreaRegistration` (`AddTaModule` discovers it).
+7. Shared helpers live in `Modules/Ta/Shared` (`TaRowVersion`, `TaClock`, `TaDbErrors`, `TaPermissions`,
+   `ITaCurrentEmployeeResolver`) and `DTOs/TaJson`.
+8. `TaCompositionSeamTests` fails when step 3 or 6 is missed.
+
+Still shared after T01: base DTOs in `TaSetupDtos.cs`, `Modules/Ta/Shared`, the spec status section, migration
+numbers, the dev seed script.
+
 ## Stored-procedure executor (as of `687c4de`, 2026-12-05)
 
 - `ISpExecutor` signatures did not change in T03. To pass a GUID list or a timeout, give the existing `parameters`

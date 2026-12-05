@@ -6,7 +6,7 @@
 
 **Lane:** all backend   **Package:** pre
 
-**Status:** ready-for-agent
+**Status:** done — `484b1ab` (2026-12-05)
 
 **Read first:** notes 01 §12 (TA conventions), §0 (state of the tree); notes 03 §0 (shared hot files, lanes) · wiki: `docs/wiki/agent-playbook.md` · rules `.claude/rules/00-stack-reality.mdc`, `15-backend-stored-procedure.mdc`, `50-do-and-dont.mdc` · notes = exploration notes folder (location in the README, Sources)
 

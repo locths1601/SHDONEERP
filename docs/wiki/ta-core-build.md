@@ -17,6 +17,8 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   publisher added E01+E02 as blockers of T04, T10, T11, T19 and moved the service user (A19) into T17.
 - 2026-12-05 — T03 merged in `687c4de`.
 
+- 2026-12-05 — T01 merged (implementer commit `484b1ab`): backend TA seams. Tests 1317 → 1329, EF model unchanged.
+
 ## Where things are
 
 - Tickets: `.scratch/ta-core/issues/`. Graph, lanes and waves: `ta-core/notes/03-ticket-graph.md` §0–1.
