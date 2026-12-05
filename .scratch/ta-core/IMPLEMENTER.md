@@ -24,6 +24,8 @@ the integration branch `feature/ta-core`.
 - An endpoint that must be open to any signed-in user (self-service, or an approver who holds no `ta.*` permission)
   gets one entry in the allow-list of `ControllerActionPolicyGuardTests`, and the entry names the test that proves the
   service refuses everyone else. No entry without such a test. Added 2026-12-05 after T21, T22 and T35 each did this.
+- Several implementers share one scratchpad folder: name every log or temp file after your ticket
+  (e.g. `check-T25.log`), never a generic name.
 - Migrations: use ONLY the numbers given in your brief, file name `database/migrations/YYYYMMDD_NNNN_PascalCase.sql`,
   idempotent, never edit an existing migration. Run them only on your lane database, never on `ShdOneErpDb`.
 - Reads go through stored procedures and `ISpExecutor`; writes through EF Core. Every endpoint declares a permission

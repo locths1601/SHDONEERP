@@ -39,6 +39,11 @@ this page records what was decided afterwards and where it was applied. Question
   mission without a daily shift change counts nothing (D12); a mission on a holiday or optional day is ignored, as
   leave is. The holiday rule was the implementer's own call and changes pay: ask the owner.
 
+- **T25 (OT), applied 2026-12-05 by the implementer, see ticket 25 `## Result`** — an attendance-exempt employee
+  gets no OT even with an approved request (A15); when approved OT overlaps, the older request keeps the shared
+  minutes and an auto-approve period comes last; workday night OT stays at the period's own level (Q-OT-1 / A6).
+  A15 changes pay: ask the owner.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

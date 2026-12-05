@@ -40,6 +40,9 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   approvals; T32's override entities must implement `ITaTimecardDayDependent`. The T19 approval kernel is typed to
   requests, so T35 has its own service. Its first check failed once in `GradeScalesPage.test.tsx` (outside TA) and
   passed on rerun: a flaky frontend test, not yet investigated.
+- 2026-12-05 — T25 merged in `610df49` (no conflict); its 15 golden cases pass, G3 waits for T27. Its first check
+  log was overwritten by another agent writing the same file name in the shared session scratchpad; IMPLEMENTER §2
+  now says to name logs after the ticket.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
