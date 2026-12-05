@@ -29,11 +29,11 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 |---|---|---|---|---|---|
 | [E01](issues/E01-test-lane-isolation-check-command.md) | Test and lane isolation with one check command | env | env | — | done `fdd6c1e` |
 | [E02](issues/E02-spa-token-refresh-agent-account.md) | SPA token refresh and dev-only agent account | env | env | — | done `0632f71` |
-| [E03](issues/E03-guardrails-agent-docs-guard-tests.md) | Guardrails: agent pointers, coding standards, guard tests, pre-commit check | env | env | E01, E02 | ready-for-agent |
+| [E03](issues/E03-guardrails-agent-docs-guard-tests.md) | Guardrails: agent pointers, coding standards, guard tests, pre-commit check | env | env | E01, E02 | done `f80cf77` |
 | [T01](issues/01-prefactor-backend-ta-composition-seams.md) | Prefactor: backend TA composition seams | pre | all backend | — | done `484b1ab` |
 | [T02](issues/02-prefactor-frontend-ta-composition-seams.md) | Prefactor: frontend TA composition seams | pre | all frontend | — | done `713db67` |
 | [T03](issues/03-prefactor-sp-executor-table-parameters.md) | Prefactor: SP executor table parameters + per-call timeout, GUID list type | pre | platform | — | done `687c4de` |
-| [T04](issues/04-attendance-profiles.md) | Attendance profiles | TA-2 | logs | T01, T02, E01, E02 | ready-for-agent |
+| [T04](issues/04-attendance-profiles.md) | Attendance profiles | TA-2 | logs | T01, T02, E01, E02 | done `26b7d65` |
 | [T05](issues/05-log-list-manual-add-void.md) | Log list, manual add, void | TA-2 | logs | T04 | ready-for-agent |
 | [T06](issues/06-log-import.md) | Log import (Excel/CSV preview + commit) | TA-2 | logs | T05 | ready-for-agent |
 | [T07](issues/07-web-check-in-my-attendance.md) | Web check-in and "Công của tôi" shell | TA-2 | logs | T05 | ready-for-agent |
