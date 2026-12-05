@@ -16,6 +16,8 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///    Ngày công đã tính trước khi có kỳ được gắn vào kỳ ngay khi tạo; các lần tính sau, engine tự gắn kỳ cho mọi ngày nó ghi.
 ///  - Chuyển trạng thái: chỉ theo vòng đời của <see cref="TaTimecardPeriod"/>. Khóa kỳ bị từ chối khi còn đơn vị chưa duyệt
 ///    (T35) hoặc còn khiếu nại chưa xử lý (T34). Mở lại cần lý do; nhật ký thay đổi ghi trạng thái cũ / mới và lý do.
+///  - Vào EmployeeConfirming: mở xác nhận công (<see cref="ITaPeriodConfirmationService.PrepareOpenAsync"/>, T34). Rời bước này bị từ
+///    chối khi còn khiếu nại chưa xử lý; người chưa trả lời được tự xác nhận (<see cref="ITaPeriodConfirmationService.PrepareCloseAsync"/>).
 ///  - Vào ManagerApproving: tạo đối tượng duyệt cho từng đơn vị (<see cref="ITaPeriodApprovalService.PrepareSyncAsync"/>, T35) trong
 ///    cùng lần lưu. Khóa còn bị từ chối khi có nhân viên có ngày công chưa thuộc đơn vị duyệt nào.
 ///  - Mở lại KHÔNG đụng tới xác nhận của nhân viên và đối tượng duyệt theo đơn vị: xác nhận được giữ; việc đưa đơn vị về chờ
@@ -31,15 +33,17 @@ public class TaPeriodWriteService : ITaPeriodWriteService
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITaPeriodReadService _read;
     private readonly ITaPeriodApprovalService _approvals;
+    private readonly ITaPeriodConfirmationService _confirmations;
 
     public TaPeriodWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver, ITaPeriodReadService read,
-        ITaPeriodApprovalService approvals)
+        ITaPeriodApprovalService approvals, ITaPeriodConfirmationService confirmations)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _read = read;
         _approvals = approvals;
+        _confirmations = confirmations;
     }
 
     // ------------------------------------------------------------------ Tạo kỳ
@@ -148,6 +152,22 @@ public class TaPeriodWriteService : ITaPeriodWriteService
             return Result.Fail(ex.Code, ex.Message);
         }
 
+        // Mở xác nhận (T34): một dòng chờ cho mỗi nhân viên có ngày công, hạn, hẹn giờ tự xác nhận — lưu cùng lần chuyển trạng thái.
+        TaConfirmationOpenedDto? opened = null;
+        if (target == TaPeriodStatuses.EmployeeConfirming)
+        {
+            var prepared = await _confirmations.PrepareOpenAsync(period, ct);
+            if (!prepared.Success) return Result.Fail(prepared.ErrorCode!, prepared.Message!);
+            opened = prepared.Data;
+        }
+
+        // Rời bước nhân viên xác nhận (T34): không khi còn khiếu nại chưa xử lý; người chưa trả lời được tự xác nhận.
+        if (target == TaPeriodStatuses.ManagerApproving)
+        {
+            var closed = await _confirmations.PrepareCloseAsync(period, ct);
+            if (!closed.Success) return closed;
+        }
+
         // Vào bước quản lý duyệt: mỗi đơn vị có ngày công trong kỳ một đối tượng duyệt (T35) — lưu cùng lần chuyển trạng thái.
         TaPeriodApprovalSyncDto? sync = null;
         if (target == TaPeriodStatuses.ManagerApproving)
@@ -170,6 +190,8 @@ public class TaPeriodWriteService : ITaPeriodWriteService
             return Result.Fail("CONCURRENCY_CONFLICT", "Đơn vị duyệt của kỳ vừa được người khác cập nhật. Vui lòng tải lại trang.");
         }
         if (target == TaPeriodStatuses.Open) return Result.Ok($"Đã mở lại kỳ công {period.Code}.");
+        if (opened != null)
+            return Result.Ok($"Đã mở xác nhận công kỳ {period.Code} cho {opened.CreatedCount + opened.KeptCount} nhân viên, hạn {opened.DueDate:dd/MM/yyyy}.");
         var moved = $"Kỳ công {period.Code} đã chuyển sang \"{StatusLabel(target)}\".";
         if (sync is { EmployeesWithoutUnitCount: > 0 })
             moved += $" {sync.EmployeesWithoutUnitCount} nhân viên chưa có đơn vị nên chưa thuộc đơn vị duyệt nào — gán đơn vị rồi bấm \"Cập nhật đơn vị duyệt\".";

@@ -56,6 +56,17 @@ this page records what was decided afterwards and where it was applied. Question
   employee cannot cancel an approved explanation, HR can; "needs explanation" days pre-fill as missing both in
   and out.
 
+- **T33 (nightly job), applied 2026-12-05, see ticket 33 `## Result`** — Q-PERIOD-1: days in no period are
+  calculated; inactive legal entities or ones without employees get no run; a missed 02:00 run is caught up the
+  same day when the server starts.
+
+- **T09 (log export), applied 2026-12-05, see ticket 09 `## Result`** — at most 20,000 rows per export, refused
+  above with `EXPORT_TOO_LARGE` (never truncated); both dates required; fixed order employee code, log time.
+
+- **T34 (confirmation), applied 2026-12-05, see ticket 34 `## Result`** — Q-CONF-1: employees without a login are
+  auto-confirmed at the due date; due date = today + ConfirmationDays (3 if unset); one answer per employee; when
+  HR moves the period on, remaining pending rows are auto-confirmed (an open dispute still blocks).
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

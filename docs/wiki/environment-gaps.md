@@ -16,3 +16,4 @@ Each line gets a dated follow-up when something is done about it.
 | 11 | (found by T04, 2026-12-05) Shared `BaseDataGrid` resets `page` to 1 on mount, so `?page=N` is lost on reload; root `.gitignore` pattern `[Ll]ogs/` ignored `features/ta/logs` (T04 added a nested `.gitignore` to un-ignore it) | not ticketed yet | — |
 | 8 | Three Vite dev servers share one dependency cache; likely cause of the stale-module blank page | note in playbook | — |
 | 9 | Replaying all migrations on an empty database was called "unverified" by the audit | — | 2026-12-04/05 it had been done successfully for 101 migrations (see playbook); keep it verified by E01's script |
+| 10 | 2026-12-05 (T09): nothing implements `IAuditLogService`, so exports and other audited actions write no audit row; no migration grants `ta.log.export` (or other new TA export permissions) to any group | not planned yet; owner to decide grants | |

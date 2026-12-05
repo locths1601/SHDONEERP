@@ -8,6 +8,7 @@ import type {
   MyTaAttendanceQuery,
   SaveTaEmployeeTimeProfileRequest,
   SetTaDeviceActiveRequest,
+  TaAttendanceLogExportQuery,
   TaAttendanceLogQuery,
   TaAttendanceLogRow,
   TaDeviceKeyIssued,
@@ -24,6 +25,7 @@ import type {
   VoidTaAttendanceLogRequest,
 } from '../types';
 import { LOG_IMPORT_TEMPLATE_NAME } from '../constants';
+import { logExportFileName, logExportPath } from '../utils/logExport';
 
 const BASE_URL = '/ta/logs';
 const IMPORT_URL = `${BASE_URL}/import`;
@@ -65,6 +67,13 @@ export const taLogService = {
 
   /** Lịch sử nhập log, mới nhất trước — trong các pháp nhân người dùng được nhập. */
   listImportBatches: (q: TaLogImportBatchQuery) => apiClient.get<PagedData<TaLogImportBatchRow>>(`${IMPORT_URL}/batches`, { ...q }),
+
+  // ---------------------------------------------------------------- Xuất log ra Excel (T09) — quyền ta.log.export
+  /**
+   * Tải tệp .xlsx của danh sách log theo bộ lọc hiện tại; tên tệp mang khoảng ngày. Vượt giới hạn số dòng → lỗi 400
+   * `EXPORT_TOO_LARGE` với thông điệp của máy chủ (số log khớp và giới hạn).
+   */
+  exportLogs: (q: TaAttendanceLogExportQuery) => downloadApiFile(logExportPath(q), logExportFileName(q.fromDate, q.toDate)),
 
   // ---------------------------------------------------------------- Thiết bị chấm công (T08) — quản lý bằng ta.log.create
   /** Thiết bị trong các pháp nhân người dùng được xem log. Không chứa khóa. */

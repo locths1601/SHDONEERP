@@ -32,6 +32,8 @@ public class ControllerActionPolicyGuardTests
     // T35: the approver of a unit's timecard is the unit head (Q-UNIT-1), who usually holds no ta.* permission.
     private const string TaUnitDecide = "TA unit timecard approval, only the assigned approver or a holder of ta.timecard.approve at the period's legal entity sees or decides; anyone else is refused: ";
     private const string UnitSql = "TaPeriodApprovalsSqlIntegrationTests.";
+    private const string ConfirmService = "TaPeriodConfirmationServiceTests.";
+    private const string ConfirmSql = "TaPeriodConfirmationsSqlIntegrationTests.";
     private const string UnitApi = "TaPeriodApprovalsApiSecurityTests.";
     private const string LeaveService = "TaRequestsLeaveServiceTests.";
     private const string LeaveSql = "TaLeaveRequestSqlIntegrationTests.";
@@ -106,6 +108,10 @@ public class ControllerActionPolicyGuardTests
         ["MyTaTimecardApprovalsController.GetTimecardApproval"] = TaUnitDecide + UnitApi + "Detail_ForAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
         ["MyTaTimecardApprovalsController.GetTimecardApprovalEmployees"] = TaUnitDecide + UnitApi + "Detail_ForAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
         ["MyTaTimecardApprovalsController.RejectTimecard"] = TaUnitDecide + UnitSql + "Deciding_NeedsTheAssignment_OrTheApprovePermissionAtThePeriodsLegalEntity_AndARejectionNeedsAComment",
+        // T34: the employee confirms or disputes their own timecard of a period (spec section 5.1 / 6).
+        ["MyTaPeriodConfirmationsController.ConfirmMyTimecard"] = TaOwn + ConfirmService + "Confirm_ActsOnlyOnTheSignedInUsersOwnRow",
+        ["MyTaPeriodConfirmationsController.DisputeMyTimecard"] = TaOwn + ConfirmService + "AUserWithoutARowInThePeriod_CanNeitherConfirmNorDispute_AndChangesNothing",
+        ["MyTaPeriodConfirmationsController.GetMyConfirmations"] = TaOwn + ConfirmSql + "Mine_ReturnsOnlyTheSignedInEmployeesOwnRows_AndNeverAColleagues",
         ["UsersController.Lookup"] ="user picker; the SP fails closed; pinned by UserAccountApiWiringTests.UsersController_EveryActionGatedByIdentityUserPolicy_ExceptLookup",
     };
 

@@ -54,13 +54,13 @@ re-issue a returned number.
 
 | 0157 | T25 | engine: OT phase | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0158 returned unused, retired) |
 
-| 0159–0160 | T34 | employee confirmation and auto-confirm | 2026-12-05 | handed out |
+| 0159 | T34 | employee confirmation and auto-confirm | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0160 returned unused, retired) |
 
 | 0161–0162 | T26 | comp-off ledger | 2026-12-05 | handed out |
 
-| 0163–0164 | T09 | log export | 2026-12-05 | handed out |
+| 0163 | T09 | log export | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0164 returned unused, retired) |
 
-| 0165–0166 | T33 | nightly calculation job | 2026-12-05 | handed out |
+| 0165–0166 | T33 | nightly calculation job | 2026-12-05 | both returned unused, retired |
 
 | 0167–0168 | T27 | late/early request + engine threshold | 2026-12-05 | handed out |
 

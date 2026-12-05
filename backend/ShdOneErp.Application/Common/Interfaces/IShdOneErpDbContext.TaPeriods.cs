@@ -9,6 +9,7 @@ public partial interface IShdOneErpDbContext
     DbSet<TaTimecardPeriod> TaTimecardPeriods { get; }
     DbSet<TaTimecardApproval> TaTimecardApprovals { get; }
     DbSet<TaTimecardApprovalEmployee> TaTimecardApprovalEmployees { get; }
+    DbSet<TaTimecardConfirmation> TaTimecardConfirmations { get; }
 
     /// <summary>
     /// Giữ khóa độc quyền trên danh sách kỳ công của MỘT pháp nhân cho tới khi giao dịch hiện tại kết thúc, để hai người cùng tạo

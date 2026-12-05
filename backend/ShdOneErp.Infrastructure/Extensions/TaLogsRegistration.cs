@@ -22,5 +22,8 @@ internal sealed class TaLogsRegistration : ITaAreaRegistration
         // T08 — thiết bị chấm công và máy đẩy log bằng khóa API.
         services.AddScoped<ITaLogsDeviceService, TaLogsDeviceService>();
         services.AddScoped<ITaLogsDevicePushService, TaLogsDevicePushService>();
+        // T09 — xuất log ra Excel (quyền ta.log.export, đọc qua sp_Ta_Log_Export).
+        services.AddScoped<ITaLogsExportReader, TaLogsExportReadService>();
+        services.AddScoped<ITaLogsExportService, TaLogsExportService>();
     }
 }
