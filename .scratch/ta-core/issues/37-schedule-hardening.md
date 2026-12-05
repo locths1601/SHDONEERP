@@ -6,7 +6,7 @@
 
 **Lane:** schedule   **Package:** TA-5
 
-**Status:** in-progress
+**Status:** done — 93f4784
 
 **Read first:** spec §9.3 ("Tồn tại đã biết") · notes 01 §12 · rules `.claude/rules/15-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
