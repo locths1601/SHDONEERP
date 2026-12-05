@@ -43,7 +43,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T11](issues/11-engine-walking-skeleton.md) | Engine walking skeleton: recalculate one employee end to end | TA-3 | engine-sql + timecard | T01, T02, T03, E01, E02 | done `02079bd` |
 | [T12](issues/12-engine-log-windows-late-early-missing-log.md) | Engine: log windows, late/early, missing log | TA-3 | engine-sql | T11 | done `9f8eb97` |
 | [T13](issues/13-engine-card-count-rounding-exemption.md) | Engine: card-count modes, rounding, exemption | TA-3 | engine-sql | T12 | done `915a25a` |
-| [T14](issues/14-engine-overnight-night-minutes.md) | Engine: overnight shift and night minutes | TA-3 | engine-sql | T12 | ready-for-agent |
+| [T14](issues/14-engine-overnight-night-minutes.md) | Engine: overnight shift and night minutes | TA-3 | engine-sql | T12 | done `f8117b0` |
 | [T15](issues/15-engine-holiday-cong-le.md) | Engine: holiday and "công lễ" | TA-3 | engine-sql | T13 | ready-for-agent |
 | [T16](issues/16-timecard-grid-day-drawer.md) | Monthly timecard grid and day drawer | TA-3 | timecard | T11 | ready-for-agent |
 | [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | ready-for-agent |
