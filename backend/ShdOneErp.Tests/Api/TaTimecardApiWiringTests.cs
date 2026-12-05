@@ -47,6 +47,38 @@ public class TaTimecardApiWiringTests
     }
 
     [Fact]
+    public void GetGrid_IsTheRootOfTheRoute_AndRequiresTheTimecardViewPermission()
+    {
+        PolicyOf(nameof(TaTimecardController.GetGrid)).Should().Be("Permission:ta.timecard.view");
+        typeof(TaTimecardController).GetMethod(nameof(TaTimecardController.GetGrid))!.GetCustomAttribute<HttpGetAttribute>()!.Template
+            .Should().BeNull();
+    }
+
+    [Fact]
+    public void GetDay_RequiresTheTimecardViewPermission_TheDebugPartIsCheckedInTheService()
+    {
+        // Cổng ngoài là quyền xem; debug=true cần thêm ta.timecard.manage tại pháp nhân của ngày — TaTimecardViewServiceTests.
+        PolicyOf(nameof(TaTimecardController.GetDay)).Should().Be("Permission:ta.timecard.view");
+        typeof(TaTimecardController).GetMethod(nameof(TaTimecardController.GetDay))!.GetCustomAttribute<HttpGetAttribute>()!.Template
+            .Should().Be("{employeeId:guid}/{date:datetime}");
+    }
+
+    [Theory]
+    [InlineData(0, 25, true)]
+    [InlineData(61, 100, true)]    // 62 ngày, trang lớn nhất
+    [InlineData(62, 25, false)]    // 63 ngày
+    [InlineData(-1, 25, false)]
+    [InlineData(30, 0, false)]
+    [InlineData(30, 101, false)]
+    public void GridQueryValidator_AllowsAtMost62Days_And100RowsPerPage(int extraDays, int pageSize, bool valid)
+    {
+        var from = new DateTime(2099, 3, 1);
+        var query = new TaTimecardGridQuery { FromDate = from, ToDate = from.AddDays(extraDays), PageSize = pageSize };
+
+        new TaTimecardGridQueryValidator().Validate(query).IsValid.Should().Be(valid);
+    }
+
+    [Fact]
     public void EveryAction_DeclaresExactlyOneTimecardPermissionPolicy()
     {
         var actions = typeof(TaTimecardController)
@@ -65,7 +97,7 @@ public class TaTimecardApiWiringTests
     {
         var services = new ServiceCollection().AddTaModule(new ConfigurationBuilder().Build());
 
-        foreach (var contract in new[] { typeof(ITaTimecardEngine), typeof(ITaTimecardReadService), typeof(ITaTimecardCalculationService) })
+        foreach (var contract in new[] { typeof(ITaTimecardEngine), typeof(ITaTimecardReadService), typeof(ITaTimecardCalculationService), typeof(ITaTimecardViewService) })
             services.Should().ContainSingle(d => d.ServiceType == contract).Which.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
 

@@ -1,4 +1,5 @@
 using ShdOneErp.Application.Common.Interfaces;
+using ShdOneErp.Application.Common.Models;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 
@@ -59,4 +60,40 @@ public class TaTimecardReadService : ITaTimecardReadService
             FromDate = query.FromDate.Date,
             ToDate = query.ToDate.Date
         }, ct);
+
+    /// <summary>Lưới bảng công (migration 20261205_0121): phân trang theo nhân viên, mỗi dòng kèm các ngày và tổng.</summary>
+    public Task<PagedResult<TaTimecardGridRowDto>> GetGridAsync(TaTimecardGridQuery q, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedurePagedAsync<TaTimecardGridRowDto>("sp_Ta_Timecard_Grid_GetPaged", new
+        {
+            CurrentUserId = _currentUser.UserId,
+            q.LegalEntityId,
+            q.OrgUnitId,
+            SearchTerm = string.IsNullOrWhiteSpace(q.SearchTerm) ? null : q.SearchTerm.Trim(),
+            FromDate = q.FromDate.Date,
+            ToDate = q.ToDate.Date,
+            SortBy = string.IsNullOrWhiteSpace(q.SortBy) ? null : q.SortBy.Trim(),
+            SortOrder = string.IsNullOrWhiteSpace(q.SortOrder) ? null : q.SortOrder.Trim(),
+            q.PageNumber,
+            q.PageSize
+        }, cancellationToken: ct);
+
+    /// <summary>Chi tiết một ngày công (migration 20261205_0121): dòng engine, giá trị hiệu lực, sửa tay, lần tính.</summary>
+    public Task<TaTimecardDayDetailData?> GetDayDetailAsync(Guid employeeId, DateOnly workDate, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureMultipleAsync<TaTimecardDayDetailData?>(
+            "sp_Ta_Timecard_Day_GetDetail",
+            async reader =>
+            {
+                var day = await reader.ReadFirstOrDefaultAsync<TaTimecardDayDetailRow>();
+                var effective = await reader.ReadFirstOrDefaultAsync<TaTimecardEffectiveValuesDto>();
+                var overrides = await reader.ReadListAsync<TaTimecardDayOverrideDto>();
+                var run = await reader.ReadFirstOrDefaultAsync<TaTimecardDayRunDto>();
+                return day is null || effective is null ? null : new TaTimecardDayDetailData(day, effective, overrides, run);
+            },
+            new
+            {
+                CurrentUserId = _currentUser.UserId,
+                EmployeeId = employeeId,
+                WorkDate = workDate.ToDateTime(TimeOnly.MinValue)
+            },
+            ct);
 }
