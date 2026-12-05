@@ -59,10 +59,9 @@ public class TaDailyOverrideImportRowDto
     public bool IsValid => Errors.Count == 0;
 }
 
-public class TaDailyOverrideImportCommitResultDto
+/// <summary>Kết quả lưu tệp nhập đổi ca; số ngày thêm / ghi đè / chưa lưu và kết quả từng lô ở lớp cha (T37).</summary>
+public class TaDailyOverrideImportCommitResultDto : TaDailyOverrideWriteResult
 {
-    public int Created { get; set; }
-    public int Updated { get; set; }
     public int EmployeeCount { get; set; }
     public DateTime FromDate { get; set; }
     public DateTime ToDate { get; set; }

@@ -1,0 +1,97 @@
+using Microsoft.EntityFrameworkCore;
+using ShdOneErp.Application.Common.Interfaces;
+using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Modules.Ta.DTOs;
+using ShdOneErp.Application.Modules.Ta.Interfaces;
+using ShdOneErp.Application.Modules.Ta.Shared;
+using ShdOneErp.Domain.Entities.Ta;
+
+namespace ShdOneErp.Application.Modules.Ta.Services;
+
+/// <summary>
+/// Ghi log chấm công (TA_CORE_SPEC_V1 §3.3, gói TA-2): HR thêm log bằng tay và hủy (void) log kèm lý do.
+/// Log không sửa, không xóa. Sự kiện "log thay đổi" do <see cref="TaAttendanceLog"/> tự phát và đi cùng transaction
+/// qua outbox; dòng audit (ai, lúc nào, giá trị cũ / mới) do interceptor của DbContext ghi trong cùng lần lưu.
+/// </summary>
+public class TaLogsWriteService : ITaLogsWriteService
+{
+    public const string CreatePermission = "ta.log.create";
+    /// <summary>Hủy (void) log dùng mã quyền <c>.delete</c> (spec §6) dù dòng không bị xóa.</summary>
+    public const string VoidPermission = "ta.log.delete";
+
+    private readonly IShdOneErpDbContext _context;
+    private readonly ICurrentUser _currentUser;
+    private readonly IPermissionResolver _permissionResolver;
+
+    public TaLogsWriteService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver)
+    {
+        _context = context;
+        _currentUser = currentUser;
+        _permissionResolver = permissionResolver;
+    }
+
+    private Guid? UserId => _currentUser.UserId;
+
+    public async Task<Result<Guid>> AddManualAsync(AddTaManualLogRequest r, CancellationToken ct = default)
+    {
+        var employee = await _context.Employees.AsNoTracking()
+            .Where(e => e.Id == r.EmployeeId && !e.IsDeleted)
+            .Select(e => new { e.Id, e.LegalEntityId, e.EmployeeCode })
+            .FirstOrDefaultAsync(ct);
+        if (employee == null) return Result<Guid>.Fail("NOT_FOUND", "Không tìm thấy nhân viên.");
+
+        // Cổng thứ hai sau policy của endpoint: quyền phải có tại ĐÚNG pháp nhân của nhân viên (fail-closed).
+        if (!await TaPermissions.HasAsync(_permissionResolver, UserId, CreatePermission, employee.LegalEntityId, ct))
+            return Result<Guid>.Fail("FORBIDDEN", $"Bạn không có quyền {CreatePermission} tại pháp nhân của nhân viên này.");
+
+        var logTime = TaAttendanceLog.TruncateToMinute(r.LogTime);
+        // TBD – default applied: ticket không nêu; log của ngày chưa tới chỉ có thể là nhập nhầm và sẽ làm sai bảng công.
+        if (DateOnly.FromDateTime(logTime) > TaClock.Today())
+            return Result<Guid>.Fail("LOG_TIME_IN_FUTURE", "Không thêm được log cho ngày chưa tới. Hãy kiểm tra lại ngày chấm công.");
+
+        // Bảng không có index duy nhất (nhân viên, giờ) — trùng lặp do tầng ứng dụng chặn; log đã hủy không tính.
+        var duplicate = await _context.TaAttendanceLogs.AsNoTracking()
+            .AnyAsync(l => l.EmployeeId == employee.Id && l.LogTime == logTime && l.Status == TaLogStatuses.Active, ct);
+        if (duplicate)
+            return Result<Guid>.Fail("DUPLICATE_LOG",
+                $"Nhân viên {employee.EmployeeCode} đã có log chấm công lúc {logTime:HH:mm} ngày {logTime:dd/MM/yyyy}. Mỗi phút chỉ nhận một log còn hiệu lực.");
+
+        var log = TaAttendanceLog.CreateManual(employee.Id, employee.LegalEntityId, logTime, UserId);
+        _context.TaAttendanceLogs.Add(log);
+        await _context.SaveChangesAsync(ct);
+        return Result<Guid>.Ok(log.Id, "Đã thêm log chấm công.");
+    }
+
+    public async Task<Result> VoidAsync(Guid logId, VoidTaAttendanceLogRequest r, CancellationToken ct = default)
+    {
+        var log = await _context.TaAttendanceLogs.FirstOrDefaultAsync(l => l.Id == logId, ct);
+        if (log == null) return Result.Fail("NOT_FOUND", "Không tìm thấy log chấm công.");
+
+        // Quyền hủy xét tại pháp nhân GHI TRÊN LOG (nhân viên có thể đã chuyển pháp nhân sau đó).
+        if (!await TaPermissions.HasAsync(_permissionResolver, UserId, VoidPermission, log.LegalEntityId, ct))
+            return Result.Fail("FORBIDDEN", $"Bạn không có quyền {VoidPermission} tại pháp nhân của log này.");
+
+        var reason = TaAttendanceLog.NormalizeVoidReason(r.Reason);
+        if (reason == null) return Result.Fail("VOID_REASON_REQUIRED", "Phải nhập lý do hủy log.");
+        if (reason.Length > TaAttendanceLog.VoidReasonMaxLength)
+            return Result.Fail("VOID_REASON_TOO_LONG", $"Lý do hủy tối đa {TaAttendanceLog.VoidReasonMaxLength} ký tự.");
+
+        // Thay đổi duy nhất có thể xảy ra với một log là bị hủy, nên "đã hủy" chính là "người khác vừa sửa".
+        if (log.Status == TaLogStatuses.Voided) return AlreadyVoided();
+
+        log.Void(reason, UserId);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Hai người hủy cùng lúc: rowversion chặn người đến sau.
+            return AlreadyVoided();
+        }
+        return Result.Ok("Đã hủy log chấm công.");
+    }
+
+    private static Result AlreadyVoided()
+        => Result.Fail("CONCURRENCY_CONFLICT", "Log này vừa được người khác hủy. Vui lòng tải lại trang.");
+}

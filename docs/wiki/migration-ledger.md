@@ -12,11 +12,16 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0107 | T10 | daily shift-change import (`TaScheduleImportPatternList`) | 2026-12-05 | merged `bb3a8ce`; not yet applied to `ShdOneErpDb` |
 | 0108–0109 | T11 | engine walking skeleton (orchestrator + phase procedures, timecard reads) | 2026-12-05 | merged `d648b7c`; not yet applied to `ShdOneErpDb` |
 | 0110–0111 | — | returned unused by T11; retired | 2026-12-05 | retired |
-| 0112–0115 | T19 | approval kernel + leave request | 2026-12-05 | handed out |
-| 0116 | T37 | schedule hardening (overlap guard) | 2026-12-05 | handed out |
-| 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source) | 2026-12-05 | handed out |
-| 0119–0120 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | handed out |
+| 0112–0113 | T19 | approval kernel + leave request | 2026-12-05 | merged `61bea01`; not yet applied to `ShdOneErpDb` |
+| 0114–0115 | — | returned unused by T19; retired | 2026-12-05 | retired |
+| 0116 | — | returned unused by T37 (merged without a migration); retired | 2026-12-05 | retired |
+| 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source; 2026-12-05 one-time grant of `hrm.employee.view` to groups holding `ta.log.view`/`ta.log.create`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
+| 0129–0130 | T06 | log import (Excel/CSV preview + commit) | 2026-12-05 | handed out |
+| 0119 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0120 returned unused, retired) |
+| 0127–0128 | T13 | engine: card-count modes, rounding, exemption | 2026-12-05 | handed out |
 | 0121–0122 | T16 | monthly timecard grid and day drawer | 2026-12-05 | handed out |
+| 0123–0124 | T21 | leave balance MVP | 2026-12-05 | handed out |
+| 0125–0126 | T22 | mission request | 2026-12-05 | handed out |
 
 Unused numbers of a range are returned here when the ticket merges.
 
@@ -25,4 +30,4 @@ Unused numbers of a range are returned here when the ticket merges.
 already locked number fails the check, so lock only when every lower handed-out number has merged, and never
 re-issue a returned number.
 
-Next free number on 2026-12-05: **0123**.
+Next free number on 2026-12-05: **0131**.
