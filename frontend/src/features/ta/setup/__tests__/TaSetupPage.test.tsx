@@ -248,4 +248,79 @@ describe('TaSetupPage', () => {
     expect(screen.getByText('Mặc định')).toBeInTheDocument();
     expect(list).not.toHaveBeenCalled();
   });
+
+  describe('sao chép ca', () => {
+    const twoPeriodShift = () =>
+      nightShift({
+        id: 's9',
+        code: 'CA1',
+        name: 'Ca 1 (06:00-14:00)',
+        startOffsetMinutes: 360,
+        endOffsetMinutes: 840,
+        periods: [
+          { seq: 1, startOffsetMinutes: 360, endOffsetMinutes: 600, isWorking: true, useForCardCount: true, isRequired: true, otIndex: 0, autoApproveOt: false },
+          { seq: 2, startOffsetMinutes: 600, endOffsetMinutes: 840, isWorking: true, useForCardCount: true, isRequired: true, otIndex: 0, autoApproveOt: false },
+        ],
+      });
+    const listShifts = (items: TaShift[]) =>
+      vi.spyOn(taSetupService, 'list').mockImplementation(async (catalog: TaCatalogKey) => (catalog === 'shifts' ? items : []) as any);
+
+    it('copy_button_only_with_manage_permission', async () => {
+      listShifts([twoPeriodShift()]);
+      useAuthStore.setState({ isAuthenticated: true, user: { isAdmin: false, permissions: ['ta.setup.view'], roles: [] } as any });
+      const view = wrap('/ta/setup?tab=shifts');
+      expect(await screen.findByText('CA1')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Sao chép/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Sửa / })).toBeNull();
+      view.unmount();
+
+      useAuthStore.setState({ isAuthenticated: true, user: { isAdmin: false, permissions: ['ta.setup.view', 'ta.setup.manage'], roles: [] } as any });
+      wrap('/ta/setup?tab=shifts');
+      expect(await screen.findByRole('button', { name: 'Sao chép Ca 1 (06:00-14:00)' })).toBeInTheDocument();
+    });
+
+    it('copy_opens_create_drawer_prefilled_code_empty_name_suffixed', async () => {
+      listShifts([twoPeriodShift()]);
+      wrap('/ta/setup?tab=shifts');
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Sao chép Ca 1 (06:00-14:00)' }));
+      expect(await screen.findByTestId('ta-period-row-0')).toBeInTheDocument();
+      expect(screen.getByTestId('ta-period-row-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('ta-period-row-2')).toBeNull();
+      expect(document.getElementById('ta-shifts-code')).toHaveValue('');
+      expect(document.getElementById('ta-shifts-code')).toBeEnabled();
+      expect(document.getElementById('ta-shifts-name')).toHaveValue('Ca 1 (06:00-14:00) (bản sao)');
+      // Chế độ tạo mới: tiêu đề là nhãn tạo của danh mục, nút lưu là "Tạo mới".
+      expect(screen.getByRole('button', { name: 'Tạo mới' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).toBeNull();
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('id', 'ta-shifts-code'));
+    });
+
+    it('copy_save_posts_create_not_update', async () => {
+      listShifts([twoPeriodShift()]);
+      const create = vi.spyOn(taSetupService, 'create').mockResolvedValue(undefined as any);
+      const update = vi.spyOn(taSetupService, 'update').mockResolvedValue(undefined);
+      wrap('/ta/setup?tab=shifts');
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Sao chép Ca 1 (06:00-14:00)' }));
+      await screen.findByTestId('ta-period-row-1');
+      fireEvent.change(document.getElementById('ta-shifts-code') as HTMLInputElement, { target: { value: 'ca1_copy' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Tạo mới' }));
+
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      const [catalog, payload] = create.mock.calls[0];
+      expect(catalog).toBe('shifts');
+      expect(payload).toMatchObject({
+        code: 'CA1_COPY',
+        name: 'Ca 1 (06:00-14:00) (bản sao)',
+        legalEntityId: null,
+        periods: [
+          { seq: 1, startOffsetMinutes: 360, endOffsetMinutes: 600 },
+          { seq: 2, startOffsetMinutes: 600, endOffsetMinutes: 840 },
+        ],
+      });
+      expect(payload).not.toHaveProperty('rowVersionBase64');
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
 });

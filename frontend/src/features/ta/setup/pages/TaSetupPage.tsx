@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Edit2, Info, Plus, Power, RefreshCw, RotateCcw } from 'lucide-react';
+import { Copy, Edit2, Info, Plus, Power, RefreshCw, RotateCcw } from 'lucide-react';
 import {
   Button,
   Can,
@@ -55,6 +55,7 @@ export const TaSetupPage: React.FC = () => {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<TaAnyCatalogItem | null>(null);
+  const [copySource, setCopySource] = useState<TaAnyCatalogItem | null>(null);
 
   const { data: legalEntities = [] } = useQuery({
     queryKey: ['legal-entities-lookup'],
@@ -84,12 +85,22 @@ export const TaSetupPage: React.FC = () => {
 
   const openCreate = () => {
     setEditingItem(null);
+    setCopySource(null);
     setDrawerOpen(true);
   };
   const openEdit = (item: TaAnyCatalogItem) => {
     setEditingItem(item);
+    setCopySource(null);
     setDrawerOpen(true);
   };
+  // Sao chép = tạo mới điền sẵn từ mục nguồn (lưu bằng POST tạo, không phải cập nhật).
+  const openCopy = (item: TaAnyCatalogItem) => {
+    setEditingItem(null);
+    setCopySource(item);
+    setDrawerOpen(true);
+  };
+  // Chỉ danh mục ca: các danh mục khác còn cần xử lý riêng (vd. mã tham chiếu, dòng con) nên chưa bật.
+  const canCopy = catalog.key === 'shifts';
 
   // Ngừng dùng / kích hoạt lại: lỗi thường hiện toast (vd. HAS_DEPENDENT_RECORDS); 409 phiên bản thì tải lại
   // và giữ hộp thoại mở với dữ liệu mới nhất để người dùng xác nhận lại.
@@ -143,12 +154,17 @@ export const TaSetupPage: React.FC = () => {
     {
       key: 'actions',
       header: '',
-      width: '84px',
+      width: '112px',
       align: 'right',
       stickyRight: true,
       render: (i) => (
         <Can permission={MANAGE_PERMISSION}>
           <div className="flex items-center justify-end gap-1">
+            {canCopy && (
+              <Button variant="ghost" size="xs" className="w-7 px-0" title={`Sao chép ${i.name}`} aria-label={`Sao chép ${i.name}`} onClick={() => openCopy(i)}>
+                <Copy className="h-3.5 w-3.5" />
+              </Button>
+            )}
             <Button variant="ghost" size="xs" className="w-7 px-0" title={`Sửa ${i.name}`} aria-label={`Sửa ${i.name}`} onClick={() => openEdit(i)}>
               <Edit2 className="h-3.5 w-3.5" />
             </Button>
@@ -308,6 +324,7 @@ export const TaSetupPage: React.FC = () => {
           onClose={() => setDrawerOpen(false)}
           catalog={catalog}
           item={liveEditingItem}
+          copyFrom={copySource}
           legalEntities={legalEntities}
           defaultLegalEntityId={legalEntityId}
         />
