@@ -64,7 +64,7 @@ re-issue a returned number.
 
 | 0167–0168 | T27 | late/early request + engine threshold | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
-| 0169–0170 | T29 | conditional extra approval levels | 2026-12-05 | handed out |
+| 0169–0170 | T29 | conditional extra approval levels | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
 | 0171 | T36 | Excel export and payroll feed | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0172 returned unused, retired) |
 

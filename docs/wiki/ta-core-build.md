@@ -98,6 +98,9 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   Q-EXPORT flat table, one OT column per level-and-rate pair; Q-HOL-3 công lễ in its own column and included in
   "Công được hưởng"; A24 normal and night minutes only on required non-holiday days. Cells are text because T09's
   xlsx helper writes strings only: follow-up T36b. No audit entry (environment-gaps #10).
+- 2026-12-05 — T29 merged (no conflict): conditional extra approval levels; the five TA request workflow definitions
+  went to v2 and `sp_Ta_Request_Inbox_GetList` was re-issued. Known gap: after a request moves to level 2, the
+  level-1 manager loses the self-service detail view. In-flight v1 requests on `ShdOneErpDb` were not considered.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.

@@ -77,6 +77,10 @@ this page records what was decided afterwards and where it was applied. Question
   unposted requests reserve minutes; expiry warned 30 days ahead, used FIFO by expiry date; HR adjustments may take
   the balance negative.
 
+- **T29 (conditional levels), applied 2026-12-05, see ticket 29 `## Result`** — Q-APPR-2: ships with no rule; a level
+  without an approver, or whose approver is the requester, falls to HR; each level needs a different decider;
+  thresholds are strictly "above"; the OT month uses T24's month-to-date window.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.
