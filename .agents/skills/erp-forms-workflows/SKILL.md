@@ -10,12 +10,12 @@ description: >-
 # ERP Forms, Master-Detail Documents & Approval Workflows
 
 ## Source of Truth & `.claude/rules` Mapping
-Before creating or updating any form, drawer, modal, or approval workflow in this repository, read and enforce these authoritative rules (`.claude/rules/*.mdc` always take precedence if updated):
-- **`.claude/rules/00-stack-reality.mdc`** (§3): `react-hook-form` + `zod`, TanStack Query via `services/*Service.ts` (never raw `fetch`/`axios` in component lifecycle), Zustand for client-only UI state.
-- **`.claude/rules/20-frontend-component-rules.mdc`** (§1 `SideDrawer` 70%/100% + `<DrawerScaleToggle />` when using `customHeader` — NEVER pass custom `width` or override `w-*`/`max-w-*`, `Modal`, `ConfirmDialog`, `StatusBadge`, `Can`; §3 Data Fetching & State; §4 `controlSize.ts` — `md` controls & footer buttons, `rounded-md`, `FIELD_LABEL`/`FIELD_HELP`/`FIELD_ERROR`, `FORM_GRID` `gap-x-4 gap-y-3`, `FORM_SECTION` `p-4 space-y-3`, `EmployeeNameTag` with work contact only).
-- **`.claude/rules/25-ui-ux-experience.mdc`** (§1 6 mandatory states including `403 Forbidden` and `409 Conflict`; §2 ban `window.alert`/`window.confirm`, use `ConfirmDialog` & Sonner toasts).
-- **`.claude/rules/40-permission-codes.mdc`**: Direct GBAC `{module}.{resource}.{action}` (`.create`, `.edit`, `.delete`, `.approve`, `.manage`, `.import`, `.export`); FE `<Can>` is UX-only while BE enforces mandatory fail-closed authorization.
-- **`.claude/rules/50-do-and-dont.mdc`**: DO #3 (BE auth + scope), DO #4 (`rowversion` optimistic concurrency / `409 Conflict`), DO #5 (handle `{ code, message, errors, traceId }`), DON'T #6 (no fake DONE with static mocks).
+Before creating or updating any form, drawer, modal, or approval workflow in this repository, read and enforce these authoritative rules (`.claude/rules/*.md` always take precedence if updated):
+- **`.claude/rules/00-stack-reality.md`** (§3): `react-hook-form` + `zod`, TanStack Query via `services/*Service.ts` (never raw `fetch`/`axios` in component lifecycle), Zustand for client-only UI state.
+- **`.claude/rules/20-frontend-component-rules.md`** (§1 `SideDrawer` 70%/100% + `<DrawerScaleToggle />` when using `customHeader` — NEVER pass custom `width` or override `w-*`/`max-w-*`, `Modal`, `ConfirmDialog`, `StatusBadge`, `Can`; §3 Data Fetching & State; §4 `controlSize.ts` — `md` controls & footer buttons, `rounded-md`, `FIELD_LABEL`/`FIELD_HELP`/`FIELD_ERROR`, `FORM_GRID` `gap-x-4 gap-y-3`, `FORM_SECTION` `p-4 space-y-3`, `EmployeeNameTag` with work contact only).
+- **`.claude/rules/25-ui-ux-experience.md`** (§1 6 mandatory states including `403 Forbidden` and `409 Conflict`; §2 ban `window.alert`/`window.confirm`, use `ConfirmDialog` & Sonner toasts).
+- **`.claude/rules/40-permission-codes.md`**: Direct GBAC `{module}.{resource}.{action}` (`.create`, `.edit`, `.delete`, `.approve`, `.manage`, `.import`, `.export`); FE `<Can>` is UX-only while BE enforces mandatory fail-closed authorization.
+- **`.claude/rules/50-do-and-dont.md`**: DO #3 (BE auth + scope), DO #4 (`rowversion` optimistic concurrency / `409 Conflict`), DO #5 (handle `{ code, message, errors, traceId }`), DON'T #6 (no fake DONE with static mocks).
 - **Concrete workspace files to reuse**: `frontend/src/components/common/{SideDrawer,Modal,ConfirmDialog,Input,CustomSelect,DatePicker,TimePicker,MoneyInput,ChoiceButtons,OrgUnitTreeSelect,ReferenceSelect,AttachmentManager,SaveStatusIndicator,Can}.tsx`, `frontend/src/lib/controlSize.ts`.
 
 ERP forms capture high-stakes business records (orders, invoices, HR dossiers, budgets, inventory vouchers). Design for **fast keyboard data entry, zero accidental data loss, crystal-clear validation, and explicit auditability**.

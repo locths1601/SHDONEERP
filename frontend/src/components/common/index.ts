@@ -1,7 +1,7 @@
 /**
  * Barrel export cho @/components/common
  *
- * Quy tắc dùng (xem .cursor/rules/20-frontend-component-rules.mdc):
+ * Quy tắc dùng (xem .claude/rules/20-frontend-component-rules.md):
  *   import { Card, Button, EmptyState, Skeleton, Can, ConfirmDialog, PageContainer, StatCard } from '@/components/common';
  *
  * KHÔNG import trực tiếp từ file con nếu component nằm trong barrel này.

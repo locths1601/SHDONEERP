@@ -12,11 +12,11 @@ description: >-
 # ERP DataGrid & List Screen Patterns (`common/datagrid`)
 
 ## Source of Truth & `.claude/rules` Mapping
-Before creating or modifying any list or DataGrid screen in this repository, read and enforce these authoritative rules (`.claude/rules/*.mdc` always take precedence if updated):
-- **`.claude/rules/20-frontend-component-rules.mdc`** (§1 `PageContainer compact`, `ListToolbar`, `BaseDataGrid` / `DataGrid`, `InlineFilterChips`/`FilterChip`, `StatusBadge` + `CODE_TONES`; §4 `sm` toolbar controls, `xs` row actions, `EmployeeNameTag` + `ContactQuickButton` — NEVER render bare employee names without employee code).
-- **`.claude/rules/25-ui-ux-experience.mdc`** (§2 preserve filter/search/pagination state across list ↔ detail; §4 QUY TẮC 2 HÀNG & Adaptive Viewport Fit; §5 `short:min-h-[240px] short:max-h-[calc(100dvh-72px)]`, ban `flex-wrap` on toolbars, prevent `absolute`-inside-`overflow-x-auto` overflow trap).
-- **`.claude/rules/40-permission-codes.mdc`**: Gate toolbar/row actions with `<Can permission="{module}.{resource}.{action}">`. Keep `.import` and `.export` strictly independent from `.manage`.
-- **`.claude/rules/50-do-and-dont.mdc`**: DO #6 (persist filter/search state), DON'T #6 (no fake static mock data — connect via `services/*Service.ts` + TanStack Query to SP-backed GET APIs).
+Before creating or modifying any list or DataGrid screen in this repository, read and enforce these authoritative rules (`.claude/rules/*.md` always take precedence if updated):
+- **`.claude/rules/20-frontend-component-rules.md`** (§1 `PageContainer compact`, `ListToolbar`, `BaseDataGrid` / `DataGrid`, `InlineFilterChips`/`FilterChip`, `StatusBadge` + `CODE_TONES`; §4 `sm` toolbar controls, `xs` row actions, `EmployeeNameTag` + `ContactQuickButton` — NEVER render bare employee names without employee code).
+- **`.claude/rules/25-ui-ux-experience.md`** (§2 preserve filter/search/pagination state across list ↔ detail; §4 QUY TẮC 2 HÀNG & Adaptive Viewport Fit; §5 `short:min-h-[240px] short:max-h-[calc(100dvh-72px)]`, ban `flex-wrap` on toolbars, prevent `absolute`-inside-`overflow-x-auto` overflow trap).
+- **`.claude/rules/40-permission-codes.md`**: Gate toolbar/row actions with `<Can permission="{module}.{resource}.{action}">`. Keep `.import` and `.export` strictly independent from `.manage`.
+- **`.claude/rules/50-do-and-dont.md`**: DO #6 (persist filter/search state), DON'T #6 (no fake static mock data — connect via `services/*Service.ts` + TanStack Query to SP-backed GET APIs).
 - **Canonical DataGrid Suite**: `frontend/src/components/common/datagrid/` (`BaseDataGrid`, `DataGridToolbar`, `DataGridActionsCell`, `ConditionalFormattingModal`, `JiraFilterPopover`, `AdvancedFilterPopover`, `ExcelContextMenu`, `useExcelGrid`).
   - Shared wrappers (`frontend/src/components/common/DataGrid.tsx` and `frontend/src/pages/hrm/components/columns.tsx` `HrmDataTable`) MUST delegate to `BaseDataGrid` from `@/components/common/datagrid` so every screen gets the full enterprise spreadsheet feature set.
   - **NEVER** create raw `<table>` list views or import from deprecated copies when displaying operational data.

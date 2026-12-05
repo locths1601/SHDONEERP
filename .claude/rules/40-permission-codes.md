@@ -1,6 +1,5 @@
 ---
 description: Quy chuẩn định nghĩa và quản lý mã quyền (Permission Codes) và Direct GBAC
-globs: **/*
 ---
 
 # 40 — PERMISSION CODES & DIRECT GBAC v4.2

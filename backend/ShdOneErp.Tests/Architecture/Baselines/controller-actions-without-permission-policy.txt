@@ -1,0 +1,147 @@
+# Controller actions that only require a signed-in user: no permission policy, not [AllowAnonymous].
+# Rule 40 section 3 asks every business endpoint for a policy. These existed when the guard was written (2026-12-05).
+# The note repeats what the controller's own comment says about who may call the action. NONE of these claims was
+# verified against the service code; "NO STATEMENT" means the controller says nothing at all.
+# Guard: ControllerActionPolicyGuardTests. Fix a line by adding a policy (or, with a recorded decision, moving the
+# action to SignedInOnlyByDesign in that test), then delete the line. Do not add lines.
+#
+# key | note
+AssetsController.CancelRequest | NO STATEMENT in the controller about who may call it
+AssetsController.ConfirmMyAllocation | section comment: employee self-service (my assets)
+AssetsController.CreateRequest | NO STATEMENT in the controller about who may call it
+AssetsController.DisputeMyAllocation | section comment: employee self-service (my assets)
+AssetsController.GetMyAssets | section comment: employee self-service (my assets)
+AssetsController.GetRequestById | NO STATEMENT in the controller about who may call it
+AssetsController.SubmitRequest | NO STATEMENT in the controller about who may call it
+CommHubController.LeadMessages | action comment: visible leads are filtered in the SP
+CommHubController.Message | NO STATEMENT in the controller about who may call it
+CommHubController.Preview | NO STATEMENT in the controller about who may call it
+CommHubController.SendOptions | NO STATEMENT in the controller about who may call it
+CommTemplatesController.Brands | section comment: read by any signed-in user (picker)
+CommTemplatesController.MergeFields | NO STATEMENT in the controller about who may call it
+CrmDuplicatesController.Check | class comment: permissions in ICrmDuplicateService (crm.lead.view / crm.lead.own / crm.lead.merge)
+CrmDuplicatesController.LeadDuplicates | class comment: permissions in ICrmDuplicateService (crm.lead.view / crm.lead.own / crm.lead.merge)
+CrmDuplicatesController.Merge | class comment: permissions in ICrmDuplicateService (crm.lead.view / crm.lead.own / crm.lead.merge)
+CrmDuplicatesController.PreviewMerge | class comment: permissions in ICrmDuplicateService (crm.lead.view / crm.lead.own / crm.lead.merge)
+CrmHouseholdController.AddParticipant | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.Consents | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.Household | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.Migrate | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.MigrationSources | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.PreviewRealize | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.Realize | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.RecordConsents | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.RemoveParticipant | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.UpdateParticipant | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmHouseholdController.UploadEvidence | class comment: permissions in the service, by lead / opportunity / pipeline scope
+CrmLeadsController.AddConsultationLog | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.Assign | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.Create | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.ExecuteAction | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.GetAssignableUsers | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.GetById | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.GetLostReasons | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.GetPaged | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.Ingest | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmLeadsController.Update | class comment: gate is sign-in only because crm.lead.own has no scoped grant; scope in ICrmLeadService and fn_Crm_VisibleLeads
+CrmOpportunitiesController.Board | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.BoardPipelines | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.ConvertLead | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.CreateChecklist | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.Get | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.GetChecklist | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.List | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.ListChecklists | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.ListFields | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.NewChecklistVersion | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.Preview | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.PublishChecklist | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.Simulate | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.Transition | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.Update | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.UpdateChecklist | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmOpportunitiesController.UpdateChecklistItem | class comment: permissions in ICrmOpportunityService / ICrmChecklistTemplateService
+CrmPipelinesController.Create | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.CreateDraft | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.Diff | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.DiscardDraft | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.Get | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.GetTemplates | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.GetVersion | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.List | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.Publish | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.Reject | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.SaveVersion | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.Submit | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.Update | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmPipelinesController.Validate | class comment: permissions in ICrmPipelineService (crm.pipeline.view / configure / publish)
+CrmProgramsController.ChangeIntakeStatus | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmProgramsController.CreateIntake | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmProgramsController.CreateProgram | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmProgramsController.GetProgram | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmProgramsController.ListIntakes | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmProgramsController.ListPrograms | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmProgramsController.UpdateIntake | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmProgramsController.UpdateProgram | class comment: permissions in ICrmProgramService (crm.program.view / crm.program.manage)
+CrmSlaController.LeadSla | action comment: visible leads are filtered in the SP
+CrmTimelineController.LeadTimeline | class comment: view scope filtered in the SP, PII masked in the service
+CrmTimelineController.OpportunityTimeline | class comment: view scope filtered in the SP, PII masked in the service
+CrmTimelineController.Timeline | class comment: view scope filtered in the SP, PII masked in the service
+HrActionsController.Approve | class comment: legal-entity permissions (create / approve / correct) checked in the service
+HrActionsController.Cancel | class comment: legal-entity permissions (create / approve / correct) checked in the service
+HrActionsController.GetPending | class comment: legal-entity permissions (create / approve / correct) checked in the service
+HrActionsController.Reject | class comment: legal-entity permissions (create / approve / correct) checked in the service
+HrmExitInterviewController.Decline | class comment: the employee fills in their own form, the service checks the owner
+HrmExitInterviewController.GetMine | class comment: the employee fills in their own form, the service checks the owner
+HrmExitInterviewController.GetMy | class comment: the employee fills in their own form, the service checks the owner
+HrmExitInterviewController.Submit | class comment: the employee fills in their own form, the service checks the owner
+HrmOffboardingController.Approve | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.CreateMine | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.DownloadLetter | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.Get | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.GetMine | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.Inbox | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.Reasons | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.Reject | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.UpdateMine | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.UploadLetter | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOffboardingController.WithdrawMine | class comment: employee self-service and approvers need no HRM permission, the service checks per case
+HrmOrgStructureController.GetPositions | class comment: read needs hrm.setup_catalog.view or an employee create/edit permission, not declared as a policy here
+HrmOrgStructureController.GetSuggestedManager | class comment: read needs hrm.setup_catalog.view or an employee create/edit permission, not declared as a policy here
+HrmOrgStructureController.ResolveGradeScale | class comment: read needs hrm.setup_catalog.view or an employee create/edit permission, not declared as a policy here
+MyWorkController.TodayTasks | class comment: each kind of task checks permission and scope in its own service
+NotificationsController.Archive | class comment: the current user's own inbox and preferences
+NotificationsController.Counts | class comment: the current user's own inbox and preferences
+NotificationsController.Mine | class comment: the current user's own inbox and preferences
+NotificationsController.Preferences | class comment: the current user's own inbox and preferences
+NotificationsController.Read | class comment: the current user's own inbox and preferences
+NotificationsController.ReadAll | class comment: the current user's own inbox and preferences
+NotificationsController.SavePreferences | class comment: the current user's own inbox and preferences
+PartyDuplicatesController.Check | action comment: who may call depends on the context (e.g. hrm.employee.create)
+PrivacyController.Purposes | action comment: non-sensitive configuration, any signed-in user
+SavedViewsController.Create | class comment: permissions checked per workspace in the service
+SavedViewsController.Delete | class comment: permissions checked per workspace in the service
+SavedViewsController.List | class comment: permissions checked per workspace in the service
+SavedViewsController.Update | class comment: permissions checked per workspace in the service
+SsoController.ConfirmLink | action comment: links a provider to the caller's own account
+SsoController.Link | action comment: links a provider to the caller's own account
+SsoController.MyLinks | action comment: links a provider to the caller's own account
+SystemCalendarsController.Get | class comment: read by any signed-in user (to show SLA deadlines)
+SystemCalendarsController.List | class comment: read by any signed-in user (to show SLA deadlines)
+SystemCalendarsController.Preview | class comment: read by any signed-in user (to show SLA deadlines)
+SystemFormRuntimeController.GetCollectionRows | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.GetCollectionSchema | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.GetGridPublishedSchema | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.GetPublishedSchema | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.GetRecordValues | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.QueryCollectionSummaries | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.QueryGridValues | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.SaveCollectionRows | NO STATEMENT in the controller about who may call it
+SystemFormRuntimeController.SaveRecordValues | NO STATEMENT in the controller about who may call it
+WorkflowsController.Cancel | NO STATEMENT in the controller about who may call it
+WorkflowsController.ExecuteAction | NO STATEMENT in the controller about who may call it
+WorkflowsController.GetAvailableActions | NO STATEMENT in the controller about who may call it
+WorkflowsController.GetById | NO STATEMENT in the controller about who may call it
+WorkflowsController.GetHistory | NO STATEMENT in the controller about who may call it
+WorkflowsController.GetPaged | NO STATEMENT in the controller about who may call it
+WorkflowsController.Start | NO STATEMENT in the controller about who may call it

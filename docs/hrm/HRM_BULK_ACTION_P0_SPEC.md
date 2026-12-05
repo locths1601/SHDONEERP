@@ -1,7 +1,7 @@
 # Biến động hàng loạt — Chuẩn hóa P0 (spec & hợp đồng API)
 
 > Phạm vi: P0 mục 1, 2, 3, 5, 6 của đề xuất ngày 01/12/2026. Mục 4 (quy tắc pháp lý) chỉ triển khai dạng **CẢNH BÁO**, không chặn, nhãn `Chờ pháp chế xác nhận` — chưa phải chính sách được duyệt (Rule 50 DO 7).
-> Rule áp dụng: `.claude/rules/*.mdc`, skill `.agents/skills/erp-forms-workflows`, `erp-datagrid-patterns`, `erp-ui-architecture`, `erp-ui-qa-audit`.
+> Rule áp dụng: `.claude/rules/*.md`, skill `.agents/skills/erp-forms-workflows`, `erp-datagrid-patterns`, `erp-ui-architecture`, `erp-ui-qa-audit`.
 
 ## 1. Kịch bản biến động (nguồn chân lý: backend)
 

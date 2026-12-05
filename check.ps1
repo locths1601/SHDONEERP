@@ -16,17 +16,24 @@
 .PARAMETER TempArtifacts
     Build into a temp artifacts path instead of the repo's bin/obj folders. Use it in a checkout
     whose build output is locked by a running API.
+.PARAMETER Fast
+    The fast part only, as the pre-commit hook runs it (scripts/hooks/pre-commit): backend build +
+    rule guard tests (xunit trait Category=Guard), frontend typecheck + rule guard tests
+    (frontend/src/test/guards). No SQL, no full test suites. A full run includes the guards anyway.
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 -Backend -Database ShdOneErp_Lane_E01 -TempArtifacts
+.EXAMPLE
+    powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 -Fast -TempArtifacts
 #>
 [CmdletBinding()]
 param(
     [switch]$Backend,
     [switch]$Frontend,
     [string]$Database,
-    [switch]$TempArtifacts
+    [switch]$TempArtifacts,
+    [switch]$Fast
 )
 
 Set-StrictMode -Version 2.0
@@ -91,13 +98,20 @@ if ($runBackend) {
     $buildOk = ($LASTEXITCODE -eq 0)
     Add-Result 'backend build' $buildOk $sw.Elapsed.TotalSeconds ''
 
+    $backendTests = 'backend tests'
+    $filterArgs = @()
+    if ($Fast) {
+        $backendTests = 'backend guards'
+        $filterArgs = @('--filter', 'Category=Guard')
+    }
+
     if (-not $buildOk) {
-        Add-Result 'backend tests' $false 0 'not run: the build failed'
+        Add-Result $backendTests $false 0 'not run: the build failed'
     } else {
-        Write-StepHeader "backend tests - database: $(Get-DatabaseLabel)"
+        if ($Fast) { Write-StepHeader 'backend guards' } else { Write-StepHeader "backend tests - database: $(Get-DatabaseLabel)" }
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
         $global:LASTEXITCODE = 0
-        & dotnet test $sln --no-build --nologo --logger 'trx;LogFileName=backend.trx' --results-directory $resultsDir @artifactArgs | Out-Host
+        & dotnet test $sln --no-build --nologo --logger 'trx;LogFileName=backend.trx' --results-directory $resultsDir @filterArgs @artifactArgs | Out-Host
         $testOk = ($LASTEXITCODE -eq 0)
         $detail = 'no result file was written'
         $trxPath = Join-Path $resultsDir 'backend.trx'
@@ -108,10 +122,12 @@ if ($runBackend) {
             $total = [int]$counters.total
             $skipped = $total - [int]$counters.executed
             $detail = "passed $($counters.passed), failed $($counters.failed), skipped $skipped, total $total"
+            # A filter that matches nothing must not pass as "0 failed".
+            if ($total -eq 0) { $testOk = $false; $detail = 'no test ran' }
         } else {
             $testOk = $false
         }
-        Add-Result 'backend tests' $testOk $sw.Elapsed.TotalSeconds $detail
+        Add-Result $backendTests $testOk $sw.Elapsed.TotalSeconds $detail
     }
 }
 
@@ -119,10 +135,16 @@ if ($runFrontend) {
     $frontendDir = Join-Path $repoRoot 'frontend'
     $tsc = Join-Path $frontendDir 'node_modules\typescript\bin\tsc'
     $vitest = Join-Path $frontendDir 'node_modules\vitest\vitest.mjs'
+    $frontendTests = 'frontend unit tests'
+    $vitestPaths = @()
+    if ($Fast) {
+        $frontendTests = 'frontend guards'
+        $vitestPaths = @('src/test/guards')
+    }
     if (-not ((Test-Path -LiteralPath $tsc) -and (Test-Path -LiteralPath $vitest))) {
         $missing = 'not run: frontend/node_modules is missing - run scripts\bootstrap-worktree.ps1'
         Add-Result 'frontend typecheck' $false 0 $missing
-        Add-Result 'frontend unit tests' $false 0 $missing
+        Add-Result $frontendTests $false 0 $missing
     } else {
         Push-Location $frontendDir
         try {
@@ -132,11 +154,11 @@ if ($runFrontend) {
             & node $tsc --noEmit -p . | Out-Host
             Add-Result 'frontend typecheck' ($LASTEXITCODE -eq 0) $sw.Elapsed.TotalSeconds ''
 
-            Write-StepHeader 'frontend unit tests'
+            Write-StepHeader $frontendTests
             $sw = [System.Diagnostics.Stopwatch]::StartNew()
             $jsonPath = Join-Path $resultsDir 'frontend.json'
             $global:LASTEXITCODE = 0
-            & node $vitest run --reporter=default --reporter=json "--outputFile.json=$jsonPath" | Out-Host
+            & node $vitest run @vitestPaths --reporter=default --reporter=json "--outputFile.json=$jsonPath" | Out-Host
             $unitOk = ($LASTEXITCODE -eq 0)
             $detail = 'no result file was written'
             if (Test-Path -LiteralPath $jsonPath) {
@@ -152,7 +174,7 @@ if ($runFrontend) {
             } else {
                 $unitOk = $false
             }
-            Add-Result 'frontend unit tests' $unitOk $sw.Elapsed.TotalSeconds $detail
+            Add-Result $frontendTests $unitOk $sw.Elapsed.TotalSeconds $detail
         } finally {
             Pop-Location
         }
@@ -161,9 +183,38 @@ if ($runFrontend) {
 
 $failed = @($results | Where-Object { $_.Status -eq 'FAIL' })
 
+# Open violations the guards already know: one "key | note" line each in a baseline file. A guard
+# fails on a violation that is not listed and on a listed line that no longer matches, so while the
+# guards pass these numbers are the real counts.
+function Get-BaselineCounts {
+    $dirs = @(
+        (Join-Path $repoRoot 'backend\ShdOneErp.Tests\Architecture\Baselines'),
+        (Join-Path $repoRoot 'frontend\src\test\guards\baselines')
+    )
+    $counts = @()
+    foreach ($dir in $dirs) {
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        foreach ($file in (Get-ChildItem -LiteralPath $dir -Filter '*.txt' | Sort-Object Name)) {
+            $entries = @([System.IO.File]::ReadAllLines($file.FullName) | Where-Object { $_.Trim().Length -gt 0 -and -not $_.Trim().StartsWith('#') })
+            $counts += "$($file.BaseName) $($entries.Count)"
+        }
+    }
+    return $counts
+}
+
+function Get-MigrationLockLabel {
+    $lockPath = Join-Path $repoRoot 'database\migrations.lock'
+    if (-not (Test-Path -LiteralPath $lockPath)) { return 'database/migrations.lock is missing' }
+    $locked = @([System.IO.File]::ReadAllLines($lockPath) | Where-Object { $_.Trim().Length -gt 0 -and -not $_.Trim().StartsWith('#') }).Count
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'database\migrations') -Filter '*.sql').Count
+    return "$locked locked, $($files - $locked) not locked yet (database\scripts\lock-migrations.ps1)"
+}
+
 Write-Host ''
 Write-Host '================ CHECK SUMMARY ================'
-if ($runBackend) { Write-Host "test database: $(Get-DatabaseLabel)" }
+if ($runBackend -and -not $Fast) { Write-Host "test database: $(Get-DatabaseLabel)" }
+Write-Host "known violations (guard baselines): $((Get-BaselineCounts) -join ', ')"
+Write-Host "migrations: $(Get-MigrationLockLabel)"
 foreach ($r in $results) {
     $color = 'Green'
     if ($r.Status -eq 'FAIL') { $color = 'Red' }

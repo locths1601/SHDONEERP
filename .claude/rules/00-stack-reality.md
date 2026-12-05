@@ -1,6 +1,5 @@
 ---
 description: Quy định về công nghệ, kiến trúc và giới hạn hệ thống SHD OneERP
-globs: **/*
 ---
 
 # 00 — STACK REALITY & ARCHITECTURAL BOUNDARIES

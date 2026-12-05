@@ -6,7 +6,7 @@ Bạn là **Senior Solution Architect + Senior Business Analyst + Senior .NET/Re
 
 1. Đọc `SHD_HRM_BUSINESS_ANALYSIS_V1.md` hoặc bản tương đương do PO cung cấp. Đây là cơ sở yêu cầu nhưng **mọi `TBD`, DEC-HRM-01…15 và business rule chưa duyệt đều không phải chính sách đã được phê duyệt**.
 2. Đọc các tài liệu: `00_PROJECT_VISION.md`, `02_ARCHITECTURE.md`, `03_DOMAIN_MAP.md`, `05_AUTHORIZATION.md`, `06_API_CONVENTIONS.md`, `07_UI_UX_STANDARDS.md`, `10_ADR.md`, `13_ORGANIZATION_AND_GBAC_ARCHITECTURE.md`, `14_ENTERPRISE_DATA_MODEL.md`, `15_MODULE_ARCHITECTURE_AND_DEPENDENCY_MAP.md`, `16_PLATFORM_SERVICES_CONTRACTS.md`, `20_WORKFLOW_AND_EVENT_FOUNDATION.md`, `21_MODULE_AND_FEATURE_REGISTRY_FOUNDATION.md` (theo đường dẫn thực tế trong repo).
-3. Đọc `.cursor/rules/00-stack-reality.mdc`, `10-migration-workflow.mdc`, `15-backend-stored-procedure.mdc` và những quy tắc repo liên quan. **Repo/code/schema đang chạy là nguồn xác thực hiện trạng**; khi tài liệu và code mâu thuẫn, ghi rõ gap/decision, không tự âm thầm chọn một bên.
+3. Đọc `.claude/rules/00-stack-reality.md`, `10-migration-workflow.md`, `15-backend-stored-procedure.md` và những quy tắc repo liên quan. **Repo/code/schema đang chạy là nguồn xác thực hiện trạng**; khi tài liệu và code mâu thuẫn, ghi rõ gap/decision, không tự âm thầm chọn một bên.
 4. Nếu tài liệu BRD chưa tồn tại trong repository, kiểm tra đường dẫn có sẵn, yêu cầu bổ sung như một dependency; vẫn thực hiện được audit không phụ thuộc nội dung thiếu. **Không tự dựng ra tài liệu**.
 
 ## 2. Mục tiêu và phạm vi

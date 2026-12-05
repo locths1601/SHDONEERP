@@ -1,6 +1,8 @@
 ---
 description: Quy chuẩn quản lý Database Migrations viết tay và Migration Runner
-globs: database/**/*, backend/**/*.sql
+paths:
+  - "database/**/*"
+  - "backend/**/*.sql"
 ---
 
 # 10 — MIGRATION WORKFLOW

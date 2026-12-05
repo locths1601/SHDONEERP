@@ -1,6 +1,7 @@
 ---
 description: Quy định cấu trúc components và reusable patterns ở Frontend
-globs: frontend/**/*
+paths:
+  - "frontend/**/*"
 ---
 
 # 20 — FRONTEND COMPONENT RULES
