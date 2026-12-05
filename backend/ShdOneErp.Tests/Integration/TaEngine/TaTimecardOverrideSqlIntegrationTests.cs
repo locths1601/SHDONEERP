@@ -7,6 +7,7 @@ using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Models;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Services;
+using ShdOneErp.Application.Modules.Workflow.Services;
 using ShdOneErp.Domain.Entities.Ta;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
@@ -244,5 +245,82 @@ public class TaTimecardOverrideSqlIntegrationTests
         (await Recognized()).Should().Be(0.75m, "0,5 − 0,25 (làm việc) + 0,5 (nghỉ có lương)");
         await Override("RecognizedCardCount", 1m);
         (await Recognized()).Should().Be(1m, "sửa tay trực tiếp công hưởng thì thắng");
+    }
+
+    // ------------------------------------------------------------------ Duyệt đơn vị (T35): sửa tay đưa đơn vị đã duyệt về chờ duyệt
+
+    private sealed record UnitApprovalRow(Guid Id, string Status, int ResetCount);
+
+    private static async Task<UnitApprovalRow> UnitApprovalAsync(TaGoldenFixture f, Guid periodId)
+        => (await f.Connection.QueryAsync<UnitApprovalRow>(
+            "SELECT [Id],[Status],[ResetCount] FROM [dbo].[Ta_TimecardApprovals] WHERE [PeriodId] = @Period;",
+            new { Period = periodId }, f.Transaction)).Should().ContainSingle().Subject;
+
+    [TaPeriodApprovalsFact]
+    public async Task ChangingOrRemovingAnOverride_SendsTheApprovedUnitBackToPending()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        var employee = await f.NewEmployeeAsync();
+        var unit = Guid.NewGuid();
+        var periodId = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        // Một đơn vị không có trưởng → HR (có quyền duyệt) duyệt; kỳ 03/2099 đang "Nhân viên xác nhận"; HR quản lý kỳ tại pháp nhân.
+        await f.ExecAsync(
+            @"INSERT INTO [dbo].[Org_Units] ([Id],[LegalEntityId],[ParentOrgUnitId],[Code],[Name]) VALUES (@Unit, @Le, NULL, @Tag + 'OVU', N'Phòng sửa tay');
+              UPDATE [dbo].[Hrm_WorkAssignments] SET [OrgUnitId] = @Unit WHERE [EmployeeId] = @Emp;
+              INSERT INTO [dbo].[Ta_TimecardPeriods] ([Id],[LegalEntityId],[Code],[FromDate],[ToDate],[Status])
+              VALUES (@Period, @Le, N'2099-03', '2099-03-01', '2099-03-31', N'EmployeeConfirming');
+              INSERT INTO [dbo].[Identity_UserGroups] ([Id],[Code],[Name],[ScopeType]) VALUES (@Group, @Tag + '_OPM', N'Quản lý kỳ công', 'LegalEntity');
+              INSERT INTO [dbo].[Identity_UserGroupPermissions] ([UserGroupId],[PermissionId])
+              SELECT @Group, p.[Id] FROM [dbo].[Identity_Permissions] p WHERE p.[Code] = N'ta.period.manage';
+              INSERT INTO [dbo].[Identity_UserGroupMembers] ([UserId],[UserGroupId],[ScopeLegalEntityId]) VALUES (@Hr, @Group, @Le);",
+            new { Unit = unit, Le = f.LegalEntityId, f.Tag, Emp = employee, Period = periodId, Group = group, Hr = f.HrUserId });
+        await f.LogsAsync(employee, D0, "08:15", "17:30");
+        await using var app = new App(f);
+        await app.RecalculateAsync(employee, D0);
+        (await app.SetAsync(await app.DetailAsync(employee, D0), "WorkingCardCount", 1m)).Success.Should().BeTrue();
+
+        var hr = new Mock<ICurrentUser>();
+        hr.Setup(u => u.UserId).Returns(f.HrUserId);
+        var allow = new Mock<IPermissionResolver>();
+        allow.Setup(p => p.HasGlobalPermissionAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        allow.Setup(p => p.HasPermissionAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        var c = app.Context;
+        var approvals = new TaPeriodApprovalService(c, hr.Object, allow.Object, new TaUnitApprovalPolicy(c), new WorkflowExecutionService(c, hr.Object, allow.Object));
+        var periods = new TaPeriodWriteService(c, hr.Object, allow.Object,
+            new TaPeriodReadService(new TaTransactionSpExecutor(f.Connection, f.Transaction), hr.Object), approvals);
+
+        async Task ApproveAsync()
+        {
+            c.ChangeTracker.Clear();
+            var approval = await c.TaTimecardApprovals.AsNoTracking().SingleAsync(a => a.PeriodId == periodId);
+            var approved = await approvals.ApproveAsync(approval.Id,
+                new TaPeriodApprovalDecisionRequest { RowVersionBase64 = Convert.ToBase64String(approval.RowVersion) });
+            approved.Success.Should().BeTrue($"{approved.ErrorCode}: {approved.Message}");
+            (await UnitApprovalAsync(f, periodId)).Status.Should().Be(TaTimecardApprovalStatuses.Approved);
+        }
+
+        c.ChangeTracker.Clear();
+        var period = await c.TaTimecardPeriods.AsNoTracking().SingleAsync(p => p.Id == periodId);
+        var moved = await periods.TransitionAsync(periodId, new TransitionTaPeriodRequest
+        {
+            ToStatus = TaPeriodStatuses.ManagerApproving, RowVersionBase64 = Convert.ToBase64String(period.RowVersion)
+        });
+        moved.Success.Should().BeTrue($"{moved.ErrorCode}: {moved.Message}");
+        await ApproveAsync();
+
+        // Đổi giá trị của sửa tay đang có: cột HasOverride của ngày công không đổi, chỉ dòng sửa tay đổi (ITaTimecardDayDependent).
+        var changed = await app.SetAsync(await app.DetailAsync(employee, D0), "WorkingCardCount", 0.5m, "Chỉ làm buổi sáng");
+        changed.Success.Should().BeTrue($"{changed.ErrorCode}: {changed.Message}");
+        var afterChange = await UnitApprovalAsync(f, periodId);
+        afterChange.Status.Should().Be(TaTimecardApprovalStatuses.Pending, "dữ liệu công của đơn vị đã duyệt thay đổi");
+        afterChange.ResetCount.Should().Be(1);
+
+        await ApproveAsync();
+        (await app.RemoveAsync(await app.DetailAsync(employee, D0), "WorkingCardCount")).Success.Should().BeTrue();
+        var afterRemove = await UnitApprovalAsync(f, periodId);
+        afterRemove.Status.Should().Be(TaTimecardApprovalStatuses.Pending, "gỡ sửa tay cũng là thay đổi dữ liệu công");
+        afterRemove.ResetCount.Should().Be(2);
     }
 }

@@ -69,8 +69,10 @@ public static class TaTimecardOverrideFields
 /// ?? giá trị engine, áp ở <c>fn_Ta_Timecard_DayEffective</c>; tính lại không đọc, không ghi bảng này.
 /// Mỗi trường tối đa MỘT dòng đang hiệu lực (chỉ mục duy nhất có lọc): đổi giá trị = vô hiệu dòng cũ + thêm dòng mới, nên dòng cũ là
 /// lịch sử (ai sửa, lúc nào, lý do; ai gỡ, lúc nào). Bảng không có UpdatedAtUtc nên lớp này không kế thừa BaseEntity.
+/// Là <see cref="ITaTimecardDayDependent"/> (T35): thêm / sửa dòng này qua change tracker của EF đưa đơn vị đã duyệt của ngày công về chờ
+/// duyệt (<c>TaPeriodsApprovalResetOnSave</c>) — nên chỉ ghi bảng này qua EF, không dùng <c>ExecuteUpdate</c> / SQL thô.
 /// </summary>
-public class TaTimecardDayOverride
+public class TaTimecardDayOverride : ITaTimecardDayDependent
 {
     public const int ReasonMaxLength = 1000;
 
