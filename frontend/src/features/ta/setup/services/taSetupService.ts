@@ -1,5 +1,13 @@
 import { apiClient } from '@/lib/apiClient';
-import type { SaveTaLegalEntitySettingRequest, TaCatalogItemMap, TaCatalogKey, TaLegalEntitySetting, TaSetupListFilter } from '../types';
+import type {
+  SaveTaLegalEntitySettingRequest,
+  TaCatalogItemMap,
+  TaCatalogKey,
+  TaLegalEntitySetting,
+  TaSetupListFilter,
+  TaShiftSimulationRequest,
+  TaShiftSimulationResult,
+} from '../types';
 
 const BASE_URL = '/ta/setup';
 
@@ -26,4 +34,8 @@ export const taSetupService = {
 
   saveLegalEntitySetting: (legalEntityId: string, payload: SaveTaLegalEntitySettingRequest) =>
     apiClient.put<void>(`${BASE_URL}/legal-entity-settings/${legalEntityId}`, payload),
+
+  /** Giả lập một ngày trên ca đã lưu (POST nhưng không ghi gì — thân yêu cầu là danh sách). */
+  simulateShift: (shiftId: string, body: TaShiftSimulationRequest) =>
+    apiClient.post<TaShiftSimulationResult>(`${BASE_URL}/shifts/${shiftId}/simulate`, body),
 };
