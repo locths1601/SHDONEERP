@@ -73,6 +73,9 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — T09 merged (no conflict): `TaLogsExportController`, `sp_Ta_Log_Export` (0163). No group is granted
   `ta.log.export` by migration, and exports are not audited because nothing implements `IAuditLogService` in the
   repo (environment gap, affects every export ticket incl. T36).
+- 2026-12-05 — E04 merged (no conflict): `database/scripts/migration-status.ps1` (read-only) and a pre-build
+  comparison in `check.ps1` for full backend runs with `-Database` or the env var; a lane DB missing a migration
+  fails in about a second, naming the file and the `lane-db.ps1` fix. Without a target database nothing is compared.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
