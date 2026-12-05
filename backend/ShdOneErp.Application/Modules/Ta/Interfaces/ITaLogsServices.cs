@@ -15,6 +15,9 @@ public interface ITaLogsReadService
     /// <summary>Lịch sử nhập log từ tệp, mới nhất trước. Phạm vi: pháp nhân mà người dùng có <c>ta.log.import</c> (không phải quyền xem).</summary>
     Task<PagedResult<TaLogImportBatchRowDto>> GetImportBatchesAsync(TaLogImportBatchQuery query, CancellationToken ct = default);
 
+    /// <summary>Thiết bị chấm công (T08) trong các pháp nhân người dùng có <c>ta.log.view</c>; không chứa khóa hay hash của khóa.</summary>
+    Task<PagedResult<TaDeviceRowDto>> GetDevicesAsync(TaDeviceQuery query, CancellationToken ct = default);
+
     /// <summary>
     /// "Công của tôi" — tự phục vụ, không cần quyền <c>ta.*</c>: thủ tục suy ra nhân viên từ tài khoản đăng nhập (không nhận mã
     /// nhân viên) nên chỉ trả dữ liệu của chính người gọi. Tài khoản chưa gắn nhân viên / bị khoá → <c>Employee = null</c>, không ngày, không log.

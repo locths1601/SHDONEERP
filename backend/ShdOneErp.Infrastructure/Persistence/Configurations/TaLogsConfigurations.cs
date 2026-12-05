@@ -55,3 +55,21 @@ public class TaLogImportBatchConfiguration : IEntityTypeConfiguration<TaLogImpor
         builder.HasIndex(x => new { x.LegalEntityId, x.CreatedAtUtc });
     }
 }
+
+public class TaDeviceConfiguration : IEntityTypeConfiguration<TaDevice>
+{
+    public void Configure(EntityTypeBuilder<TaDevice> builder)
+    {
+        builder.ToTable("Ta_Devices");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Serial).HasMaxLength(TaDevice.SerialMaxLength).IsRequired();
+        builder.Property(x => x.Name).HasMaxLength(TaDevice.NameMaxLength).IsRequired();
+        // Thuộc tính TokenHash ↔ cột ApiKeyHash: tên thuộc tính để nhật ký thay đổi tự che giá trị (xem TaDevice.TokenHash).
+        builder.Property(x => x.TokenHash).HasColumnName("ApiKeyHash").HasMaxLength(TaDevice.TokenHashMaxLength);
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.LegalEntityId, x.Serial }, "UQ_Ta_Devices_Serial").IsUnique();
+        // Migration 20261205_0149: tra thiết bị theo hash khóa; hai thiết bị không thể có cùng khóa.
+        builder.HasIndex(x => x.TokenHash, TaDevice.ApiKeyHashIndexName).IsUnique().HasFilter("[ApiKeyHash] IS NOT NULL");
+    }
+}

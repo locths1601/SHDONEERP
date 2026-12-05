@@ -9,4 +9,5 @@ public partial interface IShdOneErpDbContext
     DbSet<TaEmployeeTimeProfile> TaEmployeeTimeProfiles { get; }
     DbSet<TaAttendanceLog> TaAttendanceLogs { get; }
     DbSet<TaLogImportBatch> TaLogImportBatches { get; }
+    DbSet<TaDevice> TaDevices { get; }
 }

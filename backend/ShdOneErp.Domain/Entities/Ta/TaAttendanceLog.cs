@@ -130,6 +130,32 @@ public class TaAttendanceLog : BaseEntity
         return log;
     }
 
+    /// <summary>
+    /// Log do máy chấm công / middleware đẩy về (T08) — luôn gắn với thiết bị đã xác thực bằng khóa API. Không có người dùng:
+    /// sự kiện "log thay đổi" mang <c>ActorUserId = null</c>.
+    /// </summary>
+    /// <param name="localTime">Giờ địa phương của pháp nhân; giây bị bỏ.</param>
+    public static TaAttendanceLog CreateFromDevice(Guid employeeId, Guid legalEntityId, DateTime localTime, Guid deviceId)
+    {
+        if (employeeId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_EMPLOYEE_REQUIRED", "Phải chọn nhân viên.");
+        if (legalEntityId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_LEGAL_ENTITY_REQUIRED", "Nhân viên chưa thuộc pháp nhân nào.");
+        if (deviceId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_DEVICE_REQUIRED", "Log từ máy chấm công phải thuộc một thiết bị.");
+
+        var log = new TaAttendanceLog
+        {
+            EmployeeId = employeeId,
+            LegalEntityId = legalEntityId,
+            LogTime = TruncateToMinute(localTime),
+            Source = TaLogSources.Device,
+            DeviceId = deviceId
+        };
+        log.RaiseChanged(TaAttendanceLogChangedEvent.Added, null);
+        return log;
+    }
+
     /// <summary>Hủy log: dòng giữ nguyên giờ và nguồn, chỉ đổi trạng thái và ghi lý do, người hủy, thời điểm hủy.</summary>
     public void Void(string? reason, Guid? userId)
     {

@@ -9,7 +9,7 @@ namespace ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 
 /// <summary>
 /// Đọc khu vực log chấm công qua SP (migration 20261205_0105: hồ sơ chấm công; 20261205_0118: log; 20261205_0130: đợt nhập;
-/// 20261205_0139: "Công của tôi").
+/// 20261205_0139: "Công của tôi"; 20261205_0149: thiết bị chấm công).
 /// </summary>
 public class TaLogsReadService : ITaLogsReadService
 {
@@ -61,6 +61,19 @@ public class TaLogsReadService : ITaLogsReadService
         {
             CurrentUserId = _currentUser.UserId,
             q.LegalEntityId,
+            SortBy = string.IsNullOrWhiteSpace(q.SortBy) ? null : q.SortBy.Trim(),
+            SortOrder = string.IsNullOrWhiteSpace(q.SortOrder) ? null : q.SortOrder.Trim(),
+            q.PageNumber,
+            q.PageSize
+        }, cancellationToken: ct);
+
+    public Task<PagedResult<TaDeviceRowDto>> GetDevicesAsync(TaDeviceQuery q, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedurePagedAsync<TaDeviceRowDto>("sp_Ta_Device_GetPaged", new
+        {
+            CurrentUserId = _currentUser.UserId,
+            q.LegalEntityId,
+            SearchTerm = string.IsNullOrWhiteSpace(q.SearchTerm) ? null : q.SearchTerm.Trim(),
+            q.IsActive,
             SortBy = string.IsNullOrWhiteSpace(q.SortBy) ? null : q.SortBy.Trim(),
             SortOrder = string.IsNullOrWhiteSpace(q.SortOrder) ? null : q.SortOrder.Trim(),
             q.PageNumber,
