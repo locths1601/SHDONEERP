@@ -230,6 +230,31 @@ public class TaTimecardCalculationSqlIntegrationTests
         (stored.DayType, stored.HolidayCardCount, stored.WorkingCardCount, stored.RecognizedCardCount).Should().Be(("Holiday", 1.000m, 0m, 1.000m));
     }
 
+    // ------------------------------------------------------------------ OT (T25): mức 9 và nghỉ bù được lưu đúng cột
+
+    /// <summary>G20 mức Application: dòng đã lưu có Ot9Minutes = 120; OT nghỉ bù chỉ nằm ở OtCompOffMinutes.</summary>
+    [TaEngineFact]
+    public async Task OtLevel9_AndCompOffOt_AreStoredInTheirOwnColumns()
+    {
+        await using var f = await TaGoldenFixture.CreateAsync();
+        var level9 = await f.NewEmployeeAsync();
+        await f.OverrideAsync(level9, D0, "D_HC_OT9");
+        await f.OtTimeRangeAsync(level9, D0, "17:30", "19:30");
+        await f.LogsAsync(level9, D0, "08:00", "19:30");
+        var compOff = await f.NewEmployeeAsync();
+        await f.OtTimeRangeAsync(compOff, D0, "17:30", "19:30", compensation: "CompOff");
+        await f.LogsAsync(compOff, D0, "08:00", "19:00");
+        await using var app = new App(f, f.HrUserId);
+
+        await app.RecalculateAsync(level9, D0);
+        await app.RecalculateAsync(compOff, D0);
+
+        var stored9 = await app.DayAsync(level9, D0);
+        (stored9.Ot9Minutes, stored9.Ot1Minutes, stored9.OtApprovedMinutes, stored9.WorkingMinutes).Should().Be((120, 0, 120, 600));
+        var storedCompOff = await app.DayAsync(compOff, D0);
+        (storedCompOff.Ot1Minutes, storedCompOff.OtCompOffMinutes, storedCompOff.OtApprovedMinutes).Should().Be((0, 90, 90));
+    }
+
     // ------------------------------------------------------------------ Dữ liệu sửa tay
 
     [TaEngineFact]
