@@ -143,6 +143,11 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
 
 ## Traps met so far
 
+- 2026-12-05 evening: ports 3196/3117 (`backend-api-ta`/`frontend-ta`) and 3118 were held by another chat's dev
+  servers, which this session cannot stop. Added `backend-api-ta2` (3195, build in `scratchpad/art2`) and
+  `frontend-ta2` (3119, mode `tapreview2`, env file with only `VITE_API_BASE_URL=http://localhost:3195/api/v1`). A
+  preview API on `ShdOneErpDb` also runs the TA background workers (calc runs, nightly job) against that database.
+
 - 2026-12-05 (E05): frontend tests never pass `{ timeout: … }` to `findBy*`/`waitFor` and never import
   `@testing-library/dom` directly; the 15 s wait budget is global (`frontend/src/test/testBudgets.ts`) and a guard
   test enforces it.
