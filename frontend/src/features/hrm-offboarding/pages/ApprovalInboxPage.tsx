@@ -4,6 +4,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { EmptyState, PageContainer, Tabs } from '@/components/common';
 import { QueryErrorState, TableSkeleton } from '@/components/common/QueryState';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { useApprovalInboxTabs, visibleApprovalInboxTabs } from '@/features/approval-inbox';
 import { BatchDetailDrawer, PendingHrActionsPanel, usePendingHrActions } from '@/features/hrm-actions';
 import { useHasPermission } from '@/hooks/usePermission';
 import { Dash, HrmDataTable, type GridColumn } from '@/pages/hrm/components/columns';
@@ -13,7 +14,8 @@ import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { usePendingHrBatches } from '../hrBatchApprovals';
 import { PendingHrBatchesPanel } from '../PendingHrBatchesPanel';
 
-type InboxTab = 'offboarding' | 'hr-actions' | 'hr-batches';
+/** Tab có sẵn của trang; tab của module khác (vd. `ta`) đến từ `@/features/approval-inbox` và mang id riêng. */
+type BuiltInTab = 'offboarding' | 'hr-actions' | 'hr-batches';
 
 /** Hạn xử lý của bước đang chờ bạn: quá hạn (đỏ) · còn ≤ 2 ngày (vàng) · còn lâu (chữ thường). */
 const DueCell: React.FC<{ due?: string | null; today: string }> = ({ due, today }) => {
@@ -43,6 +45,8 @@ const COLUMNS: GridColumn<OffboardingListItem>[] = [
  * Rule 25: header 1 dòng (tab nằm ở cụm thao tác của header), lưới cao theo màn hình; đơn quá hạn / sắp đến hạn lên đầu.
  * `?tab=hr-actions` mở thẳng tab quyết định; `?tab=hr-batches` mở tab đợt biến động hàng loạt (spec HRM_BULK_ACTION_P0 §4,
  * chỉ hiện khi có quyền `hrm.action.approve`).
+ * Module khác thêm tab của mình qua `@/features/approval-inbox` (file `approvalInboxTab.tsx`) — không sửa trang này;
+ * tab mở rộng ẩn khi không có việc nào chờ.
  */
 export const ApprovalInboxPage: React.FC = () => {
   const { data = [], isLoading, isError, error, refetch } = useOffboardingInbox();
@@ -52,7 +56,11 @@ export const ApprovalInboxPage: React.FC = () => {
   const batches = usePendingHrBatches(canApproveBatches);
   const batchRows = batches.data?.rows ?? [];
   const rawTab = params.get('tab');
-  const tab: InboxTab = rawTab === 'hr-actions' ? 'hr-actions' : rawTab === 'hr-batches' && canApproveBatches ? 'hr-batches' : 'offboarding';
+  const extensionTabs = visibleApprovalInboxTabs(useApprovalInboxTabs(), rawTab);
+  const extension = extensionTabs.find((t) => t.id === rawTab);
+  const tab: BuiltInTab | string = extension
+    ? extension.id
+    : rawTab === 'hr-actions' ? 'hr-actions' : rawTab === 'hr-batches' && canApproveBatches ? 'hr-batches' : 'offboarding';
   const setTab = (t: string) => setParams((p) => { const n = new URLSearchParams(p); if (t === 'offboarding') n.delete('tab'); else n.set('tab', t); return n; }, { replace: true });
   const [openId, setOpenId] = useState<string | null>(null);
   const [openBatchId, setOpenBatchId] = useState<string | null>(null);
@@ -62,13 +70,14 @@ export const ApprovalInboxPage: React.FC = () => {
   const rows = useMemo(() => [...data].sort((a, b) => (a.dueAtUtc ?? '9999').localeCompare(b.dueAtUtc ?? '9999')), [data]);
   const overdue = data.filter((i) => i.dueAtUtc && i.dueAtUtc.slice(0, 10) < today).length;
   const actionCount = actions.filter((a) => a.canApprove).length;
+  const extensionCount = extensionTabs.reduce((sum, t) => sum + t.count, 0);
 
   return (
     <PageContainer compact title="Chờ tôi duyệt" subtitle="Đơn và quyết định đang chờ bạn cho ý kiến"
       breadcrumbs={[{ label: 'Của tôi' }, { label: 'Chờ tôi duyệt' }]}
       headerMeta={
         <span className="whitespace-nowrap text-xs text-slate-500">
-          {data.length + actionCount + batchRows.length} việc{overdue > 0 && <span className="font-semibold text-rose-600"> · {overdue} quá hạn</span>}
+          {data.length + actionCount + batchRows.length + extensionCount} việc{overdue > 0 && <span className="font-semibold text-rose-600"> · {overdue} quá hạn</span>}
         </span>
       }
       actions={
@@ -78,10 +87,11 @@ export const ApprovalInboxPage: React.FC = () => {
             { id: 'offboarding', label: 'Đơn nghỉ việc', count: data.length },
             { id: 'hr-actions', label: 'Quyết định nhân sự', count: actionCount },
             ...(canApproveBatches ? [{ id: 'hr-batches', label: 'Đợt biến động', count: batchRows.length }] : []),
+            ...extensionTabs.map((t) => ({ id: t.id, label: t.label, count: t.count })),
           ]} />
         </div>
       }>
-      {tab === 'hr-actions' ? <PendingHrActionsPanel /> : tab === 'hr-batches' ? (
+      {extension ? <extension.Panel /> : tab === 'hr-actions' ? <PendingHrActionsPanel /> : tab === 'hr-batches' ? (
         <PendingHrBatchesPanel rows={batchRows} scopeUnknown={batches.data?.scopeUnknown ?? false}
           isLoading={batches.isLoading} isError={batches.isError} error={batches.error}
           onRetry={() => batches.refetch()} onOpen={setOpenBatchId} />
