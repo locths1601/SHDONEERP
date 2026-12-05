@@ -108,10 +108,39 @@ public class BulkUpsertTaDailyOverridesRequest
     public List<int>? IsoDaysOfWeek { get; set; }
 }
 
-public class BulkUpsertTaDailyOverridesResult
+/// <summary>
+/// Kết quả ghi đổi ca hàng loạt (màn hình đổi ca và nhập Excel). Việc ghi chia thành các lô, mỗi lô một giao dịch
+/// riêng (T37): lô bị người khác tranh chấp không được lưu, các lô còn lại vẫn lưu. Ghi lại cùng nội dung là an toàn
+/// (ngày đã có đổi ca được ghi đè).
+/// </summary>
+public class TaDailyOverrideWriteResult
 {
+    /// <summary>Số ngày đã thêm mới / đã ghi đè — chỉ tính các lô đã lưu.</summary>
     public int Created { get; set; }
     public int Updated { get; set; }
+    /// <summary>Số ngày thuộc các lô KHÔNG lưu được; 0 = mọi ngày đã lưu.</summary>
+    public int Failed { get; set; }
+    public List<TaDailyOverrideChunkResult> Chunks { get; set; } = new();
+}
+
+/// <summary>Kết quả của một lô: các nhân viên trong lô (một nhân viên không bị tách ra hai lô) và lô có lưu được không.</summary>
+public class TaDailyOverrideChunkResult
+{
+    /// <summary>Thứ tự lô, từ 1.</summary>
+    public int Index { get; set; }
+    public List<Guid> EmployeeIds { get; set; } = new();
+    /// <summary>Số ngày (nhân viên × ngày) của lô.</summary>
+    public int Days { get; set; }
+    public int Created { get; set; }
+    public int Updated { get; set; }
+    public bool Saved { get; set; }
+    /// <summary>Lý do lô không lưu được (vd. <c>CONCURRENCY_CONFLICT</c>); null khi <see cref="Saved"/>.</summary>
+    public string? ErrorCode { get; set; }
+    public string? ErrorMessage { get; set; }
+}
+
+public class BulkUpsertTaDailyOverridesResult : TaDailyOverrideWriteResult
+{
 }
 
 public class UpdateTaDailyOverrideRequest

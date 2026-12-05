@@ -17,6 +17,8 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///    Nhân viên ngoài phạm vi được báo như "không tìm thấy" để không lộ hồ sơ của pháp nhân khác.
 ///  - Xem trước và lưu dùng CHUNG một lần đọc + kiểm tra (<see cref="AnalyzeAsync"/>): lưu là đọc lại chính tệp đó,
 ///    còn bất kỳ dòng lỗi nào thì không ghi dòng nào.
+///  - Tệp hợp lệ được ghi theo từng lô như đổi ca hàng loạt (<see cref="TaDailyOverrideChunkWriter"/>, T37): lô bị người
+///    khác tranh chấp không lưu và được báo trong kết quả; lưu lại chính tệp đó là an toàn (ngày đã lưu được ghi đè).
 ///  - Ngày đã có đổi ca thì ghi đè và nguồn thành <see cref="TaDailyOverrideSources.Import"/>.
 ///  - Giới hạn như đổi ca hàng loạt: tối đa 200 nhân viên, các ngày nằm trong 62 ngày liên tiếp.
 /// </summary>
@@ -96,20 +98,16 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
 
     // ------------------------------------------------------------ Xem trước / Lưu
 
-    public async Task<Result<TaDailyOverrideImportPreviewDto>> PreviewAsync(IUploadedFile file, CancellationToken ct = default)
-    {
-        var analysis = await AnalyzeAsync(file, trackExisting: false, ct);
-        return analysis.Success
-            ? Result<TaDailyOverrideImportPreviewDto>.Ok(analysis.Data!.Preview)
-            : Fail<TaDailyOverrideImportPreviewDto>(analysis);
-    }
+    public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewAsync(IUploadedFile file, CancellationToken ct = default)
+        => AnalyzeAsync(file, ct);
 
     public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitAsync(IUploadedFile file, CancellationToken ct = default)
     {
-        var analysis = await AnalyzeAsync(file, trackExisting: true, ct);
+        var analysis = await AnalyzeAsync(file, ct);
         if (!analysis.Success) return Fail<TaDailyOverrideImportCommitResultDto>(analysis);
 
-        var (preview, plan) = analysis.Data!;
+        var preview = analysis.Data!;
+        var rows = preview.Rows;
         if (!preview.CanCommit)
         {
             var bad = preview.Rows.Where(r => !r.IsValid).Select(r => r.RowNumber).ToList();
@@ -122,66 +120,47 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         {
             EmployeeCount = preview.EmployeeCount, FromDate = preview.FromDate!.Value, ToDate = preview.ToDate!.Value,
         };
-        foreach (var item in plan)
-        {
-            var row = item.Row;
-            if (item.Existing != null)
-            {
-                item.Existing.Update(row.DailyPatternId!.Value, row.Reason, UserId, TaDailyOverrideSources.Import);
-                result.Updated++;
-            }
-            else
-            {
-                _context.TaDailyOverrides.Add(new TaDailyOverride(row.EmployeeId!.Value, row.LegalEntityId!.Value,
-                    DateOnly.FromDateTime(row.WorkDate!.Value), row.DailyPatternId!.Value, TaDailyOverrideSources.Import, row.Reason, UserId));
-                result.Created++;
-            }
-        }
+        // Ghi theo lô, theo thứ tự nhân viên xuất hiện trong tệp; "thêm" hay "ghi đè" được xác định lại lúc ghi từng lô.
+        var days = rows.Select(row => new TaDailyOverrideDay(row.EmployeeId!.Value, row.LegalEntityId!.Value,
+            DateOnly.FromDateTime(row.WorkDate!.Value), row.DailyPatternId!.Value, row.Reason)).ToList();
+        await new TaDailyOverrideChunkWriter(_context).WriteAsync(days, TaDailyOverrideSources.Import, UserId, result, ct);
 
-        try
-        {
-            // Một lần SaveChanges = một giao dịch: cả tệp cùng được ghi hoặc không dòng nào.
-            await _context.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
-        {
-            // Người khác vừa đổi ca cho cùng nhân viên / ngày (unique EmployeeId + WorkDate).
-            return Fail<TaDailyOverrideImportCommitResultDto>("CONCURRENCY_CONFLICT",
+        if (result.Chunks.All(chunk => !chunk.Saved))
+            // Người khác vừa đổi ca cho cùng nhân viên / ngày (unique EmployeeId + WorkDate) ở mọi lô.
+            return Fail<TaDailyOverrideImportCommitResultDto>(TaDailyOverrideChunkWriter.ConflictCode,
                 "Có ngày vừa được người khác đổi ca. Không có dòng nào được lưu — vui lòng xem trước lại rồi lưu.");
-        }
-        return Result<TaDailyOverrideImportCommitResultDto>.Ok(result, $"Đã nhập đổi ca: thêm {result.Created}, ghi đè {result.Updated} ngày.");
+        var saved = $"Đã nhập đổi ca: thêm {result.Created}, ghi đè {result.Updated} ngày.";
+        return Result<TaDailyOverrideImportCommitResultDto>.Ok(result, result.Failed == 0
+            ? saved
+            : $"{saved} {TaDailyOverrideChunkWriter.DescribeNotSaved(result)} Hãy xem trước lại rồi lưu lại chính tệp này.");
     }
 
     // ------------------------------------------------------------ Đọc + kiểm tra tệp (dùng chung cho xem trước và lưu)
 
-    private sealed record PlannedRow(TaDailyOverrideImportRowDto Row, TaDailyOverride? Existing);
-
-    private sealed record Analysis(TaDailyOverrideImportPreviewDto Preview, List<PlannedRow> Plan);
-
     /// <summary>Một dòng của tệp sau khi tách ô, trước khi tra cứu.</summary>
     private sealed record RawRow(TaDailyOverrideImportRowDto Dto, DateOnly? Date);
 
-    /// <param name="trackExisting">true khi sắp ghi: đổi ca có sẵn được EF theo dõi để cập nhật.</param>
-    private async Task<Result<Analysis>> AnalyzeAsync(IUploadedFile file, bool trackExisting, CancellationToken ct)
+    /// <summary>Chỉ đọc: không theo dõi và không ghi gì. Lưu thì ghi theo lô từ các dòng hợp lệ trả về ở đây.</summary>
+    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeAsync(IUploadedFile file, CancellationToken ct)
     {
         var denied = await DenyAsync(ct);
-        if (denied != null) return Fail<Analysis>(denied);
+        if (denied != null) return Fail<TaDailyOverrideImportPreviewDto>(denied);
         var userId = UserId!.Value;
 
         var read = ReadRows(file);
-        if (!read.Success) return Fail<Analysis>(read);
+        if (!read.Success) return Fail<TaDailyOverrideImportPreviewDto>(read);
         var rows = read.Data!;
 
         // ---- Giới hạn của cả tệp (giống đổi ca hàng loạt)
         var codes = rows.Select(r => r.Dto.EmployeeCode).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (codes.Count > MaxEmployees)
-            return Fail<Analysis>("TOO_MANY_EMPLOYEES", $"Tệp có {codes.Count} nhân viên; mỗi lần nhập tối đa {MaxEmployees} nhân viên.");
+            return Fail<TaDailyOverrideImportPreviewDto>("TOO_MANY_EMPLOYEES", $"Tệp có {codes.Count} nhân viên; mỗi lần nhập tối đa {MaxEmployees} nhân viên.");
 
         var dates = rows.Where(r => r.Date.HasValue).Select(r => r.Date!.Value).ToList();
         DateOnly? minDate = dates.Count > 0 ? dates.Min() : null;
         DateOnly? maxDate = dates.Count > 0 ? dates.Max() : null;
         if (minDate.HasValue && maxDate!.Value.DayNumber - minDate.Value.DayNumber + 1 > MaxDays)
-            return Fail<Analysis>("DATE_RANGE_TOO_LONG",
+            return Fail<TaDailyOverrideImportPreviewDto>("DATE_RANGE_TOO_LONG",
                 $"Các ngày trong tệp trải từ {Vi(minDate.Value)} đến {Vi(maxDate.Value)} ({maxDate.Value.DayNumber - minDate.Value.DayNumber + 1} ngày); mỗi lần nhập tối đa {MaxDays} ngày.");
 
         // ---- Tra cứu một lần cho cả tệp
@@ -217,9 +196,9 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         {
             var from = minDate.Value;
             var to = maxDate!.Value;
-            var query = _context.TaDailyOverrides.Where(o => employeeIds.Contains(o.EmployeeId) && o.WorkDate >= from && o.WorkDate <= to);
-            if (!trackExisting) query = query.AsNoTracking();
-            existing = (await query.ToListAsync(ct)).ToDictionary(o => (o.EmployeeId, o.WorkDate));
+            existing = (await _context.TaDailyOverrides.AsNoTracking()
+                    .Where(o => employeeIds.Contains(o.EmployeeId) && o.WorkDate >= from && o.WorkDate <= to).ToListAsync(ct))
+                .ToDictionary(o => (o.EmployeeId, o.WorkDate));
         }
 
         // Mã mẫu ngày đang có của các ngày sẽ bị ghi đè + mã ca của mẫu ngày trong tệp — chỉ để hiển thị.
@@ -230,7 +209,7 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         var shiftCodes = await _context.TaShifts.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Code, ct);
 
         // ---- Từng dòng
-        var plan = new List<PlannedRow>(rows.Count);
+        var plan = new List<TaDailyOverrideImportRowDto>(rows.Count);
         var firstRowOf = new Dictionary<(Guid, DateOnly), int>();
         foreach (var raw in rows)
         {
@@ -279,14 +258,13 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
 
             if (dto.Reason is { Length: > MaxReasonLength }) errors.Add($"Lý do tối đa {MaxReasonLength} ký tự.");
 
-            TaDailyOverride? current = null;
             if (employee != null && raw.Date.HasValue)
             {
                 var key = (employee.Id, raw.Date.Value);
                 if (firstRowOf.TryGetValue(key, out var firstRow)) errors.Add($"Trùng nhân viên và ngày với dòng {firstRow}.");
                 else firstRowOf[key] = dto.RowNumber;
 
-                if (existing.TryGetValue(key, out current))
+                if (existing.TryGetValue(key, out var current))
                 {
                     dto.Action = TaDailyOverrideImportActions.Update;
                     dto.CurrentPatternCode = currentPatternCodes.GetValueOrDefault(current.DailyPatternId);
@@ -294,10 +272,10 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
                 }
                 else dto.Action = TaDailyOverrideImportActions.Create;
             }
-            plan.Add(new PlannedRow(dto, current));
+            plan.Add(dto);
         }
 
-        var valid = plan.Where(p => p.Row.IsValid).Select(p => p.Row).ToList();
+        var valid = plan.Where(row => row.IsValid).ToList();
         var preview = new TaDailyOverrideImportPreviewDto
         {
             FileName = file.FileName,
@@ -310,9 +288,9 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
             FromDate = minDate?.ToDateTime(TimeOnly.MinValue),
             ToDate = maxDate?.ToDateTime(TimeOnly.MinValue),
             CanCommit = valid.Count == plan.Count,
-            Rows = plan.Select(p => p.Row).ToList(),
+            Rows = plan,
         };
-        return Result<Analysis>.Ok(new Analysis(preview, plan));
+        return Result<TaDailyOverrideImportPreviewDto>.Ok(preview);
     }
 
     private sealed record EmployeeRef(Guid Id, string Code, Guid LegalEntityId, Guid PartyId);
