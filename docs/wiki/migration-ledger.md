@@ -16,7 +16,7 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0114–0115 | — | returned unused by T19; retired | 2026-12-05 | retired |
 | 0116 | — | returned unused by T37 (merged without a migration); retired | 2026-12-05 | retired |
 | 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source; 2026-12-05 one-time grant of `hrm.employee.view` to groups holding `ta.log.view`/`ta.log.create`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
-| 0129–0130 | T06 | log import (Excel/CSV preview + commit) | 2026-12-05 | handed out |
+| 0129–0130 | T06 | log import; 0129 voids active duplicate logs (keeps the earliest) then adds a unique index on one active log per employee per minute | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 | 0119 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0120 returned unused, retired) |
 | 0127 | T13 | engine: card-count modes, rounding, exemption | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0128 returned unused, retired) |
 | 0131 | T14 | engine: night minutes (`sp_Ta_Timecard_Calc_Night`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0132 returned unused, retired) |
@@ -35,4 +35,6 @@ Unused numbers of a range are returned here when the ticket merges.
 already locked number fails the check, so lock only when every lower handed-out number has merged, and never
 re-issue a returned number.
 
-Next free number on 2026-12-05: **0139**.
+| 0139–0140 | T07 | web check-in and "Công của tôi" | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0141**.
