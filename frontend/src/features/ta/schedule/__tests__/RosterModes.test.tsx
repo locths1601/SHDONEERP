@@ -345,6 +345,39 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     );
   });
 
+  it('hours_mode_marks_stale_while_requests_load', async () => {
+    let resolveFirst: (v: TaRosterRequest[]) => void = () => {};
+    let resolveNext: (v: TaRosterRequest[]) => void = () => {};
+    getRosterRequests
+      .mockImplementationOnce(() => new Promise((res) => (resolveFirst = res)))
+      .mockImplementationOnce(() => new Promise((res) => (resolveNext = res)));
+    wrap('/ta/schedule?mode=hours');
+    const table = await screen.findByTestId('ta-roster-table');
+
+    // Đơn chưa về: giờ chưa trừ phép → lưới đánh dấu đang tải (mờ + aria-busy).
+    await waitFor(() => expect(getRosterRequests).toHaveBeenCalledTimes(1));
+    expect(table).toHaveAttribute('aria-busy', 'true');
+    expect(table.className).toMatch(/opacity-60/);
+    resolveFirst(requests());
+    await waitFor(() => expect(screen.getByTestId('ta-roster-table')).not.toHaveAttribute('aria-busy'));
+    expect(cell('e1', '2026-12-01')).toHaveTextContent('4h');
+
+    // Sang tuần sau: danh sách đơn còn là của tuần trước (keepPreviousData) → vẫn đánh dấu tới khi đơn mới về.
+    fireEvent.click(screen.getByRole('button', { name: 'Tuần sau' }));
+    await waitFor(() => expect(getRosterRequests).toHaveBeenCalledTimes(2));
+    expect(getRosterRequests).toHaveBeenLastCalledWith(expect.objectContaining({ fromDate: '2026-12-07', toDate: '2026-12-13' }));
+    expect(screen.getByTestId('ta-roster-table')).toHaveAttribute('aria-busy', 'true');
+    resolveNext([]);
+    await waitFor(() => expect(screen.getByTestId('ta-roster-table')).not.toHaveAttribute('aria-busy'));
+  });
+
+  it('shifts_mode_never_waits_for_requests', async () => {
+    getRosterRequests.mockImplementation(() => new Promise(() => {}));
+    wrap('/ta/schedule?mode=shifts');
+    const table = await screen.findByTestId('ta-roster-table');
+    await waitFor(() => expect(table).not.toHaveAttribute('aria-busy'));
+  });
+
   it('requests_error_keeps_grid_and_offers_retry', async () => {
     getRosterRequests.mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 500 })).mockResolvedValue(requests());
     wrap('/ta/schedule');

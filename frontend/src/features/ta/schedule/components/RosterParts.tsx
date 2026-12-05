@@ -114,7 +114,7 @@ function legendMarks(mode: RosterMode): LegendMark[] {
       return [
         ...LEGEND_MARKS,
         ...STATUS_MARKS('Ot'),
-        { key: 'comp', label: 'Trả lương / Nghỉ bù' },
+        { key: 'ot-comp', label: 'Trả lương / Nghỉ bù' },
       ];
     case 'hours':
       return HOURS_MARKS;

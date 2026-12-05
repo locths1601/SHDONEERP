@@ -160,11 +160,19 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
     () => ({ employeeIds: rows.map((r) => r.employeeId), fromDate: range.from, toDate: range.to }),
     [rows, range.from, range.to]
   );
+  const usesRequests = mode !== 'shifts';
   const {
     data: requestList,
     isError: requestsFailed,
+    isPlaceholderData: requestsPlaceholder,
     refetch: refetchRequests,
-  } = useTaRosterRequests(requestsQuery, mode !== 'shifts' && !isPlaceholderData);
+  } = useTaRosterRequests(requestsQuery, usesRequests && !isPlaceholderData);
+  /**
+   * Đơn của trang chưa về (lần đầu) hoặc còn là danh sách của kỳ / trang trước: ô (nhất là "Giờ làm việc") đang tính sai
+   * → lưới mờ + vạch tải + aria-busy như khi bảng đang tải. Làm mới nền cùng khoá thì dữ liệu vẫn đúng, không đánh dấu.
+   */
+  const requestsStale = usesRequests && rows.length > 0 && !requestsFailed && (requestsPlaceholder || requestList === undefined);
+  const gridStale = isPlaceholderData || requestsStale;
   const requestsByKey = useMemo(
     () => (mode === 'shifts' || !requestList ? NO_REQUESTS_BY_KEY : groupRosterRequests(requestList)),
     [mode, requestList]
@@ -415,7 +423,7 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
       ) : (
         <section ref={viewportFit.ref} style={viewportFit.style} className={GRID_CARD} aria-label={gridLabel}>
           {/* Vạch báo đang tải lại (đổi trang / kỳ / bộ lọc) — luôn chiếm 2px nên không đẩy lưới */}
-          <div className={cn('h-0.5 shrink-0', isFetching && !isLoading ? 'animate-pulse bg-primary/70' : 'bg-transparent')} aria-hidden />
+          <div className={cn('h-0.5 shrink-0', (isFetching && !isLoading) || requestsStale ? 'animate-pulse bg-primary/70' : 'bg-transparent')} aria-hidden />
           {isLoading ? (
             <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-2.5 py-1 short:py-0.5 dark:border-slate-800">
               <Skeleton className="h-[18px] w-40" />
@@ -432,7 +440,7 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
             rows={rows}
             today={today}
             loading={isLoading}
-            stale={isPlaceholderData}
+            stale={gridStale}
             active={active}
             onCellClick={handleCellClick}
             sort={sort}
