@@ -32,7 +32,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [E03](issues/E03-guardrails-agent-docs-guard-tests.md) | Guardrails: agent pointers, coding standards, guard tests, pre-commit check | env | env | E01, E02 | ready-for-agent |
 | [T01](issues/01-prefactor-backend-ta-composition-seams.md) | Prefactor: backend TA composition seams | pre | all backend | — | ready-for-agent |
 | [T02](issues/02-prefactor-frontend-ta-composition-seams.md) | Prefactor: frontend TA composition seams | pre | all frontend | — | ready-for-agent |
-| [T03](issues/03-prefactor-sp-executor-table-parameters.md) | Prefactor: SP executor table parameters + per-call timeout, GUID list type | pre | platform | — | ready-for-agent |
+| [T03](issues/03-prefactor-sp-executor-table-parameters.md) | Prefactor: SP executor table parameters + per-call timeout, GUID list type | pre | platform | — | done `687c4de` |
 | [T04](issues/04-attendance-profiles.md) | Attendance profiles | TA-2 | logs | T01, T02, E01, E02 | ready-for-agent |
 | [T05](issues/05-log-list-manual-add-void.md) | Log list, manual add, void | TA-2 | logs | T04 | ready-for-agent |
 | [T06](issues/06-log-import.md) | Log import (Excel/CSV preview + commit) | TA-2 | logs | T05 | ready-for-agent |
@@ -68,7 +68,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | ready-for-agent |
 | [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | ready-for-agent |
 
-**Frontier (no blockers, can start immediately): E01, E02, T01, T02, T03.**
+**Frontier on 2026-12-05 after T03: E01, E02, T01, T02 (in progress).**
 
 Gating by the environment tickets follows the audit (`20-environment-audit`, "BEFORE" = must be done before more
 feature work). E01 (isolation, one check command) gates every feature ticket: it is listed on the tickets whose other

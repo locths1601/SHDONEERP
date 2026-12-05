@@ -34,7 +34,15 @@ this page records what was decided afterwards and where it was applied. Question
 - **Q-CORE** — no reference run of the legacy engine exists; parity is recorded as NOT_VERIFIED and the golden
   tests are the proof until the owner supplies data.
 
+## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
+
+- Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.
+- Notes 04 Q-OT-1 and notes 11 A6 disagree on workday night OT; tickets follow A6.
+
 ## Still open (2026-12-05)
+
+- **Q-HOL-2 vs A23** — is an employee on unpaid or social-insurance leave covering a holiday still entitled to
+  công lễ? Pay-affecting, unanswered.
 
 - **Q-UNIT-1** — org-unit level at which a period's timecards are approved (needed by the period-approval ticket).
 - Remaining "safe" defaults listed in `04-open-questions.md` are applied as `TBD – default applied`.

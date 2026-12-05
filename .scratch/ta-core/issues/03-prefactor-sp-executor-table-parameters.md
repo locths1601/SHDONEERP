@@ -6,7 +6,7 @@
 
 **Lane:** platform   **Package:** pre
 
-**Status:** ready-for-agent
+**Status:** done — `d11e8b8`, merged `687c4de` (2026-12-05)
 
 **Read first:** notes 01 §10 (SP read services); notes 02 §E (S4); notes 11 §6 (X1, X22) · wiki: `docs/wiki/migration-ledger.md` (number 0104 is reserved for this ticket), `docs/wiki/ta-core-build.md` (findings) · rules `.claude/rules/10-migration-workflow.mdc`, `15-backend-stored-procedure.mdc` · notes = exploration notes folder (location in the README, Sources)
 
