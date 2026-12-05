@@ -9,6 +9,8 @@ public interface ITaScheduleReadService
     Task<PagedResult<TaDailyOverrideDto>> GetDailyOverridesAsync(TaDailyOverrideQuery query, CancellationToken ct = default);
     Task<IReadOnlyList<TaResolvedScheduleDayDto>> GetResolvedAsync(TaResolvedScheduleQuery query, CancellationToken ct = default);
     Task<PagedResult<TaRosterRowDto>> GetRosterAsync(TaRosterQuery query, CancellationToken ct = default);
+    /// <summary>Mẫu ngày đang dùng mà người gọi được nhập đổi ca (quyền ta.schedule.import theo pháp nhân) — cho file mẫu.</summary>
+    Task<IReadOnlyList<TaDailyOverrideImportPatternDto>> GetImportPatternsAsync(CancellationToken ct = default);
 }
 
 /// <summary>Ghi gán lịch / đổi ca theo ngày. Quyền ta.schedule.edit theo pháp nhân của đối tượng.</summary>

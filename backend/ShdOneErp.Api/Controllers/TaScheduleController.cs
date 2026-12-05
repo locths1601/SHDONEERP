@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ShdOneErp.Application.Modules.Hrm.Legal;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 
 namespace ShdOneErp.Api.Controllers;
 
 /// <summary>
-/// Lịch làm việc (TA_CORE_SPEC_V1 §7 — Lịch, gói TA-1): gán lịch theo tầng, đổi ca theo ngày, lịch đã resolve.
+/// Lịch làm việc (TA_CORE_SPEC_V1 §7 — Lịch, gói TA-1): gán lịch theo tầng, đổi ca theo ngày, lịch đã resolve;
+/// nhập đổi ca theo ngày từ Excel (T10) — quyền <c>ta.schedule.import</c> riêng, không dùng chung <c>ta.schedule.edit</c>.
 /// </summary>
 [Route("api/v1/ta/schedule")]
 [Authorize]
@@ -14,14 +16,17 @@ public class TaScheduleController : ApiControllerBase
 {
     private const string ViewPolicy = "Permission:ta.schedule.view";
     private const string EditPolicy = "Permission:ta.schedule.edit";
+    private const string ImportPolicy = "Permission:ta.schedule.import";
 
     private readonly ITaScheduleReadService _read;
     private readonly ITaScheduleWriteService _write;
+    private readonly ITaDailyOverrideImportService _import;
 
-    public TaScheduleController(ITaScheduleReadService read, ITaScheduleWriteService write)
+    public TaScheduleController(ITaScheduleReadService read, ITaScheduleWriteService write, ITaDailyOverrideImportService import)
     {
         _read = read;
         _write = write;
+        _import = import;
     }
 
     // ---------------------------------------------------------------- Gán lịch
@@ -73,6 +78,35 @@ public class TaScheduleController : ApiControllerBase
     public async Task<IActionResult> DeleteDailyOverride(Guid id, [FromQuery] string? rowVersion, CancellationToken ct)
         => FromResult(await _write.DeleteDailyOverrideAsync(id, rowVersion ?? string.Empty, ct));
 
+    // ---------------------------------------------------------------- Nhập đổi ca từ Excel (T10)
+
+    /// <summary>File mẫu .xlsx: sheet nhập + danh mục mẫu ngày người gọi được dùng + hướng dẫn.</summary>
+    [HttpGet("daily-overrides/import/template")]
+    [Authorize(Policy = ImportPolicy)]
+    public async Task<IActionResult> ImportTemplate(CancellationToken ct)
+    {
+        var result = await _import.TemplateAsync(ct);
+        return result.Success ? File(result.Data!.Content, result.Data.ContentType, result.Data.FileName) : FromResult(result);
+    }
+
+    /// <summary>Đọc và kiểm tra tệp, trả từng dòng kèm lỗi; không ghi gì.</summary>
+    [HttpPost("daily-overrides/import/preview")]
+    [Authorize(Policy = ImportPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> ImportPreview(IFormFile? file, CancellationToken ct)
+        => file is null || file.Length == 0
+            ? ApiError("INVALID_FILE", "Không có tệp nào được tải lên.")
+            : FromResult(await _import.PreviewAsync(new FormFileUpload(file), ct));
+
+    /// <summary>Lưu chính tệp đã xem trước: kiểm tra lại toàn bộ, còn dòng lỗi thì không ghi dòng nào.</summary>
+    [HttpPost("daily-overrides/import/commit")]
+    [Authorize(Policy = ImportPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> ImportCommit(IFormFile? file, CancellationToken ct)
+        => file is null || file.Length == 0
+            ? ApiError("INVALID_FILE", "Không có tệp nào được tải lên.")
+            : FromResult(await _import.CommitAsync(new FormFileUpload(file), ct));
+
     // ---------------------------------------------------------------- Lịch đã resolve
 
     /// <summary>Lịch từng ngày của 1 nhân viên (tối đa 62 ngày) — cùng logic resolve engine tính công dùng.</summary>
@@ -88,4 +122,17 @@ public class TaScheduleController : ApiControllerBase
     [Authorize(Policy = ViewPolicy)]
     public async Task<IActionResult> GetRoster([FromQuery] TaRosterQuery q, CancellationToken ct)
         => ApiOk(await _read.GetRosterAsync(q, ct)); // Kiểm tra đầu vào: TaRosterQueryValidator
+
+    /// <summary>Tệp tối đa 5 MB (kiểm ở service) + phần bao multipart.</summary>
+    private const long ImportRequestBytes = 6 * 1024 * 1024;
+
+    private sealed class FormFileUpload : IUploadedFile
+    {
+        private readonly IFormFile _file;
+        public FormFileUpload(IFormFile file) => _file = file;
+        public string FileName => _file.FileName;
+        public string ContentType => string.IsNullOrWhiteSpace(_file.ContentType) ? "application/octet-stream" : _file.ContentType;
+        public long Length => _file.Length;
+        public Stream OpenReadStream() => _file.OpenReadStream();
+    }
 }
