@@ -6,7 +6,7 @@
 
 **Lane:** env   **Package:** env
 
-**Status:** ready-for-agent
+**Status:** done — 1f38144
 
 **Read first:** `docs/wiki/ta-core-build.md` (entries for T35 and T26 on 2026-12-05: `GradeScalesPage.test.tsx`, an otScreens test and a comp-off test timed out under load and passed alone; one full frontend run took 974 s instead of 186–286 s); `check.ps1`; the Vitest config in `frontend/`.
 
