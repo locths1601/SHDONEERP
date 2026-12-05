@@ -1,6 +1,6 @@
 # Lịch làm việc: Roster tổng hợp (ca + phép + OT + công tác) — Thiết kế
 
-> Ngày: 06/12/2026 · Trạng thái: **chờ PO duyệt** (đã qua builder check 06/12/2026) · Phạm vi: TA — màn "Lịch làm việc" (`/ta/schedule`), tab bảng phân ca
+> Ngày: 06/12/2026 · Trạng thái: **PO đã duyệt 06/12/2026 — "Thực hiện đi"** (đã qua builder check) · Phạm vi: TA — màn "Lịch làm việc" (`/ta/schedule`), tab bảng phân ca
 > Phần 3 của chuỗi nâng cấp "Tạo ca → Bảng phân ca → Lịch làm việc (ca, phép, OT, công tác) → Bảng công".
 > Phần 1 (sao chép + giả lập ca) xong 06/12/2026 (`feature/ta-core@235669f`). Phần 2 (bảng phân ca) PO tạm bỏ qua.
 
