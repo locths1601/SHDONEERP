@@ -66,6 +66,8 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   refused shell commands. Proposed as environment ticket E04: `check.ps1 -Database` fails in seconds when the lane
   database lacks a migration file. Not pursued: a shared UI slot for cross-lane links (few tickets left; T28b).
   Lesson for ticket writing: a "call X in another lane" criterion must name a method checked against the code.
+- 2026-12-05 — full check of `275774e` (T32 on top of T25) in the integration worktree: PASS, backend 2339 passed /
+  2 skipped, frontend 1323 passed; G17 holds with the real OT phase.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
