@@ -9,7 +9,8 @@ using ShdOneErp.Infrastructure.Services.Ta;
 
 namespace ShdOneErp.Infrastructure.Extensions;
 
-/// <summary>TA — bảng công: engine tính công, lưu kết quả và lần chạy, đọc ngày công (TA-3); tính lại nền + worker (T17).</summary>
+/// <summary>TA — bảng công: engine tính công, lưu kết quả và lần chạy, đọc ngày công (TA-3); tính lại nền + worker (T17);
+/// tính lại khi đơn được quyết định (T20).</summary>
 internal sealed class TaTimecardRegistration : ITaAreaRegistration
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
@@ -31,6 +32,11 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
         services.AddScoped<TaLogChangeRecalcService>();
         services.AddScoped<IEventHandler<TaAttendanceLogChangedEvent>>(sp => sp.GetRequiredService<TaLogChangeRecalcService>());
         services.AddScoped<ITaLogChangeRecalc>(sp => sp.GetRequiredService<TaLogChangeRecalcService>());
+
+        // Tính lại khi đơn được duyệt / đơn đã duyệt bị hủy (T20): nghe sự kiện outbox của nhân duyệt, xếp hàng lần chạy hệ thống.
+        services.AddScoped<TaTimecardRequestRecalculationHandler>();
+        services.AddScoped<IEventHandler<TaRequestApprovedEvent>>(sp => sp.GetRequiredService<TaTimecardRequestRecalculationHandler>());
+        services.AddScoped<IEventHandler<TaRequestCancelledAfterApprovalEvent>>(sp => sp.GetRequiredService<TaTimecardRequestRecalculationHandler>());
         if (configuration.GetValue(TaCalcRunHostedService.EnabledKey, true))
             services.AddHostedService<TaCalcRunHostedService>();
     }
