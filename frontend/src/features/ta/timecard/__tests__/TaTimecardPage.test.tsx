@@ -876,3 +876,59 @@ describe('TaTimecardPage — sửa tay ngày công (T32)', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 });
+
+describe('TaTimecardPage — liên kết "Giải trình" trong ngăn ngày công (T28b)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TODAY);
+    vi.spyOn(legalEntityService, 'getLookup').mockResolvedValue([{ id: 'le1', code: 'SHD', name: 'SHD Việt Nam', status: 'Active' }] as never);
+    vi.spyOn(orgUnitService, 'getTree').mockResolvedValue([] as never);
+    vi.spyOn(taTimecardService, 'getGrid').mockResolvedValue(paged(ROWS));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const openDay = async () => {
+    const drawer = await screen.findByTestId('ta-timecard-day-drawer');
+    await within(drawer).findByTestId('ta-timecard-day-values');
+    return drawer;
+  };
+  const explainLink = (drawer: HTMLElement) => within(drawer).queryByRole('link', { name: /Giải trình công ngày/ });
+
+  it('ngày thiếu giờ ra, người xem lập thay được: liên kết mở màn "Giải trình công" điền sẵn nhân viên, ngày và phía thiếu', async () => {
+    signIn(['ta.timecard.view', 'ta.explanation.view', 'ta.explanation.create']);
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+    wrap(OPEN_DAY_URL);
+    const drawer = await openDay();
+
+    expect(explainLink(drawer)).toHaveAttribute('href', '/ta/explanations?new=1&newEmp=e1&newDate=2026-12-02&newMissing=Out');
+  });
+
+  it('không lập thay được (thiếu ta.explanation.create, hoặc thiếu ta.explanation.view nên không vào được màn giải trình): không có liên kết', async () => {
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
+
+    signIn(['ta.timecard.view', 'ta.explanation.view']);
+    const first = wrap(OPEN_DAY_URL);
+    expect(explainLink(await openDay())).toBeNull();
+    first.unmount();
+
+    signIn(['ta.timecard.view', 'ta.explanation.create']);
+    wrap(OPEN_DAY_URL);
+    expect(explainLink(await openDay())).toBeNull();
+  });
+
+  it('ngày không cần giải trình (bình thường, miễn chấm công): không có liên kết', async () => {
+    signIn(['ta.timecard.view', 'ta.explanation.view', 'ta.explanation.create']);
+    const getDay = vi.spyOn(taTimecardService, 'getDay').mockResolvedValue({ ...DETAIL, day: { ...DETAIL.day, calculationStatus: 'Normal' } });
+    const first = wrap(OPEN_DAY_URL);
+    expect(explainLink(await openDay())).toBeNull();
+    first.unmount();
+
+    getDay.mockResolvedValue({ ...DETAIL, day: { ...DETAIL.day, calculationStatus: 'Exempt' } });
+    wrap(OPEN_DAY_URL);
+    expect(explainLink(await openDay())).toBeNull();
+  });
+});

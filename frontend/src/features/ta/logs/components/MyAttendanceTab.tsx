@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { CalendarClock, ChevronLeft, ChevronRight, Fingerprint, RefreshCw } from 'lucide-react';
 import { Button, CustomSelect, StatusBadge } from '@/components/common';
 import { DataGrid, type Column } from '@/components/common/DataGrid';
+import { ExplainDayLink } from '../../requests';
 import { ISO_WEEKDAYS, DAY_TYPE_LABELS, buildMonthOptions, formatDateVi, formatNumberVi, formatOffsetRange, isoDayOfWeek, shiftMonth } from '../../shared';
 import { CalculationStatusBadge } from '../../timecard';
 import { LOG_SOURCE_LABELS } from '../constants';
@@ -12,6 +13,7 @@ import type { MyTaAttendanceDay, MyTaAttendanceLog } from '../types';
 import {
   NO_EMPLOYEE_REASON,
   buildMyAttendanceRows,
+  canOfferExplanation,
   checkInAvailability,
   logClock,
   myAttendanceQuery,
@@ -146,16 +148,18 @@ const COLUMNS: Column<MyAttendanceRow>[] = [
   {
     key: 'status',
     header: 'Trạng thái công',
-    width: '150px',
+    width: '220px',
     sortable: false,
     accessorFn: (r) => r.day.calculationStatus ?? '',
     render: (r) => (
-      <span data-testid={`ta-my-status-${r.id}`}>
+      <span data-testid={`ta-my-status-${r.id}`} className="flex min-w-0 items-center gap-1.5">
         {r.day.isCalculated ? (
           <CalculationStatusBadge status={r.day.calculationStatus} />
         ) : (
           <StatusBadge status={r.isFuture ? 'Upcoming' : 'NotCalculated'} label={r.isFuture ? 'Chưa tới' : 'Chưa tính'} tone="neutral" size="sm" />
         )}
+        {/* Ngày của chính người đăng nhập (máy chủ lấy nhân viên từ tài khoản); liên kết tự ẩn khi ngày không cần giải trình. */}
+        {canOfferExplanation(r) && <ExplainDayLink scope="me" workDate={r.id} calculationStatus={r.day.calculationStatus} className="shrink-0" />}
       </span>
     ),
   },
