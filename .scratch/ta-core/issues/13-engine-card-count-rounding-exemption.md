@@ -6,7 +6,7 @@
 
 **Lane:** engine-sql   **Package:** TA-3
 
-**Status:** done — PENDING
+**Status:** done — 915a25a
 
 **Read first:** spec §3.1, §3.1.1, §4.1 (CardCount, Rounding) · notes 10 (29.8 CardCount, General rounding, formula sheet); notes 11 §3 (card count, general rounding), §6 (X5, X24, X25), §7 (A8, A15, A22, A25, A28); notes 12 §6 (C-RATIO, C-HSF, C-HSR, C-TH, C-PF on scenarios Sa–Se), R1–R3, X1 · wiki: `docs/wiki/migration-ledger.md` · notes = exploration notes folder (location in the README, Sources)
 
