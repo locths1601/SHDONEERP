@@ -6,7 +6,7 @@
 
 **Lane:** requests   **Package:** TA-4
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 **Read first:** notes 01 §3 (all — the workflow engine enforces neither assignees nor conditions), §7, §8, §9; notes 02 §C (leave requests and intervals), §E (S14); notes 04 (Q-APPR-1, Q-APPR-3, Q-LEAVE-1, Q-LEAVE-2, Q-PERM-2) · spec `docs/hrm/TA_CORE_SPEC_V1.md` §3.4, §6 · wiki: `docs/wiki/ta-core-build.md` (findings), `docs/wiki/migration-ledger.md` · rules `.claude/rules/15-…`, `20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
