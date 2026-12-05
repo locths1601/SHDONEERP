@@ -113,10 +113,42 @@ public class TaShiftSimulationServiceTests
         await ShouldBeInvalid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = type, Unit = "HalfDay" }], "leaves[0].halfDaySession");
         await ShouldBeInvalid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = type, Unit = "HalfDay", HalfDaySession = "XX" }], "leaves[0].halfDaySession");
         await ShouldBeInvalid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = type, Unit = "Week" }], "leaves[0].unit");
+        await ShouldBeValid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = type, Unit = "Day", HalfDaySession = "AM" }]);
+        await ShouldBeValid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = type, Unit = "Day" }]);
+        await ShouldBeValid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = type, Unit = "Hour", StartMinute = 480, EndMinute = 540 }]);
+        await ShouldBeValid(r => r.Missions = [new TaSimMission { Unit = "Day", HalfDaySession = null }]);
         await ShouldBeInvalid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = Guid.Empty, Unit = "Day" }], "leaves[0].leaveTypeId");
         await ShouldBeInvalid(r => r.Missions = [new TaSimMission { Unit = "HalfDay", HalfDaySession = "XX", StartMinute = 480, EndMinute = 720 }],
             "missions[0].halfDaySession");
         await ShouldBeInvalid(r => r.Missions = [new TaSimMission { Unit = "Trip" }], "missions[0].unit");
+    }
+
+    /// <summary>
+    /// Review I1: buổi của đơn nghỉ đi vào cột NVARCHAR(2) của thủ tục với MỌI đơn vị — chuỗi lạ trên đơn Day / Hour phải là 400,
+    /// không phải lỗi SQL Msg 2628 (500).
+    /// </summary>
+    [Theory]
+    [InlineData("Day")]
+    [InlineData("Hour")]
+    [InlineData("HalfDay")]
+    public async Task Leave_Session_IsCheckedForEveryUnit(string unit)
+        => await ShouldBeInvalid(r => r.Leaves = [new TaSimLeave
+        {
+            LeaveTypeId = Guid.NewGuid(), Unit = unit, HalfDaySession = "MORNING", StartMinute = 480, EndMinute = 540,
+        }], "leaves[0].halfDaySession");
+
+    /// <summary>Mọi chuỗi đi vào cột độ dài cố định của thủ tục (đơn vị, buổi, chế độ, hình thức bù, loại ngày) đều bị chặn ở 400.</summary>
+    [Fact]
+    public async Task OverlongStrings_InEveryFixedWidthField_Are400()
+    {
+        var longText = new string('X', 40);
+        await ShouldBeInvalid(r => r.DayKind = longText, "dayKind");
+        await ShouldBeInvalid(r => r.Leaves = [new TaSimLeave { LeaveTypeId = Guid.NewGuid(), Unit = longText }], "leaves[0].unit");
+        await ShouldBeInvalid(r => r.Missions = [new TaSimMission { Unit = longText }], "missions[0].unit");
+        await ShouldBeInvalid(r => r.Missions = [new TaSimMission { Unit = "Day", HalfDaySession = longText }], "missions[0].halfDaySession");
+        await ShouldBeInvalid(r => r.Ots = [new TaSimOt { Mode = longText, Compensation = "Pay" }], "ots[0].mode");
+        await ShouldBeInvalid(r => r.Ots = [new TaSimOt { Mode = "TimeRange", StartMinute = 1050, EndMinute = 1100, Compensation = longText }],
+            "ots[0].compensation");
     }
 
     [Fact]

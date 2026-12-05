@@ -114,8 +114,12 @@ public class TaShiftSimulationService : ITaShiftSimulationService
                 Add($"{path}.leaveTypeId", "Chưa chọn loại nghỉ.");
             if (!TaLeaveUnits.All.Contains(l.Unit, StringComparer.Ordinal))
                 Add($"{path}.unit", "Đơn vị nghỉ phải là Day, HalfDay hoặc Hour.");
-            if (l.Unit == TaLeaveUnits.HalfDay && !IsSession(l.HalfDaySession))
+            // Buổi được kiểm với MỌI đơn vị khi có giá trị: thủ tục đọc nó vào cột NVARCHAR(2) trước khi xét đơn vị, nên chuỗi dài
+            // hơn làm lỗi SQL (Msg 2628) thay vì 400.
+            if (l.Unit == TaLeaveUnits.HalfDay && l.HalfDaySession is null)
                 Add($"{path}.halfDaySession", "Nghỉ nửa ngày cần chọn buổi AM hoặc PM.");
+            else if (l.HalfDaySession is not null && !IsSession(l.HalfDaySession))
+                Add($"{path}.halfDaySession", "Buổi phải là AM hoặc PM.");
             var startOk = CheckMinute(l.StartMinute, $"{path}.startMinute", required: l.Unit == TaLeaveUnits.Hour);
             var endOk = CheckMinute(l.EndMinute, $"{path}.endMinute", required: l.Unit == TaLeaveUnits.Hour);
             if (l.Unit == TaLeaveUnits.Hour && startOk && endOk)
