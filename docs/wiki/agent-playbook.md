@@ -15,7 +15,7 @@ read them explicitly; noted 2026-12-05).
 
 ## The three commands (from E01, as of `fdd6c1e`, 2026-12-05) — run from the repo root
 
-- New worktree: `powershell -NoProfile -ExecutionPolicy Bypass -File scriptsbootstrap-worktree.ps1 -Database ShdOneErp_Lane_<ticket>`
+- New worktree: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap-worktree.ps1 -Database ShdOneErp_Lane_<ticket>`
   (junctions `frontend/node_modules`, creates and migrates the lane database, prints the env var line).
 - Check everything: `powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 [-Backend|-Frontend] [-Database <name>] [-TempArtifacts]`
   (use `-TempArtifacts` in the main checkout while the owner's API is running).
@@ -135,6 +135,9 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
 - 2026-12-05: `FluentAssertions` on a Dapper `dynamic` row fails at runtime — cast first.
 - 2026-12-05: generating TS/C# through a Python heredoc turned `\n` inside string literals into real newlines.
   Write files with the editor tools when they contain escapes.
+- 2026-12-05: the same mistake hit this wiki — a Windows path patched in through a Python heredoc lost its
+  backslash (`\b` became a backspace character). Edit wiki pages with the editor tools and write paths with
+  forward slashes.
 - 2026-12-05: `ROW_NUMBER`-free paging SPs need a stable tiebreaker (`[Id]`) or pages shuffle.
 - 2026-12-04: T-SQL variable names are case-insensitive (`@Le` vs `@LE` collide).
 - Guard test forbids `CONVERT(VARCHAR, RowVersion, 2)` in procedures; return `RowVersion` and let the DTO expose
