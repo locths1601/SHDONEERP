@@ -25,3 +25,11 @@ export const TA_BALANCE_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
   'REFERENCE_NOT_FOUND',
   'IMPORT_HAS_ERRORS',
 ]);
+
+// ---------------------------------------------------------------- Sổ nghỉ bù (T26) — dùng chung ba quyền của quỹ phép
+
+/** Khớp `TaCompOffLedgerEntry` (backend): điều chỉnh khác 0, |phút| ≤ 60.000; ghi chú bắt buộc, ≤ 500 ký tự. */
+export const COMP_OFF_ADJUST_MAX_MINUTES = 60000;
+export const COMP_OFF_NOTE_MAX_LENGTH = 500;
+/** Số ngày cảnh báo "sắp hết hạn" — khớp `TaCompOffDefaults.WarnDays`. */
+export const COMP_OFF_WARN_DAYS = 30;

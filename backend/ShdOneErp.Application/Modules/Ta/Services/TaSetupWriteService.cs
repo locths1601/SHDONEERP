@@ -186,7 +186,7 @@ public class TaSetupWriteService : ITaSetupWriteService
             e => e.Update(r.Name, ToValues(r), UserId), ct);
 
     private static TaLeaveTypeValues ToValues(ITaLeaveTypeFields r) => new(
-        r.PayType, r.DeductBalance, r.AllowDay, r.AllowHalfDay, r.AllowHour, r.RequiresAttachment, r.MaxDaysPerRequest, r.OrderIndex);
+        r.PayType, r.DeductBalance, r.AllowDay, r.AllowHalfDay, r.AllowHour, r.RequiresAttachment, r.MaxDaysPerRequest, r.OrderIndex, r.DebitsCompOff);
 
     // ------------------------------------------------------------ Cài đặt pháp nhân
 

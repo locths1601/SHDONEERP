@@ -56,8 +56,12 @@ internal sealed class TaTimecardBatchWriter
         {
             // Lần thử lại sau lỗi kết nối tạm thời: bỏ ngày công dở của lần trước để đọc lại từ đầu dưới khóa mới.
             if (attempts++ > 0)
+            {
                 foreach (var stale in _context.ChangeTracker.Entries<TaTimecardDay>().ToList())
                     stale.State = EntityState.Detached;
+                foreach (var stale in _context.ChangeTracker.Entries<TaCompOffLedgerEntry>().ToList())
+                    stale.State = EntityState.Detached;
+            }
 
             await using var tx = await database.BeginTransactionAsync(ct);
             await LockAsync(run.LegalEntityId, ct);
@@ -78,6 +82,8 @@ internal sealed class TaTimecardBatchWriter
     {
         var result = await _engine.CalculateAsync(new TaTimecardEngineRequest(actingUserId, run.LegalEntityId, employeeIds, run.FromDate, run.ToDate), ct);
         var dayRows = await ApplyAsync(run.Id, result.Days, employeeIds, run.FromDate, run.ToDate, ct);
+        // Sổ nghỉ bù (T26, khu vực Quỹ phép) là hình chiếu của chính các ngày công này: ghi trong cùng lần lưu.
+        await new TaCompOffLedgerPosting(_context).ApplyAsync(run.LegalEntityId, actingUserId, result, DateTime.UtcNow, ct);
         var after = new Progress(before.EmployeeCount + result.Days.Select(d => d.EmployeeId).Distinct().Count(), before.DayRowCount + dayRows);
         run.ReportProgress(after.EmployeeCount, after.DayRowCount);
         await _context.SaveChangesAsync(ct);   // ngày công của lô và tiến độ lần chạy được ghi trong cùng một lần lưu

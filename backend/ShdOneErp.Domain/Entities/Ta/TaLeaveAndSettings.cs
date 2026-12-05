@@ -23,6 +23,11 @@ public class TaLeaveType : TaConfigItem
     public bool RequiresAttachment { get; private set; }
     public decimal? MaxDaysPerRequest { get; private set; }
     public int OrderIndex { get; private set; }
+    /// <summary>
+    /// Đơn nghỉ loại này trừ SỔ NGHỈ BÙ (phút) thay vì quỹ phép (T26, Q-COMP-2, bẫy schema S7; cột của migration 20261205_0161).
+    /// Chỉ loại có lương, không trừ quỹ phép.
+    /// </summary>
+    public bool DebitsCompOff { get; private set; }
 
     private TaLeaveType() { }
 
@@ -45,6 +50,8 @@ public class TaLeaveType : TaConfigItem
             throw new BusinessRuleViolationException("TA_INVALID_PAY_TYPE", "Hình thức trả lương của loại nghỉ không hợp lệ.");
         if (v.DeductBalance && v.PayType != TaLeavePayTypes.Paid)
             throw new BusinessRuleViolationException("TA_DEDUCT_ONLY_PAID", "Chỉ loại nghỉ có lương mới được trừ quỹ phép.");
+        if (v.DebitsCompOff && (v.PayType != TaLeavePayTypes.Paid || v.DeductBalance))
+            throw new BusinessRuleViolationException("TA_COMP_OFF_LEAVE_TYPE", "Loại nghỉ trừ sổ nghỉ bù phải là loại có lương và không trừ quỹ phép.");
         if (!v.AllowDay && !v.AllowHalfDay && !v.AllowHour)
             throw new BusinessRuleViolationException("TA_LEAVE_UNIT_REQUIRED", "Loại nghỉ phải cho phép ít nhất một đơn vị (ngày / nửa ngày / giờ).");
         if (v.MaxDaysPerRequest is <= 0 or > 365)
@@ -60,6 +67,7 @@ public class TaLeaveType : TaConfigItem
         RequiresAttachment = v.RequiresAttachment;
         MaxDaysPerRequest = v.MaxDaysPerRequest;
         OrderIndex = v.OrderIndex;
+        DebitsCompOff = v.DebitsCompOff;
     }
 }
 
@@ -71,7 +79,8 @@ public sealed record TaLeaveTypeValues(
     bool AllowHour,
     bool RequiresAttachment,
     decimal? MaxDaysPerRequest,
-    int OrderIndex);
+    int OrderIndex,
+    bool DebitsCompOff = false);
 
 /// <summary>Cài đặt chấm công theo pháp nhân (thay TA_Rules_Global). Mỗi pháp nhân tối đa một bản ghi.</summary>
 public class TaLegalEntitySetting : BaseEntity
