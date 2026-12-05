@@ -7,9 +7,10 @@ import { formatUtcDateTime } from '@/lib/utils';
 import { FormSection, ISO_WEEKDAYS, formGrid, formatDateVi, isoDayOfWeek, toIsoDate } from '../../shared';
 import { HALF_DAY_SESSION_LABELS, HISTORY_ACTION_LABELS, LEAVE_UNIT_LABELS } from '../constants';
 import { useCancelLeaveRequest, useDecideLeaveRequest, useLeaveRequestDetail, useSubmitLeaveRequest } from '../hooks/useTaRequests';
-import type { TaLeaveRequestDetail, TaRequestScope } from '../types';
+import type { TaRequestScope, TaRequestStatus } from '../types';
 import { canEmployeeCancel, formatLeaveRange, formatLeaveTotal, timeOfDay } from '../utils/leave';
 import { RequestActionDialog, type RequestActionKind } from './RequestActionDialog';
+import { RequestAttachmentList } from './RequestAttachmentList';
 import { RequestStatusBadge } from './RequestStatusBadge';
 
 interface Props {
@@ -28,8 +29,18 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 
 const Muted = ({ children }: { children: React.ReactNode }) => <span className="text-slate-500 dark:text-slate-400">{children}</span>;
 
-/** Việc người đang xem làm được với đơn — backend vẫn kiểm lại từng thao tác. */
-export function leaveRequestActions(detail: TaLeaveRequestDetail, scope: TaRequestScope, todayIso: string) {
+/** Phần của một đơn TA (nghỉ, công tác…) mà quy tắc thao tác cần — mọi loại đơn có chung các trường này. */
+export interface TaRequestActionFacts {
+  status: TaRequestStatus;
+  fromDate: string;
+  isMine: boolean;
+  canDecide: boolean;
+  canHrCancel: boolean;
+  canHrSubmit: boolean;
+}
+
+/** Việc người đang xem làm được với đơn (dùng chung mọi loại đơn TA) — backend vẫn kiểm lại từng thao tác. */
+export function leaveRequestActions(detail: TaRequestActionFacts, scope: TaRequestScope, todayIso: string) {
   const open = detail.status === 'Draft' || detail.status === 'Submitted' || detail.status === 'Approved';
   if (scope === 'hr') {
     return {
@@ -131,7 +142,6 @@ export const LeaveRequestDetailDrawer: React.FC<Props> = ({ requestId, onClose, 
                 <span className="tabular-nums">{formatLeaveTotal(detail.totalDays, detail.totalMinutes, detail.unit)}</span>{' '}
                 <Muted>({detail.totalMinutes} phút)</Muted>
               </Field>
-              <Field label="Tệp đính kèm">{detail.attachmentCount > 0 ? `${detail.attachmentCount} tệp` : <Muted>Không có</Muted>}</Field>
               <Field label="Người lập">
                 {detail.createdByUserId ? <EmployeeNameTag userId={detail.createdByUserId} name={detail.createdByName ?? 'Tài khoản'} nameClassName="text-sm" /> : <Muted>—</Muted>}
               </Field>
@@ -139,6 +149,10 @@ export const LeaveRequestDetailDrawer: React.FC<Props> = ({ requestId, onClose, 
             <dl>
               <Field label="Lý do">{detail.reason ? <span className="whitespace-pre-wrap break-words">{detail.reason}</span> : <Muted>Không ghi</Muted>}</Field>
             </dl>
+          </FormSection>
+
+          <FormSection title="Tệp đính kèm">
+            <RequestAttachmentList scope={scope} requestType="Leave" requestId={detail.id} count={detail.attachmentCount} />
           </FormSection>
 
           <FormSection title="Duyệt">

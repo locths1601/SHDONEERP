@@ -107,7 +107,7 @@ public class TaBalanceLeaveGuardTests
     {
         var kernel = new TaApprovalKernel(_c, _currentUser.Object, _permissions.Object, new TaCurrentEmployeeResolver(_c, _currentUser.Object),
             new WorkflowExecutionService(_c, _currentUser.Object, _permissions.Object));
-        var attachments = new TaRequestAttachmentService(_c, _currentUser.Object, kernel, Mock.Of<IDocumentStorageService>());
+        var attachments = new TaRequestAttachmentService(_c, _currentUser.Object, kernel, Mock.Of<IDocumentStorageService>(), Mock.Of<ITaRequestAttachmentListReader>());
         return new TaLeaveRequestService(_c, kernel, attachments, new WeekdaySchedule(), new TaLeaveBalanceGuard(_c));
     }
 

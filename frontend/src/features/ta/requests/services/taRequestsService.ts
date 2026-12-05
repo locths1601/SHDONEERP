@@ -7,16 +7,89 @@ import type {
   TaLeaveRequestDetail,
   TaLeaveRequestListItem,
   TaLeaveRequestQuery,
+  CreateMissionRequestPayload,
+  CreateMyMissionRequestPayload,
+  MyTaRequestListItem,
+  MyTaRequestQuery,
   TaLeaveRequestResult,
   TaLeaveTypeOption,
+  TaListedRequestType,
+  TaMissionRequestDetail,
+  TaMissionRequestListItem,
+  TaMissionRequestQuery,
+  TaMissionRequestResult,
   TaRequestAttachment,
+  TaRequestAttachmentFile,
   TaRequestCancelPayload,
   TaRequestDecisionPayload,
   TaRequestInboxItem,
 } from '../types';
 
 const HR_URL = '/ta/leave-requests';
+const HR_MISSION_URL = '/ta/mission-requests';
 const ME_URL = '/me/ta';
+
+const HR_URLS: Record<TaListedRequestType, string> = { Leave: HR_URL, Mission: HR_MISSION_URL };
+
+/** Đường dẫn tệp đính kèm của một đơn theo đường gọi: HR theo loại đơn, tự phục vụ dùng chung một endpoint. */
+const attachmentsUrl = (scope: 'me' | 'hr', requestType: TaListedRequestType, requestId: string) =>
+  scope === 'hr' ? `${HR_URLS[requestType]}/${requestId}/attachments` : `${ME_URL}/requests/${requestType}/${requestId}/attachments`;
+
+/**
+ * Tải một tệp đính kèm về máy. Đi qua `apiClient.fetchRaw` (cùng token và cơ chế làm mới phiên với mọi request khác);
+ * lỗi trả về phong bì `{ error: { code, message } }` được đọc ra để màn gọi báo.
+ */
+async function downloadFile(path: string, fileName: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await apiClient.fetchRaw(path);
+  } catch {
+    throw Object.assign(new Error('Không thể kết nối đến máy chủ. Vui lòng thử lại.'), { code: 'NETWORK_ERROR' });
+  }
+  if (!response.ok) {
+    let message = response.status === 403 ? 'Bạn không có quyền tải tệp này.' : response.status === 404 ? 'Không tìm thấy tệp đính kèm.' : 'Không tải được tệp đính kèm.';
+    let code: string | undefined;
+    let traceId: string | undefined;
+    try {
+      const json = await response.json();
+      message = json?.error?.message || message;
+      code = json?.error?.code;
+      traceId = json?.traceId;
+    } catch {
+      /* thân lỗi không phải JSON */
+    }
+    throw Object.assign(new Error(message), { status: response.status, code, traceId });
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Tệp đính kèm của một đơn (nghỉ / công tác): liệt kê và tải — backend chỉ trả cho người xem được đơn. */
+export const taRequestAttachmentService = {
+  list: (scope: 'me' | 'hr', requestType: TaListedRequestType, requestId: string) =>
+    apiClient.get<TaRequestAttachmentFile[]>(attachmentsUrl(scope, requestType, requestId)),
+  download: (scope: 'me' | 'hr', requestType: TaListedRequestType, requestId: string, file: Pick<TaRequestAttachmentFile, 'documentId' | 'fileName'>) =>
+    downloadFile(`${attachmentsUrl(scope, requestType, requestId)}/${file.documentId}`, file.fileName),
+};
+
+/** Đơn công tác — đường HR (mỗi endpoint có quyền `ta.mission_request.*` riêng). */
+export const taMissionRequestService = {
+  list: (q: TaMissionRequestQuery) => apiClient.get<PagedData<TaMissionRequestListItem>>(HR_MISSION_URL, { ...q }),
+  get: (id: string) => apiClient.get<TaMissionRequestDetail>(`${HR_MISSION_URL}/${id}`),
+  create: (payload: CreateMissionRequestPayload) => apiClient.post<TaMissionRequestResult>(HR_MISSION_URL, payload),
+  uploadAttachment: (employeeId: string, file: File) =>
+    apiClient.upload<TaRequestAttachment>(`${HR_MISSION_URL}/attachments?employeeId=${encodeURIComponent(employeeId)}`, fileForm(file)),
+  submit: (id: string, rowVersionBase64: string) => apiClient.post<TaMissionRequestResult>(`${HR_MISSION_URL}/${id}/submit`, { rowVersionBase64 }),
+  approve: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_MISSION_URL}/${id}/approve`, payload),
+  reject: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${HR_MISSION_URL}/${id}/reject`, payload),
+  cancel: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${HR_MISSION_URL}/${id}/cancel`, payload),
+};
 
 const fileForm = (file: File): FormData => {
   const form = new FormData();
@@ -47,6 +120,14 @@ export const myTaRequestService = {
   uploadAttachment: (file: File) => apiClient.upload<TaRequestAttachment>(`${ME_URL}/request-attachments`, fileForm(file)),
   submitLeave: (id: string, rowVersionBase64: string) => apiClient.post<TaLeaveRequestResult>(`${ME_URL}/leave-requests/${id}/submit`, { rowVersionBase64 }),
   cancelLeave: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/leave-requests/${id}/cancel`, payload),
+  /** Đơn của tôi — đơn nghỉ và đơn công tác chung một danh sách, lọc theo `requestType`. */
+  listMine: (q: MyTaRequestQuery) => apiClient.get<PagedData<MyTaRequestListItem>>(`${ME_URL}/requests`, { ...q }),
+  getMission: (id: string) => apiClient.get<TaMissionRequestDetail>(`${ME_URL}/mission-requests/${id}`),
+  createMission: (payload: CreateMyMissionRequestPayload) => apiClient.post<TaMissionRequestResult>(`${ME_URL}/mission-requests`, payload),
+  submitMission: (id: string, rowVersionBase64: string) => apiClient.post<TaMissionRequestResult>(`${ME_URL}/mission-requests/${id}/submit`, { rowVersionBase64 }),
+  cancelMission: (id: string, payload: TaRequestCancelPayload) => apiClient.post<void>(`${ME_URL}/mission-requests/${id}/cancel`, payload),
+  approveMission: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/mission-requests/${id}/approve`, payload),
+  rejectMission: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/mission-requests/${id}/reject`, payload),
   approvals: () => apiClient.get<TaRequestInboxItem[]>(`${ME_URL}/approvals`),
   approveLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/approve`, payload),
   rejectLeave: (id: string, payload: TaRequestDecisionPayload) => apiClient.post<void>(`${ME_URL}/approvals/leave-requests/${id}/reject`, payload),

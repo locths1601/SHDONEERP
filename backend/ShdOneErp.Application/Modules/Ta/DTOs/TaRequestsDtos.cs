@@ -30,6 +30,10 @@ public static class TaRequestTypes
 
     public static readonly IReadOnlyList<TaRequestTypeDescriptor> All = new[] { Leave, Mission, Ot, LateEarly, Explanation };
 
+    /// <summary>Loại đơn theo mã (không phân biệt hoa thường); mã lạ → NULL.</summary>
+    public static TaRequestTypeDescriptor? Find(string? code)
+        => All.FirstOrDefault(t => string.Equals(t.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));
+
     private static TaRequestTypeDescriptor Describe(string code, string name, string workflowCode, string entityType, string permissionPrefix)
         => new(code, name, workflowCode, entityType, $"{permissionPrefix}.view", $"{permissionPrefix}.create", $"{permissionPrefix}.approve");
 }
