@@ -10,12 +10,11 @@ using ShdOneErp.Domain.Entities.Party;
 using ShdOneErp.Domain.Entities.StudentDirectory;
 using ShdOneErp.Domain.Entities.System;
 using ShdOneErp.Domain.Entities.WorkTasks;
-using ShdOneErp.Domain.Entities.Ta;
 using ShdOneErp.Infrastructure.Persistence.Configurations;
 
 namespace ShdOneErp.Infrastructure.Persistence;
 
-public class ShdOneErpDbContext : DbContext, IShdOneErpDbContext
+public partial class ShdOneErpDbContext : DbContext, IShdOneErpDbContext
 {
     public ShdOneErpDbContext(DbContextOptions<ShdOneErpDbContext> options) : base(options)
     {
@@ -235,19 +234,6 @@ public class ShdOneErpDbContext : DbContext, IShdOneErpDbContext
     public DbSet<WorkTaskReviewRule> WorkTaskReviewRules => Set<WorkTaskReviewRule>();
     public DbSet<WorkTaskRelationEntityType> WorkTaskRelationEntityTypes => Set<WorkTaskRelationEntityType>();
 
-    // Chấm công & Nghỉ phép (TA-1)
-    public DbSet<TaLogRule> TaLogRules => Set<TaLogRule>();
-    public DbSet<TaLateEarlyRule> TaLateEarlyRules => Set<TaLateEarlyRule>();
-    public DbSet<TaGeneralRule> TaGeneralRules => Set<TaGeneralRule>();
-    public DbSet<TaOtScaleSet> TaOtScaleSets => Set<TaOtScaleSet>();
-    public DbSet<TaShift> TaShifts => Set<TaShift>();
-    public DbSet<TaDailyPattern> TaDailyPatterns => Set<TaDailyPattern>();
-    public DbSet<TaWeeklyPattern> TaWeeklyPatterns => Set<TaWeeklyPattern>();
-    public DbSet<TaLeaveType> TaLeaveTypes => Set<TaLeaveType>();
-    public DbSet<TaLegalEntitySetting> TaLegalEntitySettings => Set<TaLegalEntitySetting>();
-    public DbSet<TaScheduleAssignment> TaScheduleAssignments => Set<TaScheduleAssignment>();
-    public DbSet<TaDailyOverride> TaDailyOverrides => Set<TaDailyOverride>();
-
     // Asset Management (AST-01)
     public DbSet<AssetCategory> AssetCategories => Set<AssetCategory>();
     public DbSet<AssetItem> AssetItems => Set<AssetItem>();
@@ -466,20 +452,8 @@ public class ShdOneErpDbContext : DbContext, IShdOneErpDbContext
         modelBuilder.ApplyConfiguration(new WorkTaskReviewRuleConfiguration());
         modelBuilder.ApplyConfiguration(new WorkTaskRelationEntityTypeConfiguration());
 
-        // Chấm công & Nghỉ phép (TA-1)
-        modelBuilder.ApplyConfiguration(new TaLogRuleConfiguration());
-        modelBuilder.ApplyConfiguration(new TaLateEarlyRuleConfiguration());
-        modelBuilder.ApplyConfiguration(new TaGeneralRuleConfiguration());
-        modelBuilder.ApplyConfiguration(new TaOtScaleSetConfiguration());
-        modelBuilder.ApplyConfiguration(new TaOtScaleLineConfiguration());
-        modelBuilder.ApplyConfiguration(new TaShiftConfiguration());
-        modelBuilder.ApplyConfiguration(new TaShiftPeriodConfiguration());
-        modelBuilder.ApplyConfiguration(new TaDailyPatternConfiguration());
-        modelBuilder.ApplyConfiguration(new TaWeeklyPatternConfiguration());
-        modelBuilder.ApplyConfiguration(new TaLeaveTypeConfiguration());
-        modelBuilder.ApplyConfiguration(new TaLegalEntitySettingConfiguration());
-        modelBuilder.ApplyConfiguration(new TaScheduleAssignmentConfiguration());
-        modelBuilder.ApplyConfiguration(new TaDailyOverrideConfiguration());
+        // Chấm công & Nghỉ phép: mọi IEntityTypeConfiguration của entity TA (Configurations/Ta*Configurations.cs)
+        modelBuilder.ApplyTaConfigurations();
 
         // Asset Management (AST-01)
         modelBuilder.ApplyConfiguration(new AssetCategoryConfiguration());

@@ -52,7 +52,7 @@ public class SpExecutor : ISpExecutor
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync(cancellationToken);
 
-        var dynamicParams = new DynamicParameters(parameters);
+        var dynamicParams = new DynamicParameters(ToDapperParameters(parameters));
         if (!dynamicParams.ParameterNames.Contains(totalCountParamName))
         {
             dynamicParams.Add(totalCountParamName, dbType: DbType.Int32, direction: ParameterDirection.Output);
@@ -61,6 +61,7 @@ public class SpExecutor : ISpExecutor
         var commandDefinition = new CommandDefinition(
             procedureName,
             dynamicParams,
+            commandTimeout: TimeoutSeconds(parameters),
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken);
 
@@ -95,7 +96,8 @@ public class SpExecutor : ISpExecutor
 
         var commandDefinition = new CommandDefinition(
             procedureName,
-            parameters,
+            ToDapperParameters(parameters),
+            commandTimeout: TimeoutSeconds(parameters),
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken);
 
@@ -112,7 +114,8 @@ public class SpExecutor : ISpExecutor
 
         var commandDefinition = new CommandDefinition(
             procedureName,
-            parameters,
+            ToDapperParameters(parameters),
+            commandTimeout: TimeoutSeconds(parameters),
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken);
 
@@ -131,7 +134,8 @@ public class SpExecutor : ISpExecutor
 
         var commandDefinition = new CommandDefinition(
             procedureName,
-            parameters,
+            ToDapperParameters(parameters),
+            commandTimeout: TimeoutSeconds(parameters),
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken);
 
@@ -139,6 +143,34 @@ public class SpExecutor : ISpExecutor
         var reader = new DapperMultipleResultReader(multi);
         return await mapFunc(reader);
     }
+
+    private const string GuidListTypeName = "dbo.GuidList";
+
+    /// <summary>Object ẩn danh đi thẳng xuống Dapper như cũ; <see cref="SpParameters"/> được đổi thành tham số Dapper kèm tham số kiểu bảng.</summary>
+    private static object? ToDapperParameters(object? parameters)
+    {
+        if (parameters is not SpParameters call) return parameters;
+
+        var dynamicParams = new DynamicParameters(call.Values);
+        foreach (var (name, ids) in call.GuidLists)
+        {
+            var table = new DataTable();
+            table.Columns.Add("Id", typeof(Guid));
+            foreach (var id in ids) table.Rows.Add(id);
+            dynamicParams.Add(name, table.AsTableValuedParameter(GuidListTypeName));
+        }
+
+        return dynamicParams;
+    }
+
+    /// <summary>
+    /// <c>null</c> = giữ mặc định của trình điều khiển (mọi lời gọi cũ). Làm tròn LÊN giây nguyên vì với ADO.NET
+    /// 0 giây nghĩa là chờ không giới hạn.
+    /// </summary>
+    private static int? TimeoutSeconds(object? parameters) =>
+        parameters is SpParameters { CommandTimeout: { } timeout }
+            ? (int)Math.Min(Math.Ceiling(timeout.TotalSeconds), int.MaxValue)
+            : null;
 
     private sealed class DapperMultipleResultReader : IMultipleResultReader
     {
