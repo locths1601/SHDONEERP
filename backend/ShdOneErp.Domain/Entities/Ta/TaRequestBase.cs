@@ -70,6 +70,16 @@ public abstract class TaRequestBase : BaseEntity
         AddDomainEvent(new TaRequestApprovedEvent(RequestType, Id, EmployeeId, LegalEntityId, EffectFromDate, EffectToDate, userId));
     }
 
+    /// <summary>
+    /// Một cấp duyệt (chưa phải cấp cuối) đã đồng ý: đơn vẫn chờ duyệt, chỉ đổi phiên bản dòng để người đang cầm bản cũ bị
+    /// từ chối (T29). Không phát event: bảng công chỉ đổi khi đơn được duyệt ở cấp cuối.
+    /// </summary>
+    public void MarkLevelApproved(Guid userId)
+    {
+        Require(Status == TaRequestStatuses.Submitted, "Chỉ duyệt được đơn đang chờ duyệt.");
+        Touch(userId);
+    }
+
     public void MarkRejected(Guid userId, string note)
     {
         Require(Status == TaRequestStatuses.Submitted, "Chỉ từ chối được đơn đang chờ duyệt.");

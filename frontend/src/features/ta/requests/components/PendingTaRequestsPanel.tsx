@@ -11,6 +11,7 @@ import type { TaExplanationMissingType, TaLateEarlyReasonType, TaListedRequestTy
 import { formatLeaveRange, formatLeaveTotal } from '../utils/leave';
 import { formatLateEarlyMinutes } from '../utils/lateEarly';
 import { formatMinutes } from '../utils/mission';
+import { approvalLevelBadge } from '../utils/approvalLevels';
 import { ExplanationDetailDrawer } from './ExplanationDetailDrawer';
 import { LateEarlyRequestDetailDrawer } from './LateEarlyRequestDetailDrawer';
 import { LeaveRequestDetailDrawer } from './LeaveRequestDetailDrawer';
@@ -141,6 +142,11 @@ export const PendingTaRequestsPanel: React.FC = () => {
                         <StatusBadge status={item.requestType} label={REQUEST_TYPE_LABELS[item.requestType] ?? item.requestType} tone={listed ? REQUEST_TYPE_TONES[listed] : 'info'} size="sm" />
                         <EmployeeNameTag employeeId={item.employeeId} name={item.employeeName ?? item.employeeCode} code={item.employeeCode} nameClassName="text-sm" />
                         {!item.assignedToMe && <StatusBadge status="Unassigned" label="Chưa có người duyệt" tone="warning" size="sm" />}
+                        {approvalLevelBadge(item) && (
+                          <span title={item.approvalLevelName ? `Cấp duyệt bổ sung: ${item.approvalLevelName}` : 'Cấp quản lý trực tiếp — đơn còn cấp duyệt sau'}>
+                            <StatusBadge status="ApprovalLevel" label={approvalLevelBadge(item)!} tone="purple" size="sm" />
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm tabular-nums text-slate-700 dark:text-slate-200">{inboxSummary(item)}</p>
                       {item.reason && <p className="line-clamp-2 break-words text-xs text-slate-600 dark:text-slate-300" title={item.reason}>{item.reason}</p>}

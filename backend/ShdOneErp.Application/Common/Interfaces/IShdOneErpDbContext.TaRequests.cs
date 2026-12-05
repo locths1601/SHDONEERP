@@ -11,4 +11,6 @@ public partial interface IShdOneErpDbContext
     DbSet<TaOtRequest> TaOtRequests { get; }
     DbSet<TaAttendanceExplanation> TaAttendanceExplanations { get; }
     DbSet<TaLateEarlyRequest> TaLateEarlyRequests { get; }
+    DbSet<TaApprovalLevelRule> TaApprovalLevelRules { get; }
+    DbSet<TaRequestApprovalStep> TaRequestApprovalSteps { get; }
 }

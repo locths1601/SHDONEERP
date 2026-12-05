@@ -14,6 +14,10 @@ internal sealed class TaRequestsRegistration : ITaAreaRegistration
     {
         // Nhân duyệt (dùng chung mọi loại đơn)
         services.AddScoped<ITaApprovalKernel, TaApprovalKernel>();
+        // Cấp duyệt bổ sung theo điều kiện (T29): lập chuỗi cấp lúc gửi + cấu hình của HR
+        services.AddScoped<ITaApprovalLevelPlanner, TaApprovalLevelPlanner>();
+        services.AddScoped<ITaApprovalLevelRuleService, TaApprovalLevelRuleService>();
+        services.AddScoped<ITaApprovalLevelRuleReadService, TaApprovalLevelRuleReadService>();
         // Engine workflow chung không chạm được instance của đơn TA: quyết định chỉ đi qua nhân duyệt.
         services.AddSingleton<IWorkflowInstanceOwner, TaRequestWorkflowOwner>();
         services.AddScoped<ITaRequestAttachmentService, TaRequestAttachmentService>();

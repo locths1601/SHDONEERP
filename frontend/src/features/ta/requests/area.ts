@@ -1,5 +1,6 @@
-import { Briefcase, Clock, Clock4, FileClock, FileText, Files } from 'lucide-react';
+import { Briefcase, Clock, Clock4, FileClock, FileText, Files, Layers } from 'lucide-react';
 import { defineTaArea } from '../shared';
+import { TA_SETUP_VIEW_PERMISSION } from '../setup';
 import {
   TA_EXPLANATION_VIEW_PERMISSION,
   TA_LATE_EARLY_REQUEST_VIEW_PERMISSION,
@@ -8,6 +9,7 @@ import {
   TA_OT_REQUEST_VIEW_PERMISSION,
 } from './constants';
 import { MyLeaveRequestsPage } from './pages/MyLeaveRequestsPage';
+import { TaApprovalLevelPage } from './pages/TaApprovalLevelPage';
 import { TaMissionRequestPage } from './pages/TaMissionRequestPage';
 import { TaExplanationPage } from './pages/TaExplanationPage';
 import { TaLateEarlyRequestPage } from './pages/TaLateEarlyRequestPage';
@@ -83,6 +85,19 @@ export default defineTaArea({
         label: 'Đơn vào trễ / ra sớm',
         icon: Clock4,
         keywords: 'don vao tre ra som di tre ve som nuoi con nho che do con nho mien tre late early duyet don',
+      },
+    },
+    {
+      // T29: cấp duyệt bổ sung theo điều kiện — cấu hình của HR (quyền cấu hình chấm công), ngay sau "Cấu hình chấm công" (70).
+      path: 'ta/approval-levels',
+      permission: TA_SETUP_VIEW_PERMISSION,
+      page: TaApprovalLevelPage,
+      nav: {
+        group: 'ta',
+        order: 71,
+        label: 'Cấp duyệt bổ sung',
+        icon: Layers,
+        keywords: 'cap duyet bo sung nhieu cap duyet giam doc duyet nghi dai ngay cong tac nuoc ngoai ot vuot nguong approval level',
       },
     },
     {
