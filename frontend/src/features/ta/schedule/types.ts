@@ -101,10 +101,32 @@ export interface BulkUpsertTaDailyOverridesRequest {
   isoDaysOfWeek: number[] | null;
 }
 
-export interface BulkUpsertTaDailyOverridesResult {
+/** Kết quả của một lô ghi đổi ca: một nhân viên không bị tách ra hai lô; lô bị tranh chấp thì không lưu (T37). */
+export interface TaOverrideWriteChunk {
+  /** Thứ tự lô, từ 1. */
+  index: number;
+  employeeIds: string[];
+  /** Số ngày (nhân viên × ngày) của lô. */
+  days: number;
   created: number;
   updated: number;
+  saved: boolean;
+  errorCode?: string | null;
+  errorMessage?: string | null;
 }
+
+/**
+ * Kết quả ghi đổi ca hàng loạt (màn hình và nhập Excel). `created` / `updated` chỉ tính các lô đã lưu;
+ * `failed` = số ngày thuộc các lô không lưu được (không có hoặc 0 = mọi ngày đã lưu).
+ */
+export interface TaOverrideWriteResult {
+  created: number;
+  updated: number;
+  failed?: number;
+  chunks?: TaOverrideWriteChunk[];
+}
+
+export type BulkUpsertTaDailyOverridesResult = TaOverrideWriteResult;
 
 export interface UpdateTaDailyOverrideRequest {
   dailyPatternId: string;
@@ -257,9 +279,7 @@ export interface TaOverrideImportPreview {
   rows: TaOverrideImportRow[];
 }
 
-export interface TaOverrideImportCommitResult {
-  created: number;
-  updated: number;
+export interface TaOverrideImportCommitResult extends TaOverrideWriteResult {
   employeeCount: number;
   fromDate: string;
   toDate: string;

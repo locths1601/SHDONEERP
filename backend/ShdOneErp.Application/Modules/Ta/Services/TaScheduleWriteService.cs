@@ -22,6 +22,10 @@ public class TaScheduleWriteService : ITaScheduleWriteService
     public const int MaxBulkEmployees = 200;
     public const int MaxBulkDays = 62;
 
+    /// <summary>Thời gian tối đa chờ người khác ghi xong gán lịch của cùng một đối tượng.</summary>
+    private static readonly TimeSpan TargetLockTimeout = TimeSpan.FromSeconds(15);
+    private const string TargetBusyMessage = "Đối tượng này đang được người khác gán lịch. Vui lòng thử lại sau giây lát.";
+
     private readonly IShdOneErpDbContext _context;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
@@ -58,55 +62,103 @@ public class TaScheduleWriteService : ITaScheduleWriteService
 
         var entity = new TaScheduleAssignment(scopeType, scopeId, legalEntityId, r.WeeklyPatternId, from, to, r.Note, UserId);
 
-        var siblings = await _context.TaScheduleAssignments
-            .Where(a => a.ScopeType == scopeType && a.ScopeId == scopeId).ToListAsync(ct);
-        var overlapping = siblings.Where(a => a.Overlaps(from, to)).ToList();
-
-        // Trường hợp đổi lịch thông thường: gán lịch đang mở bắt đầu trước ngày mới → tự kết thúc vào ngày trước đó.
-        var autoClosed = overlapping.Where(a => a.EffectiveTo == null && a.EffectiveFrom < from).ToList();
-        var conflicts = overlapping.Except(autoClosed).ToList();
-        if (conflicts.Count > 0)
-            return Result<Guid>.Fail("SCHEDULE_OVERLAP", OverlapMessage(conflicts[0]));
-        if (autoClosed.Count > 1)
-            return Result<Guid>.Fail("SCHEDULE_OVERLAP", "Đối tượng đang có nhiều gán lịch mở cùng lúc. Hãy chỉnh lại dữ liệu trước.");
-
-        foreach (var previous in autoClosed)
+        return await AloneOnTargetAsync(scopeType, scopeId, Result<Guid>.Fail("CONCURRENCY_CONFLICT", TargetBusyMessage), async () =>
         {
-            // Gán lịch mới có ngày kết thúc nằm trong gán lịch đang mở thì không tự cắt (sẽ để trống lịch sau đó) → báo lỗi.
-            if (to.HasValue)
-                return Result<Guid>.Fail("SCHEDULE_OVERLAP", OverlapMessage(previous));
-            previous.Update(previous.WeeklyPatternId, previous.EffectiveFrom, from.AddDays(-1), previous.Note, UserId);
-        }
+            var siblings = await _context.TaScheduleAssignments
+                .Where(a => a.ScopeType == scopeType && a.ScopeId == scopeId).ToListAsync(ct);
+            var overlapping = siblings.Where(a => a.Overlaps(from, to)).ToList();
 
-        _context.TaScheduleAssignments.Add(entity);
-        await _context.SaveChangesAsync(ct);
-        return Result<Guid>.Ok(entity.Id, autoClosed.Count > 0
-            ? $"Đã gán lịch. Gán lịch trước đó tự kết thúc ngày {from.AddDays(-1):dd/MM/yyyy}."
-            : "Đã gán lịch.");
+            // Trường hợp đổi lịch thông thường: gán lịch đang mở bắt đầu trước ngày mới → tự kết thúc vào ngày trước đó.
+            var autoClosed = overlapping.Where(a => a.EffectiveTo == null && a.EffectiveFrom < from).ToList();
+            var conflicts = overlapping.Except(autoClosed).ToList();
+            if (conflicts.Count > 0)
+                return Result<Guid>.Fail("SCHEDULE_OVERLAP", OverlapMessage(conflicts[0]));
+            if (autoClosed.Count > 1)
+                return Result<Guid>.Fail("SCHEDULE_OVERLAP", "Đối tượng đang có nhiều gán lịch mở cùng lúc. Hãy chỉnh lại dữ liệu trước.");
+
+            foreach (var previous in autoClosed)
+            {
+                // Gán lịch mới có ngày kết thúc nằm trong gán lịch đang mở thì không tự cắt (sẽ để trống lịch sau đó) → báo lỗi.
+                if (to.HasValue)
+                    return Result<Guid>.Fail("SCHEDULE_OVERLAP", OverlapMessage(previous));
+                previous.Update(previous.WeeklyPatternId, previous.EffectiveFrom, from.AddDays(-1), previous.Note, UserId);
+            }
+
+            _context.TaScheduleAssignments.Add(entity);
+            await _context.SaveChangesAsync(ct);
+            return Result<Guid>.Ok(entity.Id, autoClosed.Count > 0
+                ? $"Đã gán lịch. Gán lịch trước đó tự kết thúc ngày {from.AddDays(-1):dd/MM/yyyy}."
+                : "Đã gán lịch.");
+        }, ct);
     }
 
     public async Task<Result> UpdateAssignmentAsync(Guid id, UpdateTaScheduleAssignmentRequest r, CancellationToken ct = default)
     {
-        var entity = await _context.TaScheduleAssignments.FirstOrDefaultAsync(a => a.Id == id, ct);
-        if (entity == null) return NotFound("Không tìm thấy gán lịch.");
-        if (!await CanEditAsync(entity.LegalEntityId, ct)) return Forbidden(entity.LegalEntityId);
+        // Đối tượng của một gán lịch không bao giờ đổi, nên đọc trước khi khóa là đủ để biết khóa đối tượng nào.
+        var target = await _context.TaScheduleAssignments.AsNoTracking().Where(a => a.Id == id)
+            .Select(a => new { a.ScopeType, a.ScopeId, a.LegalEntityId }).FirstOrDefaultAsync(ct);
+        if (target == null) return NotFound("Không tìm thấy gán lịch.");
+        if (!await CanEditAsync(target.LegalEntityId, ct)) return Forbidden(target.LegalEntityId);
 
-        var concurrency = TaRowVersion.Check(entity.RowVersion, r.RowVersionBase64);
-        if (concurrency != null) return concurrency;
+        return await AloneOnTargetAsync(target.ScopeType, target.ScopeId, Result.Fail("CONCURRENCY_CONFLICT", TargetBusyMessage), async () =>
+        {
+            var entity = await _context.TaScheduleAssignments.FirstOrDefaultAsync(a => a.Id == id, ct);
+            if (entity == null) return NotFound("Không tìm thấy gán lịch.");
 
-        var patternCheck = await CheckWeeklyPatternAsync(r.WeeklyPatternId, entity.LegalEntityId, ct);
-        if (patternCheck != null) return patternCheck;
+            var concurrency = TaRowVersion.Check(entity.RowVersion, r.RowVersionBase64);
+            if (concurrency != null) return concurrency;
 
-        var from = DateOnly.FromDateTime(r.EffectiveFrom);
-        DateOnly? to = r.EffectiveTo.HasValue ? DateOnly.FromDateTime(r.EffectiveTo.Value) : null;
-        var conflict = (await _context.TaScheduleAssignments
-                .Where(a => a.Id != id && a.ScopeType == entity.ScopeType && a.ScopeId == entity.ScopeId).ToListAsync(ct))
-            .FirstOrDefault(a => a.Overlaps(from, to));
-        if (conflict != null) return Result.Fail("SCHEDULE_OVERLAP", OverlapMessage(conflict));
+            var patternCheck = await CheckWeeklyPatternAsync(r.WeeklyPatternId, entity.LegalEntityId, ct);
+            if (patternCheck != null) return patternCheck;
 
-        entity.Update(r.WeeklyPatternId, from, to, r.Note, UserId);
-        await _context.SaveChangesAsync(ct);
-        return Result.Ok("Đã cập nhật gán lịch.");
+            var from = DateOnly.FromDateTime(r.EffectiveFrom);
+            DateOnly? to = r.EffectiveTo.HasValue ? DateOnly.FromDateTime(r.EffectiveTo.Value) : null;
+            var conflict = (await _context.TaScheduleAssignments
+                    .Where(a => a.Id != id && a.ScopeType == entity.ScopeType && a.ScopeId == entity.ScopeId).ToListAsync(ct))
+                .FirstOrDefault(a => a.Overlaps(from, to));
+            if (conflict != null) return Result.Fail("SCHEDULE_OVERLAP", OverlapMessage(conflict));
+
+            entity.Update(r.WeeklyPatternId, from, to, r.Note, UserId);
+            await _context.SaveChangesAsync(ct);
+            return Result.Ok("Đã cập nhật gán lịch.");
+        }, ct);
+    }
+
+    /// <summary>
+    /// Chạy <paramref name="work"/> (đọc gán lịch hiện có → kiểm tra chồng lấn → ghi) một mình trên đối tượng: người thứ
+    /// hai ghi cùng đối tượng chờ người thứ nhất xong rồi mới đọc, nên thấy dữ liệu đã ghi và nhận <c>SCHEDULE_OVERLAP</c>
+    /// như khi thao tác tuần tự, thay vì cả hai cùng lọt qua bước kiểm tra (T37, spec §9.3).
+    /// Kết quả thất bại thì giao dịch được hủy.
+    /// </summary>
+    /// <param name="busy">Trả về khi chờ quá <see cref="TargetLockTimeout"/> mà người khác vẫn đang ghi.</param>
+    private async Task<TResult> AloneOnTargetAsync<TResult>(string scopeType, Guid? scopeId, TResult busy, Func<Task<TResult>> work, CancellationToken ct)
+        where TResult : Result
+    {
+        var database = _context.Database;
+        // EF InMemory (unit test): không có giao dịch và không có ghi đồng thời.
+        if ((database.ProviderName ?? string.Empty).Contains("InMemory", StringComparison.OrdinalIgnoreCase))
+            return await work();
+
+        // Người gọi đã mở giao dịch: khóa theo giao dịch đó; commit / rollback là việc của người gọi.
+        if (database.CurrentTransaction != null)
+            return await _context.LockTaScheduleTargetAsync(scopeType, scopeId, TargetLockTimeout, ct) ? await work() : busy;
+
+        var attempts = 0;
+        return await database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            // Lần thử lại sau lỗi kết nối tạm thời: bỏ thay đổi dở của lần trước để đọc lại từ đầu dưới khóa mới.
+            if (attempts++ > 0)
+                foreach (var stale in _context.ChangeTracker.Entries<TaScheduleAssignment>().ToList())
+                    stale.State = EntityState.Detached;
+
+            await using var tx = await database.BeginTransactionAsync(ct);
+            if (!await _context.LockTaScheduleTargetAsync(scopeType, scopeId, TargetLockTimeout, ct)) return busy;
+
+            var result = await work();
+            if (result.Success) await tx.CommitAsync(ct);
+            else await tx.RollbackAsync(ct);
+            return result;
+        });
     }
 
     public async Task<Result> DeleteAssignmentAsync(Guid id, string rowVersionBase64, CancellationToken ct = default)
@@ -168,39 +220,19 @@ public class TaScheduleWriteService : ITaScheduleWriteService
                 return Fail<BulkUpsertTaDailyOverridesResult>(patternCheck.ErrorCode!, patternCheck.Message!);
         }
 
-        var existing = await _context.TaDailyOverrides
-            .Where(o => employeeIds.Contains(o.EmployeeId) && o.WorkDate >= from && o.WorkDate <= to)
-            .ToListAsync(ct);
-        var byKey = existing.ToDictionary(o => (o.EmployeeId, o.WorkDate));
-
+        // Ghi theo lô, theo đúng thứ tự nhân viên gửi lên (T37): mỗi lô một giao dịch, có kết quả riêng.
+        var legalEntityOf = employees.ToDictionary(e => e.Id, e => e.LegalEntityId);
+        var days = employeeIds.SelectMany(id => dates.Select(date => new TaDailyOverrideDay(id, legalEntityOf[id], date, r.DailyPatternId, r.Reason))).ToList();
         var result = new BulkUpsertTaDailyOverridesResult();
-        foreach (var emp in employees)
-        {
-            foreach (var date in dates)
-            {
-                if (byKey.TryGetValue((emp.Id, date), out var current))
-                {
-                    current.Update(r.DailyPatternId, r.Reason, UserId, source);
-                    result.Updated++;
-                }
-                else
-                {
-                    _context.TaDailyOverrides.Add(new TaDailyOverride(emp.Id, emp.LegalEntityId, date, r.DailyPatternId, source, r.Reason, UserId));
-                    result.Created++;
-                }
-            }
-        }
+        await new TaDailyOverrideChunkWriter(_context).WriteAsync(days, source, UserId, result, ct);
 
-        try
-        {
-            await _context.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (TaDbErrors.IsDuplicateKey(ex))
-        {
-            // Người khác vừa đổi ca cho cùng nhân viên / ngày (unique EmployeeId + WorkDate).
-            return Fail<BulkUpsertTaDailyOverridesResult>("CONCURRENCY_CONFLICT", "Có ngày vừa được người khác đổi ca. Vui lòng tải lại và thử lại.");
-        }
-        return Result<BulkUpsertTaDailyOverridesResult>.Ok(result, $"Đã đổi ca: thêm {result.Created}, cập nhật {result.Updated} ngày.");
+        if (result.Chunks.All(chunk => !chunk.Saved))
+            // Người khác vừa đổi ca cho cùng nhân viên / ngày (unique EmployeeId + WorkDate) ở mọi lô: không có gì được lưu.
+            return Fail<BulkUpsertTaDailyOverridesResult>(TaDailyOverrideChunkWriter.ConflictCode, "Có ngày vừa được người khác đổi ca. Vui lòng tải lại và thử lại.");
+        var saved = $"Đã đổi ca: thêm {result.Created}, cập nhật {result.Updated} ngày.";
+        return Result<BulkUpsertTaDailyOverridesResult>.Ok(result, result.Failed == 0
+            ? saved
+            : $"{saved} {TaDailyOverrideChunkWriter.DescribeNotSaved(result)} Hãy tải lại rồi đổi ca lại cho các nhân viên này.");
     }
 
     public async Task<Result> UpdateDailyOverrideAsync(Guid id, UpdateTaDailyOverrideRequest r, CancellationToken ct = default)

@@ -12,11 +12,16 @@ import type {
 } from '../types';
 import { createTaErrorToast } from '../../shared';
 import { TA_SCHEDULE_FORM_ERROR_CODES } from '../constants';
+import { describeOverrideWrite, type TaOverrideWriteNotice } from '../utils/overrideWrite';
 
 export const TA_SCHEDULE_QUERY_KEY = ['ta-schedule'] as const;
 
 /** Toast lỗi của khu vực lịch làm việc: lỗi gắn được vào form gán lịch / đổi ca thì để form hiển thị. */
 const taErrorToast = createTaErrorToast(TA_SCHEDULE_FORM_ERROR_CODES);
+
+/** Ghi đổi ca theo lô: thành công, hoặc cảnh báo khi còn ngày chưa lưu. */
+const toastOverrideWrite = ({ tone, message, description }: TaOverrideWriteNotice) =>
+  tone === 'warning' ? toast.warning(message, { description }) : toast.success(message);
 
 export const useTaAssignments = (q: TaScheduleAssignmentQuery, enabled = true) =>
   useQuery({
@@ -91,7 +96,7 @@ export const useBulkUpsertTaOverrides = () => {
   return useMutation({
     mutationFn: (payload: BulkUpsertTaDailyOverridesRequest) => taScheduleService.bulkUpsertDailyOverrides(payload),
     onSuccess: (result) => {
-      toast.success(`Đã đổi ca: ${result?.created ?? 0} ngày tạo mới, ${result?.updated ?? 0} ngày cập nhật.`);
+      toastOverrideWrite(describeOverrideWrite('bulk', result));
     },
     onError: taErrorToast('Không thể đổi ca hàng loạt.'),
     onSettled: invalidate,
@@ -132,7 +137,7 @@ export const useCommitTaOverrideImport = () => {
   return useMutation({
     mutationFn: (file: File) => taScheduleService.commitOverrideImport(file),
     onSuccess: (result) => {
-      toast.success(`Đã nhập đổi ca: ${result?.created ?? 0} ngày thêm mới, ${result?.updated ?? 0} ngày ghi đè.`);
+      toastOverrideWrite(describeOverrideWrite('import', result));
       return invalidate();
     },
   });
