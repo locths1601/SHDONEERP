@@ -106,7 +106,7 @@ function SimTimeField({
         return (
           <div className="min-w-0">
             <div className="flex min-w-0 items-end gap-1.5">
-              <div className="w-28 min-w-0">
+              <div className="w-36 min-w-0">
                 <label htmlFor={id} className="sr-only">
                   {label}
                 </label>
@@ -115,12 +115,12 @@ function SimTimeField({
                   value={parts?.hhmm ?? ''}
                   onChange={(v) => field.onChange(v ? toMinutes(v, nextDay) : null)}
                   isClearable={false}
-                  size="sm"
+                  size="md"
                 />
               </div>
               <Button
                 type="button"
-                size="sm"
+                size="md"
                 variant={nextDay ? 'primary' : 'outline'}
                 aria-pressed={nextDay}
                 aria-label={nextDayLabel}
@@ -244,6 +244,15 @@ export const ShiftSimulationDrawer: React.FC<ShiftSimulationDrawerProps> = ({ is
 
   const leaveTypes = useMemo(() => sameScope(allLeaveTypes, watchedLe || null), [allLeaveTypes, watchedLe]);
   const leaveTypeOptions = useMemo(() => leaveTypes.map((t) => ({ value: t.id, label: `${t.code} — ${t.name}` })), [leaveTypes]);
+
+  // Đổi pháp nhân: dòng nghỉ có loại không dùng được ở pháp nhân mới thì bỏ loại (zod báo "Chọn loại nghỉ."), không gửi mã cũ.
+  useEffect(() => {
+    if (!allLeaveTypes.length) return;
+    const usable = new Set(leaveTypes.map((t) => t.id));
+    form.getValues('leaves').forEach((l, i) => {
+      if (l.leaveTypeId && !usable.has(l.leaveTypeId)) setValue(`leaves.${i}.leaveTypeId`, '');
+    });
+  }, [leaveTypes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = (values: SimulationFormValues) => {
     if (!shift) return;
@@ -617,6 +626,17 @@ export const ShiftSimulationDrawer: React.FC<ShiftSimulationDrawerProps> = ({ is
                         label={`Cách khai OT ${i + 1}`}
                         options={OT_MODE_OPTIONS}
                         className="w-32"
+                        onChanged={(mode) => {
+                          // Ô của cách khai còn lại bị ẩn: bỏ giá trị để zod / máy chủ không báo lỗi ở ô không thấy.
+                          if (mode === 'ByHour') {
+                            setValue(`ots.${i}.startMinute`, null);
+                            setValue(`ots.${i}.endMinute`, null);
+                          } else {
+                            setValue(`ots.${i}.beforeHours`, null);
+                            setValue(`ots.${i}.centerHours`, null);
+                            setValue(`ots.${i}.afterHours`, null);
+                          }
+                        }}
                       />
                       {row?.mode === 'ByHour' ? (
                         (['beforeHours', 'centerHours', 'afterHours'] as const).map((k) => (

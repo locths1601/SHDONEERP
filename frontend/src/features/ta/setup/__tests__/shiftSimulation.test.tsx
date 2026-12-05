@@ -333,3 +333,126 @@ describe('Giả lập ca', () => {
     expect(screen.queryByRole('button', { name: /^Sao chép / })).toBeNull();
   });
 });
+
+/** Final review (shift copy + simulation): D1–D3, M1, M2. */
+describe('Giả lập ca — sửa sau review', () => {
+  const leaveType = (id: string, code: string, legalEntityId: string | null) => ({
+    id,
+    legalEntityId,
+    code,
+    name: code,
+    isActive: true,
+    createdAtUtc: '2026-12-01T00:00:00Z',
+    rowVersionBase64: 'rv',
+    payType: 'Paid',
+    deductBalance: false,
+    debitsCompOff: false,
+    allowDay: true,
+    allowHalfDay: true,
+    allowHour: true,
+    requiresAttachment: false,
+    orderIndex: 0,
+  });
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    setUser([], true);
+    vi.spyOn(legalEntityService, 'getLookup').mockResolvedValue([
+      { id: 'le1', code: 'SHD', name: 'SHD Việt Nam', status: 'Active' },
+      { id: 'le2', code: 'EDU', name: 'SHD Giáo dục', status: 'Active' },
+    ] as any);
+    vi.spyOn(taSetupService, 'list').mockImplementation(async (catalog: TaCatalogKey) =>
+      (catalog === 'shifts'
+        ? [nightShift()]
+        : catalog === 'leave-types'
+          ? [leaveType('lt-le1', 'PHEP_LE1', 'le1'), leaveType('lt-shared', 'PHEP_CHUNG', null)]
+          : []) as any
+    );
+  });
+
+  const choose = async (selectId: string, option: string | RegExp) => {
+    fireEvent.click(document.getElementById(selectId) as HTMLElement);
+    fireEvent.mouseUp(await screen.findByRole('option', { name: option }));
+  };
+  const setTime = (inputId: string, hhmm: string) => {
+    const input = document.getElementById(inputId) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: hhmm } });
+    fireEvent.blur(input);
+  };
+
+  it('time_field_box_is_wide_and_every_control_in_a_row_is_md_30px', async () => {
+    vi.spyOn(taSetupService, 'simulateShift').mockResolvedValue(busyDay());
+    wrap();
+    await openSimulation();
+    const row = await screen.findByTestId('sim-punch-row-0');
+    const input = document.getElementById('ta-sim-punches-0-time') as HTMLInputElement;
+    // D1: ô giờ đủ rộng cho "HH:mm" (w-28 cắt thành "08:0").
+    expect(input.closest('.min-w-0.w-36, .w-36')).not.toBeNull();
+    // D2: ô giờ, nút "+1" và nút xoá cùng cỡ md (30px).
+    expect(input.parentElement).toHaveClass('h-[30px]');
+    expect(within(row).getByRole('button', { name: 'Lần chấm 1 thuộc ngày hôm sau' })).toHaveClass('h-[30px]');
+    expect(within(row).getByRole('button', { name: 'Xoá lần chấm 1' })).toHaveClass('h-[30px]');
+  });
+
+  it('metric_labels_wrap_instead_of_ellipsis_and_are_not_uppercase', async () => {
+    vi.spyOn(taSetupService, 'simulateShift').mockResolvedValue(busyDay());
+    wrap();
+    await openSimulation();
+    const label = within(await screen.findByTestId('sim-metric-card')).getByText('Công ghi nhận');
+    expect(label).not.toHaveClass('truncate');
+    expect(label).not.toHaveClass('uppercase');
+    expect(label).toHaveClass('line-clamp-2');
+    // Gợi ý vẫn ở tooltip.
+    expect(label.getAttribute('title')).toMatch(/Công bảng công ghi/);
+  });
+
+  it('ot_mode_switch_clears_the_hidden_mode_fields', async () => {
+    const simulate = vi.spyOn(taSetupService, 'simulateShift').mockResolvedValue(busyDay());
+    wrap();
+    await openSimulation();
+    await waitFor(() => expect(simulate).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm OT' }));
+    // Theo số giờ: nhập số giờ sai (> 24) rồi đổi về khoảng giờ — số giờ ẩn không được chặn "Tính lại".
+    await choose('ta-sim-ots-0-mode', 'Theo số giờ');
+    fireEvent.change(document.getElementById('ta-sim-ots-0-beforeHours') as HTMLInputElement, { target: { value: '30' } });
+    await choose('ta-sim-ots-0-mode', 'Khoảng giờ');
+    setTime('ta-sim-ots-0-start', '06:00');
+    setTime('ta-sim-ots-0-end', '07:00');
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+    await waitFor(() => expect(simulate).toHaveBeenCalledTimes(2));
+    expect(simulate.mock.calls[1][1].ots[0]).toMatchObject({ mode: 'TimeRange', startMinute: 360, endMinute: 420, beforeHours: null, centerHours: null, afterHours: null });
+
+    // Khoảng giờ → theo số giờ: giờ bắt đầu / kết thúc bị bỏ.
+    await choose('ta-sim-ots-0-mode', 'Theo số giờ');
+    fireEvent.change(document.getElementById('ta-sim-ots-0-afterHours') as HTMLInputElement, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+    await waitFor(() => expect(simulate).toHaveBeenCalledTimes(3));
+    expect(simulate.mock.calls[2][1].ots[0]).toMatchObject({ mode: 'ByHour', startMinute: null, endMinute: null, afterHours: 2 });
+  });
+
+  it('legal_entity_change_clears_out_of_scope_leave_type', async () => {
+    const simulate = vi.spyOn(taSetupService, 'simulateShift').mockResolvedValue(busyDay());
+    wrap();
+    await openSimulation();
+    await waitFor(() => expect(simulate).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm nghỉ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm nghỉ' }));
+    await choose('ta-sim-leaves-1-type', /PHEP_CHUNG/);
+    // Dòng 0 = loại riêng của le1, dòng 1 = loại dùng chung.
+    await choose('ta-sim-legal-entity', 'SHD Giáo dục');
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+
+    expect(await within(screen.getByTestId('sim-leave-row-0')).findByText('Chọn loại nghỉ.')).toBeInTheDocument();
+    expect(within(screen.getByTestId('sim-leave-row-1')).queryByText('Chọn loại nghỉ.')).toBeNull();
+    expect(simulate).toHaveBeenCalledTimes(1);
+
+    await choose('ta-sim-leaves-0-type', /PHEP_CHUNG/);
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại' }));
+    await waitFor(() => expect(simulate).toHaveBeenCalledTimes(2));
+    const body = simulate.mock.calls[1][1];
+    expect(body.legalEntityId).toBe('le2');
+    expect(body.leaves.map((l: { leaveTypeId: string }) => l.leaveTypeId)).toEqual(['lt-shared', 'lt-shared']);
+  });
+});
