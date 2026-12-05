@@ -1,29 +1,29 @@
-﻿# Migration ledger
+# Migration ledger
 
 Migration numbers are handed out by the coordinator so parallel lanes never collide. A ticket uses only the
 numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseName.sql`.
 
 | Number | Ticket | Purpose | Handed out | State |
 |---|---|---|---|---|
-| 0098â€“0103 | TA-0 / TA-1 | schema, permissions, read procedures, roster | â€” | applied to `ShdOneErpDb` by 2026-12-05, in `22e117b` |
+| 0098–0103 | TA-0 / TA-1 | schema, permissions, read procedures, roster | — | applied to `ShdOneErpDb` by 2026-12-05, in `22e117b` |
 | 0104 | T03 | `dbo.GuidList` table type | 2026-12-05 | merged `687c4de`; applied to `ShdOneErpDb` 2026-12-05 |
 | 0105 | T04 | attendance profiles (`sp_Ta_Log_Profile_GetPaged`) | 2026-12-05 | merged `1f7e704`; not yet applied to `ShdOneErpDb` |
-| 0106 | â€” | returned unused by T04; retired (gaps are harmless, and re-issuing a low number risks colliding with the migration lock) | 2026-12-05 | retired |
+| 0106 | — | returned unused by T04; retired (gaps are harmless, and re-issuing a low number risks colliding with the migration lock) | 2026-12-05 | retired |
 | 0107 | T10 | daily shift-change import (`TaScheduleImportPatternList`) | 2026-12-05 | merged `bb3a8ce`; not yet applied to `ShdOneErpDb` |
-| 0108â€“0109 | T11 | engine walking skeleton (orchestrator + phase procedures, timecard reads) | 2026-12-05 | merged `d648b7c`; not yet applied to `ShdOneErpDb` |
-| 0110â€“0111 | â€” | returned unused by T11; retired | 2026-12-05 | retired |
-| 0112â€“0113 | T19 | approval kernel + leave request | 2026-12-05 | merged `61bea01`; not yet applied to `ShdOneErpDb` |
-| 0114â€“0115 | â€” | returned unused by T19; retired | 2026-12-05 | retired |
-| 0116 | â€” | returned unused by T37 (merged without a migration); retired | 2026-12-05 | retired |
-| 0117â€“0118 | T05 | log list, manual add, void (incl. `Manual` log source; 2026-12-05 one-time grant of `hrm.employee.view` to groups holding `ta.log.view`/`ta.log.create`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
-| 0129â€“0130 | T06 | log import (Excel/CSV preview + commit) | 2026-12-05 | handed out |
+| 0108–0109 | T11 | engine walking skeleton (orchestrator + phase procedures, timecard reads) | 2026-12-05 | merged `d648b7c`; not yet applied to `ShdOneErpDb` |
+| 0110–0111 | — | returned unused by T11; retired | 2026-12-05 | retired |
+| 0112–0113 | T19 | approval kernel + leave request | 2026-12-05 | merged `61bea01`; not yet applied to `ShdOneErpDb` |
+| 0114–0115 | — | returned unused by T19; retired | 2026-12-05 | retired |
+| 0116 | — | returned unused by T37 (merged without a migration); retired | 2026-12-05 | retired |
+| 0117–0118 | T05 | log list, manual add, void (incl. `Manual` log source; 2026-12-05 one-time grant of `hrm.employee.view` to groups holding `ta.log.view`/`ta.log.create`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
+| 0129–0130 | T06 | log import (Excel/CSV preview + commit) | 2026-12-05 | handed out |
 | 0119 | T12 | engine: log windows, late/early, missing log | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0120 returned unused, retired) |
 | 0127 | T13 | engine: card-count modes, rounding, exemption | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0128 returned unused, retired) |
 | 0131 | T14 | engine: night minutes (`sp_Ta_Timecard_Calc_Night`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0132 returned unused, retired) |
-| 0133â€“0134 | T15 | engine: holiday and cÃ´ng lá»… | 2026-12-05 | handed out |
-| 0121â€“0122 | T16 | monthly timecard grid and day drawer | 2026-12-05 | handed out |
-| 0123â€“0124 | T21 | leave balance MVP | 2026-12-05 | handed out |
-| 0125â€“0126 | T22 | mission request | 2026-12-05 | handed out |
+| 0133–0134 | T15 | engine: holiday and công lễ | 2026-12-05 | handed out |
+| 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; not yet applied to `ShdOneErpDb` (0122 returned unused, retired) |
+| 0123–0124 | T21 | leave balance MVP | 2026-12-05 | handed out |
+| 0125–0126 | T22 | mission request | 2026-12-05 | handed out |
 
 Unused numbers of a range are returned here when the ticket merges.
 
