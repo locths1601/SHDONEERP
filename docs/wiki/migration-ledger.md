@@ -23,7 +23,7 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0133 | T15 | engine: holiday and công lễ (`Ta_TimecardDays.HolidayCardCount`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 | 0134 | T15 follow-up | timecard grid reads show `HolidayCardCount` (DayEffective, Day_GetList, Day_GetDetail) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 | 0135–0136 | T17 | background recalculation and run tracking; 0136 creates service user `svc-ta-calc` (no password, timecard view + manage) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
-| 0137–0138 | T30 | periods: list, create, transitions, reopen | 2026-12-05 | handed out |
+| 0137 | T30 | periods: list, create, transitions, reopen | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0138 returned unused, retired) |
 | 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; not yet applied to `ShdOneErpDb` (0122 returned unused, retired) |
 | 0123 | T21 | leave balance MVP | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0124 returned unused, retired) |
 | 0125–0126 | T22 | mission request | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
@@ -42,4 +42,6 @@ re-issue a returned number.
 | 0143–0144 | T20 | engine: leave phase + recalculation on decision | 2026-12-05 | handed out |
 | 0145–0146 | T18 | recalculate when logs change | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0147**.
+| 0147–0148 | T35 | unit approval of the period | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0149**.
