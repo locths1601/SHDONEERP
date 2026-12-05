@@ -60,6 +60,9 @@ this page records what was decided afterwards and where it was applied. Question
   calculated; inactive legal entities or ones without employees get no run; a missed 02:00 run is caught up the
   same day when the server starts.
 
+- **T09 (log export), applied 2026-12-05, see ticket 09 `## Result`** — at most 20,000 rows per export, refused
+  above with `EXPORT_TOO_LARGE` (never truncated); both dates required; fixed order employee code, log time.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

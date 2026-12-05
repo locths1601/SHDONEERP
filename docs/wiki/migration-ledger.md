@@ -58,7 +58,7 @@ re-issue a returned number.
 
 | 0161–0162 | T26 | comp-off ledger | 2026-12-05 | handed out |
 
-| 0163–0164 | T09 | log export | 2026-12-05 | handed out |
+| 0163 | T09 | log export | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0164 returned unused, retired) |
 
 | 0165–0166 | T33 | nightly calculation job | 2026-12-05 | both returned unused, retired |
 

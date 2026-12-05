@@ -70,6 +70,9 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   2 skipped, frontend 1323 passed; G17 holds with the real OT phase.
 - 2026-12-05 — T33 merged (no conflict): nightly run through T17's queue, no endpoint, no migration. The hosted
   loop inside a running API is unverified.
+- 2026-12-05 — T09 merged (no conflict): `TaLogsExportController`, `sp_Ta_Log_Export` (0163). No group is granted
+  `ta.log.export` by migration, and exports are not audited because nothing implements `IAuditLogService` in the
+  repo (environment gap, affects every export ticket incl. T36).
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
