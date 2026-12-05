@@ -70,6 +70,6 @@ re-issue a returned number.
 
 | 0173–0174 | T31 | period lock enforcement | 2026-12-05 | both returned unused, retired |
 
-| 0175 | T38 | TA hardening after review | 2026-12-05 | merged (0176 returned unused, retired) |
+| 0175 | T38 | TA hardening after review | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 (0176 returned unused, retired) |
 
 Next free number on 2026-12-05: **0177**.

@@ -133,6 +133,8 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — T38 merged in `4124d23`: all four review findings confirmed by failing tests and fixed. Left open:
   schedule-lane writes and the comp-off adjustment re-check the lock only before saving; a user can still void
   their own log; the unit inbox may show a unit to an HR member who is in it (deciding is refused).
+- 2026-12-05 — full check of `7fd0deb` (T38 merged): PASS, backend 2769 passed / 2 skipped, frontend 1443 passed.
+  Migration 0175 then applied to `ShdOneErpDb` and locked (150 in history).
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
