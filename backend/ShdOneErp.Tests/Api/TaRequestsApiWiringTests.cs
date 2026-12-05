@@ -35,6 +35,8 @@ public class TaRequestsApiWiringTests
         {
             ["GET"] = "Permission:ta.leave_request.view",
             ["GET {id:guid}"] = "Permission:ta.leave_request.view",
+            ["GET {id:guid}/attachments"] = "Permission:ta.leave_request.view",
+            ["GET {id:guid}/attachments/{documentId:guid}"] = "Permission:ta.leave_request.view",
             ["GET leave-type-options"] = "Permission:ta.leave_request.create",
             ["POST"] = "Permission:ta.leave_request.create",
             ["POST attachments"] = "Permission:ta.leave_request.create",
@@ -42,6 +44,45 @@ public class TaRequestsApiWiringTests
             ["POST {id:guid}/approve"] = "Permission:ta.leave_request.approve",
             ["POST {id:guid}/reject"] = "Permission:ta.leave_request.approve",
             ["POST {id:guid}/cancel"] = "Permission:ta.leave_request.approve",
+        });
+    }
+
+    [Fact]
+    public void HrMissionRequestEndpoints_EachDeclareThePermissionPolicyOfTheirAction()
+    {
+        typeof(TaMissionRequestsController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("api/v1/ta/mission-requests");
+        var policies = Actions(typeof(TaMissionRequestsController))
+            .ToDictionary(Endpoint, a => a.GetCustomAttributes<AuthorizeAttribute>().Select(x => x.Policy).SingleOrDefault());
+
+        policies.Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
+            ["GET"] = "Permission:ta.mission_request.view",
+            ["GET {id:guid}"] = "Permission:ta.mission_request.view",
+            ["GET {id:guid}/attachments"] = "Permission:ta.mission_request.view",
+            ["GET {id:guid}/attachments/{documentId:guid}"] = "Permission:ta.mission_request.view",
+            ["POST"] = "Permission:ta.mission_request.create",
+            ["POST attachments"] = "Permission:ta.mission_request.create",
+            ["POST {id:guid}/submit"] = "Permission:ta.mission_request.create",
+            ["POST {id:guid}/approve"] = "Permission:ta.mission_request.approve",
+            ["POST {id:guid}/reject"] = "Permission:ta.mission_request.approve",
+            ["POST {id:guid}/cancel"] = "Permission:ta.mission_request.approve",
+        });
+    }
+
+    [Fact]
+    public void SelfServiceEndpoints_CoverMissionsAndTheSharedRequestList()
+    {
+        Actions(typeof(MyTaRequestsController)).Select(Endpoint).Should().Contain(new[]
+        {
+            "GET requests",
+            "GET requests/{requestType}/{id:guid}/attachments",
+            "GET requests/{requestType}/{id:guid}/attachments/{documentId:guid}",
+            "GET mission-requests/{id:guid}",
+            "POST mission-requests",
+            "POST mission-requests/{id:guid}/submit",
+            "POST mission-requests/{id:guid}/cancel",
+            "POST approvals/mission-requests/{id:guid}/approve",
+            "POST approvals/mission-requests/{id:guid}/reject",
         });
     }
 

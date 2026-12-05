@@ -7,4 +7,5 @@ namespace ShdOneErp.Application.Common.Interfaces;
 public partial interface IShdOneErpDbContext
 {
     DbSet<TaLeaveRequest> TaLeaveRequests { get; }
+    DbSet<TaMissionRequest> TaMissionRequests { get; }
 }

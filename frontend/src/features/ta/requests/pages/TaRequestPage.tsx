@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CalendarOff, Plus, RefreshCw } from 'lucide-react';
 import { Button, Can, CustomSelect, DataGrid, DatePicker, FilterChip, InlineFilterChips, PageContainer, SearchInput } from '@/components/common';
 import { ALL_SCOPES, EmployeeSelect, formatDateVi, readServerSort, serverSortPatch, useEmployeeById, type ServerSortMap } from '../../shared';
+import { HrRequestTypeSelect } from '../components/HrRequestTypeSelect';
 import { LeaveRequestDetailDrawer } from '../components/LeaveRequestDetailDrawer';
 import { LeaveRequestFormDrawer } from '../components/LeaveRequestFormDrawer';
 import { leaveRequestColumns } from '../components/leaveColumns';
@@ -99,6 +100,7 @@ export const TaRequestPage: React.FC = () => {
         // Một hàng: tìm kiếm + bộ lọc + chip đang lọc cuộn ngang trong vùng trái; "Làm mới" ghim bên phải.
         toolbarExtraLeft={
           <>
+            <HrRequestTypeSelect current="Leave" />
             <div className="w-40 shrink-0 sm:w-44 xl:w-56">
               <SearchInput
                 value={searchTerm}

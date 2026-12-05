@@ -113,3 +113,91 @@ export interface AddTaManualLogRequest {
 export interface VoidTaAttendanceLogRequest {
   reason: string;
 }
+
+// ---------------------------------------------------------------- Nhập log từ tệp (T06)
+
+/** Kết quả của một dòng trong tệp log. Chỉ `Accepted` thành log; các kết quả khác bị bỏ qua, không làm hỏng cả tệp. */
+export type TaLogImportRowResult = 'Accepted' | 'Duplicate' | 'UnknownCode' | 'OutsideEmployment' | 'Invalid';
+
+export interface TaLogImportRow {
+  /** Số dòng trong tệp (dòng 1 là tiêu đề). */
+  rowNumber: number;
+  /** Mã trên máy chấm công đúng như trong tệp. */
+  attendanceCode: string;
+  /** Nội dung ô thời gian đúng như trong tệp. */
+  timeText: string;
+  /** Giờ địa phương tới phút, không kèm múi giờ; null khi không đọc được. Không đưa qua `new Date()`. */
+  logTime: string | null;
+  employeeId: string | null;
+  employeeCode: string | null;
+  employeeName: string | null;
+  result: TaLogImportRowResult;
+  /** Lý do bị bỏ qua; null với dòng được nhận. */
+  message: string | null;
+}
+
+export interface TaLogImportCounts {
+  totalRows: number;
+  acceptedRows: number;
+  duplicateRows: number;
+  unknownCodeRows: number;
+  outsideEmploymentRows: number;
+  invalidRows: number;
+  rejectedRows: number;
+}
+
+/** POST /ta/logs/import/preview — không ghi gì. */
+export interface TaLogImportPreview extends TaLogImportCounts {
+  fileName: string;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  employeeCount: number;
+  fromDate: string | null;
+  toDate: string | null;
+  canCommit: boolean;
+  rows: TaLogImportRow[];
+}
+
+/** POST /ta/logs/import/commit — một đợt nhập và số dòng đã thành log / bị bỏ qua. */
+export interface TaLogImportCommitResult extends TaLogImportCounts {
+  batchId: string;
+  employeeCount: number;
+  fromDate: string | null;
+  toDate: string | null;
+}
+
+/** Một dòng bị bỏ qua được lưu lại trong đợt nhập (`errorsJson`, tối đa 100 dòng mỗi đợt). */
+export interface TaLogImportBatchError {
+  row: number;
+  code: string;
+  time: string;
+  result: TaLogImportRowResult;
+  message: string | null;
+}
+
+/** Một dòng của tab "Lịch sử nhập" (GET /ta/logs/import/batches). */
+export interface TaLogImportBatchRow {
+  id: string;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  fileName: string;
+  totalRows: number;
+  acceptedRows: number;
+  rejectedRows: number;
+  status: 'Committed' | 'RolledBack';
+  /** JSON mảng `TaLogImportBatchError`; null khi không dòng nào bị bỏ qua. */
+  errorsJson: string | null;
+  createdByUserId: string;
+  createdByName: string | null;
+  createdAtUtc: string;
+}
+
+export type TaLogImportBatchSortBy = 'CreatedAtUtc' | 'FileName' | 'LegalEntityName' | 'TotalRows' | 'AcceptedRows' | 'RejectedRows';
+
+export interface TaLogImportBatchQuery {
+  legalEntityId?: string;
+  sortBy?: TaLogImportBatchSortBy;
+  sortOrder?: 'ASC' | 'DESC';
+  pageNumber: number;
+  pageSize: number;
+}

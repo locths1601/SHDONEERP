@@ -106,6 +106,8 @@ public record TaTimecardDayValues
     public decimal LeaveSocialInsuranceCardCount { get; init; }
     public decimal MissionCardCount { get; init; }
     public decimal AbsentCardCount { get; init; }
+    /// <summary>Công lễ (T15, migration 0133): công của ca trên ngày lễ có ca; đã gồm trong <see cref="RecognizedCardCount"/>.</summary>
+    public decimal HolidayCardCount { get; init; }
     public decimal RecognizedCardCount { get; init; }
 
     // Trạng thái
@@ -185,6 +187,7 @@ public class TaTimecardDay : BaseEntity
     public decimal LeaveSocialInsuranceCardCount { get; private set; }
     public decimal MissionCardCount { get; private set; }
     public decimal AbsentCardCount { get; private set; }
+    public decimal HolidayCardCount { get; private set; }
     public decimal RecognizedCardCount { get; private set; }
 
     // Trạng thái

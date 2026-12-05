@@ -27,13 +27,36 @@ public class TaRequestAttachmentService : ITaRequestAttachmentService
     private readonly ICurrentUser _currentUser;
     private readonly ITaApprovalKernel _kernel;
     private readonly IDocumentStorageService _storage;
+    private readonly ITaRequestAttachmentListReader _reader;
 
-    public TaRequestAttachmentService(IShdOneErpDbContext context, ICurrentUser currentUser, ITaApprovalKernel kernel, IDocumentStorageService storage)
+    public TaRequestAttachmentService(IShdOneErpDbContext context, ICurrentUser currentUser, ITaApprovalKernel kernel, IDocumentStorageService storage,
+        ITaRequestAttachmentListReader reader)
     {
         _context = context;
         _currentUser = currentUser;
         _kernel = kernel;
         _storage = storage;
+        _reader = reader;
+    }
+
+    public Task<IReadOnlyList<TaRequestAttachmentFileDto>> ListAsync(TaRequestTypeDescriptor type, Guid requestId, TaRequestActor actor, CancellationToken ct = default)
+        => _reader.GetListAsync(type.Code, requestId, actor, ct);
+
+    public async Task<Result<DownloadedFile>> OpenAsync(TaRequestTypeDescriptor type, Guid requestId, Guid documentId, TaRequestActor actor, CancellationToken ct = default)
+    {
+        // Danh sách đã lọc theo quyền xem đơn: tệp không nằm trong đó = không thuộc đơn này hoặc người gọi không xem được đơn.
+        var file = (await _reader.GetListAsync(type.Code, requestId, actor, ct)).FirstOrDefault(f => f.DocumentId == documentId);
+        if (file == null) return Result<DownloadedFile>.Fail("NOT_FOUND", "Không tìm thấy tệp đính kèm.");
+
+        var stream = await _storage.GetDocumentStreamForModuleAsync(documentId, DocumentType, ct);
+        return stream == null
+            ? Result<DownloadedFile>.Fail("NOT_FOUND", "Tệp đính kèm không còn trong kho lưu trữ.")
+            : Result<DownloadedFile>.Ok(new DownloadedFile
+            {
+                Content = stream,
+                FileName = file.FileName,
+                ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType
+            });
     }
 
     public async Task<Result<TaRequestAttachmentDto>> UploadAsync(TaRequestTypeDescriptor type, TaRequestActor actor, Guid? employeeId, IUploadedFile file, CancellationToken ct = default)

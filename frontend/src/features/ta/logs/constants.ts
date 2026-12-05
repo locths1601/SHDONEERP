@@ -1,4 +1,4 @@
-import type { TaLogSource, TaLogStatus } from './types';
+import type { TaLogImportRowResult, TaLogSource, TaLogStatus } from './types';
 
 export const TA_LOG_VIEW_PERMISSION = 'ta.log.view';
 
@@ -34,3 +34,21 @@ export const LOG_STATUS_LABELS: Record<TaLogStatus, string> = {
 
 /** Độ dài tối đa của lý do hủy log (cột `VoidReason`). */
 export const VOID_REASON_MAX_LENGTH = 500;
+
+// ---------------------------------------------------------------- Nhập log từ tệp (T06)
+
+/** Quyền nhập log từ tệp — độc lập với xem / thêm / hủy log (rule 40). */
+export const TA_LOG_IMPORT_PERMISSION = 'ta.log.import';
+
+export const LOG_IMPORT_ACCEPT = '.xlsx,.csv';
+export const LOG_IMPORT_TEMPLATE_NAME = 'Mau_nhap_log_cham_cong.xlsx';
+/** Giới hạn của một tệp (máy chủ kiểm: `TaLogsImportService.MaxRows`, 5 MB). */
+export const LOG_IMPORT_MAX_ROWS = 10000;
+
+export const LOG_IMPORT_RESULT_LABELS: Record<TaLogImportRowResult, string> = {
+  Accepted: 'Nhận',
+  Duplicate: 'Trùng log',
+  UnknownCode: 'Mã lạ',
+  OutsideEmployment: 'Ngoài thời gian làm việc',
+  Invalid: 'Sai dữ liệu',
+};
