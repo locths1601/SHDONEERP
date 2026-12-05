@@ -76,7 +76,7 @@ const TransitionMatrix: React.FC<MatrixProps> = ({ stages, transitions, readOnly
                           —
                         </span>
                       ) : (
-                        <label className="w-8 h-7 inline-flex items-center justify-center cursor-pointer" title={implicit ? 'Luôn được phép (chuyển sang Thất bại)' : `${from.name} → ${to.name}`}>
+                        <label className="w-6 h-[23px] inline-flex items-center justify-center cursor-pointer" title={implicit ? 'Luôn được phép (chuyển sang Thất bại)' : `${from.name} → ${to.name}`}>
                           <input
                             type="checkbox"
                             className="h-3.5 w-3.5 accent-blue-600 disabled:opacity-60"
@@ -119,7 +119,7 @@ export const PipelineTransitionPanel: React.FC<PanelProps> = ({ transitionMode, 
             onClick={() => setExpanded(true)}
             aria-label="Mở rộng ma trận"
             title="Mở rộng ma trận"
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>

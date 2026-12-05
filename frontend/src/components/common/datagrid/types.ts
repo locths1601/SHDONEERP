@@ -200,6 +200,12 @@ export interface DataGridProps<T = any> {
   defaultRowHeight?: RowHeightMode;
   onRowHeightChange?: (height: RowHeightMode) => void;
   className?: string;
+  /**
+   * Lưới là khung chính của trang danh sách: tự đo chỗ còn lại của màn hình và đặt
+   * max-height cho khớp (`useViewportFitHeight`). Dùng thay cho `max-h-[calc(100dvh-…)]`
+   * đoán tay — Rule 25 mục 4.
+   */
+  fitViewport?: boolean;
 
   // Selection
   selectable?: boolean;
@@ -258,6 +264,8 @@ export interface DataGridProps<T = any> {
   defaultConditionalRules?: ConditionalColorRule[];
   onConditionalRulesChange?: (rules: ConditionalColorRule[]) => void;
   enableConditionalFormatting?: boolean; // default true
+  /** Nút "Bộ lọc dữ liệu nâng cao" trên toolbar. Mặc định tắt: màn nghiệp vụ lọc bằng bộ lọc riêng của trang. */
+  enableAdvancedFilter?: boolean; // default false
   gridStorageKey?: string; // key for auto-saving conditional rules in localStorage
   rowHighlight?: (row: T) => {
     className?: string;

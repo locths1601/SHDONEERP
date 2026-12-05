@@ -125,6 +125,10 @@ public static class DependencyInjection
         services.AddScoped<ShdOneErp.Application.Modules.AdmissionVisa.Interfaces.IStudentApplicationReadService, ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices.StudentApplicationReadService>();
         services.AddScoped<ShdOneErp.Application.Modules.AdmissionVisa.Interfaces.IChecklistWriteService, ShdOneErp.Application.Modules.AdmissionVisa.Services.ChecklistWriteService>();
         services.AddScoped<ShdOneErp.Application.Modules.AdmissionVisa.Interfaces.IChecklistReadService, ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices.ChecklistReadService>();
+        // PO-3 (06/12/2026): hồ sơ visa
+        services.AddScoped<ShdOneErp.Application.Modules.AdmissionVisa.Interfaces.IVisaCaseWriteService, ShdOneErp.Application.Modules.AdmissionVisa.Services.VisaCaseWriteService>();
+        services.AddScoped<ShdOneErp.Application.Modules.AdmissionVisa.Interfaces.IVisaCaseReadService, ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices.VisaCaseReadService>();
+        services.AddScoped<ShdOneErp.Application.Modules.StudentDirectory.Interfaces.IStudentVisaOutcomeSync, ShdOneErp.Application.Modules.StudentDirectory.Services.StudentVisaOutcomeSync>();
 
         // 8. Document Storage Service
         services.AddScoped<IDocumentStorageService, ShdOneErp.Infrastructure.Services.DocumentStorage.LocalFileSystemDocumentStorageService>();

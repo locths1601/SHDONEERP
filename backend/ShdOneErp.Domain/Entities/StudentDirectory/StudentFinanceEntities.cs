@@ -84,10 +84,6 @@ public class StudentSponsorshipFile : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>Đã xác định nguồn tài chính bảo lãnh: có người bảo lãnh và nguồn thu nhập/nghề nghiệp.</summary>
-    public static bool IsSponsorIdentified(bool hasSponsor, string? incomeSource) =>
-        hasSponsor && !string.IsNullOrWhiteSpace(incomeSource);
-
     private static string? Clean(string? value, int max, string label)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;

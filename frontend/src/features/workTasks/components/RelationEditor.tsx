@@ -120,7 +120,7 @@ export const RelationEditor: React.FC<RelationEditorProps> = ({ value, onChange,
           ) : (
             <div className="flex gap-2">
               <input
-                className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                className="flex-1 min-w-0 h-[30px] px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px]"
                 placeholder={entityType === 'PROJECT' ? 'Tên dự án' : 'Tên đầu mối / liên hệ'}
                 aria-label="Tên đầu mối"
                 value={freeName}
@@ -128,7 +128,7 @@ export const RelationEditor: React.FC<RelationEditorProps> = ({ value, onChange,
                 onChange={(e) => setFreeName(e.target.value)}
               />
               <input
-                className="w-28 sm:w-36 h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                className="w-28 sm:w-36 h-[30px] px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px]"
                 placeholder={entityType === 'PROJECT' ? 'Mã dự án' : 'SĐT / mã'}
                 aria-label="Mã tham chiếu"
                 value={freeCode}

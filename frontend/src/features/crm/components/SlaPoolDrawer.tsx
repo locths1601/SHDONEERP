@@ -34,7 +34,7 @@ const IconBtn: React.FC<{ label: string; onClick: () => void; disabled?: boolean
     onClick={onClick}
     disabled={disabled}
     className={cn(
-      'inline-flex items-center justify-center h-7 w-7 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
+      'inline-flex items-center justify-center h-[23px] w-[23px] rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
       danger ? 'hover:text-rose-600' : 'hover:text-slate-800 dark:hover:text-slate-100'
     )}
   >

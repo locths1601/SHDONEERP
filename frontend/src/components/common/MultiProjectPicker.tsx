@@ -206,7 +206,7 @@ export function MultiProjectPicker({
                 ? 'border-primary ring-2 ring-primary/10 bg-background'
                 : 'border-border/70 hover:border-primary/50 bg-background/90 hover:bg-background',
               disabled && 'opacity-50 cursor-not-allowed',
-              selectedProjects.length > 0 ? 'h-6 text-[10px]' : 'h-[27px] text-[11px]'
+              selectedProjects.length > 0 ? 'h-[26px] text-[11px]' : 'h-[30px] text-xs'
             )}
           >
             <div className="flex items-center gap-2 min-w-0 text-muted-foreground">

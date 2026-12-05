@@ -39,6 +39,7 @@ import {
   seniority,
   type RowAlertKind,
 } from './employeeListColumns';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 const CARD_SORT_FIELDS: SelectOption[] = [
   { value: 'CreatedAtUtc', label: 'Mới tiếp nhận' },
@@ -98,7 +99,7 @@ export const EmployeeCardToolbarControls: React.FC<EmployeeCardToolbarControlsPr
     <>
       {selectable && selectableItems.length > 0 && (
         <label
-          className="inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="inline-flex h-[26px] shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
           title={`Chọn tất cả ${selectableItems.length} nhân sự trên trang này`}
         >
           <Checkbox
@@ -164,6 +165,8 @@ export const EmployeeCardProfileGrid: React.FC<EmployeeCardProfileGridProps> = (
   onTerminate,
   onDelete,
 }) => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 210, shortMinHeight: 175 });
   const navigate = useNavigate();
   const selectedSet = new Set(selectedIds);
 
@@ -176,12 +179,9 @@ export const EmployeeCardProfileGrid: React.FC<EmployeeCardProfileGridProps> = (
     <div className="flex flex-col">
       {/* Vùng cuộn lưới thẻ — khớp chiều cao với bảng để giữ phân trang cố định */}
       <div
-        className={cn(
-          'overflow-y-auto bg-slate-50/40 p-3.5 dark:bg-slate-950/40',
-          selectedIds.length > 0
-            ? 'min-h-[195px] max-h-[calc(100dvh-363px)] sm:max-h-[calc(100dvh-333px)] lg:max-h-[calc(100dvh-313px)] short:min-h-[175px] short:max-h-[calc(100dvh-313px)] short:lg:max-h-[calc(100dvh-278px)]'
-            : 'min-h-[210px] max-h-[calc(100dvh-328px)] sm:max-h-[calc(100dvh-298px)] lg:max-h-[calc(100dvh-278px)] short:min-h-[190px] short:max-h-[calc(100dvh-273px)] short:lg:max-h-[calc(100dvh-236px)]'
-        )}
+        ref={viewportFit.ref}
+        style={viewportFit.style}
+        className="overflow-y-auto bg-slate-50/40 p-3.5 dark:bg-slate-950/40 min-h-[195px] short:min-h-[175px]"
       >
         {isLoading && items.length === 0 ? (
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">

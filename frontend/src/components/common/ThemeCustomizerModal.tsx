@@ -82,7 +82,7 @@ function ColorPickerField({
           <button
             type="button"
             title={`${label}: ${hint}`}
-            className="w-full h-8 px-2 rounded-md border border-border bg-card hover:border-foreground/30 transition-colors flex items-center gap-2 text-xs shadow-2xs cursor-pointer"
+            className="w-full h-[26px] px-2 rounded-md border border-border bg-card hover:border-foreground/30 transition-colors flex items-center gap-2 text-xs shadow-2xs cursor-pointer"
           >
             <span
               className="h-4 w-4 rounded-sm border border-black/15 dark:border-white/20 shrink-0 shadow-2xs"
@@ -107,7 +107,7 @@ function ColorPickerField({
               className="w-7 h-7 rounded-md border border-border shrink-0"
               style={{ backgroundColor: color }}
             />
-            <div className="flex-1 flex items-center h-7 border border-border rounded-md px-2 bg-muted/40 focus-within:ring-1 focus-within:ring-ring">
+            <div className="flex-1 flex items-center h-[23px] border border-border rounded-md px-2 bg-muted/40 focus-within:ring-1 focus-within:ring-ring">
               <span className="text-muted-foreground text-xs font-mono mr-1">#</span>
               <input
                 type="text"
@@ -493,7 +493,7 @@ export function ThemeCustomizerModal({
                   aria-checked={active}
                   onClick={() => setPreviewModePreference(opt.value)}
                   className={cn(
-                    'inline-flex items-center gap-1.5 px-2.5 h-7 rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap',
+                    'inline-flex items-center gap-1.5 px-2.5 h-[23px] rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap',
                     active
                       ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
                       : 'text-muted-foreground hover:text-foreground',
@@ -519,7 +519,7 @@ export function ThemeCustomizerModal({
                   type="button"
                   onClick={() => setPreviewModePreference(opt.value)}
                   className={cn(
-                    'flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-md text-[11px] font-medium transition-all cursor-pointer',
+                    'flex-1 inline-flex items-center justify-center gap-1 h-[23px] rounded-md text-xs font-medium transition-all cursor-pointer',
                     active
                       ? 'bg-card text-foreground shadow-2xs ring-1 ring-border'
                       : 'text-muted-foreground',
@@ -551,7 +551,7 @@ export function ThemeCustomizerModal({
                 type="button"
                 onClick={() => setActiveTab('presets')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-3 h-7 rounded-md text-xs font-semibold transition-all cursor-pointer',
+                  'inline-flex items-center gap-1.5 px-3 h-[23px] rounded-md text-xs font-semibold transition-all cursor-pointer',
                   activeTab === 'presets'
                     ? 'bg-card text-primary shadow-2xs ring-1 ring-border'
                     : 'text-muted-foreground hover:text-foreground',
@@ -564,7 +564,7 @@ export function ThemeCustomizerModal({
                 type="button"
                 onClick={() => setActiveTab('custom')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-3 h-7 rounded-md text-xs font-semibold transition-all cursor-pointer',
+                  'inline-flex items-center gap-1.5 px-3 h-[23px] rounded-md text-xs font-semibold transition-all cursor-pointer',
                   activeTab === 'custom'
                     ? 'bg-card text-primary shadow-2xs ring-1 ring-border'
                     : 'text-muted-foreground hover:text-foreground',
@@ -579,7 +579,7 @@ export function ThemeCustomizerModal({
               <button
                 type="button"
                 onClick={handleCopyConfig}
-                className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 h-[23px] px-2 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                 title="Sao chép cấu hình JSON hiện tại"
               >
                 <Copy className="w-3 h-3" />
@@ -588,7 +588,7 @@ export function ThemeCustomizerModal({
               <button
                 type="button"
                 onClick={() => setShowImportBox((v) => !v)}
-                className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 h-[23px] px-2 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                 title="Nhập cấu hình JSON từ đồng nghiệp"
               >
                 <Upload className="w-3 h-3" />
@@ -636,7 +636,7 @@ export function ThemeCustomizerModal({
                       type="button"
                       onClick={() => setCategory(cat)}
                       className={cn(
-                        'px-2.5 h-7 rounded-full text-xs font-medium border transition-colors shrink-0 cursor-pointer',
+                        'px-2.5 h-[23px] rounded-full text-xs font-medium border transition-colors shrink-0 cursor-pointer',
                         active
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-muted/60',

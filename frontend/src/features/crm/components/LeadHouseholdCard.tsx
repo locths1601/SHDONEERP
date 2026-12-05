@@ -133,7 +133,7 @@ const PersonCard: React.FC<{
               <IconButton size="xs" icon={Copy} label="Sao chép số điện thoại" onClick={() => void copyText(dial)} />
               <a
                 href={`tel:${dial}`}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="inline-flex h-[23px] w-[23px] items-center justify-center rounded-md text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 title="Gọi"
                 aria-label={`Gọi ${participantDisplayName(p)}`}
               >

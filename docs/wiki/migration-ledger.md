@@ -72,8 +72,10 @@ re-issue a returned number.
 
 | 0175 | T38 | TA hardening after review | 2026-12-05 | merged; applied to `ShdOneErpDb` 2026-12-05 (0176 returned unused, retired) |
 
-| 0177 | S1 | engine source tables (shift simulation, plan 2026-12-06) | 2026-12-06 | merged into `feature/ta-core` (`aa8d2a4`); not applied to `ShdOneErpDb` |
+| 0177 | S1 | engine source tables (shift simulation, plan 2026-12-06) | 2026-12-06 | merged into `feature/ta-core` (`aa8d2a4`); applied to `ShdOneErpDb` 2026-12-06 (by the PO-3 run of `run-migrations.ps1`) |
 
-| 0178 | S2 | `sp_Ta_Timecard_Simulate` | 2026-12-06 | merged into `feature/ta-core` (`517b348`); not applied to `ShdOneErpDb` |
+| 0178 | S2 | `sp_Ta_Timecard_Simulate` | 2026-12-06 | merged into `feature/ta-core` (`517b348`); applied to `ShdOneErpDb` 2026-12-06 (by the PO-3 run of `run-migrations.ps1`) |
 
-Next free number on 2026-12-06: **0179**.
+| 0179 | PO-3 (student dossier) | Visa Case: `Adm_VisaCases`, `Adm_VisaAttempts`, `sp_Admission_VisaCase_GetByApplicationId`, quyền `admission.visa.*` | 2026-12-06 | working tree, not committed; applied to `ShdOneErpDb` 2026-12-06 |
+
+Next free number on 2026-12-06: **0180**.

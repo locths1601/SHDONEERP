@@ -142,14 +142,14 @@ export const WorkloadPage: React.FC = () => {
       // QUY TẮC 2 HÀNG: số liệu tổng nằm cùng dòng tiêu đề (cuộn ngang khi hẹp) thay vì 1 hàng riêng.
       headerMeta={<StatStrip items={stats} />}
       actions={
-        <div className="flex items-center h-9 short:h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <button type="button" className="px-2 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Tuần trước" onClick={() => setWeekStart(addDays(weekStart, -7))}>
+        <div className="flex items-center h-[30px] short:h-[26px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <button type="button" className="px-1.5 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Tuần trước" onClick={() => setWeekStart(addDays(weekStart, -7))}>
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button type="button" className="px-1 text-xs font-medium whitespace-nowrap" onClick={() => setWeekStart(mondayOf(todayIso()))} title="Về tuần này">
             {isThisWeek ? 'Tuần này' : `${formatDateOnly(weekStart).slice(0, 5)} – ${formatDateOnly(weekEnd).slice(0, 5)}`}
           </button>
-          <button type="button" className="px-2 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Tuần sau" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+          <button type="button" className="px-1.5 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Tuần sau" onClick={() => setWeekStart(addDays(weekStart, 7))}>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -163,7 +163,7 @@ export const WorkloadPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm nhân sự…"
             aria-label="Tìm nhân sự"
-            className="w-full h-[27px] short:h-6 pl-8 pr-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
+            className="w-full h-[30px] short:h-6 pl-8 pr-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
           />
         </div>
         <div className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

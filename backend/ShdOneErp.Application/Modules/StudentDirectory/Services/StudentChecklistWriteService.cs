@@ -497,8 +497,9 @@ public class StudentChecklistWriteService : IStudentChecklistWriteService
         var scopeError = await EnsureStudentScopeAsync(checklist.PartyId, cancellationToken);
         if (scopeError is not null) return scopeError;
 
-        // Tái sử dụng luồng tải tài liệu học viên: kiểm tra định dạng/chữ ký tệp, lưu trữ, liên kết, nhật ký.
-        var upload = await _studentWriteService.UploadDocumentsAsync(checklist.PartyId, new[] { file }, cancellationToken);
+        // Tái sử dụng luồng tải tài liệu học viên (kiểm tra định dạng/chữ ký tệp, lưu trữ, liên kết, nhật ký),
+        // nhận thêm ảnh JPG/PNG cho bản scan (chủ sản phẩm 05/12/2026).
+        var upload = await _studentWriteService.UploadChecklistScanAsync(checklist.PartyId, file, cancellationToken);
         if (!upload.Success || upload.Data is null || upload.Data.Count == 0)
             return Result<Guid>.Fail(upload.ErrorCode ?? "INVALID_FILE", upload.Message ?? "Không tải được tệp.");
 
@@ -539,23 +540,8 @@ public class StudentChecklistWriteService : IStudentChecklistWriteService
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
-        // G06 (SHD-KR-HS-01): không chuyển TIẾN sang "Nộp trường" trở đi khi chưa xác định nguồn tài chính bảo lãnh.
-        var isForward = !fromOrder.HasValue || target.Value.Order > fromOrder.Value;
-        if (isForward)
-        {
-            var gateOrder = await _context.MasterDataItems
-                .Where(i => i.Code == SponsorGateMilestoneCode && i.Catalog != null && i.Catalog.Code == MilestoneCatalogCode)
-                .Select(i => (int?)i.DisplayOrder)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (gateOrder.HasValue && target.Value.Order >= gateOrder.Value
-                && !await IsSchoolSponsorIdentifiedAsync(partyId, cancellationToken))
-            {
-                return Result<Guid>.Fail("SPONSOR_NOT_IDENTIFIED",
-                    "Chưa xác định nguồn tài chính bảo lãnh cho hồ sơ trường (người bảo lãnh và nguồn thu nhập/nghề nghiệp). " +
-                    "Vui lòng cập nhật mục Tài chính bảo lãnh trước khi chuyển sang giai đoạn nộp trường.");
-            }
-        }
-
+        // Chuyển mốc tự do: cổng G06 (phải có tài chính bảo lãnh trước mốc "Nộp trường") đã gỡ theo quyết định
+        // chủ sản phẩm ngày 05/12/2026. fromOrder chỉ còn dùng để đánh dấu lần lùi mốc trong lịch sử.
         try
         {
             var history = profile.ChangeDossierMilestone(target.Value.Id, target.Value.Order, fromOrder, note, _currentUser.UserId);
@@ -571,25 +557,6 @@ public class StudentChecklistWriteService : IStudentChecklistWriteService
         {
             return ConcurrencyConflict();
         }
-    }
-
-    /// <summary>Mốc bắt đầu yêu cầu đã xác định nguồn tài chính bảo lãnh (G06).</summary>
-    public const string SponsorGateMilestoneCode = "NOP_TRUONG";
-
-    private async Task<bool> IsSchoolSponsorIdentifiedAsync(Guid partyId, CancellationToken cancellationToken)
-    {
-        var row = await (
-            from sf in _context.StudentSponsorshipFiles
-            where sf.PartyId == partyId && !sf.IsDeleted && sf.Purpose == StudentSponsorshipFile.PurposeSchool
-            join fm in _context.StudentFamilyMembers.Where(f => !f.IsDeleted) on sf.SponsorFamilyMemberId equals fm.Id into fmj
-            from fm in fmj.DefaultIfEmpty()
-            select new
-            {
-                HasSponsor = fm != null || (sf.SponsorName != null && sf.SponsorName != ""),
-                IncomeSource = sf.IncomeSource ?? (fm != null ? fm.Occupation : null)
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-        return row is not null && StudentSponsorshipFile.IsSponsorIdentified(row.HasSponsor, row.IncomeSource);
     }
 
     private async Task<(Guid Id, string Name, int Order)?> FindCatalogItemAsync(Guid itemId, string catalogCode, CancellationToken cancellationToken)

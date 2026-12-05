@@ -168,7 +168,7 @@ const Panel: React.FC<{
 const PanelLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
   <Link
     to={to}
-    className="inline-flex h-[21px] shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-foreground/80 hover:bg-primary-soft hover:text-primary"
+    className="inline-flex h-[23px] shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-foreground/80 hover:bg-primary-soft hover:text-primary"
   >
     {children}
     <ArrowRight className="w-3.5 h-3.5" />
@@ -1251,7 +1251,7 @@ export const DashboardPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowAllMilestones((v) => !v)}
-                        className="mt-1 inline-flex h-[21px] items-center text-[11px] font-medium text-foreground/80 underline-offset-2 hover:text-primary hover:underline"
+                        className="mt-1 inline-flex h-[23px] items-center text-xs font-medium text-foreground/80 underline-offset-2 hover:text-primary hover:underline"
                       >
                         {showAllMilestones
                           ? 'Ẩn các mốc chưa có học viên'

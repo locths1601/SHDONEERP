@@ -140,7 +140,7 @@ export const AsOfDatePage: React.FC = () => {
         size="icon"
         onClick={() => refetch()}
         disabled={isFetching}
-        className="h-8 w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="h-[26px] w-[26px] text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         title="Làm mới dữ liệu"
         aria-label="Làm mới dữ liệu"
       >

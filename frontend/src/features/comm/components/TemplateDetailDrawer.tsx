@@ -68,7 +68,7 @@ const VersionRow: React.FC<{ v: CommTemplateVersionDto; isCurrent: boolean; sele
         type="button"
         onClick={onView}
         aria-pressed={selected}
-        className="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs text-blue-700 dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-sky-950/40 shrink-0"
+        className="ml-auto inline-flex items-center gap-1 h-[23px] px-2 rounded-md text-xs text-blue-700 dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-sky-950/40 shrink-0"
       >
         <Eye className="w-3.5 h-3.5" /> {selected ? 'Đang xem' : 'Xem'}
       </button>

@@ -337,7 +337,7 @@ export const CatalogItemsView: React.FC<CatalogItemsViewProps> = ({ catalog, onB
             data-onboarding-id="catalog-items-step-help-btn"
             title="Hướng dẫn bước này"
             aria-label="Hướng dẫn bước này"
-            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex items-center gap-1 h-[26px] px-2.5 rounded-md text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
             <span className="hidden 2xl:inline">Hướng dẫn bước này</span>

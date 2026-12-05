@@ -260,7 +260,7 @@ export const HolidaysEditor: React.FC<{ holidays: BusinessCalendarHolidayDto[]; 
                 placeholder="Giỗ Tổ Hùng Vương"
               />
             </div>
-            <label className="flex items-center gap-2 h-8 text-xs text-slate-700 dark:text-slate-200 cursor-pointer shrink-0">
+            <label className="flex items-center gap-2 h-[26px] text-xs text-slate-700 dark:text-slate-200 cursor-pointer shrink-0">
               <Switch checked={draft.isWorkingDay} onCheckedChange={(v) => setDraft((d) => ({ ...d, isWorkingDay: v }))} aria-label="Ngày làm bù" />
               Làm bù
             </label>
@@ -446,7 +446,7 @@ export const CalendarPreviewBox: React.FC<{ calendarId: string | null; timeZoneI
                   type="button"
                   onClick={() => setMinutes(String(p.minutes))}
                   className={cn(
-                    'h-7 px-2 rounded-md border text-[11px] whitespace-nowrap cursor-pointer shrink-0',
+                    'h-[23px] px-2 rounded-md border text-xs whitespace-nowrap cursor-pointer shrink-0',
                     Number(minutes) === p.minutes
                       ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-sky-300'
                       : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'

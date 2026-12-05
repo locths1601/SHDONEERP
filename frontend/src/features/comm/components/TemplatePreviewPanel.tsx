@@ -63,7 +63,7 @@ export const TemplatePreviewPanel: React.FC<Props> = ({ templateId, channel, mes
         {stale && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400 shrink-0" aria-label="Đang cập nhật" />}
       </div>
       <div className="flex items-center gap-1.5 min-w-0">
-        <div role="radiogroup" aria-label="Nguồn dữ liệu xem trước" className="inline-flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0 bg-white dark:bg-slate-900">
+        <div role="radiogroup" aria-label="Nguồn dữ liệu xem trước" className="inline-flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0 bg-white dark:bg-slate-900">
           {(['Sample', 'Lead'] as const).map((s) => (
             <button
               key={s}

@@ -19,11 +19,13 @@ public class TaSetupController : ApiControllerBase
 
     private readonly ITaSetupReadService _read;
     private readonly ITaSetupWriteService _write;
+    private readonly ITaShiftSimulationService _simulation;
 
-    public TaSetupController(ITaSetupReadService read, ITaSetupWriteService write)
+    public TaSetupController(ITaSetupReadService read, ITaSetupWriteService write, ITaShiftSimulationService simulation)
     {
         _read = read;
         _write = write;
+        _simulation = simulation;
     }
 
     // ---------------------------------------------------------------- Đọc
@@ -152,6 +154,18 @@ public class TaSetupController : ApiControllerBase
     [Authorize(Policy = ManagePolicy)]
     public async Task<IActionResult> SaveLegalEntitySetting(Guid legalEntityId, [FromBody] SaveTaLegalEntitySettingRequest r, CancellationToken ct)
         => FromResult(await _write.SaveLegalEntitySettingAsync(legalEntityId, r, ct));
+
+    // ---------------------------------------------------------------- Giả lập (chỉ đọc: POST vì đầu vào là một bộ lần chấm + đơn)
+
+    [HttpPost(TaSetupKeys.Shifts + "/{id:guid}/simulate")]
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> SimulateShift(Guid id, [FromBody] TaShiftSimulationRequest r, CancellationToken ct)
+    {
+        var result = await _simulation.SimulateAsync(id, r, ct);
+        return result.ErrorCode == TaShiftSimulation.NotFound
+            ? ApiError(result.ErrorCode, result.Message ?? "Không giả lập được.", StatusCodes.Status404NotFound)
+            : FromResult(result);
+    }
 
     // ---------------------------------------------------------------- Trạng thái
 

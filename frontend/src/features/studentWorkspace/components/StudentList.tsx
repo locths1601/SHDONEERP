@@ -326,7 +326,7 @@ export const StudentList: React.FC<StudentListProps> = ({ onCreateClick }) => {
       <div
         role="tablist"
         aria-label="Lọc nhanh trạng thái hồ sơ"
-        className="hidden md:inline-flex h-8 items-center p-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/80 shrink-0"
+        className="hidden md:inline-flex h-[26px] items-center p-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/80 shrink-0"
       >
         {statusOptions.map((opt) => {
           const active = statusFilter === opt.value;

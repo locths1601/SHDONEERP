@@ -155,7 +155,7 @@ export const HrmTodayPage: React.FC = () => {
                   role="radio"
                   aria-checked={activeGroup === c.id}
                   onClick={() => setActiveGroup(c.id)}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition cursor-pointer ${
+                  className={`inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition cursor-pointer ${
                     activeGroup === c.id
                       ? 'border-blue-600 bg-blue-600 text-white dark:border-sky-500 dark:bg-sky-600'
                       : 'glass-tile text-slate-700 dark:text-slate-200'

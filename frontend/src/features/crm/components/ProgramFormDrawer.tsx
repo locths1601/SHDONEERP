@@ -186,7 +186,7 @@ export const ProgramFormDrawer: React.FC<Props> = ({ isOpen, onClose, program, o
               render={({ field }) => (
                 <div>
                   <span className={FIELD_LABEL}>Bắt buộc chọn kỳ nhập học</span>
-                  <label className="flex items-center gap-2 h-9 text-sm cursor-pointer">
+                  <label className="flex items-center gap-2 h-[30px] text-[13px] cursor-pointer">
                     <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Bắt buộc chọn kỳ nhập học" />
                     {field.value ? 'Có — cơ hội phải gắn kỳ' : 'Không'}
                   </label>

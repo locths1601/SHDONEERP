@@ -102,7 +102,7 @@ export const NotificationInboxPage: React.FC = () => {
       {/* Hàng 2 — toolbar duy nhất: tab + lọc (một hàng, tab cuộn ngang khi hẹp) */}
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none]">
-          <div role="tablist" aria-label="Hộp thư" className="inline-flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5">
+          <div role="tablist" aria-label="Hộp thư" className="inline-flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5">
             {INBOX_TABS.map((t) => {
               const selected = t.key === tab;
               return (

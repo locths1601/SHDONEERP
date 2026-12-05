@@ -97,7 +97,7 @@ const ScopeSwitcher: React.FC<{ tabs: ScopeTab[]; value: string; onChange: (v: s
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 h-6 short:h-[21px] pl-2.5 pr-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-slate-400 max-w-full"
+          className="inline-flex items-center gap-1.5 h-6 short:h-[23px] pl-2.5 pr-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:border-slate-400 max-w-full"
           aria-label="Chọn phạm vi công việc"
         >
           <span className="truncate">{current.label}</span>
@@ -386,7 +386,7 @@ export const TaskListPage: React.FC = () => {
             onBlur={() => searchText.trim() !== searchTerm && update({ q: searchText.trim() || null })}
             placeholder="Tìm mã, tiêu đề, đầu mối…"
             aria-label="Tìm công việc"
-            className="w-full h-9 short:h-8 pl-8 pr-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm shadow-sm shadow-slate-900/[0.02] focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
+            className="w-full h-[30px] short:h-[26px] pl-8 pr-8 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] shadow-sm shadow-slate-900/[0.02] focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
           />
           {searchText ? (
             <button
@@ -435,7 +435,7 @@ export const TaskListPage: React.FC = () => {
             <button
               type="button"
               className={cn(
-                'relative shrink-0 inline-flex items-center gap-1.5 h-[27px] short:h-6 px-2.5 rounded-md border text-xs font-medium transition-colors',
+                'relative shrink-0 inline-flex items-center gap-1.5 h-[30px] short:h-6 px-2.5 rounded-md border text-[13px] font-medium transition-colors',
                 mobileFilterCount > 0
                   ? 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-400'
@@ -444,8 +444,8 @@ export const TaskListPage: React.FC = () => {
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span className="hidden md:inline">Bộ lọc</span>
-              {filterCount > 0 && <span className="hidden sm:inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-sky-600 text-white text-[10px] font-semibold">{filterCount}</span>}
-              {mobileFilterCount > 0 && <span className="sm:hidden min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-sky-600 text-white text-[10px] font-semibold">{mobileFilterCount}</span>}
+              {filterCount > 0 && <span className="hidden sm:inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-sky-600 text-white text-[11px] font-semibold">{filterCount}</span>}
+              {mobileFilterCount > 0 && <span className="sm:hidden min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-sky-600 text-white text-[11px] font-semibold">{mobileFilterCount}</span>}
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" sideOffset={6} className="w-[min(92vw,360px)] p-0 overflow-hidden">

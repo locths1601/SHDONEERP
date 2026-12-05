@@ -41,7 +41,7 @@ const PipelineMigrationCell: React.FC<{ pipeline: CrmPipelineDto; onOpen: (p: Cr
     <div onClick={(e) => e.stopPropagation()} className="min-w-0">
       <Button size="xs" variant="outline" icon={ArrowRightLeft} onClick={() => onOpen(p)} title={`${label} — ${count} cơ hội đang mở ở phiên bản cũ`} aria-label={label} className="max-w-full">
         <span className="truncate">{label}</span>
-        <span className="ml-1 shrink-0 min-w-[18px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] tabular-nums inline-flex items-center justify-center">{count}</span>
+        <span className="ml-1 shrink-0 min-w-[18px] h-4 px-1 rounded-full bg-amber-500 text-white text-[11px] tabular-nums inline-flex items-center justify-center">{count}</span>
       </Button>
     </div>
   );
@@ -180,7 +180,7 @@ export const PipelineListPage: React.FC = () => {
               aria-label={`Sửa thông tin pipeline ${p.code}`}
               title="Sửa thông tin chung"
               onClick={() => setDrawer({ open: true, pipeline: p })}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-blue-500/40"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-blue-500/40"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -191,7 +191,7 @@ export const PipelineListPage: React.FC = () => {
 
   const toolbar = (
     <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
-      <div role="radiogroup" aria-label="Lọc pipeline" className="inline-flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0 overflow-x-auto [scrollbar-width:none]">
+      <div role="radiogroup" aria-label="Lọc pipeline" className="inline-flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0 overflow-x-auto [scrollbar-width:none]">
         {VIEWS.map((v) => {
           const active = view === v.value;
           return (

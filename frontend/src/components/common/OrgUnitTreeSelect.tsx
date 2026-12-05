@@ -392,9 +392,9 @@ export function OrgUnitTreeSelect({
 
   // Kích thước ô select (tự nới min-h khi hiển thị 2 dòng breadcrumb ở size md/lg để không chạm/tràn viền dưới)
   const sizeClasses = {
-    sm: 'h-6 px-2 text-[11px] rounded-md',
-    md: showBreadcrumbLine ? 'min-h-[27px] py-1 px-2.5 text-xs rounded-md' : 'h-[27px] px-2.5 text-xs rounded-md',
-    lg: showBreadcrumbLine ? 'min-h-[30px] py-1 px-2.5 text-xs rounded-md' : 'h-[30px] px-2.5 text-xs rounded-md',
+    sm: 'h-[26px] px-2 text-xs rounded-md',
+    md: showBreadcrumbLine ? 'min-h-[30px] py-1 px-2.5 text-[13px] rounded-md' : 'h-[30px] px-2.5 text-[13px] rounded-md',
+    lg: showBreadcrumbLine ? 'min-h-[33px] py-1 px-2.5 text-[13px] rounded-md' : 'h-[33px] px-2.5 text-[13px] rounded-md',
   }[size];
 
   // Render một nhánh cây đệ quy

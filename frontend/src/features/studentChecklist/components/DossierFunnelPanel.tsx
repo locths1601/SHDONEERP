@@ -50,7 +50,7 @@ export const DossierFunnelPanel: React.FC<Props> = ({ legalEntityId, businessUni
   return (
     <section className="mb-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60" aria-label="Phễu tiến độ hồ sơ">
       <div className="flex items-center gap-2 px-2.5 py-1.5 min-w-0">
-        <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Tiến độ hồ sơ{s ? ` · ${s.totalStudents}` : ''}
         </span>
         {!collapsed && (
@@ -67,7 +67,7 @@ export const DossierFunnelPanel: React.FC<Props> = ({ legalEntityId, businessUni
                       className={`relative flex min-w-[64px] flex-1 flex-col justify-center overflow-hidden rounded-md border px-1.5 py-0.5 text-left ${
                         active ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/40' : 'border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                       } ${empty && !active ? 'opacity-60' : ''}`}>
-                      <span className="truncate text-[10px] leading-3 text-slate-500 dark:text-slate-400">
+                      <span className="truncate text-[11px] leading-4 text-slate-500 dark:text-slate-400">
                         {m.displayOrder > 0 ? `${m.displayOrder}. ` : ''}{m.name}
                       </span>
                       <span className="text-xs font-bold leading-4 tabular-nums text-slate-900 dark:text-slate-100">{m.studentCount}</span>

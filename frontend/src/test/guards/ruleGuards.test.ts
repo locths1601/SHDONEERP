@@ -75,6 +75,27 @@ describe('rule guards', () => {
   });
 
   /**
+   * Rule 25 section 4: a work area's height is measured, never guessed. `h-[calc(100dvh-215px)]` /
+   * `max-h-[calc(100dvh-…)]` hard-codes what the header and toolbar above are thought to take; when they take
+   * less, an empty band shows under the grid footer (Hồ sơ du học 360°, 2026-12-05), when more the page scrolls
+   * twice. Use `<DataGrid>`, `<BaseDataGrid fitViewport>` or `useViewportFitHeight()`. Shared components
+   * (Modal, Drawer, Popover heights) are outside this rule.
+   */
+  it('no guessed viewport height (calc(100dvh - N)) in features/ and pages/', () => {
+    const GUESSED_HEIGHT = /\b(?:max-|min-)?h-\[calc\(100d?vh\s*-/g;
+    const pages = files.filter((file) => /^(features|pages)\//.test(file.path) && file.path.endsWith('.tsx'));
+
+    const failure = compareWithBaseline(
+      'guessed-viewport-heights',
+      loadBaseline('guessed-viewport-heights'),
+      occurrences(GUESSED_HEIGHT, pages),
+      'Rule 25 section 4: a grid / board / work area fills the screen by measuring, not by calc(100dvh - a guess).',
+      'use <DataGrid>, <BaseDataGrid fitViewport> or useViewportFitHeight() from hooks/useViewportFitHeight.ts.',
+    );
+    if (failure) expect.fail(failure);
+  });
+
+  /**
    * Rule 25 section 2: no browser `alert()` / `confirm()`. A dangerous action asks through `ConfirmDialog`,
    * a message goes through the toast. (A local helper must not be called `alert` or `confirm` either.)
    */

@@ -19,7 +19,6 @@ import { BranchesPage } from './pages/organization/BranchesPage';
 import { OrgUnitsPage } from './pages/organization/OrgUnitsPage';
 import { PartiesPage } from './pages/party360/PartiesPage';
 import { StudentDirectoryPage } from './pages/studentDirectory/StudentDirectoryPage';
-import { StudentDirectoryPage as StudentDossierPage } from './pages/studentWorkspace/StudentDirectoryPage';
 import { StudentDetailPage } from './pages/studentWorkspace/StudentDetailPage';
 import { UserGroupsPage } from './pages/admin/UserGroupsPage';
 import { AuditLogsPage } from './pages/admin/AuditLogsPage';
@@ -44,6 +43,7 @@ import { EmployeeProfilePage } from './features/hrm-profile';
 import { DuplicateRulesPage } from './features/party-duplicates';
 import { Forbidden403Page, NotFound404Page } from './pages/ErrorPages';
 import { ChecklistTemplateListPage } from './features/studentChecklist/pages/ChecklistTemplateListPage';
+import { ChecklistItemFilePage } from './features/studentChecklist/pages/ChecklistItemFilePage';
 import { StudentInvoiceListPage } from './features/studentFinance/pages/StudentInvoiceListPage';
 import { MyDayPage } from './features/workTasks/pages/MyDayPage';
 import { TaskListPage } from './features/workTasks/pages/TaskListPage';
@@ -82,6 +82,16 @@ export const App: React.FC = () => {
           <Route path="/403" element={<Forbidden403Page />} />
           {/* CRM Phase B — B5: Hủy đăng ký một chạm (SCR-PUB-01) — công khai, ngoài khung ứng dụng, không cần đăng nhập */}
           <Route path="/p/unsubscribe/:token" element={<UnsubscribePage />} />
+
+          {/* Trang xem tệp toàn màn hình, mở ở tab mới — ngoài khung menu ứng dụng */}
+          <Route
+            path="/files/checklist-item/:itemId"
+            element={
+              <RequireAuth permission="student.directory.view">
+                <ChecklistItemFilePage />
+              </RequireAuth>
+            }
+          />
 
           {/* Authenticated ERP routes */}
           <Route
@@ -375,15 +385,8 @@ export const App: React.FC = () => {
               }
             />
 
-            {/* Hồ sơ 360 (không gian Party360 + hồ sơ học viên cũ) */}
-            <Route
-              path="student-dossier"
-              element={
-                <RequireAuth permission="party.profile.view">
-                  <StudentDossierPage />
-                </RequireAuth>
-              }
-            />
+            {/* PO-1 (06/12/2026): /students là danh sách học viên duy nhất; /student-dossier/:id là trang hồ sơ 360° đầy đủ. */}
+            <Route path="student-dossier" element={<Navigate to="/students" replace />} />
             <Route
               path="student-dossier/:id"
               element={

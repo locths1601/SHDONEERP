@@ -46,6 +46,7 @@ import {
   type StudentBatchRowRequest,
   type StudentBatchResult,
 } from '../types/studentDirectory';
+import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 /**
  * Một dòng trong lưới nhập nhanh (MODE B).
@@ -257,6 +258,8 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
   onLegalEntityChange,
   onSaved,
 }) => {
+  // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
+  const viewportFit = useViewportFitHeight({ minHeight: 320 });
   const [rows, setRows] = useState<QuickEntryRow[]>(() => [
     emptyRow(0),
     emptyRow(1),
@@ -1223,7 +1226,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="h-8 w-8 inline-flex items-center justify-center rounded-md text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 shrink-0 transition-colors"
+          className="h-[26px] w-[26px] inline-flex items-center justify-center rounded-md text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 shrink-0 transition-colors"
           title="Hướng dẫn dán từ Excel"
           aria-label="Hướng dẫn dán từ Excel"
         >
@@ -1266,7 +1269,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
       </span>
       {dirtyRowKeys.size > 0 && (
         <span
-          className="inline-flex items-center gap-1 h-7 px-2 rounded-md bg-blue-50 dark:bg-blue-950/60 text-[11px] text-blue-700 dark:text-sky-300 border border-blue-200/60 dark:border-blue-800 whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1 h-[23px] px-2 rounded-md bg-blue-50 dark:bg-blue-950/60 text-xs text-blue-700 dark:text-sky-300 border border-blue-200/60 dark:border-blue-800 whitespace-nowrap shrink-0"
           title={`${dirtyRowKeys.size} dòng chưa lưu`}
         >
           <span className="hidden xl:inline">Chưa lưu</span>
@@ -1278,7 +1281,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className={`inline-flex items-center gap-1 h-8 px-2 rounded-md text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center gap-1 h-[26px] px-2 rounded-md text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors ${
                 filterErrorsOnly
                   ? 'bg-rose-600 text-white border-rose-600 hover:bg-rose-700'
                   : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800 hover:bg-rose-100'
@@ -1328,7 +1331,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
                       <span className="font-bold shrink-0 underline decoration-dotted">Dòng {rowIndex + 1}:</span>
                       <span className="truncate">{message}</span>
                     </span>
-                    <span className="text-[10px] text-rose-500 font-semibold group-hover:underline shrink-0">Đi tới ô →</span>
+                    <span className="text-[11px] text-rose-500 font-semibold group-hover:underline shrink-0">Đi tới ô →</span>
                   </button>
                 );
               })}
@@ -1376,7 +1379,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
             role="tab"
             aria-selected={active}
             onClick={() => selectColumnGroup(g.key)}
-            className={`shrink-0 h-8 px-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+            className={`shrink-0 h-[26px] px-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
               active
                 ? 'bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-sky-300 ring-1 ring-blue-200 dark:ring-slate-700'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -1422,7 +1425,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
         type="button"
         onClick={handleClearEmptyRows}
         disabled={rows.length === 0 || filledCount === rows.length}
-        className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+        className="h-[26px] w-[26px] shrink-0 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         title="Dọn các dòng trống"
         aria-label="Dọn các dòng trống"
       >
@@ -1431,7 +1434,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
       <button
         type="button"
         onClick={() => setConfirmClearOpen(true)}
-        className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+        className="h-[26px] w-[26px] shrink-0 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
         title="Xóa trắng toàn bộ lưới"
         aria-label="Xóa trắng toàn bộ lưới"
       >
@@ -1467,7 +1470,7 @@ export const StudentQuickEntryGrid: React.FC<StudentQuickEntryGridProps> = ({
           />
         </>
       ) : (
-        <div className="flex flex-col rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs bg-white dark:bg-slate-900 w-full min-w-0 min-h-[320px] max-h-[calc(100dvh-180px)] short:min-h-[240px] short:max-h-[calc(100dvh-72px)]">
+        <div className="flex flex-col rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs bg-white dark:bg-slate-900 w-full min-w-0 min-h-[320px] short:min-h-[240px]" ref={viewportFit.ref} style={viewportFit.style}>
           <div className="flex-1 min-h-0 flex flex-col">
           <BaseDataGrid
             data={displayRows}

@@ -12,7 +12,7 @@ const LEVEL_TONE: Record<DossierProgressLevel, { badge: string; bar: string }> =
 };
 
 export const DossierProgressBadge: React.FC<{ level: DossierProgressLevel }> = ({ level }) => (
-  <span className={`inline-flex items-center gap-1 px-1.5 py-px rounded border text-[10px] font-semibold leading-4 whitespace-nowrap ${LEVEL_TONE[level]?.badge ?? LEVEL_TONE.OnTrack.badge}`}>
+  <span className={`inline-flex items-center gap-1 px-1.5 py-px rounded border text-[11px] font-semibold leading-4 whitespace-nowrap ${LEVEL_TONE[level]?.badge ?? LEVEL_TONE.OnTrack.badge}`}>
     {level === 'Overdue' && <AlertTriangle className="w-2.5 h-2.5" />}
     {level === 'Completed' && <CheckCircle2 className="w-2.5 h-2.5" />}
     {PROGRESS_LEVEL_LABELS[level] ?? level}

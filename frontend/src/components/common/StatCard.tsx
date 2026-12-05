@@ -64,22 +64,16 @@ export function StatCard({
         className
       )}
     >
-      <div className="flex items-center justify-between gap-2">
+      {/* Nhãn chiếm trọn chiều ngang ô; biểu tượng và huy hiệu cảnh báo xuống hàng số (UI-AUDIT 05/12/2026 #4). */}
+      <p
+        title={label}
+        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate"
+      >
+        {label}
+      </p>
+      <div className="flex items-center justify-between gap-2 mt-0.5">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <p
-              title={label}
-              className="text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground truncate"
-            >
-              {label}
-            </p>
-            {badgeText && (
-              <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0">
-                {badgeText}
-              </span>
-            )}
-          </div>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
+          <div className="flex items-baseline gap-1.5 min-w-0">
             <p
               className={cn(
                 'tracking-tight tabular-nums',
@@ -95,10 +89,15 @@ export function StatCard({
             >
               {value}
             </p>
+            {badgeText && (
+              <span className="min-w-0 truncate text-[11px] font-semibold px-1 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                {badgeText}
+              </span>
+            )}
             {change !== undefined && (
               <span
                 className={cn(
-                  'text-[10px] font-semibold inline-flex items-center px-1.5 py-0.2 rounded-full',
+                  'text-[11px] font-semibold inline-flex items-center px-1.5 py-0.2 rounded-full',
                   change >= 0
                     ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
                     : 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'

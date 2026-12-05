@@ -145,7 +145,7 @@ const TILE_BASE = cn(
 const TILE_IDLE_HOVER = 'hover:bg-slate-50 dark:hover:bg-slate-800/60';
 
 const KPI_LABEL =
-  'text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-none truncate';
+  'text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-none truncate';
 
 /**
  * Dải tổng quan điều hành siêu gọn (1 hàng duy nhất 48px, short:40px):
@@ -658,7 +658,7 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
               )}
             </div>
 
-            <div className="hidden lg:flex items-center gap-1.5 shrink-0 text-[10.5px] leading-none">
+            <div className="hidden lg:flex items-center gap-1.5 shrink-0 text-[11px] leading-none">
               {phaseRollups.map(({ meta, count }) => (
                 <button
                   key={meta.id}
@@ -760,7 +760,7 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
                       </span>
                       <span
                         className={cn(
-                          'inline-flex items-center justify-center rounded px-1 py-0.5 text-[10.5px] font-bold leading-none tabular-nums',
+                          'inline-flex items-center justify-center rounded px-1 py-0.5 text-[11px] font-bold leading-none tabular-nums',
                           hasStudents || active
                             ? phase.countPillClass
                             : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
@@ -886,7 +886,7 @@ export const StudentKpiOverview: React.FC<StudentKpiOverviewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-200/70 dark:border-slate-800">
                       <span className={cn('text-[11px] font-bold', phase.headerTextClass)}>{phase.label}</span>
-                      <span className={cn('rounded px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums', phase.countPillClass)}>
+                      <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums', phase.countPillClass)}>
                         {fmt(phaseCount)}
                       </span>
                     </div>

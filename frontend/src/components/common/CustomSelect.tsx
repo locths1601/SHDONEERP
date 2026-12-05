@@ -205,9 +205,9 @@ export function CustomSelect({
 
   // Size specific styling
   const sizeClasses = {
-    sm: 'h-6 px-2 text-[11px] rounded-md',
-    md: 'h-[27px] px-2.5 text-xs rounded-md',
-    lg: 'h-[30px] px-2.5 text-xs rounded-md',
+    sm: 'h-[26px] px-2 text-xs rounded-md',
+    md: 'h-[30px] px-2.5 text-[13px] rounded-md',
+    lg: 'h-[33px] px-2.5 text-[13px] rounded-md',
   }[size];
 
   return (

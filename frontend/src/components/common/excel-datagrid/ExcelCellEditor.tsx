@@ -334,7 +334,7 @@ function SmartComboboxCellEditor<T = any>({
                   onPasteMatrix(text);
                 }
               }}
-              className="w-full h-7 pl-7 pr-6 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full h-[23px] pl-7 pr-6 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-blue-500"
             />
             {search && (
               <button

@@ -857,14 +857,14 @@ export const InvoiceTable: React.FC<TableProps> = ({
 
                 <div className="grid grid-cols-2 gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
                   <div className="min-w-0">
-                    <span className="block text-[10px] uppercase tracking-wider text-slate-400">Hạn thanh toán</span>
+                    <span className="block text-[11px] uppercase tracking-wider text-slate-400">Hạn thanh toán</span>
                     <InvoiceDueCell invoice={inv} />
                   </div>
                   <div className="text-right">
-                    <span className="block text-[10px] uppercase tracking-wider text-slate-400">Thành tiền</span>
+                    <span className="block text-[11px] uppercase tracking-wider text-slate-400">Thành tiền</span>
                     <div className="font-bold tabular-nums text-slate-900 dark:text-slate-100">{formatMoney(inv.amountVnd)}</div>
                     {inv.currency !== 'VND' && (
-                      <div className="text-[10px] text-slate-400 tabular-nums">{formatMoney(inv.amount, inv.currency)}</div>
+                      <div className="text-[11px] text-slate-400 tabular-nums">{formatMoney(inv.amount, inv.currency)}</div>
                     )}
                   </div>
                 </div>

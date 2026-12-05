@@ -1,0 +1,28 @@
+# Work areas whose height is calc(100dvh - a guessed constant) (rule 25 section 4). They existed when the guard
+# was written (2026-12-05). Guard: src/test/guards/ruleGuards.test.ts. Fix a line, then delete it. Do not add lines.
+# Fix: <DataGrid>, <BaseDataGrid fitViewport> or useViewportFitHeight() (hooks/useViewportFitHeight.ts).
+#
+# key (path under src/ # occurrence in that file) | note
+features/comm/pages/CommInboxPage.tsx#1 | inbox split view height guessed; move to useViewportFitHeight({ mode: "height" })
+features/comm/pages/CommInboxPage.tsx#2 | inbox split view height guessed; move to useViewportFitHeight({ mode: "height" })
+features/crm/components/OpportunityBoard.tsx#1 | kanban board height guessed; move to useViewportFitHeight({ mode: "height" })
+features/crm/components/OpportunityBoard.tsx#2 | kanban board height guessed; move to useViewportFitHeight({ mode: "height" })
+features/crm/components/PipelineStageList.tsx#1 | side list panel max-height guessed
+features/crm/components/PipelineStageList.tsx#2 | side list panel max-height guessed
+features/crm/pages/PipelineDesignerPage.tsx#1 | designer column max-height guessed
+features/crm/pages/PipelineDesignerPage.tsx#2 | designer column max-height guessed
+features/crm/pages/ProgramAdminPage.tsx#1 | side list panel max-height guessed
+features/crm/pages/ProgramAdminPage.tsx#2 | side list panel max-height guessed
+features/hrm-actions/components/BatchDetailDrawer.tsx#1 | grid inside a SideDrawer (no <main>): the hook does not apply; needs a flex-1 min-h-0 drawer body instead
+features/hrm-offboarding/pages/ExitInterviewSetupPage.tsx#1 | sticky aside max-height guessed
+features/hrm-offboarding/pages/ExitInterviewSetupPage.tsx#2 | sticky aside max-height guessed
+features/hrm-setup/pages/OrgUnitPositionsPage.tsx#1 | tree panel max-height guessed
+features/hrm-setup/pages/OrgUnitPositionsPage.tsx#2 | tree panel max-height guessed
+features/workTasks/components/TaskBoard.tsx#1 | kanban board height guessed; move to useViewportFitHeight({ mode: "height" })
+features/workTasks/components/TaskBoard.tsx#2 | kanban board height guessed; move to useViewportFitHeight({ mode: "height" })
+features/workTasks/components/TaskBoard.tsx#3 | kanban board height guessed; move to useViewportFitHeight({ mode: "height" })
+pages/organization/components/OrgChartVisualCanvas.tsx#1 | org chart canvas height guessed; move to useViewportFitHeight({ mode: "height" })
+pages/organization/components/OrgChartVisualCanvas.tsx#2 | org chart canvas height guessed; move to useViewportFitHeight({ mode: "height" })
+pages/organization/components/OrgChartVisualCanvas.tsx#3 | org chart canvas height guessed; move to useViewportFitHeight({ mode: "height" })
+pages/organization/components/OrgChartVisualCanvas.tsx#4 | org chart canvas height guessed; move to useViewportFitHeight({ mode: "height" })
+pages/studentWorkspace/StudentDetailPage.tsx#1 | sticky aside: calc(100dvh-2rem) is the screen minus its own top offset, not a guess about content above

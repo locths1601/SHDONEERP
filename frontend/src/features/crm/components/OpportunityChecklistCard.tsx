@@ -18,7 +18,7 @@ const ActionBtn: React.FC<{ label: string; onClick: () => void; disabled?: boole
     title={label}
     onClick={onClick}
     disabled={disabled}
-    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-500/40"
+    className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-500/40"
   >
     {children}
   </button>

@@ -180,7 +180,7 @@ export const ModuleList: React.FC = () => {
           <button
             type="button"
             onClick={() => setDetailModuleId(row.id)}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             title="Xem chi tiết"
             aria-label={`Xem chi tiết ${row.name}`}
           >
@@ -189,7 +189,7 @@ export const ModuleList: React.FC = () => {
           <button
             type="button"
             onClick={() => setDependencyModuleId(row.id)}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             title="Quản lý quan hệ phụ thuộc"
             aria-label={`Phụ thuộc của ${row.name}`}
           >
@@ -202,7 +202,7 @@ export const ModuleList: React.FC = () => {
                 setEditingModule(row);
                 setFormOpen(true);
               }}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               title="Chỉnh sửa"
               aria-label={`Chỉnh sửa ${row.name}`}
             >
@@ -211,7 +211,7 @@ export const ModuleList: React.FC = () => {
             <button
               type="button"
               onClick={() => setDeletingModule(row)}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
               title="Xóa phân hệ"
               aria-label={`Xóa ${row.name}`}
             >

@@ -242,7 +242,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               'inline-flex items-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
-              size === 'sm' ? 'h-[21px] short:h-[18px] px-2 text-[11px]' : 'h-6 short:h-[21px] px-2.5 text-xs',
+              size === 'sm' ? 'h-[23px] short:h-[18px] px-2 text-xs' : 'h-6 short:h-[23px] px-2.5 text-[13px]',
               active
                 ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-700'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -286,7 +286,7 @@ export function OptionPills<T extends string>({
               aria-pressed={active}
               onClick={() => onChange(o.value)}
               className={cn(
-                'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border text-[12px] font-medium transition-colors',
+                'inline-flex items-center gap-1.5 h-[23px] px-2.5 rounded-full border text-[12px] font-medium transition-colors',
                 active
                   ? 'bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900'
                   : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'

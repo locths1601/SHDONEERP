@@ -163,7 +163,7 @@ export const TemplatesTab: React.FC<{ canManage: boolean }> = ({ canManage }) =>
           onBlur={() => searchText.trim() !== (query.searchTerm ?? '') && update({ q: searchText.trim() || null })}
           placeholder="Tìm mã, tên mẫu…"
           aria-label="Tìm mẫu tin"
-          className="w-full h-8 pl-8 pr-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
+          className="w-full h-[26px] pl-8 pr-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
         />
         {searchText && (
           <button
@@ -187,7 +187,7 @@ export const TemplatesTab: React.FC<{ canManage: boolean }> = ({ canManage }) =>
         title="Chỉ mẫu có phiên bản chờ duyệt"
         aria-label="Chỉ mẫu chờ duyệt"
         className={cn(
-          'shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium',
+          'shrink-0 inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-md border text-xs font-medium',
           query.pendingApprovalOnly
             ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
             : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'
@@ -203,7 +203,7 @@ export const TemplatesTab: React.FC<{ canManage: boolean }> = ({ canManage }) =>
             aria-label="Bộ lọc"
             title="Bộ lọc"
             className={cn(
-              'shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium',
+              'shrink-0 inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-md border text-xs font-medium',
               filterCount
                 ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300'
                 : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'

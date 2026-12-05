@@ -38,7 +38,7 @@ export const BulkWizardStepper: React.FC<Props> = ({ current, states, canGo, onG
             aria-current={s.id === current ? 'step' : undefined}
             title={`Bước ${s.id}: ${s.label}${st === 'error' ? ' (cần xử lý)' : st === 'done' ? ' (đã xong)' : ''}`}
             className={cn(
-              'group relative inline-flex h-8 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium transition-colors',
+              'group relative inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
               enabled ? 'cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800' : 'cursor-default',
               st === 'current' && 'text-blue-700 dark:text-sky-300',

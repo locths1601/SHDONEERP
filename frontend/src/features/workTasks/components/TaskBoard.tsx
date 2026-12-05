@@ -216,7 +216,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({ tasks, isLoading, onOpen }
                                 type="button"
                                 onClick={(e) => e.stopPropagation()}
                                 onKeyDown={(e) => e.stopPropagation()}
-                                className="lg:hidden inline-flex items-center justify-center gap-1 h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300"
+                                className="lg:hidden inline-flex items-center justify-center gap-1 h-[23px] px-2 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300"
                                 aria-label="Chuyển sang cột khác"
                                 title="Chuyển sang cột khác"
                               >

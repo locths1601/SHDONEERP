@@ -134,7 +134,7 @@ export function Tabs({
             <button
               type="button"
               onClick={() => scroll('left')}
-              className="pointer-events-auto w-7 h-7 rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 hover:border-blue-400 dark:hover:border-sky-500 hover:shadow transition-all cursor-pointer"
+              className="pointer-events-auto w-[23px] h-[23px] rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 hover:border-blue-400 dark:hover:border-sky-500 hover:shadow transition-all cursor-pointer"
               title="Cuộn sang trái"
               aria-label="Cuộn sang trái"
             >
@@ -224,7 +224,7 @@ export function Tabs({
             <button
               type="button"
               onClick={() => scroll('right')}
-              className="pointer-events-auto w-7 h-7 rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 hover:border-blue-400 dark:hover:border-sky-500 hover:shadow transition-all cursor-pointer"
+              className="pointer-events-auto w-[23px] h-[23px] rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 hover:border-blue-400 dark:hover:border-sky-500 hover:shadow transition-all cursor-pointer"
               title="Cuộn sang phải"
               aria-label="Cuộn sang phải"
             >

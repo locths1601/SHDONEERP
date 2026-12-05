@@ -118,6 +118,15 @@ public interface IStudentDirectoryWriteService
         IReadOnlyList<IStudentDocumentUpload> files,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Bản scan hạng mục checklist: như <see cref="UploadDocumentsAsync"/> nhưng nhận thêm ảnh .jpg/.jpeg/.png
+    /// (kiểm chữ ký tệp, lưu kiểu nội dung chuẩn). Tab tài liệu học viên vẫn chỉ nhận định dạng cấu hình.
+    /// </summary>
+    Task<Result<IReadOnlyList<StudentDirectoryDocumentDto>>> UploadChecklistScanAsync(
+        Guid partyId,
+        IStudentDocumentUpload file,
+        CancellationToken cancellationToken = default);
+
     /// <summary>BR08/BR11: gỡ liên kết tài liệu + soft delete Document.</summary>
     Task<Result> UnlinkDocumentAsync(
         Guid documentId,

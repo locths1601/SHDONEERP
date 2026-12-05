@@ -237,7 +237,7 @@ export const BulkSettingsGrid: React.FC<BulkSettingsGridProps> = (p) => {
             }}
             title="Bỏ người này khỏi đợt"
             aria-label={`Bỏ ${person(row)?.name ?? ''} khỏi đợt`}
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+            className="inline-flex h-[23px] w-[23px] cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

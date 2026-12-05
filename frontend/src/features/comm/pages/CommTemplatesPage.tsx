@@ -41,7 +41,7 @@ export const CommTemplatesPage: React.FC = () => {
 
   const tabs =
     visible.length > 1 ? (
-      <div role="tablist" aria-label="Mẫu tin & thương hiệu" className="inline-flex h-9 short:h-8 max-w-full rounded-md border border-slate-200 dark:border-slate-700 p-0.5 overflow-x-auto [scrollbar-width:none]">
+      <div role="tablist" aria-label="Mẫu tin & thương hiệu" className="inline-flex h-[30px] short:h-[26px] max-w-full rounded-md border border-slate-200 dark:border-slate-700 p-0.5 overflow-x-auto [scrollbar-width:none]">
         {visible.map((t) => {
           const selected = t.key === tab;
           const Icon = t.icon;

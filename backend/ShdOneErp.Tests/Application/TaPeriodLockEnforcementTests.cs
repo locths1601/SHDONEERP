@@ -59,6 +59,7 @@ public class TaPeriodLockEnforcementTests
         ["TaLeaveBalancesController.UpdateEntitlement"] = "Quỹ phép theo năm, không gắn ngày công.",
         ["TaLeaveBalancesController.ImportPreview"] = "Quỹ phép theo năm; xem trước không ghi gì.",
         ["TaLeaveBalancesController.ImportCommit"] = "Quỹ phép theo năm, không gắn ngày công.",
+        ["TaSetupController.SimulateShift"] = "Giả lập một ngày của ca: chỉ đọc, không ghi gì.",
         ["TaLogsController.SaveProfile"] = "Hồ sơ chấm công (mã máy, quyền chấm web) không gắn ngày công.",
         ["TaLogsController.ImportPreview"] = "Xem trước không ghi gì; dòng thuộc kỳ đã khóa hiện kết quả PeriodLocked (test riêng bên dưới).",
         ["TaScheduleController.ImportPreview"] = "Xem trước không ghi gì; ngày thuộc kỳ đã khóa là dòng lỗi (test riêng bên dưới).",

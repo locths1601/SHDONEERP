@@ -197,7 +197,7 @@ export const ReviewRulePage: React.FC = () => {
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Tìm quy tắc, nhân viên, phòng ban…"
         aria-label="Tìm quy tắc"
-        className="w-56 sm:w-72 h-9 short:h-8 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+        className="w-56 sm:w-72 h-[30px] short:h-[26px] px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px]"
       />
       {isError ? (
         <div className="rounded-lg border border-red-200 dark:border-red-900 p-6 text-center space-y-2">

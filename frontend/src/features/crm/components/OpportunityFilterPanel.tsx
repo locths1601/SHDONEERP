@@ -111,7 +111,7 @@ export const OpportunityFilterPanel: React.FC<Props> = ({ filters, mode, onChang
             aria-label="Bộ lọc"
             title="Bộ lọc — mọi điều kiện kết hợp theo “VÀ”, chỉ trong phạm vi của bạn"
             className={cn(
-              'shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium',
+              'shrink-0 inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-md border text-xs font-medium',
               count
                 ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300'
                 : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'

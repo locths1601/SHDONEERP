@@ -73,7 +73,7 @@ const ProgramList: React.FC<{
                   e.stopPropagation();
                   onEdit(p);
                 }}
-                className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
+                className="h-[23px] w-[23px] shrink-0 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
               >
                 <Pencil className="w-3.5 h-3.5" />
               </button>
@@ -173,7 +173,7 @@ export const ProgramAdminPage: React.FC = () => {
                     aria-label={`Sửa kỳ ${i.code}`}
                     title="Sửa kỳ"
                     onClick={() => setIntakeDrawer({ open: true, intake: i })}
-                    className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -195,10 +195,10 @@ export const ProgramAdminPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm mã, tên, quốc gia…"
             aria-label="Tìm chương trình"
-            className="w-full h-8 pl-8 pr-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full h-[26px] pl-8 pr-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20"
           />
         </div>
-        <div role="radiogroup" aria-label="Trạng thái chương trình" className="inline-flex h-8 rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
+        <div role="radiogroup" aria-label="Trạng thái chương trình" className="inline-flex h-[26px] rounded-md border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
           {STATUS_FILTERS.map((s) => (
             <button
               key={s.value || 'all'}

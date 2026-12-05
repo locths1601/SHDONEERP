@@ -12,6 +12,7 @@ paths:
    - Không tự ý tạo các biến thể nút/bảng trùng lặp trong thư mục features. Tái sử dụng common components trước.
    - `PageContainer` và `DataGrid` bắt buộc tuân thủ Rule 25: hiển thị toàn chiều rộng (`w-full`), cấm bọc `max-w-7xl` gây trống 2 bên, padding gọn gàng `px-4 sm:px-6 py-4` để tối đa hóa không gian làm việc ERP.
    - **Màn có bảng dữ liệu: header + toolbar tối đa 2 hàng** (Rule 25 mục 4 "QUY TẮC 2 HÀNG"): `PageContainer compact` (1 dòng) + 1 toolbar (`ListToolbar` / toolbar `BaseDataGrid`). Chip đang lọc dùng `InlineFilterChips`/`FilterChip`, không tạo hàng "Đang lọc" riêng.
+   - **Chiều cao khung bảng: đo, không đoán** (Rule 25 mục 4): `DataGrid` tự kéo tới đáy màn hình; `BaseDataGrid` dùng prop `fitViewport`; khung tự viết dùng `useViewportFitHeight()` (`hooks/useViewportFitHeight.ts`). CẤM `h-[calc(100dvh-215px)]` / `max-h-[calc(100vh-…)]` với hằng số đoán cho header + toolbar — guard trong `ruleGuards.test.ts` sẽ đỏ.
    - Component dùng chung (`PageContainer`, `DataGrid`, `BaseDataGrid`, `Modal`, `Header`) đã cài sẵn biến thể `short:` (viewport cao ≤ 800px) theo Rule 25 mục 5. Khi tạo màn hình/feature mới: dùng lại các component này; nếu tự viết toolbar/banner/khung lưới thì phải thêm biến thể `short:` và kiểm theo ma trận viewport của Rule 25.
    - **SideDrawer — tỷ lệ chuẩn 70% / 100%**: mọi ngăn kéo bên phải BẮT BUỘC dùng `SideDrawer` từ `components/common`.
      - Mặc định mở ở **70% chiều rộng màn hình**; người dùng chuyển **Scale 70% | Scale 100%** bằng nút ở header. Lựa chọn lưu ở `stores/drawerScaleStore.ts` (localStorage `shd_drawer_scale`) và áp dụng chung cho mọi drawer.
@@ -37,10 +38,10 @@ paths:
    - **Ô nhập và nút CÙNG chiều cao theo cỡ.** Cấm nút thấp hơn ô nhập đứng cạnh nó (lỗi cũ: nút 24px cạnh ô 38px).
      | Cỡ | Cao | Chữ | Dùng cho |
      |---|---|---|---|
-     | `xs` | 28px (`h-7`) | `text-xs` | nút thao tác trong dòng bảng, chip |
-     | `sm` | 32px (`h-8`) | `text-xs` | toolbar / bộ lọc phía trên lưới, ô sửa trực tiếp trên lưới |
-     | `md` (mặc định) | 36px (`h-9`) | `text-sm` | form, hộp thoại, **chân form** (Lưu / Huỷ / Tiếp theo) |
-     | `lg` | 40px (`h-10`) | `text-sm` | màn đăng nhập, ô tìm kiếm chính |
+     | `xs` | 23px (`h-[23px]`) | 12px | nút thao tác trong dòng bảng, chip |
+     | `sm` | 26px (`h-[26px]`) | 12px | toolbar / bộ lọc phía trên lưới, ô sửa trực tiếp trên lưới |
+     | `md` (mặc định) | 30px (`h-[30px]`) | 13px | form, hộp thoại, **chân form** (Lưu / Huỷ / Tiếp theo) |
+     | `lg` | 33px (`h-[33px]`) | 13px | màn đăng nhập, ô tìm kiếm chính |
    - Đã cài sẵn trong `Button` (`components/ui/button.tsx`), `Input`, `SearchInput`, `Textarea`, `CustomSelect`/`Select`, `DatePicker`, `TimePicker`, `MoneyInput`, `ChoiceButtons`. Chọn cỡ bằng prop `size`, **CẤM** tự đặt `h-*` / `py-*` / `text-*` cho ô nhập và nút trong màn nghiệp vụ.
    - **Chân Modal / SideDrawer dùng nút cỡ `md`** (không truyền `size="sm"`). Toolbar trên lưới dùng `sm` cho cả nút lẫn ô chọn.
    - **Bo góc chung `rounded-md`** cho ô nhập, ô chọn, nút. Không dùng `rounded-lg` / `rounded-xl` cho điều khiển.

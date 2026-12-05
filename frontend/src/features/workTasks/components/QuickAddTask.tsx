@@ -102,9 +102,9 @@ export const QuickAddTask: React.FC<QuickAddTaskProps> = ({
     <div className={cn('min-w-0', className)}>
       <div
         className={cn(
-          'flex items-center gap-2 rounded-lg border border-dashed bg-white dark:bg-slate-900 transition-colors',
+          'flex items-center gap-2 rounded-md border border-dashed bg-white dark:bg-slate-900 transition-colors',
           'border-slate-300 dark:border-slate-700 focus-within:border-solid focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20',
-          compact ? 'h-8 px-2' : 'h-10 px-3'
+          compact ? 'h-[26px] px-2' : 'h-[33px] px-3'
         )}
       >
         {save.isPending ? <Loader2 className="w-4 h-4 animate-spin text-sky-500 shrink-0" /> : <Plus className="w-4 h-4 text-slate-400 shrink-0" />}

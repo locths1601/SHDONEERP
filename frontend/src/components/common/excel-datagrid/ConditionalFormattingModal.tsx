@@ -207,7 +207,7 @@ export function ConditionalFormattingModal<T = any>({
                       <select
                         value={rule.scope}
                         onChange={(e) => handleUpdateRule(rule.id, { scope: e.target.value as ColorScope })}
-                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="w-full h-[26px] px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                       >
                         <option value="row">Toàn bộ dòng (Entire Row)</option>
                         {eligibleScopeColumns.length > 0 && (
@@ -230,7 +230,7 @@ export function ConditionalFormattingModal<T = any>({
                       <select
                         value={rule.field}
                         onChange={(e) => handleUpdateRule(rule.id, { field: e.target.value })}
-                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="w-full h-[26px] px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                       >
                         {eligibleColumns.map((col) => (
                           <option key={col.id} value={col.id}>
@@ -250,7 +250,7 @@ export function ConditionalFormattingModal<T = any>({
                         onChange={(e) =>
                           handleUpdateRule(rule.id, { operator: e.target.value as Operator })
                         }
-                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="w-full h-[26px] px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                       >
                         <optgroup label="Chuỗi ký tự & Văn bản">
                           {OPERATOR_OPTIONS.filter((o) => o.category === 'text').map((o) => (
@@ -289,7 +289,7 @@ export function ConditionalFormattingModal<T = any>({
                         Giá trị so sánh
                       </label>
                       {!requiresValue ? (
-                        <div className="h-8 px-2.5 text-xs flex items-center rounded-lg border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-400 italic">
+                        <div className="h-[26px] px-2.5 text-xs flex items-center rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-400 italic">
                           <Info className="w-3.5 h-3.5 mr-1.5 shrink-0 text-blue-500" />
                           <span>Tự động đối soát (Không cần nhập giá trị)</span>
                         </div>
@@ -298,7 +298,7 @@ export function ConditionalFormattingModal<T = any>({
                           type="date"
                           value={rule.value || ''}
                           onChange={(e) => handleUpdateRule(rule.id, { value: e.target.value })}
-                          className="w-full h-8 px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full h-[26px] px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
                         />
                       ) : currentOperator?.category === 'number' ? (
                         <input
@@ -306,7 +306,7 @@ export function ConditionalFormattingModal<T = any>({
                           placeholder="Nhập số..."
                           value={rule.value ?? ''}
                           onChange={(e) => handleUpdateRule(rule.id, { value: e.target.value })}
-                          className="w-full h-8 px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full h-[26px] px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
                         />
                       ) : (
                         <input
@@ -314,7 +314,7 @@ export function ConditionalFormattingModal<T = any>({
                           placeholder="Nhập từ khóa so sánh..."
                           value={rule.value ?? ''}
                           onChange={(e) => handleUpdateRule(rule.id, { value: e.target.value })}
-                          className="w-full h-8 px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full h-[26px] px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
                         />
                       )}
                     </div>

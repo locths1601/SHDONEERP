@@ -29,7 +29,12 @@ import { studentDirectoryService } from '../services/studentDirectoryService';
 import { StudentChecklistPanel } from '../../studentChecklist/components/StudentChecklistPanel';
 import { StudentFinanceTab } from '../../studentFinance/components/StudentFinanceTab';
 import { cn } from '@/lib/utils';
-import { getApplicationStatusMeta } from '@/features/studentWorkspace/utils/dossierInsights';
+import { auditActionLabel, auditEntityLabel, auditFieldLabels } from '../auditLabels';
+import {
+  getApplicationStatusMeta,
+  ID_TYPE_LABELS,
+  PARTY_ROLE_LABELS,
+} from '@/features/studentWorkspace/utils/dossierInsights';
 
 /** Rule 25 §6: ô trống hiện "—" mờ thay vì lặp "Chưa cập nhật" ở mọi ô (giữ nghĩa trong tooltip + sr-only). */
 const NOT_SET = (
@@ -73,23 +78,22 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
 
   const tabs = [
     { id: 'overview', label: 'Tổng quan', icon: <User className="w-3.5 h-3.5" /> },
-    { id: 'checklist', label: 'Checklist hồ sơ', icon: <ClipboardCheck className="w-3.5 h-3.5 text-sky-600" /> },
-    { id: 'finance', label: 'Tài chính & Invoice', icon: <Wallet className="w-3.5 h-3.5 text-emerald-600" /> },
+    { id: 'checklist', label: 'Checklist', icon: <ClipboardCheck className="w-3.5 h-3.5 text-sky-600" /> },
+    { id: 'finance', label: 'Tài chính', icon: <Wallet className="w-3.5 h-3.5 text-emerald-600" /> },
     {
       id: 'quality',
-      label: 'Chất lượng & Trùng lặp',
+      label: 'Chất lượng',
       icon: <Sparkles className="w-3.5 h-3.5 text-purple-500" />,
       count: duplicateMatches.length || undefined,
     },
     {
       id: 'relations',
-      label: 'Party 360 & Hồ sơ',
+      label: 'Liên kết',
       icon: <Users className="w-3.5 h-3.5" />,
-      count: partyRoles.length + applications.length,
     },
     {
       id: 'history',
-      label: 'Lịch sử hoạt động',
+      label: 'Lịch sử',
       icon: <History className="w-3.5 h-3.5" />,
     },
   ];
@@ -132,7 +136,10 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                 {profile.gender && (
                   <span className="whitespace-nowrap">• {profile.gender.toUpperCase() === 'MALE' ? 'Nam' : profile.gender.toUpperCase() === 'FEMALE' ? 'Nữ' : 'Khác'}</span>
                 )}
-                <span className="whitespace-nowrap">• Đầy đủ dữ liệu: <strong>{completenessScore}/100đ</strong></span>
+                {/* Tab Chất lượng đã có thẻ điểm chi tiết: không nhắc lại điểm ở tiêu đề (Rule 25 §6). */}
+                {activeTab !== 'quality' && (
+                  <span className="whitespace-nowrap">• Đầy đủ dữ liệu: <strong>{completenessScore}/100đ</strong></span>
+                )}
               </div>
             </div>
 
@@ -153,7 +160,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
+                className="w-[26px] h-[26px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
                 aria-label="Đóng"
                 title="Đóng (Esc)"
               >
@@ -434,7 +441,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                           <span className="font-semibold text-rose-900 dark:text-rose-200">
                             {dup.fullName} ({dup.code})
                           </span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-300">
+                          <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-300">
                             {dup.matchSeverity === 'Confirmed' ? 'Trùng xác nhận' : 'Nghi vấn trùng'}
                           </span>
                         </div>
@@ -473,7 +480,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                           : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
                       )}
                     >
-                      {r.roleType}{r.legalEntityName ? ` — ${r.legalEntityName}` : ''}{r.isActive ? '' : ' (ngừng)'}
+                      {PARTY_ROLE_LABELS[r.roleType] ?? r.roleType}{r.legalEntityName ? ` — ${r.legalEntityName}` : ''}{r.isActive ? '' : ' (ngừng)'}
                     </span>
                   ))}
                 </div>
@@ -495,7 +502,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                       >
                         <div>
                           <span className="font-medium text-slate-800 dark:text-slate-200">
-                            {id.identificationType}:
+                            {ID_TYPE_LABELS[id.identificationType] ?? id.identificationType}:
                           </span>{' '}
                           <span className="font-mono">{id.identificationNumber}</span>
                         </div>
@@ -521,7 +528,7 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                     to={`/student-dossier/${partyId}?tab=applications`}
                     className="shrink-0 inline-flex items-center gap-0.5 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 rounded"
                   >
-                    Mở hồ sơ 360°
+                    Mở trang hồ sơ
                     <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -569,15 +576,17 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                 <p className="text-slate-400 italic">Chưa có lịch sử thay đổi.</p>
               ) : (
                 <div className="space-y-3 relative pl-4 border-l-2 border-slate-200 dark:border-slate-800 ml-2">
-                  {auditTimeline.map((item) => (
+                  {auditTimeline.map((item) => {
+                    const fields = item.action === 'Update' ? auditFieldLabels(item.affectedColumns) : [];
+                    return (
                     <div key={item.id} className="relative">
                       <div className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-sky-500 border-2 border-white dark:border-slate-900" />
                       <div className="font-medium text-slate-800 dark:text-slate-200">
-                        {item.action} • {item.entityName}
+                        {auditActionLabel(item.action)} {auditEntityLabel(item.entityName).toLowerCase()}
                       </div>
-                      {item.affectedColumns && (
+                      {fields.length > 0 && (
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 break-words [overflow-wrap:anywhere]">
-                          Trường thay đổi: {item.affectedColumns.split(',').join(', ')}
+                          {fields.join(', ')}
                         </div>
                       )}
                       <div className="text-[11px] text-slate-400 mt-0.5">
@@ -585,7 +594,8 @@ export const StudentQuickViewDrawer: React.FC<StudentQuickViewDrawerProps> = ({
                         <strong>{item.userName || 'Hệ thống'}</strong>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -286,7 +286,7 @@ export const StudentSavedViewsBar: React.FC<StudentSavedViewsBarProps> = ({
           {tab.count !== undefined && (
             <span
               className={cn(
-                'rounded-full px-1.5 py-0.5 text-[10.5px] font-bold leading-none tabular-nums',
+                'rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums',
                 isActive
                   ? 'bg-sky-600 text-white dark:bg-sky-500'
                   : count > 0
@@ -337,7 +337,7 @@ export const StudentSavedViewsBar: React.FC<StudentSavedViewsBarProps> = ({
             {activeTriggerCount !== undefined && (
               <span
                 className={cn(
-                  'rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums',
+                  'rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums',
                   currentViewType !== 'all'
                     ? 'bg-sky-600 text-white dark:bg-sky-500'
                     : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
@@ -361,7 +361,7 @@ export const StudentSavedViewsBar: React.FC<StudentSavedViewsBarProps> = ({
           <div className="max-h-[420px] overflow-y-auto p-2 space-y-2.5">
             {/* Nhóm 1: Tiến độ & Cảnh báo */}
             <div>
-              <div className="px-2 pb-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Tiến độ & Cảnh báo hồ sơ
               </div>
               <div className="space-y-0.5">{progressTabs.map(renderBuiltInOption)}</div>
@@ -369,7 +369,7 @@ export const StudentSavedViewsBar: React.FC<StudentSavedViewsBarProps> = ({
 
             {/* Nhóm 2: Chất lượng dữ liệu & Tiếp nhận */}
             <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800">
-              <div className="px-2 pb-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Chất lượng dữ liệu & Tiếp nhận
               </div>
               <div className="space-y-0.5">{qualityTabs.map(renderBuiltInOption)}</div>
@@ -377,7 +377,7 @@ export const StudentSavedViewsBar: React.FC<StudentSavedViewsBarProps> = ({
 
             {/* Nhóm 3: Chế độ xem cá nhân đã lưu */}
             <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800">
-              <div className="px-2 pb-1 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className="px-2 pb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 <span>Chế độ xem đã lưu ({userViews.length})</span>
               </div>
               {userViews.length === 0 ? (
@@ -497,7 +497,7 @@ export const StudentSavedViewsBar: React.FC<StudentSavedViewsBarProps> = ({
           <span>Quá hạn</span>
           <span
             className={cn(
-              'rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums',
+              'rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums',
               isOverdueActive
                 ? 'bg-white/20 text-white'
                 : 'bg-rose-600 text-white dark:bg-rose-500'

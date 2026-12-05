@@ -294,7 +294,7 @@ export const DuplicateRulesPage: React.FC = () => {
       breadcrumbs={[{ label: 'Cấu hình nghiệp vụ' }, { label: 'Quy tắc kiểm tra trùng' }]}
       actions={
         <div className="flex items-center gap-2">
-          <div role="radiogroup" aria-label="Lọc theo phân hệ" className="inline-flex h-8 overflow-hidden rounded-md border border-slate-200 dark:border-slate-700">
+          <div role="radiogroup" aria-label="Lọc theo phân hệ" className="inline-flex h-[26px] overflow-hidden rounded-md border border-slate-200 dark:border-slate-700">
             {MODULE_FILTERS.map((f) => (
               <button
                 key={f.value}

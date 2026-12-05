@@ -123,7 +123,7 @@ export const Student360Header: React.FC<Student360HeaderProps> = ({ student, ins
               {insights.primaryPhone ? (
                 <a
                   href={`tel:${insights.primaryPhone.replace(/\s+/g, '')}`}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+                  className="inline-flex h-[23px] items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
                   title="Gọi điện"
                 >
                   <Phone className="h-3.5 w-3.5" />
@@ -133,7 +133,7 @@ export const Student360Header: React.FC<Student360HeaderProps> = ({ student, ins
               {insights.primaryEmail ? (
                 <a
                   href={`mailto:${insights.primaryEmail}`}
-                  className="inline-flex h-7 max-w-[260px] items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+                  className="inline-flex h-[23px] max-w-[260px] items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
                   title="Gửi email"
                 >
                   <Mail className="h-3.5 w-3.5 shrink-0" />
@@ -146,7 +146,7 @@ export const Student360Header: React.FC<Student360HeaderProps> = ({ student, ins
               <button
                 type="button"
                 onClick={copyLink}
-                className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+                className="inline-flex h-[23px] items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
                 title="Sao chép liên kết để gửi đồng nghiệp"
               >
                 <Link2 className="h-3.5 w-3.5" />

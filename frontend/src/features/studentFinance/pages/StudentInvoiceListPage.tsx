@@ -101,7 +101,7 @@ export const StudentInvoiceListPage: React.FC = () => {
         />
       </div>
       <div
-        className="inline-flex items-center gap-0.5 h-8 rounded-md border border-slate-200/90 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90 p-0.5 shrink-0"
+        className="inline-flex items-center gap-0.5 h-[26px] rounded-md border border-slate-200/90 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90 p-0.5 shrink-0"
         role="group"
         aria-label="Lọc nhanh theo tình trạng thanh toán"
       >
@@ -112,7 +112,7 @@ export const StudentInvoiceListPage: React.FC = () => {
             onClick={k.onClick}
             aria-pressed={k.active}
             title={k.sub ? `${k.label}: ${k.value ?? 0} invoice · ${k.sub}` : `${k.label}: ${k.value ?? 0} invoice`}
-            className={`inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
               k.active
                 ? 'bg-white dark:bg-slate-900 shadow-2xs text-slate-900 dark:text-white ring-1 ring-blue-500/40 font-semibold'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'

@@ -119,7 +119,7 @@ export const AuditLogList: React.FC = () => {
             onClick={() => setDetailId(row.id)}
             title="Xem so sánh trước/sau (Before/After Diff)"
             aria-label={`Xem chi tiết thay đổi ${row.entityName}`}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5" />
           </button>

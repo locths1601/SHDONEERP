@@ -716,7 +716,7 @@ export const GeographyAdminPage: React.FC = () => {
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={tab.label}
                 title={tab.label}
-                className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5 ${
+                className={`inline-flex items-center gap-1.5 h-[23px] px-2.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5 ${
                   isActive
                     ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-sky-400 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'

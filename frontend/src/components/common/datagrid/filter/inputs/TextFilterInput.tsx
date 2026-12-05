@@ -21,7 +21,7 @@ export function TextFilterInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label="Giá trị văn bản lọc"
-        className="h-8 w-full px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs"
+        className="h-[26px] w-full px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs"
       />
       {value && (
         <button

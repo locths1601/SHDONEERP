@@ -196,7 +196,7 @@ export const ExitInterviewListPage: React.FC = () => {
         type="button"
         aria-pressed={overdueParam}
         onClick={() => patchUrl({ overdue: overdueParam ? null : '1', page: null })}
-        className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs transition-colors cursor-pointer ${
+        className={`inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs transition-colors cursor-pointer ${
           overdueParam
             ? 'border border-rose-400 bg-rose-50 font-semibold text-rose-800 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-200'
             : 'border border-dashed border-amber-300/90 bg-amber-50/50 font-medium text-amber-800 hover:border-amber-400 hover:bg-amber-100/60 dark:border-amber-700/60 dark:bg-amber-950/25 dark:text-amber-300 dark:hover:bg-amber-950/45'
@@ -222,7 +222,7 @@ export const ExitInterviewListPage: React.FC = () => {
         size="icon"
         onClick={() => refetch()}
         disabled={isFetching}
-        className="h-8 w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="h-[26px] w-[26px] text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         aria-label="Làm mới dữ liệu"
         title="Làm mới dữ liệu"
       >

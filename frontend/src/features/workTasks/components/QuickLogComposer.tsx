@@ -71,7 +71,7 @@ export const QuickLogComposer: React.FC<Props> = ({ taskId, currentProgress }) =
               type="button"
               onClick={() => setHours(h)}
               className={cn(
-                'h-7 min-w-[2.25rem] px-1.5 rounded-md border text-xs',
+                'h-[23px] min-w-[2.25rem] px-1.5 rounded-md border text-xs',
                 hours === h ? 'bg-sky-600 border-sky-600 text-white' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
               )}
             >
@@ -86,7 +86,7 @@ export const QuickLogComposer: React.FC<Props> = ({ taskId, currentProgress }) =
             value={hours}
             onChange={(e) => setHours(Math.max(0, Math.min(24, Number(e.target.value) || 0)))}
             aria-label="Số giờ khác"
-            className="w-16 h-7 px-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+            className="w-16 h-[23px] px-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
           />
         </div>
         <label className="flex items-center gap-2 flex-1 min-w-[180px]">

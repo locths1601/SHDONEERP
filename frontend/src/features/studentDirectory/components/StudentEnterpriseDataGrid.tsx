@@ -267,7 +267,7 @@ export const StudentEnterpriseDataGrid: React.FC<StudentEnterpriseDataGridProps>
         const score = row.completenessScore ?? 0;
         const badgeClass = getCompletenessBadge(score);
 
-        const chip = 'inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold leading-4 tabular-nums';
+        const chip = 'inline-flex items-center gap-0.5 rounded px-1 text-[11px] font-semibold leading-4 tabular-nums';
         const passportSoon =
           row.passportExpiry && new Date(row.passportExpiry).getTime() - Date.now() < 180 * 86400000;
         // Chỉ hiện các cảnh báo ngoại lệ — điểm dữ liệu chỉ hiện khi dưới 80đ.
@@ -584,7 +584,7 @@ export const StudentEnterpriseDataGrid: React.FC<StudentEnterpriseDataGridProps>
             onClick={() => onOpenQuickView(row.partyId)}
             icon={<Eye className="w-3.5 h-3.5" />}
             title="Xem nhanh hồ sơ 360°"
-            className="h-6 w-6 p-0 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400"
+            className="h-[23px] w-[23px] p-0 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400"
           />
 
           {canManage && (
@@ -595,7 +595,7 @@ export const StudentEnterpriseDataGrid: React.FC<StudentEnterpriseDataGridProps>
               onClick={() => onEdit(row)}
               icon={<Pencil className="w-3.5 h-3.5" />}
               title="Chỉnh sửa hồ sơ"
-              className="h-6 w-6 p-0 text-slate-500 hover:text-amber-600 dark:hover:text-amber-400"
+              className="h-[23px] w-[23px] p-0 text-slate-500 hover:text-amber-600 dark:hover:text-amber-400"
             />
           )}
         </div>

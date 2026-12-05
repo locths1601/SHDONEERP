@@ -29,7 +29,7 @@ export const ScopeMatrixGrid: React.FC<{ rows: MembershipRow[]; groups: MatrixGr
             return (
               <td key={g.id} className="border-b border-slate-100 p-1 text-center align-middle dark:border-slate-800">
                 <button type="button" onClick={() => onOpen(u, g)} aria-label={`Phạm vi của ${u.fullName} trong nhóm ${g.name}`}
-                  className="flex min-h-8 w-full flex-wrap items-center justify-center gap-1 rounded-md px-1 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  className="flex min-h-[26px] w-full flex-wrap items-center justify-center gap-1 rounded-md px-1 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">
                   {ms.length === 0 ? <span className="text-slate-300">—</span> : ms.map((m) => (
                     <span key={m.membershipId} title={scopeText(m)}
                       className={`max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-medium ${m.scopeType === 'Global' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200' : 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200'}`}>

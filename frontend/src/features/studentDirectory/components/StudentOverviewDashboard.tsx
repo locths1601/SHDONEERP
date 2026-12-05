@@ -349,7 +349,7 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
             title={`Nam ${fmt(male)} (${fmtPct(malePct)}) · Nữ ${fmt(female)} (${fmtPct(femalePct)})`}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground truncate">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">
                 Nam / Nữ
               </p>
               <span
@@ -821,7 +821,7 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
                       }
                       title={`${t.name}: ${fmt(t.studentCount)} học viên`}
                       className={cn(
-                        'inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-2 text-xs enabled:hover:border-sky-300 dark:enabled:hover:border-sky-600 enabled:cursor-pointer disabled:cursor-default',
+                        'inline-flex h-[23px] min-w-0 items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-2 text-xs enabled:hover:border-sky-300 dark:enabled:hover:border-sky-600 enabled:cursor-pointer disabled:cursor-default',
                         FOCUS_RING
                       )}
                     >
@@ -914,7 +914,7 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
                         </span>
                         <span className="truncate">{s.fullName}</span>
                         {s.employeeCode && (
-                          <span className="font-mono text-[10.5px] font-normal text-slate-500 dark:text-slate-400 shrink-0">
+                          <span className="font-mono text-[11px] font-normal text-slate-500 dark:text-slate-400 shrink-0">
                             {s.employeeCode}
                           </span>
                         )}

@@ -166,7 +166,7 @@ export const OpportunityBoard: React.FC<Props> = ({ board, pendingId, loadingMor
                     type="button"
                     onClick={() => onLoadMore(col)}
                     disabled={loadingMoreKey === key}
-                    className="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-blue-700 dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-slate-800 disabled:opacity-60"
+                    className="w-full h-[26px] inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-blue-700 dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-slate-800 disabled:opacity-60"
                   >
                     {loadingMoreKey === key && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Tải thêm ({(col.count - col.cards.length).toLocaleString('vi-VN')} còn lại)

@@ -39,8 +39,12 @@ paths:
      - **Chip đang lọc KHÔNG được tạo hàng mới**: dùng `InlineFilterChips` + `FilterChip` (`components/common/InlineFilterChips.tsx`). Chip không vừa tự gom vào nút `+N` (popover xem/gỡ), kèm nút "Xoá tất cả".
      - **CẤM**: hàng "Đang lọc:" riêng; thanh tab chế độ xem riêng + thanh tìm kiếm riêng (gộp làm 1 hàng — tab đặt trong vùng `flex-1 min-w-0` cuộn ngang); `Tabs` / segmented control nằm giữa header và toolbar (đưa vào cụm actions của header hoặc vào toolbar); khối hướng dẫn/ghi chú cố định giữa toolbar và bảng (dùng tooltip, nút "?" hoặc banner đóng được).
      - Được phép thêm phía trên bảng **chỉ khi người dùng chủ động mở** (thu gọn mặc định, có nút bật/tắt và ghi nhớ): khối KPI/Tổng quan, phễu, banner cảnh báo đóng được; thanh thao tác hàng loạt chỉ hiện khi đang chọn dòng (ưu tiên nổi ở đáy).
-   - **Tỷ lệ hiển thị bảng dữ liệu (Adaptive Viewport Fit)**:
-     - Bảng dữ liệu mở rộng chiều cao thích ứng (`min-h-[360px]`, `max-h-[calc(100vh-210px)]` hoặc flex-1 kéo dài), hiển thị tối đa số dòng hữu ích trên 1 màn hình mà không để lại khoảng trống thừa ở đáy màn hình.
+   - **Tỷ lệ hiển thị bảng dữ liệu (Adaptive Viewport Fit) — ĐO, KHÔNG ĐOÁN** (quyết định của chủ sản phẩm, 05/12/2026):
+     - Khung bảng / lưới / bảng kanban là vùng làm việc chính của trang phải **kéo tới đáy màn hình**: dưới chân bảng (thanh phân trang, "Tổng số bản ghi") chỉ còn đệm đáy của `<main>`, không có dải trống.
+     - **CẤM** đặt chiều cao bằng hằng số đoán tay cho phần phía trên: `h-[calc(100dvh-215px)]`, `max-h-[calc(100vh-210px)]`, `lg:max-h-[calc(100dvh-190px)]`, các biến thể đổi hằng số theo trạng thái (đang chọn dòng, có thanh thao tác). Đây là **thói quen lỗi của AI**: hằng số đúng ở một màn, sai khi header / toolbar / breakpoint khác → hoặc chừa trống dưới chân bảng (màn Hồ sơ du học 360° dư ~100px ở 1920×910), hoặc trang cuộn hai tầng.
+     - **Cách đúng**: dùng `DataGrid` (đã tự đo), `<BaseDataGrid fitViewport>`, hoặc hook `useViewportFitHeight()` (`frontend/src/hooks/useViewportFitHeight.ts`) gắn `ref` + `style` vào khung cuộn. Hook đo vị trí thật của khung, cộng đệm/viền đáy và các khối đứng sau khung (phân trang, chân bảng) tới `<main>`, rồi đặt `max-height` (`mode: 'height'` cho lưới sửa trực tiếp / bảng kanban cần cao cố định); khi không đủ chỗ (màn thấp, khối KPI đang mở) tự chuyển sang "một màn trừ header dính". Chỉ giữ `min-h-[…]` / `short:min-h-[…]` trên class.
+     - Guard `frontend/src/test/guards/ruleGuards.test.ts` chặn `h-[calc(100dvh-…)]` mới trong `features/` và `pages/`; màn cũ còn nợ nằm trong `baselines/guessed-viewport-heights.txt` (danh sách chỉ được rút ngắn).
+     - Khi tự kiểm (mục 5): đo `innerHeight - card.getBoundingClientRect().bottom` — phải bằng đệm đáy của `<main>` (8–16px) ở cả 4 viewport.
      - Cột thông tin chính (như Tên / Mô tả / Học viên & Liên hệ) co giãn linh hoạt (`min-w-[200px]`, `w-auto`) để tránh gãy chữ và tận dụng trọn vẹn màn hình rộng.
 
 5. **Responsive bắt buộc — màn hình hẹp & màn hình THẤP (Small / Short Viewport)**:
@@ -58,7 +62,7 @@ paths:
      - `PageContainer`: breadcrumb và subtitle tự ẩn ở `short:` (đã cài sẵn — không tự viết tiêu đề trang riêng để né quy tắc này); tiêu đề `short:text-lg`.
      - Thanh công cụ / thanh trạng thái / banner gợi ý: giảm đệm dọc (`short:py-1.5`, `short:py-1`), nút `short:h-8`.
      - Banner hướng dẫn nhiều dòng: gói thành **1 dòng** ở `short:` (`short:whitespace-nowrap short:overflow-hidden short:text-ellipsis` + `title` chứa toàn văn) và tối đa 2 dòng trên mobile (`max-sm:line-clamp-2`); luôn có nút đóng (X) và ghi nhớ trạng thái đã đóng.
-     - Lưới / bảng dữ liệu: ngoài `max-h-[calc(100vh-…)]` mặc định phải có `short:min-h-[240px] short:max-h-[calc(100dvh-72px)]` để khi cuộn trang tới lưới thì lưới lấp đầy màn hình (header dính 48px) thay vì bị bóp còn 2 dòng.
+     - Lưới / bảng dữ liệu: chiều cao đo bằng `useViewportFitHeight` (mục 4) — hook đã tự xử lý màn thấp (không đủ chỗ thì cao một màn trừ header dính, để khi cuộn tới lưới thì lưới lấp đầy màn hình thay vì bị bóp còn 2 dòng). Chỉ thêm `short:min-h-[240px]`.
      - Modal: `short:max-h-[96dvh]`, header/footer modal giảm đệm `short:py-2.5` / `short:py-2`; thân modal luôn `overflow-y-auto`.
    - **Chiều rộng hẹp (< 1280px)**:
      - **Một thanh công cụ = một hàng.** Nhóm tab/chip dài đặt trong vùng `flex-1 min-w-0 overflow-x-auto` để cuộn ngang; cụm nút thao tác bên phải `shrink-0`. **CẤM** `flex-wrap` cho thanh công cụ của lưới vì làm thanh nhảy thành 2–3 hàng và đẩy lưới xuống.
@@ -67,7 +71,7 @@ paths:
      - Hàng tiêu đề trang: `flex-col lg:flex-row`; trên màn danh sách (`PageContainer compact`) cụm actions `lg:flex-nowrap` — nút phụ ẩn nhãn theo breakpoint thay vì wrap xuống dòng.
      - Mọi phần tử con flex chứa văn bản dài phải có `min-w-0` + `truncate` để không đẩy tràn layout.
      - Phần tử `absolute` (kể cả `sr-only`, badge, menu) đặt trong bảng/vùng `overflow-x-auto` phải có tổ tiên `relative` NẰM TRONG vùng cuộn đó; nếu không, khối chứa là `<body>` và nó kéo giãn cả trang → xuất hiện 2 thanh cuộn ngang. (`.sr-only` đã được neo `left:0; top:0` trong `index.css`.)
-   - **Không dùng chiều cao cứng theo pixel cho vùng làm việc** (`h-[600px]`, `min-h-[500px]` …). Dùng `flex-1 min-h-0` trong container flex, hoặc `calc(100dvh-…)` kèm biến thể `short:`.
+   - **Không dùng chiều cao cứng theo pixel cho vùng làm việc** (`h-[600px]`, `min-h-[500px]` …) và **không dùng `calc(100dvh-<hằng số>)`** (mục 4). Dùng `flex-1 min-h-0` trong container flex, hoặc `useViewportFitHeight()`.
    - Ưu tiên `dvh` thay cho `vh` cho các chiều cao mới (đúng trên trình duyệt di động có thanh địa chỉ co giãn).
    - Breakpoint layout khung: `< lg (1024px)` menu trái là ngăn trượt (`useIsDesktopLayout`); `≥ lg` menu cố định có thể thu gọn 72px (Ctrl+B). Không tạo breakpoint JS riêng — dùng `useMediaQuery` trong `frontend/src/hooks/useMediaQuery.ts`.
 

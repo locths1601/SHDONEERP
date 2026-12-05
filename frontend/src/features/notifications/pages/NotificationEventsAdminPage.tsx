@@ -147,7 +147,7 @@ export const NotificationEventsAdminPage: React.FC = () => {
   ];
 
   const tabs = (
-    <div role="tablist" aria-label="Quản trị thông báo" className="inline-flex h-8 shrink-0 rounded-md border border-slate-200 dark:border-slate-700 p-0.5">
+    <div role="tablist" aria-label="Quản trị thông báo" className="inline-flex h-[26px] shrink-0 rounded-md border border-slate-200 dark:border-slate-700 p-0.5">
       {ADMIN_TABS.map((t) => {
         const selected = t.key === tab;
         const Icon = t.icon;

@@ -24,8 +24,15 @@ const fileNameFromHeader = (header: string | null, fallback: string) => {
   return plain ? plain[1] : fallback;
 };
 
-/** Tải file nhị phân từ API (qua `apiClient.fetchRaw`), giữ tên file chuẩn do máy chủ đặt. */
-export const downloadFromApi = async (path: string, fallbackName: string): Promise<{ fileName: string; fileCount?: number }> => {
+/** Tệp nhị phân đã tải về bộ nhớ: nội dung, tên file chuẩn do máy chủ đặt và kiểu nội dung. */
+export interface FetchedFile {
+  blob: Blob;
+  fileName: string;
+  contentType: string;
+}
+
+/** Đọc tệp nhị phân từ API (qua `apiClient.fetchRaw`, gửi kèm phiên đăng nhập trong header). */
+const fetchFile = async (path: string, fallbackName: string): Promise<{ file: FetchedFile; response: Response }> => {
   const response = await apiClient.fetchRaw(path);
   if (!response.ok) {
     let message = 'Không tải được tệp.';
@@ -44,6 +51,12 @@ export const downloadFromApi = async (path: string, fallbackName: string): Promi
   }
   const fileName = fileNameFromHeader(response.headers.get('content-disposition'), fallbackName);
   const blob = await response.blob();
+  const contentType = (response.headers.get('content-type') ?? blob.type ?? '').split(';')[0].trim().toLowerCase();
+  return { file: { blob, fileName, contentType }, response };
+};
+
+/** Lưu một tệp đã có trong bộ nhớ xuống máy người dùng. */
+export const saveFetchedFile = ({ blob, fileName }: Pick<FetchedFile, 'blob' | 'fileName'>) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -52,8 +65,14 @@ export const downloadFromApi = async (path: string, fallbackName: string): Promi
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+};
+
+/** Tải file nhị phân từ API về máy, giữ tên file chuẩn do máy chủ đặt. */
+export const downloadFromApi = async (path: string, fallbackName: string): Promise<{ fileName: string; fileCount?: number }> => {
+  const { file, response } = await fetchFile(path, fallbackName);
+  saveFetchedFile(file);
   const count = response.headers.get('x-file-count');
-  return { fileName, fileCount: count ? Number(count) : undefined };
+  return { fileName: file.fileName, fileCount: count ? Number(count) : undefined };
 };
 
 const upload = (path: string, file: File) => {
@@ -103,6 +122,10 @@ export const studentFinanceService = {
   // ---------------- Tên file chuẩn & ZIP (G21) ----------------
   downloadChecklistItem: (itemId: string, fallbackName: string) =>
     downloadFromApi(`/students/checklist-items/${itemId}/document/download`, fallbackName),
+
+  /** Đọc bản scan của hạng mục checklist vào bộ nhớ để xem trực tiếp (trang xem file). */
+  getChecklistItemFile: async (itemId: string): Promise<FetchedFile> =>
+    (await fetchFile(`/students/checklist-items/${itemId}/document/download`, 'Ban-scan')).file,
 
   exportChecklistZip: (partyId: string, options: { stageCode?: string; passedOnly?: boolean }) => {
     const qs = new URLSearchParams();

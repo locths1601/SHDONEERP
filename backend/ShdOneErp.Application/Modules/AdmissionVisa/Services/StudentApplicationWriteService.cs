@@ -78,7 +78,8 @@ public class StudentApplicationWriteService : IStudentApplicationWriteService
             request.AssignedUserId,
             request.Notes);
 
-        application.InitializeStandardChecklist();
+        // PO-2 (06/12/2026): không còn tự tạo checklist 9 mục cố định cho từng hồ sơ. Giấy tờ được theo dõi ở
+        // checklist theo mẫu của học viên (Std_StudentChecklists), áp thủ công theo CK03.
 
         _context.StudentApplications.Add(application);
         await _context.SaveChangesAsync(cancellationToken);

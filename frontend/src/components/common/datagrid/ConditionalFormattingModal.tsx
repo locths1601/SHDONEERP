@@ -109,7 +109,7 @@ function Segmented<V extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={`h-7 px-3 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
+            className={`h-[23px] px-3 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
               active
                 ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-sky-300 shadow-xs'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -263,7 +263,7 @@ function OptionMultiSelect({
               type="button"
               aria-pressed={on}
               onClick={() => toggle(o.value)}
-              className={`h-7 px-2 inline-flex items-center gap-1 rounded-lg border text-xs cursor-pointer transition-colors ${
+              className={`h-[23px] px-2 inline-flex items-center gap-1 rounded-md border text-xs cursor-pointer transition-colors ${
                 on
                   ? 'border-blue-400 bg-blue-50 text-blue-700 font-semibold dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-700'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
@@ -312,7 +312,7 @@ function OptionMultiSelect({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm giá trị..."
-            className="w-full h-7 pl-6 pr-2 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full h-[23px] pl-6 pr-2 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
         <div className="flex items-center justify-between px-1 pb-1 mb-1 border-b border-slate-100 dark:border-slate-800 text-[10px] font-semibold text-slate-500">
@@ -868,7 +868,7 @@ export function ConditionalFormattingModal<T = any>({
                 key={f.id}
                 type="button"
                 onClick={() => addValueMapRule(f.id)}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-purple-400 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-[26px] px-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-purple-400 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 <span className="flex -space-x-1">
                   {f.options.slice(0, 3).map((o, i) => (
@@ -979,7 +979,7 @@ export function ConditionalFormattingModal<T = any>({
                     onClick={() => setConditions(rule, conditions.filter((c) => c.id !== cond.id))}
                     title="Bỏ điều kiện này"
                     aria-label={`Bỏ điều kiện ${cIdx + 1}`}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                    className="h-[26px] w-[26px] inline-flex items-center justify-center rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1321,7 +1321,7 @@ function ValueTile({ option, color, onChange }: { option: CFOption; color: strin
           type="button"
           title={`Đổi màu cho "${option.label}"`}
           aria-label={`Đổi màu cho "${option.label}"`}
-          className={`group flex items-center gap-2 pl-2 pr-2.5 h-9 rounded-lg border text-left cursor-pointer transition-shadow hover:shadow-sm ${
+          className={`group flex items-center gap-2 pl-2 pr-2.5 h-[30px] rounded-md border text-left cursor-pointer transition-shadow hover:shadow-sm ${
             color ? '' : 'border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
           }`}
           style={color ? { backgroundColor: bg.backgroundColor, borderColor: bg.borderColor } : undefined}

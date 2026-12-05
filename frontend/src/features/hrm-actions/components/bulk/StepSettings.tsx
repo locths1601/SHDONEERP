@@ -203,7 +203,7 @@ export const StepSettings: React.FC<Props> = (p) => {
               <div>
                 <span className={FIELD_LABEL}>Phụ lục HĐ</span>
                 {amendOptional ? (
-                  <label className="flex h-9 cursor-pointer select-none items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                  <label className="flex h-[30px] cursor-pointer select-none items-center gap-2 text-[13px] text-slate-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={shared.includeAmendment}
@@ -235,7 +235,7 @@ export const StepSettings: React.FC<Props> = (p) => {
                   {compRequired ? (
                     <p className="flex h-9 items-center text-sm text-slate-700 dark:text-slate-200">Điều chỉnh lương cơ bản</p>
                   ) : (
-                    <label className="flex h-9 cursor-pointer select-none items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                    <label className="flex h-[30px] cursor-pointer select-none items-center gap-2 text-[13px] text-slate-700 dark:text-slate-200">
                       <input
                         type="checkbox"
                         checked={shared.compEnabled}

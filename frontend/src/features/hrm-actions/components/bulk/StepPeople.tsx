@@ -268,7 +268,7 @@ const SelectedPeopleBar: React.FC<{
             disabled={rows.length === 0}
             aria-live="polite"
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold tabular-nums transition-colors',
+              'inline-flex h-[26px] items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold tabular-nums transition-colors',
               over || error
                 ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
                 : rows.length
@@ -307,7 +307,7 @@ const SelectedPeopleBar: React.FC<{
                     onClick={() => onRowsChange(rows.filter((x) => x.employeeId !== r.employeeId), [])}
                     title="Gỡ khỏi đợt"
                     aria-label={`Gỡ ${p?.name ?? ''} khỏi đợt`}
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                    className="inline-flex h-[23px] w-[23px] shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

@@ -126,7 +126,7 @@ const ReadinessMiniRing: React.FC<{ readiness: ProfileReadinessResult; onClick?:
       type="button"
       onClick={onClick}
       title={`Hoàn thiện hồ sơ ${readiness.completedCount}/${readiness.totalCount} hạng mục — bấm để xem chi tiết`}
-      className="group inline-flex h-8 items-center gap-2 rounded-lg border border-slate-200/90 bg-slate-50/80 px-2.5 text-left transition-all hover:border-blue-300 hover:bg-blue-50/40 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-blue-800 dark:hover:bg-blue-950/30"
+      className="group inline-flex h-[26px] items-center gap-2 rounded-md border border-slate-200/90 bg-slate-50/80 px-2.5 text-left transition-all hover:border-blue-300 hover:bg-blue-50/40 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-blue-800 dark:hover:bg-blue-950/30"
     >
       <div className="relative flex h-6 w-6 shrink-0 items-center justify-center">
         <svg className="h-full w-full -rotate-90" viewBox="0 0 34 34" aria-hidden="true">

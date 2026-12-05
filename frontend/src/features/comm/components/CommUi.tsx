@@ -248,7 +248,7 @@ export const LeadPicker: React.FC<{ value: PickedLead | null; onChange: (v: Pick
           onClick={() => onChange(null)}
           aria-label="Bỏ chọn lead"
           title="Bỏ chọn lead"
-          className="inline-flex items-center justify-center h-8 w-8 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+          className="inline-flex items-center justify-center h-[26px] w-[26px] rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
         >
           <X className="w-3.5 h-3.5" />
         </button>

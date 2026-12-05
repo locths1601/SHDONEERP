@@ -200,7 +200,7 @@ export function RichDocumentEditor({
           id="rich-editor-font-family"
           value={fontFamily}
           onChange={(event) => handleFontFamily(event.target.value)}
-          className="h-7 rounded border border-input bg-background px-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-[23px] rounded border border-input bg-background px-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         >
           {FONT_FAMILIES.map((family) => (
             <option key={family} value={family}>
@@ -216,7 +216,7 @@ export function RichDocumentEditor({
           id="rich-editor-font-size"
           value={fontSize}
           onChange={(event) => handleFontSize(Number(event.target.value))}
-          className="h-7 rounded border border-input bg-background px-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-[23px] rounded border border-input bg-background px-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         >
           {FONT_SIZES.map((size) => (
             <option key={size} value={size}>

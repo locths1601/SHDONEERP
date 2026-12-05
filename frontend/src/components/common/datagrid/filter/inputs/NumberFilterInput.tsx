@@ -70,7 +70,7 @@ export function NumberFilterInput({
             onChange={handleMinChange}
             placeholder="Từ..."
             aria-label="Giá trị từ"
-            className="h-8 w-full px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs tabular-nums"
+            className="h-[26px] w-full px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs tabular-nums"
           />
         </div>
         <span className="text-xs text-slate-400 shrink-0 font-medium">đến</span>
@@ -82,7 +82,7 @@ export function NumberFilterInput({
             onChange={handleMaxChange}
             placeholder="Đến..."
             aria-label="Giá trị đến"
-            className="h-8 w-full px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs tabular-nums"
+            className="h-[26px] w-full px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs tabular-nums"
           />
         </div>
         {unit && (
@@ -112,7 +112,7 @@ export function NumberFilterInput({
         onChange={handleSingleChange}
         placeholder={placeholder}
         aria-label="Giá trị số lọc"
-        className="h-8 w-full px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs tabular-nums"
+        className="h-[26px] w-full px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-2xs tabular-nums"
       />
       {unit && (
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">

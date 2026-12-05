@@ -158,7 +158,7 @@ export const TaskReportPage: React.FC = () => {
             onChange={(p) => set({ periodType: p })}
             options={(Object.keys(PERIOD_COPY) as PeriodType[]).map((p) => ({ value: p, label: PERIOD_COPY[p].label }))}
           />
-          <div className="flex min-w-0 max-sm:flex-1 sm:shrink-0 items-center h-[27px] short:h-6 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <div className="flex min-w-0 max-sm:flex-1 sm:shrink-0 items-center h-[30px] short:h-6 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
             <button type="button" className="shrink-0 px-1.5 h-full" aria-label="Kỳ trước" onClick={() => set({ anchorDate: shiftAnchor(anchorDate, periodType, -1) })}>
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -199,7 +199,7 @@ export const TaskReportPage: React.FC = () => {
               <div
                 key={m.label}
                 className={cn(
-                  'inline-flex items-center gap-1 h-[27px] short:h-6 px-2 rounded-md border shrink-0',
+                  'inline-flex items-center gap-1 h-[30px] short:h-[26px] px-2 rounded-md border shrink-0',
                   m.cur > 0 ? m.box : 'glass-tile'
                 )}
               >
@@ -208,7 +208,7 @@ export const TaskReportPage: React.FC = () => {
                 <Delta prev={m.prev} cur={m.cur} higherIsBetter={m.good} />
               </div>
             ))}
-            <div className="glass-tile inline-flex items-center gap-1.5 h-[27px] short:h-6 px-2 rounded-md shrink-0 text-[11px]">
+            <div className="glass-tile inline-flex items-center gap-1.5 h-[30px] short:h-6 px-2 rounded-md shrink-0 text-xs">
               <span><b className="text-emerald-600 tabular-nums">{totals.improving}</b> tiến bộ</span>
               <span className="text-slate-300">·</span>
               <span><b className={cn('tabular-nums', totals.attention ? 'text-red-600' : 'text-slate-400')}>{totals.attention}</b> cần chú ý</span>

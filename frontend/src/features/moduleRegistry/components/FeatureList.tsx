@@ -212,7 +212,7 @@ export const FeatureList: React.FC = () => {
           <button
             type="button"
             onClick={() => setDetailFeatureId(row.id)}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             title="Xem chi tiết & mã quyền"
             aria-label={`Xem chi tiết ${row.name}`}
           >
@@ -225,7 +225,7 @@ export const FeatureList: React.FC = () => {
                 setEditingFeature(row);
                 setFormOpen(true);
               }}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               title="Chỉnh sửa tính năng"
               aria-label={`Chỉnh sửa ${row.name}`}
             >
@@ -234,7 +234,7 @@ export const FeatureList: React.FC = () => {
             <button
               type="button"
               onClick={() => setDeletingFeature(row)}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
               title="Xóa tính năng"
               aria-label={`Xóa ${row.name}`}
             >

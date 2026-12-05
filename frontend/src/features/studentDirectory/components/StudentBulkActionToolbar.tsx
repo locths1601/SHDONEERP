@@ -104,7 +104,7 @@ export const StudentBulkActionToolbar: React.FC<StudentBulkActionToolbarProps> =
             onClick={a.onClick}
             title={a.label}
             aria-label={a.label}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
+            className={`inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
               a.primary
                 ? 'bg-blue-600 text-white hover:bg-blue-700'
                 : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -121,7 +121,7 @@ export const StudentBulkActionToolbar: React.FC<StudentBulkActionToolbarProps> =
       <button
         type="button"
         onClick={onClearSelection}
-        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="inline-flex h-[26px] shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         title="Bỏ chọn tất cả"
         aria-label="Bỏ chọn"
       >

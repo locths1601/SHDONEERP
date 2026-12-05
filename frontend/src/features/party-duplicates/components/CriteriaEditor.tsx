@@ -51,7 +51,7 @@ export const CriteriaEditor: React.FC<Props> = ({ value, onChange, allowWindows 
                     max={MAX_WINDOW_DAYS}
                     placeholder="∞"
                     aria-label={`Cửa sổ thời gian cho ${CRITERION_LABELS[name]} (ngày)`}
-                    className="h-7 w-16 rounded-md border border-slate-300 bg-white px-1.5 text-right text-xs tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="h-[23px] w-16 rounded-md border border-slate-300 bg-white px-1.5 text-right text-xs tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     value={entry?.windowDays ?? ''}
                     onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => onChange(setCriterionWindow(value, name, clampDays(e.target.value)))}

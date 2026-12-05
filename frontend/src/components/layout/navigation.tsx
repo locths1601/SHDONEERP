@@ -13,7 +13,6 @@ import {
   ListChecks,
   Database,
   FileSignature,
-  FolderKanban,
   Kanban,
   Globe2,
   GraduationCap,
@@ -285,7 +284,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: <GraduationCap className={ic} />,
     accent: 'bg-sky-400',
     // GOLIVE MENU-1: gom toàn bộ luồng Tuyển sinh → Hồ sơ → Học phí → Thiết lập vào 1 nhóm.
-    // TBD (PO-1): gộp "Hồ sơ du học 360°" vào "Danh sách học viên" khi PO chốt nguồn danh sách duy nhất.
+    // PO-1 (06/12/2026): "Danh sách học viên" là danh sách duy nhất; hồ sơ 360° mở từ từng học viên.
     items: [
       {
         section: 'Học viên & Hồ sơ',
@@ -293,15 +292,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/students',
         icon: <GraduationCap className={ic} />,
         permission: 'student.directory.view',
-        keywords: 'hoc vien student nhap nhanh',
-      },
-      {
-        section: 'Học viên & Hồ sơ',
-        label: 'Hồ sơ du học 360°',
-        href: '/student-dossier',
-        icon: <FolderKanban className={ic} />,
-        permission: 'party.profile.view',
-        keywords: 'ho so du hoc dossier application visa',
+        keywords: 'hoc vien student nhap nhanh ho so du hoc 360 dossier application visa',
       },
       {
         section: 'Học phí & Công nợ',

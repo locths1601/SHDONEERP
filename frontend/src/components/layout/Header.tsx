@@ -81,7 +81,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={toggleSidebar}
-              className="h-8 w-8 -ml-1 inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer shrink-0"
+              className="h-[26px] w-[26px] -ml-1 inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer shrink-0"
               title={isCollapsed ? 'Mở rộng thanh menu (Ctrl+B)' : 'Thu gọn thanh menu (Ctrl+B)'}
               aria-label={isCollapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
             >
@@ -96,7 +96,7 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="h-8 w-8 -ml-1 inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer shrink-0"
+                className="h-[26px] w-[26px] -ml-1 inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer shrink-0"
                 aria-label="Mở menu"
               >
                 <Menu className="w-5 h-5" />
@@ -113,7 +113,7 @@ export const Header: React.FC = () => {
             onClick={() => setPaletteOpen(true)}
             aria-label="Tìm nhanh chức năng (Ctrl+K)"
             title="Tìm nhanh chức năng và chuyển màn hình (Ctrl+K)"
-            className="group flex items-center justify-between gap-2 h-8 px-2.5 sm:px-3 w-full max-w-[140px] sm:w-64 sm:max-w-none md:w-72 lg:w-80 min-w-0 flex-1 sm:flex-none rounded-md border border-border bg-muted/50 hover:bg-card hover:border-primary/40 text-xs text-muted-foreground transition-all cursor-pointer shadow-2xs"
+            className="group flex items-center justify-between gap-2 h-[26px] px-2.5 sm:px-3 w-full max-w-[140px] sm:w-64 sm:max-w-none md:w-72 lg:w-80 min-w-0 flex-1 sm:flex-none rounded-md border border-border bg-muted/50 hover:bg-card hover:border-primary/40 text-xs text-muted-foreground transition-all cursor-pointer shadow-2xs"
           >
             <span className="flex items-center gap-2 min-w-0 truncate">
               <Search className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary shrink-0 transition-colors" />
@@ -141,7 +141,7 @@ export const Header: React.FC = () => {
             onClick={() => setThemeModalOpen(true)}
             aria-label="Mở Theme Studio — Tuỳ biến giao diện"
             title="Theme Studio — Đổi giao diện & màu sắc"
-            className="h-8 w-8 inline-flex items-center justify-center text-primary hover:bg-primary-soft rounded-md transition-colors cursor-pointer"
+            className="h-[26px] w-[26px] inline-flex items-center justify-center text-primary hover:bg-primary-soft rounded-md transition-colors cursor-pointer"
           >
             <Palette className="w-4 h-4" />
           </button>
@@ -152,7 +152,7 @@ export const Header: React.FC = () => {
             onClick={toggleTheme}
             aria-label={isDark ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'}
             title={isDark ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'}
-            className="h-8 w-8 inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:text-amber-300 rounded-md transition-colors cursor-pointer"
+            className="h-[26px] w-[26px] inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:text-amber-300 rounded-md transition-colors cursor-pointer"
           >
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>

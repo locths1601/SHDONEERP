@@ -88,7 +88,7 @@ export const CrmSavedViewsBar: React.FC<Props> = ({
             type="button"
             title={activeView ? `View: ${activeView.name}${isDirty ? ' (đã sửa, chưa lưu)' : ''}` : 'Chọn view đã lưu'}
             className={cn(
-              'shrink-0 inline-flex items-center gap-1.5 h-8 max-w-[220px] px-2.5 rounded-md border text-xs font-medium',
+              'shrink-0 inline-flex items-center gap-1.5 h-[26px] max-w-[220px] px-2.5 rounded-md border text-xs font-medium',
               activeView
                 ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200'
                 : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'
@@ -155,7 +155,7 @@ export const CrmSavedViewsBar: React.FC<Props> = ({
           disabled={saving}
           title={`Lưu thay đổi vào “${activeView?.name}”`}
           aria-label="Lưu view"
-          className="shrink-0 inline-flex items-center gap-1 h-8 px-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs font-medium text-amber-800 dark:text-amber-200 hover:bg-amber-100 disabled:opacity-60"
+          className="shrink-0 inline-flex items-center gap-1 h-[26px] px-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs font-medium text-amber-800 dark:text-amber-200 hover:bg-amber-100 disabled:opacity-60"
         >
           <Save className="w-3.5 h-3.5" />
           <span className="hidden 2xl:inline">Lưu view</span>
@@ -175,7 +175,7 @@ export const CrmSavedViewsBar: React.FC<Props> = ({
                 onClick={() => onSelect(v)}
                 title={v.name}
                 className={cn(
-                  'shrink-0 h-8 max-w-[160px] px-2.5 rounded-md text-xs font-medium truncate transition-colors',
+                  'shrink-0 h-[26px] max-w-[160px] px-2.5 rounded-md text-xs font-medium truncate transition-colors',
                   active ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 )}
               >

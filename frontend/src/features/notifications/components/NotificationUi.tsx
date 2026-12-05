@@ -117,7 +117,7 @@ export const NotificationRow: React.FC<RowProps> = ({ item, onOpen, onMarkRead, 
               onClick={() => onMarkRead(item)}
               title="Đánh dấu đã đọc"
               aria-label="Đánh dấu đã đọc"
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 disabled:opacity-50 cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 disabled:opacity-50 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
             </button>
@@ -129,7 +129,7 @@ export const NotificationRow: React.FC<RowProps> = ({ item, onOpen, onMarkRead, 
               onClick={() => onArchive(item)}
               title="Lưu trữ"
               aria-label="Lưu trữ thông báo"
-              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-100 disabled:opacity-50 cursor-pointer"
+              className="h-[23px] w-[23px] inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-100 disabled:opacity-50 cursor-pointer"
             >
               <Archive className="w-3.5 h-3.5" />
             </button>
