@@ -34,7 +34,7 @@ import { AsOfDatePage } from './pages/hrm/AsOfDatePage';
 import { LifecycleEventsPage } from './pages/hrm/LifecycleEventsPage';
 import { EmployeeCodeRulesPage, GradeScalesPage, HrmSetupPage, OrgUnitPositionsPage } from './features/hrm-setup';
 import { DecisionTypesPage } from './features/hrm-actions';
-import { TaSchedulePage, TaSetupPage } from './features/ta';
+import { TA_ROUTES } from './features/ta';
 import {
   ApprovalChainSetupPage, ApprovalInboxPage, ExitInterviewListPage, ExitInterviewReportPage, ExitInterviewSetupPage, MyExitInterviewPage, MyOffboardingPage, OffboardingListPage,
 } from './features/hrm-offboarding';
@@ -318,23 +318,18 @@ export const App: React.FC = () => {
                 </RequireAnyPermission>
               }
             />
-            {/* TA-1: Cấu hình chấm công & lịch làm việc */}
-            <Route
-              path="ta/setup"
-              element={
-                <RequireAuth permission="ta.setup.view">
-                  <TaSetupPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="ta/schedule"
-              element={
-                <RequireAuth permission="ta.schedule.view">
-                  <TaSchedulePage />
-                </RequireAuth>
-              }
-            />
+            {/* Chấm công (TA): tuyến do từng khu vực tự khai báo ở features/ta/<khu vực>/area.ts — thêm màn TA không sửa file này */}
+            {TA_ROUTES.map(({ path, permission, page: Page }) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <RequireAuth permission={permission ?? undefined}>
+                    <Page />
+                  </RequireAuth>
+                }
+              />
+            ))}
             {/* HRM-EMP-001 E1: Quy tắc kiểm tra trùng hồ sơ người */}
             <Route
               path="admin/duplicate-rules"

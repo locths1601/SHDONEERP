@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   AlarmClock,
-  CalendarDays,
   Mail,
   Inbox,
   SendHorizontal,
@@ -55,6 +54,8 @@ import {
   BellRing,
   CalendarClock,
 } from 'lucide-react';
+import { taNavEntries } from '../../features/ta/registry';
+import type { TaNavGroupKey } from '../../features/ta/shared';
 
 /**
  * Cây menu chức năng SHD OneERP — quy hoạch theo phân hệ nghiệp vụ ERP:
@@ -123,6 +124,13 @@ export const HOME_ITEM: NavItem = {
   keywords: 'dashboard trang chu',
 };
 
+/**
+ * Mục menu do module chấm công tự khai báo (`features/ta/<khu vực>/area.ts`, gom ở `features/ta/registry.ts`):
+ * thêm màn chấm công KHÔNG sửa file này. 'ta' = nhóm "Chấm công (TA)", 'me' = các màn tự phục vụ trong "Của tôi".
+ */
+const taNavItems = (group: TaNavGroupKey): NavItem[] =>
+  taNavEntries(group).map(({ icon: Icon, ...item }) => ({ ...item, icon: <Icon className={ic} /> }));
+
 export const NAV_GROUPS: NavGroup[] = [
   {
     key: 'me',
@@ -165,6 +173,7 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: null,
         keywords: 'thong bao chuong hop thu notification inbox tuy chon nhan email ban tin gio yen lang',
       },
+      ...taNavItems('me'),
     ],
   },
   {
@@ -473,22 +482,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Chấm công (TA)',
     icon: <AlarmClock className={ic} />,
     accent: 'bg-teal-400',
-    items: [
-      {
-        label: 'Lịch làm việc',
-        href: '/ta/schedule',
-        icon: <CalendarDays className={ic} />,
-        permission: 'ta.schedule.view',
-        keywords: 'lich lam viec gan lich mau tuan doi ca theo ngay lich nhan vien schedule shift',
-      },
-      {
-        label: 'Cấu hình chấm công',
-        href: '/ta/setup',
-        icon: <Settings2 className={ic} />,
-        permission: 'ta.setup.view',
-        keywords: 'cau hinh cham cong ca lam viec mau ngay mau tuan quy tac log tre som he so ot loai nghi phap nhan',
-      },
-    ],
+    items: taNavItems('ta'),
   },
   {
     key: 'crm-sales',

@@ -1,4 +1,6 @@
+import type React from 'react';
 import { describe, expect, it, beforeEach } from 'vitest';
+import { CalendarDays, Settings2 } from 'lucide-react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HOME_ITEM, NAV_GROUPS, NAV_RAILS, canSeeNavItem, isNavItemActive, resolveActiveNavHref } from '../navigation';
@@ -6,6 +8,7 @@ import { Sidebar } from '../Sidebar';
 import { TooltipProvider } from '../../ui/tooltip';
 import { useAuthStore } from '../../../stores/authStore';
 import { useSidebarStore } from '../../../stores/sidebarStore';
+import { taNavEntries } from '../../../features/ta/registry';
 
 const ALL_ITEMS = [HOME_ITEM, ...NAV_GROUPS.flatMap((g) => g.items)];
 const hrm = NAV_GROUPS.find((g) => g.key === 'hrm')!;
@@ -56,6 +59,53 @@ describe('Cấu trúc menu HRM', () => {
     expect(canSeeNavItem(byHref('/hrm/setup/decision-types'), false, has(['hrm.setup.decision']))).toBe(true);
     expect(canSeeNavItem(byHref('/hrm/setup/grades'), false, has(['hrm.setup_catalog.view']))).toBe(true);
     expect(canSeeNavItem(byHref('/hrm/setup/grades'), false, has(['hrm.setup.position']))).toBe(false);
+  });
+});
+
+/**
+ * Mục menu chấm công do feature TA khai báo (features/ta/<khu vực>/area.ts). Các kiểm tra này không liệt kê "toàn bộ"
+ * mục TA nên khu vực TA mới thêm mục menu KHÔNG phải sửa file này.
+ */
+describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', () => {
+  const ta = NAV_GROUPS.find((g) => g.key === 'ta')!;
+  const me = NAV_GROUPS.find((g) => g.key === 'me')!;
+
+  it('nhóm "ta" giữ nguyên 2 mục TA-1 (nhãn, đường dẫn, quyền xem, từ khoá, icon cỡ sidebar); "Lịch làm việc" đứng trước "Cấu hình chấm công"', () => {
+    expect(ta.label).toBe('Chấm công (TA)');
+    const rows = ta.items.map(({ icon, ...rest }) => {
+      const el = icon as React.ReactElement<{ className?: string }>;
+      return { ...rest, iconType: el.type, iconClass: el.props.className };
+    });
+    expect(rows).toContainEqual({
+      label: 'Lịch làm việc',
+      href: '/ta/schedule',
+      permission: 'ta.schedule.view',
+      keywords: 'lich lam viec gan lich mau tuan doi ca theo ngay lich nhan vien schedule shift',
+      iconType: CalendarDays,
+      iconClass: 'w-[18px] h-[18px] shrink-0',
+    });
+    expect(rows).toContainEqual({
+      label: 'Cấu hình chấm công',
+      href: '/ta/setup',
+      permission: 'ta.setup.view',
+      keywords: 'cau hinh cham cong ca lam viec mau ngay mau tuan quy tac log tre som he so ot loai nghi phap nhan',
+      iconType: Settings2,
+      iconClass: 'w-[18px] h-[18px] shrink-0',
+    });
+    const hrefs = rows.map((r) => r.href);
+    expect(hrefs.indexOf('/ta/schedule')).toBeLessThan(hrefs.indexOf('/ta/setup'));
+  });
+
+  it('nhóm "ta" = đúng các mục TA đăng ký; nhóm "Của tôi" = 5 mục sẵn có rồi mới tới các màn chấm công cá nhân TA đăng ký', () => {
+    expect(ta.items.map((i) => i.href)).toEqual(taNavEntries('ta').map((e) => e.href));
+    expect(me.items.map((i) => i.href)).toEqual([
+      '/approvals',
+      '/me/offboarding',
+      '/me/exit-interviews',
+      '/my-assets',
+      '/notifications',
+      ...taNavEntries('me').map((e) => e.href),
+    ]);
   });
 });
 

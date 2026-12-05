@@ -1,0 +1,31 @@
+import { toast } from 'sonner';
+import { TA_CONFLICT_MESSAGE, TA_FORBIDDEN_MESSAGE, asTaApiError, isTaConcurrencyConflict, isTaForbidden } from './errors';
+
+/**
+ * Toast lỗi chung của module TA cho `onError` của mutation. Mỗi khu vực tạo hàm của mình với bộ mã lỗi mà FORM
+ * của khu vực đó tự hiển thị trong ngăn kéo (không bật thêm toast):
+ *
+ *   const logErrorToast = createTaErrorToast(TA_LOG_FORM_ERROR_CODES);
+ *   useMutation({ …, onError: logErrorToast('Không thể lưu log.') });          // có form
+ *   useMutation({ …, onError: logErrorToast('Không thể xoá log.', false) });   // xoá / đổi trạng thái: luôn toast
+ *
+ * 403 báo rõ không có quyền; 409 xung đột phiên bản có thông báo riêng (409 nghiệp vụ như HAS_DEPENDENT_RECORDS
+ * dùng thông điệp của backend).
+ */
+export const createTaErrorToast =
+  (formErrorCodes: ReadonlySet<string>) =>
+  (fallback: string, shownInForm = true) =>
+  (err: unknown): void => {
+    const e = asTaApiError(err);
+    // Thao tác không có form (xoá, đổi trạng thái) thì luôn phải báo bằng toast.
+    if (shownInForm && e.code && formErrorCodes.has(e.code)) return;
+    if (isTaForbidden(err)) {
+      toast.error(TA_FORBIDDEN_MESSAGE);
+      return;
+    }
+    if (isTaConcurrencyConflict(err)) {
+      toast.error(TA_CONFLICT_MESSAGE);
+      return;
+    }
+    toast.error(e.message || fallback);
+  };
