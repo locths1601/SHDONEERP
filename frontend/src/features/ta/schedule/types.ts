@@ -211,3 +211,56 @@ export interface TaRosterQuery {
   pageNumber: number;
   pageSize: number;
 }
+
+// ------------------------------------------------------------------ Nhập đổi ca từ Excel (TaScheduleImportDtos.cs)
+
+/** Việc sẽ làm với một dòng hợp lệ: thêm đổi ca mới hoặc ghi đè đổi ca đang có của ngày đó. */
+export type TaOverrideImportAction = 'Create' | 'Update';
+
+export interface TaOverrideImportRow {
+  /** Số dòng trong tệp (dòng 1 là tiêu đề). */
+  rowNumber: number;
+  employeeCode: string;
+  employeeId?: string | null;
+  employeeName?: string | null;
+  legalEntityId?: string | null;
+  legalEntityName?: string | null;
+  /** Nội dung ô ngày đúng như trong tệp. */
+  dateText: string;
+  workDate?: string | null;
+  patternCode: string;
+  dailyPatternId?: string | null;
+  dailyPatternName?: string | null;
+  /** Mã ca của mẫu ngày; trống = ngày nghỉ. */
+  shiftCode?: string | null;
+  reason?: string | null;
+  action?: TaOverrideImportAction | null;
+  /** Mẫu ngày và nguồn của đổi ca đang có ở ngày này (khi `action` = 'Update'). */
+  currentPatternCode?: string | null;
+  currentSource?: TaOverrideSource | null;
+  errors: string[];
+  isValid: boolean;
+}
+
+/** Kết quả xem trước tệp nhập đổi ca. Chỉ lưu được khi `canCommit` (không còn dòng lỗi). */
+export interface TaOverrideImportPreview {
+  fileName: string;
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  toCreate: number;
+  toUpdate: number;
+  employeeCount: number;
+  fromDate?: string | null;
+  toDate?: string | null;
+  canCommit: boolean;
+  rows: TaOverrideImportRow[];
+}
+
+export interface TaOverrideImportCommitResult {
+  created: number;
+  updated: number;
+  employeeCount: number;
+  fromDate: string;
+  toDate: string;
+}

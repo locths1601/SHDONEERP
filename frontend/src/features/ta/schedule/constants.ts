@@ -3,6 +3,8 @@ import type { TaOverrideSource, TaResolvedSource, TaScheduleScopeType } from './
 
 export const TA_SCHEDULE_VIEW_PERMISSION = 'ta.schedule.view';
 export const TA_SCHEDULE_EDIT_PERMISSION = 'ta.schedule.edit';
+/** Nhập đổi ca từ Excel — quyền độc lập với quyền sửa (Rule 40): có `.edit` mà không có `.import` thì không thấy nút nhập. */
+export const TA_SCHEDULE_IMPORT_PERMISSION = 'ta.schedule.import';
 
 /** Mã lỗi backend mà form gán lịch / đổi ca tự hiển thị trong ngăn kéo (không bật thêm toast). */
 export const TA_SCHEDULE_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
@@ -43,3 +45,7 @@ export const RESOLVED_SOURCE_LABELS: Record<TaResolvedSource, { short: string; l
 
 export const MAX_BULK_EMPLOYEES = 200;
 export const MAX_RANGE_DAYS = 62;
+
+/** Định dạng tệp nhập đổi ca và tên file mẫu khi máy chủ không gửi tên. */
+export const OVERRIDE_IMPORT_ACCEPT = '.xlsx,.csv';
+export const OVERRIDE_IMPORT_TEMPLATE_NAME = 'Mau_nhap_doi_ca.xlsx';

@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarPlus, Info, Repeat } from 'lucide-react';
+import { CalendarPlus, FileSpreadsheet, Info, Repeat } from 'lucide-react';
 import { Button, Can, PageContainer, Tabs } from '@/components/common';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
 import { AssignmentsTab } from '../components/AssignmentsTab';
+import { OverrideImportDrawer } from '../components/OverrideImportDrawer';
 import { OverridesTab } from '../components/OverridesTab';
 import { RosterTab } from '../components/RosterTab';
 import { ResolvedScheduleView } from '../components/ResolvedScheduleView';
-import { TA_SCHEDULE_EDIT_PERMISSION } from '../constants';
+import { TA_SCHEDULE_EDIT_PERMISSION, TA_SCHEDULE_IMPORT_PERMISSION } from '../constants';
 
 type ScheduleTab = 'roster' | 'assignments' | 'overrides' | 'calendar';
 
@@ -43,7 +44,8 @@ const TAB_ITEMS: { id: ScheduleTab; label: string; shortLabel: string; descripti
 ];
 
 /**
- * Lịch làm việc (TA-1): bảng phân ca (mặc định), gán lịch, đổi ca theo ngày, xem lịch đã resolve của nhân viên.
+ * Lịch làm việc (TA-1): bảng phân ca (mặc định), gán lịch, đổi ca theo ngày, xem lịch đã resolve của nhân viên;
+ * nhập đổi ca từ Excel (T10) mở từ header của tab Bảng phân ca / Đổi ca theo ngày.
  * Tab và bộ lọc được giữ trên URL; đổi tab thì xoá bộ lọc của tab cũ.
  */
 export const TaSchedulePage: React.FC = () => {
@@ -61,6 +63,7 @@ export const TaSchedulePage: React.FC = () => {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const { data: legalEntities = [] } = useQuery({
     queryKey: ['legal-entities-lookup'],
@@ -107,6 +110,15 @@ export const TaSchedulePage: React.FC = () => {
               className="!border-b-0 !bg-transparent"
             />
           </div>
+          {/* Nhập Excel là quyền riêng (ta.schedule.import), không đi kèm quyền sửa — Rule 40. */}
+          {(activeTab === 'roster' || activeTab === 'overrides') && (
+            <Can permission={TA_SCHEDULE_IMPORT_PERMISSION}>
+              <Button variant="outline" onClick={() => setImportOpen(true)} className="shrink-0" title="Nhập đổi ca từ Excel" aria-label="Nhập đổi ca từ Excel">
+                <FileSpreadsheet className="h-4 w-4 xl:mr-1.5" />
+                <span className="hidden xl:inline">Nhập từ Excel</span>
+              </Button>
+            </Can>
+          )}
           {primaryAction && <Can permission={TA_SCHEDULE_EDIT_PERMISSION}>{primaryAction}</Can>}
         </>
       }
@@ -135,6 +147,8 @@ export const TaSchedulePage: React.FC = () => {
         />
       )}
       {activeTab === 'calendar' && <ResolvedScheduleView params={searchParams} updateParams={updateParams} />}
+
+      <OverrideImportDrawer isOpen={importOpen} onClose={() => setImportOpen(false)} />
     </PageContainer>
   );
 };
