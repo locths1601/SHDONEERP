@@ -74,7 +74,7 @@ public interface ITaRequestScheduleReader
 /// <summary>Hộp "Chờ tôi duyệt" của TA: đơn được giao cho người đăng nhập + đơn chưa có người duyệt mà họ có quyền duyệt thay.</summary>
 public interface ITaRequestInboxReadService
 {
-    /// <param name="requestType">Mã loại đơn (Leave | Mission) để lọc; NULL = mọi loại đơn.</param>
+    /// <param name="requestType">Mã loại đơn (Leave | Mission | Ot) để lọc; NULL = mọi loại đơn.</param>
     Task<IReadOnlyList<TaRequestInboxItemDto>> GetInboxAsync(string? requestType = null, CancellationToken ct = default);
 }
 

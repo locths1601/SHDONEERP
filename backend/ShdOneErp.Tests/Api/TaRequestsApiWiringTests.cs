@@ -70,6 +70,41 @@ public class TaRequestsApiWiringTests
     }
 
     [Fact]
+    public void HrOtRequestEndpoints_EachDeclareThePermissionPolicyOfTheirAction()
+    {
+        typeof(TaOtRequestsController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("api/v1/ta/ot-requests");
+        var policies = Actions(typeof(TaOtRequestsController))
+            .ToDictionary(Endpoint, a => a.GetCustomAttributes<AuthorizeAttribute>().Select(x => x.Policy).SingleOrDefault());
+
+        policies.Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
+            ["GET"] = "Permission:ta.ot_request.view",
+            ["GET {id:guid}"] = "Permission:ta.ot_request.view",
+            ["GET options"] = "Permission:ta.ot_request.create",
+            ["POST"] = "Permission:ta.ot_request.create",
+            ["POST {id:guid}/submit"] = "Permission:ta.ot_request.create",
+            ["POST {id:guid}/approve"] = "Permission:ta.ot_request.approve",
+            ["POST {id:guid}/reject"] = "Permission:ta.ot_request.approve",
+            ["POST {id:guid}/cancel"] = "Permission:ta.ot_request.approve",
+        });
+    }
+
+    [Fact]
+    public void SelfServiceEndpoints_CoverOtRequests()
+    {
+        Actions(typeof(MyTaRequestsController)).Select(Endpoint).Should().Contain(new[]
+        {
+            "GET ot-request-options",
+            "GET ot-requests/{id:guid}",
+            "POST ot-requests",
+            "POST ot-requests/{id:guid}/submit",
+            "POST ot-requests/{id:guid}/cancel",
+            "POST approvals/ot-requests/{id:guid}/approve",
+            "POST approvals/ot-requests/{id:guid}/reject",
+        });
+    }
+
+    [Fact]
     public void SelfServiceEndpoints_CoverMissionsAndTheSharedRequestList()
     {
         Actions(typeof(MyTaRequestsController)).Select(Endpoint).Should().Contain(new[]

@@ -1,4 +1,4 @@
-/** Kiểu của khu vực đơn từ TA (nhân duyệt dùng chung + đơn nghỉ + đơn công tác) — khớp DTO ở `TaRequestsDtos.cs` / `TaRequestsMissionDtos.cs`. */
+/** Kiểu của khu vực đơn từ TA (nhân duyệt dùng chung + đơn nghỉ + đơn công tác + đơn làm thêm giờ) — khớp DTO ở `TaRequestsDtos.cs` / `TaRequestsMissionDtos.cs` / `TaRequestsOtDtos.cs`. */
 
 export type TaRequestStatus = 'Draft' | 'Submitted' | 'Approved' | 'Rejected' | 'Cancelled';
 
@@ -279,13 +279,16 @@ export interface TaMissionRequestQuery {
 // ------------------------------------------------------------------ Dùng chung mọi loại đơn
 
 /** Loại đơn đã có màn lập / xem (các loại còn lại của `TaRequestType` thêm ở ticket sau). */
-export type TaListedRequestType = 'Leave' | 'Mission';
+export type TaListedRequestType = 'Leave' | 'Mission' | 'Ot';
 
-/** Một đơn trong "Đơn của tôi" — đơn nghỉ và đơn công tác chung một bộ cột. */
+/** Loại đơn có tệp đính kèm (đơn OT không có). */
+export type TaAttachmentRequestType = 'Leave' | 'Mission';
+
+/** Một đơn trong "Đơn của tôi" — đơn nghỉ, công tác và làm thêm giờ chung một bộ cột. */
 export interface MyTaRequestListItem {
   requestType: TaListedRequestType;
   id: string;
-  /** Đơn nghỉ: tên loại nghỉ; đơn công tác: mã loại công tác (Domestic | Overseas | Wfh). */
+  /** Đơn nghỉ: tên loại nghỉ; đơn công tác: mã loại công tác (Domestic | Overseas | Wfh); đơn OT: hình thức (Pay | CompOff). */
   title: string | null;
   /** Địa điểm công tác; đơn nghỉ: null. */
   place: string | null;
@@ -300,7 +303,7 @@ export interface MyTaRequestListItem {
   totalDays: number | null;
   /** Số ngày công có khoảng công tác; đơn nghỉ: null. */
   dayCount: number | null;
-  /** Lý do nghỉ / mục đích công tác. */
+  /** Lý do nghỉ / mục đích công tác / lý do làm thêm. */
   reason: string | null;
   status: TaRequestStatus;
   submittedAtUtc: string | null;
@@ -326,4 +329,112 @@ export interface TaRequestAttachmentFile {
   contentType: string;
   fileSizeBytes: number;
   uploadedAtUtc: string;
+}
+
+// ------------------------------------------------------------------ Đơn làm thêm giờ (T24)
+
+/** TimeRange = theo khoảng giờ; ByHour = theo số giờ trước / giữa / sau giờ làm. */
+export type TaOtMode = 'TimeRange' | 'ByHour';
+/** Pay = trả lương; CompOff = nghỉ bù (chỉ khi pháp nhân bật). */
+export type TaOtCompensation = 'Pay' | 'CompOff';
+
+export interface TaOtRequestListItem {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string | null;
+  department: string | null;
+  legalEntityId: string;
+  legalEntityName: string | null;
+  workDate: string;
+  mode: TaOtMode;
+  /** Giờ địa phương (theo khoảng giờ); theo số giờ: null. */
+  startAt: string | null;
+  endAt: string | null;
+  beforeNonOtHours: number | null;
+  centerNonOtHours: number | null;
+  afterNonOtHours: number | null;
+  /** Số phút xin làm thêm. */
+  requestedMinutes: number;
+  compensation: TaOtCompensation;
+  /** Đăng ký sau ngày làm thêm (trong hạn cấu hình) — vẫn phải duyệt. */
+  isLateRegistration: boolean;
+  reason: string | null;
+  status: TaRequestStatus;
+  submittedAtUtc: string | null;
+  decidedAtUtc: string | null;
+  decidedByUserId: string | null;
+  decidedByName: string | null;
+  decisionNote: string | null;
+  approverUserId: string | null;
+  approverName: string | null;
+  createdAtUtc: string;
+  rowVersionBase64: string | null;
+}
+
+export interface TaOtRequestDetail extends TaOtRequestListItem {
+  createdByUserId: string | null;
+  createdByName: string | null;
+  isMine: boolean;
+  canDecide: boolean;
+  canHrCancel: boolean;
+  canHrSubmit: boolean;
+  /** Lũy kế tháng: các đơn OT KHÁC của nhân viên từ ngày 1 của tháng tới ngày làm thêm của đơn này. */
+  monthFromDate: string;
+  monthApprovedMinutes: number;
+  monthPendingMinutes: number;
+  history: TaRequestHistoryEntry[];
+}
+
+/** Lựa chọn khi lập đơn OT cho một nhân viên. */
+export interface TaOtRequestOptions {
+  /** false: không xác định được nhân viên / không có quyền lập thay. */
+  available: boolean;
+  compOffEnabled: boolean;
+  lateRegistrationDays: number;
+  today: string;
+  /** Ngày làm thêm sớm nhất còn đăng ký được. */
+  earliestWorkDate: string;
+}
+
+/** Nội dung đơn OT nhân viên tự lập — không có mã nhân viên (backend lấy từ tài khoản đăng nhập). */
+export interface CreateMyOtRequestPayload {
+  workDate: string;
+  mode: TaOtMode;
+  startTime: string | null;
+  endTime: string | null;
+  beforeNonOtHours: number | null;
+  centerNonOtHours: number | null;
+  afterNonOtHours: number | null;
+  compensation: TaOtCompensation;
+  reason: string | null;
+  submit: boolean;
+}
+
+/** HR lập thay nhân viên. */
+export interface CreateOtRequestPayload extends CreateMyOtRequestPayload {
+  employeeId: string;
+}
+
+export interface TaOtRequestResult {
+  id: string;
+  status: TaRequestStatus;
+  requestedMinutes: number;
+  isLateRegistration: boolean;
+  approverUserId: string | null;
+}
+
+export interface TaOtRequestQuery {
+  legalEntityId?: string;
+  employeeId?: string;
+  mode?: string;
+  compensation?: string;
+  status?: string;
+  fromDate?: string;
+  toDate?: string;
+  searchTerm?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  pageNumber: number;
+  pageSize: number;
 }
