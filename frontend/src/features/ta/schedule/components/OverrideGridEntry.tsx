@@ -20,6 +20,7 @@ import {
   buildGridRows,
   cellKey,
   changedCells,
+  dayColumnWidth,
   editsSignature,
   gridBaseValues,
   gridDateColumns,
@@ -166,6 +167,12 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
   };
 
   // ---------------------------------------------------------------- Cột
+  // Cột ngày rộng theo mã dài nhất có thể hiện (danh sách chọn + ô đang có) — không cắt mã như "D_EDU_OFFICE".
+  const dayWidth = useMemo(
+    () => dayColumnWidth([...[...optionsByLegalEntity.values()].flat().map((o) => o.value), ...base.values()]),
+    [optionsByLegalEntity, base],
+  );
+
   const columns = useMemo<DataGridColumn<GridEntryRow>[]>(() => {
     const employeeColumns: DataGridColumn<GridEntryRow>[] = [
       {
@@ -199,7 +206,7 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
         </span>
       ),
       accessorKey: col.field,
-      width: 92,
+      width: dayWidth,
       sortable: false,
       filterable: false,
       groupable: false,
@@ -251,7 +258,7 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
       },
     }));
     return [...employeeColumns, ...dayColumns];
-  }, [dateColumns, optionsByLegalEntity, base, edits, errorByKey]);
+  }, [dateColumns, dayWidth, optionsByLegalEntity, base, edits, errorByKey]);
 
   // ---------------------------------------------------------------- Chân ngăn kéo
   const summary = current ? (

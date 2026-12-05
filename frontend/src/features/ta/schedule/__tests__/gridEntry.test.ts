@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { TaOverrideImportPreview, TaOverrideImportRow, TaRosterDay, TaRosterRow } from '../types';
 import {
   applyGridChanges,
+  DAY_COLUMN_MAX_WIDTH,
+  DAY_COLUMN_MIN_WIDTH,
+  dayColumnWidth,
   buildGridRows,
   cellKey,
   changedCells,
@@ -157,5 +160,12 @@ describe('danh sách chọn và cột ngày', () => {
     expect(cols.map((c) => c.field)).toEqual(['d_2026-12-11', 'd_2026-12-12', 'd_2026-12-13']);
     expect(cols.map((c) => c.isWeekend)).toEqual([false, true, true]);
     expect(cols[0].label).toContain('11/12');
+  });
+
+  it('cột ngày đủ rộng cho mã dài nhất, trong khoảng tối thiểu / tối đa', () => {
+    expect(dayColumnWidth([])).toBe(DAY_COLUMN_MIN_WIDTH);
+    expect(dayColumnWidth(['D_OFF'])).toBe(DAY_COLUMN_MIN_WIDTH);
+    expect(dayColumnWidth(['D_VP_EDU', 'D_EDU_OFFICE'])).toBe(Math.ceil(12 * 7.5) + 34);
+    expect(dayColumnWidth(['X'.repeat(60)])).toBe(DAY_COLUMN_MAX_WIDTH);
   });
 });

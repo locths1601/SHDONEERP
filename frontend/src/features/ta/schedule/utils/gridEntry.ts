@@ -215,6 +215,21 @@ export function patternOptionsFor(patterns: readonly TaOverrideImportPattern[], 
   return [...byCode.values()].sort((a, b) => a.value.localeCompare(b.value, 'vi'));
 }
 
+/** Cột ngày hẹp nhất / rộng nhất (px). */
+export const DAY_COLUMN_MIN_WIDTH = 92;
+export const DAY_COLUMN_MAX_WIDTH = 200;
+
+/**
+ * Bề rộng cột ngày đủ hiện trọn mã mẫu ngày dài nhất (trong danh sách chọn và các ô đang có): chữ đơn cách 12px
+ * ≈ 7,5px mỗi ký tự, cộng đệm ô và mũi tên của ô chọn khi đang sửa. Mã quá dài thì dừng ở mức tối đa (ô tự cắt, tooltip có đủ).
+ */
+export function dayColumnWidth(codes: Iterable<string>): number {
+  let longest = 0;
+  for (const code of codes) longest = Math.max(longest, code.length);
+  const width = Math.ceil(longest * 7.5) + 34;
+  return Math.min(DAY_COLUMN_MAX_WIDTH, Math.max(DAY_COLUMN_MIN_WIDTH, width));
+}
+
 export interface GridDateColumn {
   date: string;
   field: string;
