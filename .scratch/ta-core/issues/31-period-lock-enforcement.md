@@ -6,7 +6,7 @@
 
 **Lane:** periods (alone)   **Package:** TA-5
 
-**Status:** ready-for-agent
+**Status:** done — 4c0dfee
 
 **Read first:** spec §5.1 (Locked), §9.2 (hard delete / lock deferral), §9.3 (known issues), §10 (G16) · notes 02 §D; notes 11 §5 (item 3); notes 12 case G16; notes 03 §0 (this ticket edits guards in every lane) · rules `.claude/rules/40-…`, `50-do-and-dont.mdc` · notes = exploration notes folder (location in the README, Sources)
 
