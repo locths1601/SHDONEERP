@@ -11,6 +11,7 @@ using ShdOneErp.Domain.Entities.Organization;
 using ShdOneErp.Domain.Enums;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Tests.Application;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -28,19 +29,9 @@ public class HrActionBulkSqlIntegrationTests
     {
         public BulkDatabaseFactAttribute()
         {
-            try
-            {
-                using var probe = new Microsoft.Data.SqlClient.SqlConnection(HrActionSqlIntegrationTests.Resolve());
-                probe.Open();
-                using var cmd = new Microsoft.Data.SqlClient.SqlCommand(
-                    "SELECT CASE WHEN OBJECT_ID('dbo.Hrm_HrActionBatches','U') IS NOT NULL AND OBJECT_ID('dbo.sp_Hrm_WorkAssignment_GetEnterprisePagedList','P') IS NOT NULL THEN 1 ELSE 0 END",
-                    probe);
-                if ((int)cmd.ExecuteScalar()! == 0) Skip = "DB chưa chạy migration 0076.";
-            }
-            catch (Exception ex)
-            {
-                Skip = $"Không kết nối được SQL Server: {ex.Message}";
-            }
+            Skip = TestDatabase.SkipReason(
+                "SELECT CASE WHEN OBJECT_ID('dbo.Hrm_HrActionBatches','U') IS NOT NULL AND OBJECT_ID('dbo.sp_Hrm_WorkAssignment_GetEnterprisePagedList','P') IS NOT NULL THEN 1 ELSE 0 END",
+                "DB chưa chạy migration 0076.");
         }
     }
 
@@ -63,7 +54,7 @@ public class HrActionBulkSqlIntegrationTests
     [BulkDatabaseFact]
     public async Task BulkCollectiveDecision_PreviewCommitApproveAndExcelTemplate_WorkEndToEnd()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(HrActionSqlIntegrationTests.Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         await using var tx = await context.Database.BeginTransactionAsync();
 
         var users = await context.Users.OrderBy(u => u.CreatedAtUtc).Select(u => u.Id).Take(2).ToListAsync();
@@ -214,7 +205,7 @@ public class HrActionBulkSqlIntegrationTests
     [BulkDatabaseFact]
     public async Task BulkRespectsDecisionTypeConfig_RequiredNumberDuplicateAndNewContract()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(HrActionSqlIntegrationTests.Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         await using var tx = await context.Database.BeginTransactionAsync();
 
         var creator = await context.Users.OrderBy(u => u.CreatedAtUtc).Select(u => u.Id).FirstOrDefaultAsync();

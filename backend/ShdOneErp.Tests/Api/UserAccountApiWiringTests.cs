@@ -8,6 +8,7 @@ using ShdOneErp.Api.Controllers;
 using ShdOneErp.Application.Modules.Hrm.Accounts;
 using ShdOneErp.Application.Modules.Identity.Accounts;
 using ShdOneErp.Infrastructure;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Api;
@@ -79,7 +80,7 @@ public class UserAccountApiWiringTests
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:DefaultConnection"] = "Server=.;Database=WiringOnly;Trusted_Connection=True;TrustServerCertificate=True",
+            ["ConnectionStrings:DefaultConnection"] = TestDatabase.NeverOpenedConnectionString,
             ["Jwt:Secret"] = new string('x', 64),
         }).Build();
         var services = new ServiceCollection();

@@ -30,6 +30,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- TestSupport/RepoPaths.cs reads this to find the checkout wherever the build output lives (dotnet test with artifacts-path). -->
+    <AssemblyMetadata Include="ShdOneErp.Tests.ProjectDirectory" Value="$(MSBuildProjectDirectory)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ShdOneErp.Domain\ShdOneErp.Domain.csproj" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\ShdOneErp.Application\ShdOneErp.Application.csproj" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\ShdOneErp.Infrastructure\ShdOneErp.Infrastructure.csproj" SkipGetTargetFrameworkProperties="true" />

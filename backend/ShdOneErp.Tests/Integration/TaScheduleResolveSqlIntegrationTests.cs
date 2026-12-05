@@ -2,6 +2,7 @@ using System.Data;
 using Dapper;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -19,17 +20,9 @@ public class TaScheduleResolveSqlIntegrationTests
     {
         public TaDatabaseFactAttribute()
         {
-            try
-            {
-                using var probe = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
-                probe.Open();
-                using var cmd = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'dbo.fn_Ta_ResolveSchedule') IS NULL THEN 0 ELSE 1 END", probe);
-                if ((int)cmd.ExecuteScalar()! == 0) Skip = "DB chưa chạy migration 20261204_0100 (fn_Ta_ResolveSchedule).";
-            }
-            catch (Exception ex)
-            {
-                Skip = $"Không kết nối được SQL Server: {ex.Message}";
-            }
+            Skip = TestDatabase.SkipReason(
+                "SELECT CASE WHEN OBJECT_ID(N'dbo.fn_Ta_ResolveSchedule') IS NULL THEN 0 ELSE 1 END",
+                "DB chưa chạy migration 20261204_0100 (fn_Ta_ResolveSchedule).");
         }
     }
 
@@ -52,7 +45,7 @@ public class TaScheduleResolveSqlIntegrationTests
     [TaDatabaseFact]
     public async Task Resolve_AllSixTiers_OrgUnitAncestor_AndHoliday()
     {
-        await using var conn = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+        await using var conn = new SqlConnection(TestDatabase.ConnectionString);
         await conn.OpenAsync();
         await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
 
@@ -176,7 +169,7 @@ public class TaScheduleResolveSqlIntegrationTests
     [TaDatabaseFact]
     public async Task Resolve_EmployeeWithoutAnyAssignment_ReturnsNoneSource()
     {
-        await using var conn = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+        await using var conn = new SqlConnection(TestDatabase.ConnectionString);
         await conn.OpenAsync();
         await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
         var tag = $"tn{Guid.NewGuid():N}"[..10].ToUpperInvariant();
@@ -209,7 +202,7 @@ public class TaScheduleResolveSqlIntegrationTests
     [TaDatabaseFact]
     public async Task AssignmentPaged_SortsByWhitelistedColumn_AndIgnoresUnknownColumn()
     {
-        await using var conn = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+        await using var conn = new SqlConnection(TestDatabase.ConnectionString);
         await conn.OpenAsync();
         if (await conn.ExecuteScalarAsync<int>(
                 "SELECT COUNT(1) FROM sys.parameters WHERE object_id = OBJECT_ID(N'dbo.sp_Ta_Schedule_Assignment_GetPaged') AND name = N'@SortBy'") == 0)
@@ -251,7 +244,7 @@ public class TaScheduleResolveSqlIntegrationTests
     [TaDatabaseFact]
     public async Task Roster_PagesByEmployee_FiltersOrgUnitSubtree_AndRespectsScope()
     {
-        await using var conn = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+        await using var conn = new SqlConnection(TestDatabase.ConnectionString);
         await conn.OpenAsync();
         if (await conn.ExecuteScalarAsync<int>("SELECT CASE WHEN OBJECT_ID(N'dbo.sp_Ta_Schedule_Roster_GetPaged') IS NULL THEN 0 ELSE 1 END") == 0)
             return; // DB chưa chạy migration 0103

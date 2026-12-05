@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using ShdOneErp.Application.Common.Email;
 using ShdOneErp.Domain.Entities.System;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -17,13 +18,10 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class EmailQueueSqlIntegrationTests
 {
-    /// <summary>Cùng chuỗi kết nối với các test SQL khác (biến môi trường SHD_TEST_DB_CONNECTION_STRING nếu có).</summary>
-    private static string Resolve() => HrActionSqlIntegrationTests.Resolve();
-
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task EmailQueue_ReadProcedures_OnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         if (!await context.Database.SqlQueryRaw<int>("SELECT COUNT(1) AS [Value] FROM sys.objects WHERE name = 'sp_Sys_EmailMessage_GetPagedList'").AnyAsync(v => v > 0))
             return; // DB chưa chạy migration 0067
         await using var tx = await context.Database.BeginTransactionAsync();

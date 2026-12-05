@@ -5,6 +5,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -13,12 +14,10 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class AccessMatrixSqlIntegrationTests
 {
-    private static string Resolve() => HrActionSqlIntegrationTests.Resolve();
-
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task AccessMatrix_ReadProcedures_OnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         await using var tx = await context.Database.BeginTransactionAsync();
         var conn = context.Database.GetDbConnection();
         var dbTx = context.Database.CurrentTransaction!.GetDbTransaction();
@@ -83,7 +82,7 @@ public class AccessMatrixSqlIntegrationTests
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task ScopedIdentityGrants_CannotReadMatrix()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         await using var tx = await context.Database.BeginTransactionAsync();
         var conn = context.Database.GetDbConnection();
         var dbTx = context.Database.CurrentTransaction!.GetDbTransaction();

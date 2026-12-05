@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -19,13 +20,13 @@ public class OffboardingContactRefsSqlIntegrationTests
     private static OffboardingReadService Read() =>
         new(new SpExecutor(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:DefaultConnection"] = HrActionSqlIntegrationTests.Resolve(),
+            ["ConnectionStrings:DefaultConnection"] = TestDatabase.ConnectionString,
         }).Build(), NullLogger<SpExecutor>.Instance));
 
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task CaseAndMyContext_CarryManagerIdAndCode_StepsCarryApproverUser()
     {
-        await using var conn = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+        await using var conn = new SqlConnection(TestDatabase.ConnectionString);
         // Hồ sơ nghỉ việc có quản lý trực tiếp (theo phân công chính, không có thì theo hồ sơ nhân viên)
         var sample = await conn.QueryFirstOrDefaultAsync<(Guid CaseId, Guid? UserId, Guid ManagerId, string ManagerCode)?>(
             @"SELECT TOP 1 c.[Id], e.[UserId], me.[Id], me.[EmployeeCode]

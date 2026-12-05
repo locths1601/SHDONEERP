@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -16,20 +17,10 @@ namespace ShdOneErp.Tests.Domain;
 /// Party_Parties.DeletedAtUtc, Adm_ApplicationDocumentLinks.*, Wf_Definitions.*.
 ///
 /// Test này cần kết nối SQL Server; nếu môi trường không có DB thì test bị skip
-/// (KHÔNG tính là PASS). Biến môi trường SHD_TEST_DB_CONNECTION_STRING cho phép
-/// trỏ tới database test khác.
+/// (KHÔNG tính là PASS). Database test do TestSupport/TestDatabase chọn.
 /// </summary>
 public class SchemaDriftGuardTests
 {
-    private const string DefaultConnectionString =
-        "Server=localhost;Database=ShdOneErpDb;User Id=sa;Password=ssa;TrustServerCertificate=True;";
-
-    private static string ResolveConnectionString()
-    {
-        var fromEnv = Environment.GetEnvironmentVariable("SHD_TEST_DB_CONNECTION_STRING");
-        return string.IsNullOrWhiteSpace(fromEnv) ? DefaultConnectionString : fromEnv;
-    }
-
     /// <summary>
     /// Fact chỉ chạy khi SQL Server thực sự truy cập được. Nếu không có DB thì test được
     /// đánh dấu Skipped (KHÔNG phải Passed) - đúng nguyên tắc "không xác minh được thì
@@ -39,22 +30,14 @@ public class SchemaDriftGuardTests
     {
         public DatabaseFactAttribute()
         {
-            try
-            {
-                using var probe = new SqlConnection(ResolveConnectionString());
-                probe.Open();
-            }
-            catch (Exception ex)
-            {
-                Skip = $"Không kết nối được SQL Server để kiểm tra drift: {ex.Message}";
-            }
+            Skip = TestDatabase.SkipReason();
         }
     }
 
     [DatabaseFact]
     public void EfModelColumns_MatchDatabaseSchema()
     {
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
 
         var options = new DbContextOptionsBuilder<ShdOneErpDbContext>()
             .UseSqlServer(connectionString)
@@ -124,7 +107,7 @@ public class SchemaDriftGuardTests
     [DatabaseFact]
     public void TimestampColumns_AreMappedAsRowVersion()
     {
-        var connectionString = ResolveConnectionString();
+        var connectionString = TestDatabase.ConnectionString;
         using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(connectionString).Options);
 
         var timestampColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

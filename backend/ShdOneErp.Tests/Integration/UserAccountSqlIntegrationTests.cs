@@ -10,6 +10,7 @@ using ShdOneErp.Application.Modules.Identity.Accounts;
 using ShdOneErp.Application.Modules.Identity.Interfaces;
 using ShdOneErp.Infrastructure.Authentication;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -22,12 +23,10 @@ namespace ShdOneErp.Tests.Integration;
 [Collection("SqlServer")]
 public class UserAccountSqlIntegrationTests
 {
-    private static string Resolve() => HrActionSqlIntegrationTests.Resolve();
-
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task UserAccount_ReadProcedures_OnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         await using var tx = await context.Database.BeginTransactionAsync();
         var conn = context.Database.GetDbConnection();
         var dbTx = context.Database.CurrentTransaction!.GetDbTransaction();
@@ -137,7 +136,7 @@ public class UserAccountSqlIntegrationTests
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task CreateWithEmployee_AndBulkCreate_SaveOnSqlServer()
     {
-        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options);
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
         await using var tx = await context.Database.BeginTransactionAsync();
         var conn = context.Database.GetDbConnection();
         var dbTx = context.Database.CurrentTransaction!.GetDbTransaction();
@@ -186,7 +185,7 @@ public class UserAccountSqlIntegrationTests
     [HrActionSqlIntegrationTests.DatabaseFact]
     public async Task ParallelWrongPasswords_StillTriggerLockout()
     {
-        var options = new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(Resolve()).Options;
+        var options = new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options;
         var hasher = new PasswordHasher();
         var tag = $"ulk{Guid.NewGuid():N}"[..12];
         var userId = Guid.NewGuid();

@@ -2,6 +2,7 @@ using System.Data;
 using Dapper;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Integration;
@@ -127,7 +128,7 @@ public class AdmissionListAndPartyPagedScopeSpIntegrationTests
 
     private static (SqlConnection Connection, SqlTransaction Transaction) Open()
     {
-        var connection = new SqlConnection(HrActionSqlIntegrationTests.Resolve());
+        var connection = new SqlConnection(TestDatabase.ConnectionString);
         connection.Open();
         return (connection, connection.BeginTransaction());
     }

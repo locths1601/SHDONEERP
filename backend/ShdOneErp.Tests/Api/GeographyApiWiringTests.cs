@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using ShdOneErp.Api.Controllers;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Api;
@@ -117,7 +118,7 @@ public class GeographyApiWiringTests
     {
         // Read-side phai dua hoan toan qua ISpExecutor (khong dung EF LINQ cho du lieu nghiep vu).
         var source = File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..",
+            RepoPaths.PathTo("backend",
                 "ShdOneErp.Infrastructure", "Persistence", "StoredProcedures", "ReadServices",
                 "GeographyReadService.Sp.cs"));
 
