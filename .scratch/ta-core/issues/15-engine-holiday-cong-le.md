@@ -6,7 +6,7 @@
 
 **Lane:** engine-sql   **Package:** TA-3
 
-**Status:** done — HASH
+**Status:** done — 73f0881
 
 **Read first:** spec §9.2 (Công lễ), §2.1 (D2) · notes 11 §6 (X3, X10), §7 (A5, A17, A24); notes 12 cases G10, H1, H2, H3, H5; notes 02 §E (S1); notes 01 §12 (UI holiday-card rule); notes 04 (Q-HOL-1, Q-HOL-2, Q-HOL-3) · wiki: `docs/wiki/ta-business-decisions.md` (Công lễ, Q-HOL-1 / A5), `docs/wiki/migration-ledger.md` · notes = exploration notes folder (location in the README, Sources)
 
