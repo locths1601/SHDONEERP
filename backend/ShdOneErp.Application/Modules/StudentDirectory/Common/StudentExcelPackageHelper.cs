@@ -19,10 +19,26 @@ public static partial class StudentExcelPackageHelper
     private static readonly XNamespace PkgRelNs = "http://schemas.openxmlformats.org/package/2006/relationships";
     private static readonly XNamespace ContentTypesNs = "http://schemas.openxmlformats.org/package/2006/content-types";
 
+    /// <summary>Kiểu ô của một cột dữ liệu khi ghi .xlsx (dòng tiêu đề luôn là chữ).</summary>
+    public enum ExcelColumnKind
+    {
+        /// <summary>Ô chữ (inline string, định dạng "@"), có chống công thức — mặc định.</summary>
+        Text = 0,
+
+        /// <summary>
+        /// Ô số thật để Excel cộng / lọc được, không báo "number stored as text". Giá trị phải là số thập phân bất biến
+        /// (<c>-?[0-9]+(\.[0-9]+)?</c>: dấu chấm thập phân, không phân cách hàng nghìn, không số mũ) và được ghi nguyên văn nên giữ đủ
+        /// chữ số; giá trị khác (kể cả dạng công thức) rơi về ô chữ có chống công thức; giá trị trống là ô trống.
+        /// </summary>
+        Number = 1,
+    }
+
+    /// <param name="ColumnKinds">Kiểu ô theo cột; thiếu (hoặc null) = <see cref="ExcelColumnKind.Text"/>.</param>
     public sealed record ExcelSheetInput(
         string SheetName,
         IReadOnlyList<string> Headers,
-        IReadOnlyList<IReadOnlyList<string?>> Rows);
+        IReadOnlyList<IReadOnlyList<string?>> Rows,
+        IReadOnlyList<ExcelColumnKind>? ColumnKinds = null);
 
     public sealed record ParsedTabularData(
         List<string> Headers,
@@ -496,6 +512,7 @@ public static partial class StudentExcelPackageHelper
 
     /// <summary>
     /// Tạo tệp .xlsx chuẩn OOXML từ một hoặc nhiều sheet (tiêu đề Deep Navy, chữ trắng đậm, giữ text chống mất 0 đầu).
+    /// Cột khai báo <see cref="ExcelColumnKind.Number"/> trong <see cref="ExcelSheetInput.ColumnKinds"/> thành ô số thật (T36b).
     /// </summary>
     public static byte[] BuildXlsx(params ExcelSheetInput[] sheets)
     {
@@ -667,7 +684,8 @@ public static partial class StudentExcelPackageHelper
 
     private static XDocument BuildStylesXml()
     {
-        // Style 0: body text, Style 1: Deep Navy (#0F172A) white bold header
+        // Style 0 (TextStyle): body text "@", Style 1 (HeaderStyle): Deep Navy (#0F172A) white bold header,
+        // Style 2 (NumberStyle): body number, General format (giữ nguyên số chữ số thập phân đã ghi)
         return new XDocument(
             new XDeclaration("1.0", "UTF-8", "yes"),
             new XElement(MainNs + "styleSheet",
@@ -695,11 +713,16 @@ public static partial class StudentExcelPackageHelper
                         new XElement(MainNs + "bottom", new XAttribute("style", "thin"), new XElement(MainNs + "color", new XAttribute("rgb", "FFE2E8F0"))))),
                 new XElement(MainNs + "cellStyleXfs", new XAttribute("count", "1"),
                     new XElement(MainNs + "xf", new XAttribute("numFmtId", "0"), new XAttribute("fontId", "0"), new XAttribute("fillId", "0"), new XAttribute("borderId", "0"))),
-                new XElement(MainNs + "cellXfs", new XAttribute("count", "2"),
+                new XElement(MainNs + "cellXfs", new XAttribute("count", "3"),
                     new XElement(MainNs + "xf", new XAttribute("numFmtId", "49"), new XAttribute("fontId", "0"), new XAttribute("fillId", "0"), new XAttribute("borderId", "1"), new XAttribute("xfId", "0"), new XAttribute("applyBorder", "1"), new XAttribute("applyNumberFormat", "1")),
                     new XElement(MainNs + "xf", new XAttribute("numFmtId", "49"), new XAttribute("fontId", "1"), new XAttribute("fillId", "2"), new XAttribute("borderId", "1"), new XAttribute("xfId", "0"), new XAttribute("applyFont", "1"), new XAttribute("applyFill", "1"), new XAttribute("applyBorder", "1"),
-                        new XElement(MainNs + "alignment", new XAttribute("vertical", "center"), new XAttribute("wrapText", "1"))))));
+                        new XElement(MainNs + "alignment", new XAttribute("vertical", "center"), new XAttribute("wrapText", "1"))),
+                    new XElement(MainNs + "xf", new XAttribute("numFmtId", "0"), new XAttribute("fontId", "0"), new XAttribute("fillId", "0"), new XAttribute("borderId", "1"), new XAttribute("xfId", "0"), new XAttribute("applyBorder", "1")))));
     }
+
+    private const int TextStyle = 0;
+    private const int HeaderStyle = 1;
+    private const int NumberStyle = 2;
 
     private static XDocument BuildWorksheetXml(ExcelSheetInput sheet)
     {
@@ -735,7 +758,7 @@ public static partial class StudentExcelPackageHelper
         var headerRow = new XElement(MainNs + "row", new XAttribute("r", "1"), new XAttribute("ht", "24"), new XAttribute("customHeight", "1"));
         for (var c = 0; c < sheet.Headers.Count; c++)
         {
-            headerRow.Add(BuildInlineStrCell(IndexToColumnRef(c) + "1", sheet.Headers[c], styleIndex: 1));
+            headerRow.Add(BuildInlineStrCell(IndexToColumnRef(c) + "1", sheet.Headers[c], styleIndex: HeaderStyle));
         }
         sheetData.Add(headerRow);
 
@@ -747,8 +770,14 @@ public static partial class StudentExcelPackageHelper
             var values = sheet.Rows[r];
             for (var c = 0; c < sheet.Headers.Count; c++)
             {
-                var raw = c < values.Count ? SanitizeSpreadsheetFormula(values[c]) : string.Empty;
-                rowEl.Add(BuildInlineStrCell($"{IndexToColumnRef(c)}{rowNum}", raw, styleIndex: 0));
+                var cellRef = $"{IndexToColumnRef(c)}{rowNum}";
+                var value = c < values.Count ? values[c] : null;
+                if (KindOf(sheet, c) == ExcelColumnKind.Number && value is not null && PlainNumberRegex().IsMatch(value))
+                {
+                    rowEl.Add(BuildNumberCell(cellRef, value));
+                    continue;
+                }
+                rowEl.Add(BuildInlineStrCell(cellRef, SanitizeSpreadsheetFormula(value), styleIndex: TextStyle));
             }
             sheetData.Add(rowEl);
         }
@@ -762,6 +791,23 @@ public static partial class StudentExcelPackageHelper
                 colsEl,
                 sheetData));
     }
+
+    private static ExcelColumnKind KindOf(ExcelSheetInput sheet, int column)
+        => sheet.ColumnKinds is { } kinds && column < kinds.Count ? kinds[column] : ExcelColumnKind.Text;
+
+    /// <summary>
+    /// Ô số: không có thuộc tính <c>t</c>, giá trị nguyên văn trong <c>&lt;v&gt;</c> (đã khớp <see cref="PlainNumberRegex"/>), kiểu ô
+    /// <see cref="NumberStyle"/> (General). Không có <c>&lt;f&gt;</c> nên Excel không bao giờ tính nó như công thức — số âm an toàn.
+    /// </summary>
+    private static XElement BuildNumberCell(string cellRef, string number)
+        => new(MainNs + "c",
+            new XAttribute("r", cellRef),
+            new XAttribute("s", NumberStyle.ToString(CultureInfo.InvariantCulture)),
+            new XElement(MainNs + "v", number));
+
+    /// <summary>Số thập phân bất biến: dấu trừ tùy chọn, dấu chấm thập phân, không phân cách hàng nghìn, không số mũ.</summary>
+    [GeneratedRegex(@"^-?[0-9]+(\.[0-9]+)?$", RegexOptions.CultureInvariant)]
+    private static partial Regex PlainNumberRegex();
 
     private static XElement BuildInlineStrCell(string cellRef, string? text, int styleIndex)
     {

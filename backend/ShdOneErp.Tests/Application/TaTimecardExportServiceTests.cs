@@ -255,6 +255,34 @@ public class TaTimecardExportServiceTests
         SameAs(RowOf(sheet, "Tổng cộng"), feed.Totals);
     }
 
+    /// <summary>T36b — HR cộng / lọc được trong Excel: mọi cột số liệu là ô số (cả dòng tổng), cột mã / tên / đơn vị / chức danh là chữ.</summary>
+    [Fact]
+    public async Task Excel_FigureColumnsAreNumericCells_TextColumnsStayText_IncludingTheTotalsRow()
+    {
+        Grant(ExportPermission);
+
+        var excel = (await Service().ExportExcelAsync(_periodId)).Data!;
+        var bytes = ((MemoryStream)excel.Content).ToArray();
+        var rows = ExcelNumericCellsTests.ReadCells(bytes);
+
+        rows.Should().HaveCount(4, "tiêu đề + hai nhân viên + dòng tổng");
+        rows[0].Should().OnlyContain(c => c.IsText);
+        foreach (var row in rows.Skip(1))
+        {
+            row.Should().HaveCount(22);
+            row.Take(4).Should().OnlyContain(c => c.IsText, $"mã / tên / đơn vị / chức danh là chữ (dòng {row[0].Value})");
+            row.Skip(4).Should().OnlyContain(c => c.IsNumber, $"số liệu là ô số (dòng {row[0].Value})");
+        }
+
+        var binh = rows.Single(r => r[0].Value == "NV002");
+        binh[5].Value.Should().Be("20.5", "công làm việc");
+        binh[11].Value.Should().Be("0.125", "vắng giữ 3 chữ số thập phân");
+        binh[6].Value.Should().Be("9840", "phút là số nguyên");
+        var totals = rows.Single(r => r[0].Value == "Tổng cộng");
+        totals[1].Value.Should().Be("2 nhân viên");
+        totals[13].Value.Should().Be("44.25", "công được hưởng của dòng tổng");
+    }
+
     [Fact]
     public async Task Excel_CellsThatLookLikeFormulas_AreNeutralised()
     {

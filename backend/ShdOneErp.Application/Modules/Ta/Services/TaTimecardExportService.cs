@@ -20,8 +20,9 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///  - Bảng phẳng một dòng một nhân viên (Q-EXPORT — TBD, default applied), dòng "Tổng cộng" cuối; OT thành một cột cho mỗi cặp
 ///    (mức, hệ số) có phát sinh trong kỳ, chỉ phút trả lương; OT nghỉ bù cột riêng (Q-COMP-1 / A4); công lễ cột riêng và nằm
 ///    trong công được hưởng (Q-HOL-3 — TBD, default applied).
-///  - Ô là chữ (inline string) qua <see cref="StudentExcelPackageHelper.BuildXlsx"/> (bộ tạo của T09, có chống công thức). Số ghi
-///    dạng bất biến (dấu chấm thập phân, không phân cách hàng nghìn) để máy lương đọc lại được.
+///  - Tệp dựng qua <see cref="StudentExcelPackageHelper.BuildXlsx"/> (bộ tạo của T09, có chống công thức). Mã / tên / đơn vị /
+///    chức danh là ô chữ; mọi cột số liệu (cả dòng tổng) là ô số thật để HR cộng / lọc trong Excel (T36b) — công tối đa 3 chữ số
+///    thập phân, thời lượng là phút nguyên.
 ///  - Không có bản ghi audit cho lần xuất: chưa có hiện thực <c>IAuditLogService</c> (wiki environment-gaps #10).
 /// </summary>
 public class TaTimecardExportService : ITaTimecardExportService
@@ -74,8 +75,12 @@ public class TaTimecardExportService : ITaTimecardExportService
         if (!loaded.Success) return Result<DownloadedFile>.Fail(loaded.ErrorCode!, loaded.Message!);
         var feed = loaded.Data!;
 
+        var headers = Headers(feed);
+        var kinds = headers.Select((_, i) => i < TextColumnCount
+            ? StudentExcelPackageHelper.ExcelColumnKind.Text
+            : StudentExcelPackageHelper.ExcelColumnKind.Number).ToList();
         var bytes = StudentExcelPackageHelper.BuildXlsx(
-            new StudentExcelPackageHelper.ExcelSheetInput("Tổng hợp công", Headers(feed), Rows(feed)),
+            new StudentExcelPackageHelper.ExcelSheetInput("Tổng hợp công", headers, Rows(feed), kinds),
             new StudentExcelPackageHelper.ExcelSheetInput("Thông tin", new[] { "Mục", "Giá trị" }, Info(feed)));
         return Result<DownloadedFile>.Ok(new DownloadedFile
         {
@@ -196,6 +201,9 @@ public class TaTimecardExportService : ITaTimecardExportService
             ? $"OT{column.OtIndex} – {rate.ToString("0.##", Inv)}% (phút)"
             : $"OT{column.OtIndex} – chưa có hệ số (phút)";
 
+    /// <summary>Mã / tên / đơn vị / chức danh là chữ; mọi cột sau đó là số liệu (ô số, cả dòng tổng — T36b).</summary>
+    private const int TextColumnCount = 4;
+
     private static List<string> Headers(TaPayrollFeedDto feed)
     {
         var headers = new List<string>
@@ -258,7 +266,7 @@ public class TaTimecardExportService : ITaTimecardExportService
             new[] { "Công lễ", "Cột riêng, không giảm khi đi làm ngày lễ, và nằm trong công được hưởng." },
             new[] { "OT", "Mỗi cột một mức OT kèm hệ số, chỉ phút trả lương. OT nghỉ bù là cột riêng, không trả lương." },
             new[] { "Giờ đêm", "Giờ đêm trong giờ ca của ngày bắt buộc không phải lễ + giờ đêm trong OT đã duyệt." },
-            new[] { "Định dạng số", "Công: tối đa 3 chữ số thập phân, dấu chấm thập phân. Thời lượng: phút." },
+            new[] { "Định dạng số", "Các cột số liệu là ô số (cộng / lọc được). Công: tối đa 3 chữ số thập phân. Thời lượng: phút." },
         };
     }
 }
