@@ -84,6 +84,6 @@ re-issue a returned number.
 
 | 0182 | RO2 | `sp_Ta_Schedule_RosterRequests_GetList` | 2026-12-06 | merged into `feature/ta-core` (`ec483af`); not applied to `ShdOneErpDb` |
 
-| 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | reserved |
+| 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | merged into `feature/ta-core` (`7ade947`); not applied to `ShdOneErpDb` |
 
 Next free number on 2026-12-06: **0184**.
