@@ -268,3 +268,86 @@ public class TaRosterDayDto
     /// <summary>Giờ chuẩn (phút) như bộ tính công: khung làm việc, bắt buộc, không OT của ca; 0 khi ngày không bắt buộc hoặc ngoài hợp đồng (fn_Ta_RosterDayMinutes).</summary>
     public int RequiredMinutes { get; set; }
 }
+
+// ------------------------------------------------------------------ Roster tổng hợp: đơn trên trang và tổng hợp theo ngày
+
+/// <summary>Đơn (nghỉ / công tác / OT / trễ-sớm) của các nhân viên trên trang roster; <c>?employeeIds=…&amp;employeeIds=…</c>, tối đa 100.</summary>
+public class TaRosterRequestsQuery
+{
+    public List<Guid>? EmployeeIds { get; set; }
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+}
+
+/// <summary>Một dòng / (đơn, ngày công) — cột của sp_Ta_Schedule_RosterRequests_GetList (migration 20261206_0182).</summary>
+public class TaRosterRequestDto
+{
+    /// <summary>Leave | Mission | Ot | LateEarly.</summary>
+    public string RequestType { get; set; } = string.Empty;
+    public Guid RequestId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public DateTime WorkDate { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTime? StartAt { get; set; }
+    public DateTime? EndAt { get; set; }
+    public int Minutes { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public byte[]? RowVersion { get; set; }
+    public string? RowVersionBase64 => RowVersion != null ? Convert.ToBase64String(RowVersion) : null;
+    public bool CanDecide { get; set; }
+    /// <summary>Hr | Me; chỉ khi CanDecide.</summary>
+    public string? DecideRoute { get; set; }
+    /// <summary>hr | me | NULL.</summary>
+    public string? DetailScope { get; set; }
+    public string? Unit { get; set; }
+    public string? HalfDaySession { get; set; }
+    public string? PayType { get; set; }
+    public string? LeaveTypeName { get; set; }
+    public string? Mode { get; set; }
+    public string? Compensation { get; set; }
+    public int? LateInMinutes { get; set; }
+    public int? EarlyOutMinutes { get; set; }
+    public string? MissionKind { get; set; }
+}
+
+/// <summary>Tổng hợp theo ngày cho toàn bộ tập nhân viên đã lọc — cùng bộ lọc với <see cref="TaRosterQuery"/>.</summary>
+public class TaRosterSummaryQuery
+{
+    public Guid? LegalEntityId { get; set; }
+    public Guid? BranchId { get; set; }
+    public Guid? OrgUnitId { get; set; }
+    public string? SearchTerm { get; set; }
+    public List<Guid>? EmployeeIds { get; set; }
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+}
+
+public class TaRosterSummaryDto
+{
+    public int EmployeeCount { get; set; }
+    public bool TooLarge { get; set; }
+    public int MaxEmployees { get; set; }
+    public List<TaRosterSummaryDayDto> Days { get; set; } = new();
+    public List<TaRosterShiftCountDto> ShiftCounts { get; set; } = new();
+}
+
+public class TaRosterSummaryDayDto
+{
+    public DateTime WorkDate { get; set; }
+    public int ScheduledCount { get; set; }
+    public int WorkingCount { get; set; }
+    public int OnLeaveSureCount { get; set; }
+    public int MissionCount { get; set; }
+    public int MaybeAbsentCount { get; set; }
+    public int OtApprovedMinutes { get; set; }
+    public int OtPendingMinutes { get; set; }
+    public int PlannedMinutes { get; set; }
+    public int PlannedMinutesAtRisk { get; set; }
+}
+
+public class TaRosterShiftCountDto
+{
+    public DateTime WorkDate { get; set; }
+    public string ShiftCode { get; set; } = string.Empty;
+    public int Count { get; set; }
+}

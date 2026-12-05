@@ -77,6 +77,36 @@ public class TaScheduleReadService : ITaScheduleReadService
             q.PageSize
         }, cancellationToken: ct);
 
+    /// <summary>Đơn trên trang roster (migration 20261206_0182).</summary>
+    public Task<IReadOnlyList<TaRosterRequestDto>> GetRosterRequestsAsync(TaRosterRequestsQuery q, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureListAsync<TaRosterRequestDto>("sp_Ta_Schedule_RosterRequests_GetList", new
+        {
+            CurrentUserId = _currentUser.UserId,
+            EmployeeIds = q.EmployeeIds is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(q.EmployeeIds.Distinct()) : null,
+            FromDate = q.FromDate.Date,
+            ToDate = q.ToDate.Date
+        }, ct);
+
+    /// <summary>Tổng hợp theo ngày (migration 20261206_0183): ba tập kết quả — tiêu đề, ngày, số người theo mã ca.</summary>
+    public Task<TaRosterSummaryDto> GetRosterSummaryAsync(TaRosterSummaryQuery q, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureMultipleAsync("sp_Ta_Schedule_RosterSummary_Get", async r =>
+        {
+            var header = await r.ReadFirstOrDefaultAsync<TaRosterSummaryDto>() ?? new TaRosterSummaryDto();
+            header.Days = (await r.ReadListAsync<TaRosterSummaryDayDto>()).ToList();
+            header.ShiftCounts = (await r.ReadListAsync<TaRosterShiftCountDto>()).ToList();
+            return header;
+        }, new
+        {
+            CurrentUserId = _currentUser.UserId,
+            q.LegalEntityId,
+            q.BranchId,
+            q.OrgUnitId,
+            SearchTerm = string.IsNullOrWhiteSpace(q.SearchTerm) ? null : q.SearchTerm.Trim(),
+            EmployeeIds = q.EmployeeIds is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(q.EmployeeIds.Distinct()) : null,
+            FromDate = q.FromDate.Date,
+            ToDate = q.ToDate.Date
+        }, ct);
+
     /// <summary>Mẫu ngày dùng được khi nhập đổi ca từ Excel (migration 20261205_0107): lọc theo quyền ta.schedule.import.</summary>
     public Task<IReadOnlyList<TaDailyOverrideImportPatternDto>> GetImportPatternsAsync(CancellationToken ct = default)
         => _sp.ExecuteStoredProcedureListAsync<TaDailyOverrideImportPatternDto>("sp_Ta_Schedule_ImportPattern_GetList", new

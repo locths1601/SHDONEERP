@@ -104,3 +104,35 @@ public class TaRosterQueryValidator : AbstractValidator<TaRosterQuery>
     /// <summary>Bằng cỡ trang tối đa của SP: danh sách nhân viên luôn vừa một trang.</summary>
     public const int MaxEmployeeIds = 100;
 }
+
+/// <summary>Đơn trên trang roster: 1..100 nhân viên, tối đa 31 ngày (khớp SP 0182, fail closed ngoài khoảng này).</summary>
+public class TaRosterRequestsQueryValidator : AbstractValidator<TaRosterRequestsQuery>
+{
+    public TaRosterRequestsQueryValidator()
+    {
+        RuleFor(x => x.FromDate).NotEmpty().WithMessage("Phải chọn ngày bắt đầu.");
+        RuleFor(x => x.ToDate).NotEmpty().WithMessage("Phải chọn ngày kết thúc.")
+            .GreaterThanOrEqualTo(x => x.FromDate).WithMessage("Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.");
+        RuleFor(x => x).Must(x => (x.ToDate.Date - x.FromDate.Date).TotalDays < TaRosterQueryValidator.MaxDays)
+            .WithName("ToDate").WithMessage($"Bảng phân ca xem tối đa {TaRosterQueryValidator.MaxDays} ngày một lần.");
+        RuleFor(x => x.EmployeeIds).Must(ids => ids is { Count: >= 1 }).WithMessage("Phải có ít nhất một nhân viên.");
+        RuleFor(x => x.EmployeeIds!.Count).LessThanOrEqualTo(TaRosterQueryValidator.MaxEmployeeIds).When(x => x.EmployeeIds != null)
+            .WithName("EmployeeIds").WithMessage($"Mỗi lần đọc tối đa {TaRosterQueryValidator.MaxEmployeeIds} nhân viên.");
+    }
+}
+
+/// <summary>Tổng hợp roster: cùng luật ngày / từ khóa / danh sách nhân viên với roster.</summary>
+public class TaRosterSummaryQueryValidator : AbstractValidator<TaRosterSummaryQuery>
+{
+    public TaRosterSummaryQueryValidator()
+    {
+        RuleFor(x => x.FromDate).NotEmpty().WithMessage("Phải chọn ngày bắt đầu.");
+        RuleFor(x => x.ToDate).NotEmpty().WithMessage("Phải chọn ngày kết thúc.")
+            .GreaterThanOrEqualTo(x => x.FromDate).WithMessage("Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.");
+        RuleFor(x => x).Must(x => (x.ToDate.Date - x.FromDate.Date).TotalDays < TaRosterQueryValidator.MaxDays)
+            .WithName("ToDate").WithMessage($"Bảng phân ca xem tối đa {TaRosterQueryValidator.MaxDays} ngày một lần.");
+        RuleFor(x => x.SearchTerm).MaximumLength(100).WithMessage("Từ khóa tối đa 100 ký tự.");
+        RuleFor(x => x.EmployeeIds!.Count).LessThanOrEqualTo(TaRosterQueryValidator.MaxEmployeeIds).When(x => x.EmployeeIds != null)
+            .WithName("EmployeeIds").WithMessage($"Mỗi lần đọc tối đa {TaRosterQueryValidator.MaxEmployeeIds} nhân viên theo danh sách.");
+    }
+}

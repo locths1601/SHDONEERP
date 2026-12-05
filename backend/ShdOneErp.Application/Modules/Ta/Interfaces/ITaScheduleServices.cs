@@ -9,6 +9,10 @@ public interface ITaScheduleReadService
     Task<PagedResult<TaDailyOverrideDto>> GetDailyOverridesAsync(TaDailyOverrideQuery query, CancellationToken ct = default);
     Task<IReadOnlyList<TaResolvedScheduleDayDto>> GetResolvedAsync(TaResolvedScheduleQuery query, CancellationToken ct = default);
     Task<PagedResult<TaRosterRowDto>> GetRosterAsync(TaRosterQuery query, CancellationToken ct = default);
+    /// <summary>Đơn Submitted | Approved của các nhân viên trên trang roster, một dòng / (đơn, ngày công).</summary>
+    Task<IReadOnlyList<TaRosterRequestDto>> GetRosterRequestsAsync(TaRosterRequestsQuery q, CancellationToken ct = default);
+    /// <summary>Đếm theo ngày cho toàn bộ tập nhân viên đã lọc của roster.</summary>
+    Task<TaRosterSummaryDto> GetRosterSummaryAsync(TaRosterSummaryQuery q, CancellationToken ct = default);
     /// <summary>Mẫu ngày đang dùng mà người gọi được nhập đổi ca (quyền ta.schedule.import theo pháp nhân) — cho file mẫu.</summary>
     Task<IReadOnlyList<TaDailyOverrideImportPatternDto>> GetImportPatternsAsync(CancellationToken ct = default);
 }
