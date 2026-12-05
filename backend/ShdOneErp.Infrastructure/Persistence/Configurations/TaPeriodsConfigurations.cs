@@ -55,3 +55,22 @@ public class TaTimecardApprovalEmployeeConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(x => x.ApprovalId);
     }
 }
+
+/// <summary>Xác nhận công của nhân viên (T34, bảng của migration 0098; index theo nhân viên ở 0159).</summary>
+public class TaTimecardConfirmationConfiguration : IEntityTypeConfiguration<TaTimecardConfirmation>
+{
+    public void Configure(EntityTypeBuilder<TaTimecardConfirmation> builder)
+    {
+        builder.ToTable("Ta_TimecardConfirmations");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.DisputedDatesJson).HasMaxLength(2000);
+        builder.Property(x => x.Comment).HasMaxLength(TaTimecardConfirmation.CommentMaxLength);
+        builder.Property(x => x.ResolutionNote).HasMaxLength(TaTimecardConfirmation.ResolutionNoteMaxLength);
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.Ignore(x => x.DisputedDates);
+        builder.HasIndex(x => new { x.PeriodId, x.EmployeeId }).IsUnique();
+        builder.HasIndex(x => x.EmployeeId);
+    }
+}
