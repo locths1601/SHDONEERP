@@ -6,7 +6,7 @@
 
 **Lane:** requests   **Package:** TA-4
 
-**Status:** ready-for-agent
+**Status:** done — 4eb1808
 
 **Read first:** notes 02 §C (mission requests and intervals), §E (S9, S16); notes 01 §6 (file attachments); notes 04 (Q-LEAVE-1) · spec §3.4 · rules `.claude/rules/20-…`, `25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
