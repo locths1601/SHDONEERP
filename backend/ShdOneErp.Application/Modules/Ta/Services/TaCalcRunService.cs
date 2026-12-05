@@ -53,13 +53,17 @@ public class TaCalcRunService : ITaCalcRunService, ITaCalcRunQueue
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITaCalcRunReadService _read;
+    private readonly ITaPeriodLockGuard _periodLock;
 
-    public TaCalcRunService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver, ITaCalcRunReadService read)
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
+    public TaCalcRunService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver, ITaCalcRunReadService read,
+        ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _read = read;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     public async Task<Result<TaCalcRunDto>> StartAsync(StartTaCalcRunRequest request, CancellationToken ct = default)
@@ -100,6 +104,10 @@ public class TaCalcRunService : ITaCalcRunService, ITaCalcRunQueue
             if (!await _context.OrgUnits.AsNoTracking().AnyAsync(u => u.Id == orgUnitId && u.LegalEntityId == legalEntityId, ct))
                 return Fail("TA_CALC_ORG_UNIT_NOT_FOUND", "Không tìm thấy đơn vị trong pháp nhân được chọn.");
         }
+
+        // Kỳ đã khóa (spec §5.1, T31): cả khoảng nằm trong kỳ đã khóa → từ chối ngay; khóa một phần → worker bỏ qua ngày đã khóa.
+        var locked = await _periodLock.ListLockedAsync(new[] { request.LegalEntityId }, from, to, ct);
+        if (TaPeriodLock.CoversEveryDay(locked, from, to)) return TaPeriodLock.Error<TaCalcRunDto>(locked[0]);
 
         var run = TaCalcRun.Queue(TaCalcTriggers.Manual, request.LegalEntityId, from, to, userId,
             TaCalcRunParameters.For(employeeIds, employeeIds is null ? request.OrgUnitId : null, from, to).ToJson(), DateTime.UtcNow);

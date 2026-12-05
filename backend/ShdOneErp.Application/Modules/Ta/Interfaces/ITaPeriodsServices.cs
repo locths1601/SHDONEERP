@@ -15,6 +15,14 @@ public interface ITaPeriodLockGuard
 
     /// <summary>Kỳ đã khóa đầu tiên (theo ngày bắt đầu) có chung ngày với [<paramref name="fromDate"/>, <paramref name="toDate"/>]; NULL = không có.</summary>
     Task<TaLockedPeriod?> FindLockedAsync(Guid legalEntityId, DateOnly fromDate, DateOnly toDate, CancellationToken ct = default);
+
+    /// <summary>
+    /// Mọi kỳ đã khóa có chung ngày với [<paramref name="fromDate"/>, <paramref name="toDate"/>] (<paramref name="toDate"/> NULL = không
+    /// giới hạn), theo ngày bắt đầu; mỗi kỳ mang <see cref="TaLockedPeriod.LegalEntityId"/>. <paramref name="legalEntityIds"/> NULL = mọi
+    /// pháp nhân (vd. lịch dùng chung toàn tập đoàn). Dùng khi một thao tác chạm nhiều ngày / nhiều pháp nhân (nhập tệp, tính lại).
+    /// </summary>
+    Task<IReadOnlyList<TaLockedPeriod>> ListLockedAsync(IReadOnlyCollection<Guid>? legalEntityIds, DateOnly fromDate, DateOnly? toDate,
+        CancellationToken ct = default);
 }
 
 /// <summary>Đọc kỳ công qua stored procedure (migration 20261205_0137). Thủ tục tự lọc theo quyền của người gọi.</summary>

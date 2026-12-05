@@ -131,6 +131,46 @@ public class TaPeriodWriteService : ITaPeriodWriteService
     {
         if (_currentUser.UserId is not { } userId) return Result.Fail("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
 
+        // Khóa kỳ (T31) chạy dưới khóa ghi bảng công của pháp nhân — cùng khóa mà mọi lần tính (TaTimecardBatchWriter) và sửa tay
+        // (TaTimecardOverrideService) giữ khi kiểm kỳ đã khóa rồi ghi. Nên: lần ghi đang dở xong trước rồi mới kiểm điều kiện khóa (đơn
+        // vị bị đưa về chờ duyệt thì khóa bị từ chối), và kỳ đã khóa thì lần ghi sau thấy ngay — không lần ghi nào lọt vào kỳ vừa khóa.
+        var target = (r.ToStatus ?? string.Empty).Trim();
+        if (target == TaPeriodStatuses.Locked
+            && await _context.TaTimecardPeriods.AsNoTracking().Where(p => p.Id == id).Select(p => (Guid?)p.LegalEntityId).FirstOrDefaultAsync(ct)
+                is { } legalEntityId)
+            return await UnderTimecardWriteLockAsync(legalEntityId, () => TransitionCoreAsync(id, r, userId, ct), ct);
+        return await TransitionCoreAsync(id, r, userId, ct);
+    }
+
+    /// <summary>Chờ tối đa chừng này để lần tính / sửa tay đang ghi của cùng pháp nhân xong rồi mới khóa kỳ.</summary>
+    private static readonly TimeSpan TimecardLockTimeout = TimeSpan.FromSeconds(30);
+
+    private async Task<Result> UnderTimecardWriteLockAsync(Guid legalEntityId, Func<Task<Result>> work, CancellationToken ct)
+    {
+        var busy = Result.Fail("TA_TIMECARD_BUSY", "Bảng công của pháp nhân đang được tính lại hoặc sửa tay. Vui lòng thử khóa kỳ lại sau ít giây.");
+        var database = _context.Database;
+        // EF InMemory (unit test): không có giao dịch, khóa ứng dụng hay ghi đồng thời.
+        if ((database.ProviderName ?? string.Empty).Contains("InMemory", StringComparison.OrdinalIgnoreCase)) return await work();
+        if (database.CurrentTransaction != null)
+            return await _context.LockTaTimecardLegalEntityAsync(legalEntityId, TimecardLockTimeout, ct) ? await work() : busy;
+
+        var attempts = 0;
+        return await database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            // Lần thử lại sau lỗi kết nối tạm thời: đọc lại kỳ từ đầu dưới khóa mới.
+            if (attempts++ > 0) _context.ChangeTracker.Clear();
+
+            await using var tx = await database.BeginTransactionAsync(ct);
+            if (!await _context.LockTaTimecardLegalEntityAsync(legalEntityId, TimecardLockTimeout, ct)) return busy;
+            var result = await work();
+            if (result.Success) await tx.CommitAsync(ct);
+            else await tx.RollbackAsync(ct);
+            return result;
+        });
+    }
+
+    private async Task<Result> TransitionCoreAsync(Guid id, TransitionTaPeriodRequest r, Guid userId, CancellationToken ct)
+    {
         var period = await _context.TaTimecardPeriods.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (period == null) return Result.Fail("NOT_FOUND", "Không tìm thấy kỳ công.");
         if (!await HasManageAsync(userId, period.LegalEntityId, ct))

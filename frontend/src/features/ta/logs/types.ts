@@ -123,7 +123,7 @@ export interface VoidTaAttendanceLogRequest {
 // ---------------------------------------------------------------- Nhập log từ tệp (T06)
 
 /** Kết quả của một dòng trong tệp log. Chỉ `Accepted` thành log; các kết quả khác bị bỏ qua, không làm hỏng cả tệp. */
-export type TaLogImportRowResult = 'Accepted' | 'Duplicate' | 'UnknownCode' | 'OutsideEmployment' | 'Invalid';
+export type TaLogImportRowResult = 'Accepted' | 'Duplicate' | 'UnknownCode' | 'OutsideEmployment' | 'Invalid' | 'PeriodLocked';
 
 export interface TaLogImportRow {
   /** Số dòng trong tệp (dòng 1 là tiêu đề). */
@@ -149,6 +149,8 @@ export interface TaLogImportCounts {
   unknownCodeRows: number;
   outsideEmploymentRows: number;
   invalidRows: number;
+  /** Dòng có ngày thuộc kỳ công đã khóa (T31) — log không được thêm vào kỳ đã khóa. */
+  periodLockedRows: number;
   rejectedRows: number;
 }
 

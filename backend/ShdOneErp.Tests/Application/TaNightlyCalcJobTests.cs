@@ -144,8 +144,9 @@ public class TaNightlyCalcJobTests
     }
 
     [Fact]
-    public async Task DaysInALockedPeriod_AreLeftOut()
+    public async Task DaysInALockedPeriod_GetTheirOwnRuns_SoTheWorkerMarksThemSkipped()
     {
+        // T31: ngày đã khóa không nằm chung lần chạy với ngày chưa khóa; đoạn đã khóa vẫn có lần chạy để worker ghi nhận Skipped (G16).
         await using var c = CreateContext();
         var le = AddLegalEntity(c, "LE1");
         AddPeriod(c, le, new DateOnly(2099, 2, 8), new DateOnly(2099, 3, 7), locked: true);
@@ -157,18 +158,25 @@ public class TaNightlyCalcJobTests
         await Job(c).RunAsync(Night);
 
         c.TaCalcRuns.AsNoTracking().Where(r => r.LegalEntityId == le).Select(r => new { r.FromDate, r.ToDate }).ToList()
-            .Should().BeEquivalentTo(new[] { new { FromDate = new DateOnly(2099, 3, 8), ToDate = new DateOnly(2099, 3, 9) } });
+            .Should().BeEquivalentTo(new[]
+            {
+                new { FromDate = new DateOnly(2099, 3, 7), ToDate = new DateOnly(2099, 3, 7) },
+                new { FromDate = new DateOnly(2099, 3, 8), ToDate = new DateOnly(2099, 3, 9) },
+            });
         c.TaCalcRuns.AsNoTracking().Where(r => r.LegalEntityId == otherLe).Select(r => new { r.FromDate, r.ToDate }).ToList()
             .Should().BeEquivalentTo(new[]
             {
                 new { FromDate = new DateOnly(2099, 3, 7), ToDate = new DateOnly(2099, 3, 7) },
+                new { FromDate = new DateOnly(2099, 3, 8), ToDate = new DateOnly(2099, 3, 8) },
                 new { FromDate = new DateOnly(2099, 3, 9), ToDate = new DateOnly(2099, 3, 9) },
             });
-        c.TaCalcRuns.Any(r => r.LegalEntityId == fullyLocked).Should().BeFalse("cả khoảng nằm trong kỳ đã khóa");
+        c.TaCalcRuns.AsNoTracking().Where(r => r.LegalEntityId == fullyLocked).Select(r => new { r.FromDate, r.ToDate }).ToList()
+            .Should().BeEquivalentTo(new[] { new { FromDate = new DateOnly(2099, 3, 7), ToDate = new DateOnly(2099, 3, 9) } },
+                "cả khoảng nằm trong kỳ đã khóa: một lần chạy, worker đánh dấu Skipped");
     }
 
     [Fact]
-    public async Task APeriodLockedLaterTheSameNight_AddsNoRun()
+    public async Task APeriodLockedLaterTheSameNight_AddsOnlyTheRunThatRecordsTheLockedDays()
     {
         await using var c = CreateContext();
         var le = AddLegalEntity(c, "LE1");
@@ -176,8 +184,10 @@ public class TaNightlyCalcJobTests
         AddPeriod(c, le, new DateOnly(2099, 3, 9), new DateOnly(2099, 3, 9), locked: true);
 
         await Job(c).RunAsync(Night);
+        await Job(c).RunAsync(Night);
 
-        c.TaCalcRuns.Count().Should().Be(1);
+        c.TaCalcRuns.AsNoTracking().OrderBy(r => r.FromDate).Select(r => r.FromDate).ToList()
+            .Should().Equal(new DateOnly(2099, 3, 7), new DateOnly(2099, 3, 9));
     }
 
     // ------------------------------------------------------------------ Lịch 02:00 giờ pháp nhân (Việt Nam, UTC+7 — S15)

@@ -35,6 +35,7 @@ describe('features/ta/shared — điểm vào dùng chung cho mọi khu vực TA
       'asTaApiError',
       'isTaForbidden',
       'isTaConcurrencyConflict',
+      'isTaPeriodLocked',
       'createTaErrorToast',
       'readServerSort',
       'serverSortPatch',
@@ -95,5 +96,11 @@ describe('createTaErrorToast — mỗi khu vực một bộ mã lỗi form riên
     expect(error).toHaveBeenLastCalledWith('Dữ liệu đã bị người khác thay đổi. Danh sách đã được tải lại, vui lòng kiểm tra và thao tác lại.');
     onError(new Error(''));
     expect(error).toHaveBeenLastCalledWith('Không thể lưu log.');
+  });
+
+  it('kỳ công đã khóa (T31): tiêu đề riêng, mô tả là thông điệp nêu kỳ của máy chủ', () => {
+    const onError = logErrorToast('Không thể lưu log.');
+    onError({ status: 400, code: 'TA_PERIOD_LOCKED', message: 'Kỳ công 2026-11 (01/11/2026 – 30/11/2026) đã khóa.' });
+    expect(error).toHaveBeenLastCalledWith('Kỳ công đã khóa', { description: 'Kỳ công 2026-11 (01/11/2026 – 30/11/2026) đã khóa.' });
   });
 });

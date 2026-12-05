@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Scheduling;
+using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Shared;
 using ShdOneErp.Domain.Entities.Ta;
@@ -34,9 +35,11 @@ public class TaCalcRunProcessor : ITaCalcRunProcessor
     private readonly ITaCalcRunReadService _read;
     private readonly ITaServiceUser _serviceUser;
     private readonly ILogger<TaCalcRunProcessor> _logger;
+    private readonly ITaPeriodLockGuard _periodLock;
 
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
     public TaCalcRunProcessor(IShdOneErpDbContext context, IPermissionResolver permissionResolver, ITaTimecardEngine engine,
-        ITaCalcRunReadService read, ITaServiceUser serviceUser, ILogger<TaCalcRunProcessor> logger)
+        ITaCalcRunReadService read, ITaServiceUser serviceUser, ILogger<TaCalcRunProcessor> logger, ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _permissionResolver = permissionResolver;
@@ -44,6 +47,7 @@ public class TaCalcRunProcessor : ITaCalcRunProcessor
         _read = read;
         _serviceUser = serviceUser;
         _logger = logger;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     public async Task<bool> ProcessNextAsync(CancellationToken ct = default)
@@ -101,6 +105,15 @@ public class TaCalcRunProcessor : ITaCalcRunProcessor
         if (parameters is null)
             return new Failure("TA_CALC_INVALID_PARAMETERS", "Không đọc được phạm vi của lần tính này.");
 
+        // Kỳ đã khóa (spec §5.1, T31): lần chạy mà mọi ngày đều thuộc kỳ đã khóa — đêm, sự kiện hay HR xếp hàng trước khi kỳ bị khóa —
+        // không gọi engine, không lỗi, kết thúc Skipped. Trạng thái khóa xét LÚC XỬ LÝ: kỳ được mở lại trước đó thì vẫn tính.
+        var locked = await _periodLock.ListLockedAsync(new[] { run.LegalEntityId }, run.FromDate, run.ToDate, ct);
+        if (TaPeriodLock.CoversEveryDay(locked, run.FromDate, run.ToDate))
+        {
+            await SkipLockedAsync(run, locked[0], stopwatch, ct);
+            return null;
+        }
+
         IReadOnlyList<Guid> employeeIds = parameters.EmployeeIds
             ?? await _read.GetScopeEmployeeIdsAsync(userId, run.LegalEntityId, parameters.OrgUnitId, run.FromDate, run.ToDate, ct);
         var batches = employeeIds.Distinct().Chunk(BatchSize).ToList();
@@ -123,11 +136,27 @@ public class TaCalcRunProcessor : ITaCalcRunProcessor
             }
         }
 
+        if (progress is { RangeLocked: true, DayRowCount: 0 })
+        {
+            // Kỳ bị khóa sau bước kiểm ở trên: bộ ghi (kiểm lại trong giao dịch ghi) không ghi gì.
+            await SkipLockedAsync(run, await _periodLock.FindLockedAsync(run.LegalEntityId, run.FromDate, run.ToDate, ct), stopwatch, ct);
+            return null;
+        }
+
         run.Succeed(DateTime.UtcNow, (int)stopwatch.ElapsedMilliseconds);
         await _context.SaveChangesAsync(ct);
         _logger.LogInformation("Tính công nền xong lần chạy {RunId}: {Employees} nhân viên, {Days} ngày công, {Ms} ms.",
             run.Id, progress.EmployeeCount, progress.DayRowCount, stopwatch.ElapsedMilliseconds);
         return null;
+    }
+
+    private async Task SkipLockedAsync(TaCalcRun run, TaLockedPeriod? period, Stopwatch stopwatch, CancellationToken ct)
+    {
+        var message = period is null ? "Mọi ngày cần tính thuộc kỳ công đã khóa." : TaPeriodLock.Message(period);
+        run.Skip(new Failure(TaPeriodLock.ErrorCode, message).ToJson(), DateTime.UtcNow, (int)stopwatch.ElapsedMilliseconds);
+        await _context.SaveChangesAsync(ct);
+        _logger.LogInformation("Bỏ qua lần tính công {RunId} ({Trigger}, pháp nhân {LegalEntityId}, {From}..{To}): cả khoảng thuộc kỳ đã khóa.",
+            run.Id, run.Trigger, run.LegalEntityId, run.FromDate, run.ToDate);
     }
 
     private async Task FailAsync(Guid runId, Failure failure, Stopwatch stopwatch, CancellationToken ct)

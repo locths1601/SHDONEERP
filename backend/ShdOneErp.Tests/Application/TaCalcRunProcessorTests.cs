@@ -317,4 +317,58 @@ public class TaCalcRunProcessorTests
         RunOf(c, stale.Id).ErrorJson.Should().Contain("TA_CALC_RUN_INTERRUPTED");
         RunOf(c, fresh.Id).Status.Should().Be(TaCalcRunStatuses.Running);
     }
+
+    // ------------------------------------------------------------------ Kỳ đã khóa (T31)
+
+    private void LockPeriod(ShdOneErpDbContext c, DateOnly from, DateOnly to)
+    {
+        var period = new TaTimecardPeriod(_le, $"K{from:yyMMdd}", from, to, null);
+        foreach (var step in new[] { TaPeriodStatuses.EmployeeConfirming, TaPeriodStatuses.ManagerApproving, TaPeriodStatuses.Locked })
+            period.TransitionTo(step, null, _hrUserId, DateTime.UtcNow);
+        c.TaTimecardPeriods.Add(period);
+        c.SaveChanges();
+        c.ChangeTracker.Clear();
+    }
+
+    [Theory]
+    [InlineData(TaCalcTriggers.Nightly)]
+    [InlineData(TaCalcTriggers.LogChanged)]
+    [InlineData(TaCalcTriggers.RequestApproved)]
+    public async Task ASystemRun_WhoseEveryDayIsInALockedPeriod_IsSkipped_WithoutCallingTheEngine_OrFailing(string trigger)
+    {
+        await using var c = CreateContext();
+        var employees = AddEmployees(c, _le, 2);
+        Grant(_serviceUserId, Manage, View);
+        var day = DateOnly.FromDateTime(D0);
+        var runId = await Runs(c).EnqueueSystemRunAsync(trigger, _le, employees, day, day.AddDays(1));
+        LockPeriod(c, day.AddDays(-10), day.AddDays(10));
+
+        (await Processor(c).ProcessNextAsync()).Should().BeTrue();
+
+        _engineCalls.Should().BeEmpty();
+        var run = RunOf(c, runId);
+        run.Status.Should().Be(TaCalcRunStatuses.Skipped);
+        run.ErrorJson.Should().Contain(TaPeriodLock.ErrorCode);
+        run.FinishedAtUtc.Should().NotBeNull();
+        c.TaTimecardDays.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ARunTouchingALockedPeriodOnlyInPart_CalculatesTheOpenDays_AndWritesNothingForTheLockedOnes()
+    {
+        await using var c = CreateContext();
+        var employees = AddEmployees(c, _le, 2);
+        var day = DateOnly.FromDateTime(D0);
+        // Engine giả trả một ngày công ở NGÀY ĐẦU của khoảng cho mỗi nhân viên; ngày đầu thuộc kỳ đã khóa.
+        var runId = await QueueManualAsync(c, employees, days: 3);
+        LockPeriod(c, day.AddDays(-10), day);
+
+        (await Processor(c).ProcessNextAsync()).Should().BeTrue();
+
+        _engineCalls.Should().ContainSingle();
+        var run = RunOf(c, runId);
+        run.Status.Should().Be(TaCalcRunStatuses.Succeeded, "ngày chưa khóa vẫn được tính; ngày đã khóa chỉ bị bỏ qua");
+        run.DayRowCount.Should().Be(0);
+        c.TaTimecardDays.Should().BeEmpty("ngày thuộc kỳ đã khóa không được ghi");
+    }
 }

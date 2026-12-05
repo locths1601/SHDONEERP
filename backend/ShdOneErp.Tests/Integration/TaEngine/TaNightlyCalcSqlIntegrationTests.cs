@@ -79,11 +79,16 @@ public class TaNightlyCalcSqlIntegrationTests
 
         var nightly = await c.TaCalcRuns.AsNoTracking()
             .Where(r => r.LegalEntityId == f.LegalEntityId && r.Trigger == TaCalcTriggers.Nightly).ToListAsync();
-        var run = nightly.Should().ContainSingle("chạy lại trong cùng đêm không tạo lần chạy thứ hai").Subject;
-        result.RunIds.Should().Contain(run.Id);
+        nightly.Should().HaveCount(2, "chạy lại trong cùng đêm không tạo thêm lần chạy; đoạn chưa khóa và đoạn đã khóa mỗi đoạn một lần (T31)");
+        result.RunIds.Should().Contain(nightly.Select(r => r.Id), "job xếp cho mọi pháp nhân trong DB");
         again.RunIds.Should().BeEquivalentTo(result.RunIds);
+        var run = nightly.Single(r => r.FromDate == D0);
         (run.Status, run.RequestedByUserId, run.FromDate, run.ToDate).Should().Be((TaCalcRunStatuses.Succeeded, (Guid?)null, D0, D0.AddDays(1)),
             run.ErrorJson);
+        var skipped = nightly.Single(r => r.FromDate == D0.AddDays(2));
+        (skipped.Status, skipped.ToDate, skipped.DayRowCount).Should().Be((TaCalcRunStatuses.Skipped, D0.AddDays(2), 0),
+            "đoạn thuộc kỳ đã khóa được ghi nhận là bỏ qua, không lỗi (T31)");
+        skipped.ErrorJson.Should().Contain("TA_PERIOD_LOCKED");
 
         var days = await c.TaTimecardDays.AsNoTracking().Where(d => d.EmployeeId == worker || d.EmployeeId == leaver).ToListAsync();
         days.Where(d => d.EmployeeId == worker).Select(d => (d.WorkDate, d.CalcRunId)).Should()

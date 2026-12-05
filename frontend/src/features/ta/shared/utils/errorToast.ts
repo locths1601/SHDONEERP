@@ -1,5 +1,14 @@
 import { toast } from 'sonner';
-import { TA_CONFLICT_MESSAGE, TA_FORBIDDEN_MESSAGE, asTaApiError, isTaConcurrencyConflict, isTaForbidden } from './errors';
+import {
+  TA_CONFLICT_MESSAGE,
+  TA_FORBIDDEN_MESSAGE,
+  TA_PERIOD_LOCKED_MESSAGE,
+  TA_PERIOD_LOCKED_TITLE,
+  asTaApiError,
+  isTaConcurrencyConflict,
+  isTaForbidden,
+  isTaPeriodLocked,
+} from './errors';
 
 /**
  * Toast lỗi chung của module TA cho `onError` của mutation. Mỗi khu vực tạo hàm của mình với bộ mã lỗi mà FORM
@@ -10,7 +19,7 @@ import { TA_CONFLICT_MESSAGE, TA_FORBIDDEN_MESSAGE, asTaApiError, isTaConcurrenc
  *   useMutation({ …, onError: logErrorToast('Không thể xoá log.', false) });   // xoá / đổi trạng thái: luôn toast
  *
  * 403 báo rõ không có quyền; 409 xung đột phiên bản có thông báo riêng (409 nghiệp vụ như HAS_DEPENDENT_RECORDS
- * dùng thông điệp của backend).
+ * dùng thông điệp của backend); kỳ công đã khóa (TA_PERIOD_LOCKED) có tiêu đề riêng kèm thông điệp nêu kỳ của backend.
  */
 export const createTaErrorToast =
   (formErrorCodes: ReadonlySet<string>) =>
@@ -21,6 +30,10 @@ export const createTaErrorToast =
     if (shownInForm && e.code && formErrorCodes.has(e.code)) return;
     if (isTaForbidden(err)) {
       toast.error(TA_FORBIDDEN_MESSAGE);
+      return;
+    }
+    if (isTaPeriodLocked(err)) {
+      toast.error(TA_PERIOD_LOCKED_TITLE, { description: e.message || TA_PERIOD_LOCKED_MESSAGE });
       return;
     }
     if (isTaConcurrencyConflict(err)) {

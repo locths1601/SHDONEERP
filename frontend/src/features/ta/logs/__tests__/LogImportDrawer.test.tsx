@@ -40,6 +40,7 @@ const previewOf = (rows: TaLogImportRow[], over: Partial<TaLogImportPreview> = {
     unknownCodeRows: count('UnknownCode'),
     outsideEmploymentRows: count('OutsideEmployment'),
     invalidRows: count('Invalid'),
+    periodLockedRows: count('PeriodLocked'),
     rejectedRows: rows.length - count('Accepted'),
     employeeCount: 1,
     fromDate: '2026-12-01T00:00:00',
@@ -192,7 +193,7 @@ describe('LogImportDrawer — nhập log chấm công từ tệp', () => {
   it('nhập: gửi lại đúng tệp và pháp nhân đã xem trước, làm mới log + lịch sử nhập và đóng ngăn kéo', async () => {
     vi.spyOn(taLogService, 'previewImport').mockResolvedValue(MIXED);
     const commit = vi.spyOn(taLogService, 'commitImport').mockResolvedValue({
-      batchId: 'b1', totalRows: 4, acceptedRows: 1, duplicateRows: 1, unknownCodeRows: 1, outsideEmploymentRows: 0, invalidRows: 1, rejectedRows: 3,
+      batchId: 'b1', totalRows: 4, acceptedRows: 1, duplicateRows: 1, unknownCodeRows: 1, outsideEmploymentRows: 0, invalidRows: 1, periodLockedRows: 0, rejectedRows: 3,
       employeeCount: 1, fromDate: '2026-12-01T00:00:00', toDate: '2026-12-01T00:00:00',
     });
     const { onClose, invalidate } = setup();

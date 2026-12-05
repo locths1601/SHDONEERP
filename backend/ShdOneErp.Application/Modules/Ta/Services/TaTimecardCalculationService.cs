@@ -21,7 +21,7 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///  - Quyền: <c>ta.timecard.manage</c> VÀ <c>ta.timecard.view</c> tại pháp nhân được tính (engine tự chặn theo quyền xem, nên thiếu
 ///    quyền xem sẽ ra kết quả rỗng — từ chối thẳng cho rõ).
 /// Lưu kết quả qua <see cref="TaTimecardBatchWriter"/> (khóa ghi theo pháp nhân, T17). Tính lại nền theo lô: <see cref="TaCalcRunService"/>.
-/// Chưa làm: chặn kỳ đã khóa (T31).
+/// Kỳ đã khóa (T31): khoảng nằm trọn trong kỳ đã khóa → <c>TA_PERIOD_LOCKED</c>; khóa một phần → ngày đã khóa không được ghi.
 /// </summary>
 public class TaTimecardCalculationService : ITaTimecardCalculationService
 {
@@ -40,15 +40,18 @@ public class TaTimecardCalculationService : ITaTimecardCalculationService
     private readonly IPermissionResolver _permissionResolver;
     private readonly ITaTimecardEngine _engine;
     private readonly ILogger<TaTimecardCalculationService> _logger;
+    private readonly ITaPeriodLockGuard _periodLock;
 
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
     public TaTimecardCalculationService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
-        ITaTimecardEngine engine, ILogger<TaTimecardCalculationService> logger)
+        ITaTimecardEngine engine, ILogger<TaTimecardCalculationService> logger, ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
         _engine = engine;
         _logger = logger;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     public async Task<Result<TaCalcRunDto>> RecalculateAsync(RecalculateTaTimecardRequest request, CancellationToken ct = default)
@@ -93,6 +96,11 @@ public class TaTimecardCalculationService : ITaTimecardCalculationService
 
         if (employees.Count != employeeIds.Count) return Fail("TA_CALC_EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên được chọn.");
 
+        // Kỳ đã khóa (spec §5.1, G16): cả khoảng nằm trong kỳ đã khóa → từ chối, không tạo lần chạy. Khóa một phần → ngày đã khóa
+        // được bỏ qua lúc ghi (TaTimecardBatchWriter kiểm lại trong giao dịch ghi).
+        var locked = await _periodLock.ListLockedAsync(new[] { legalEntityId }, from, to, ct);
+        if (TaPeriodLock.CoversEveryDay(locked, from, to)) return TaPeriodLock.Error<TaCalcRunDto>(locked[0]);
+
         return await RunAsync(TaCalcTriggers.Manual, userId, legalEntityId, employeeIds, from, to, ct);
     }
 
@@ -110,6 +118,16 @@ public class TaTimecardCalculationService : ITaTimecardCalculationService
             // Tối đa 200 nhân viên (đã kiểm ở trên) = một lô; cùng đường ghi và cùng khóa pháp nhân với worker nền (T17).
             var progress = await new TaTimecardBatchWriter(_context, _engine)
                 .WriteAsync(run, userId, employeeIds, default, ct);
+            if (progress is { RangeLocked: true, DayRowCount: 0 })
+            {
+                // Kỳ vừa bị khóa giữa lúc kiểm ở trên và lúc ghi: không ghi gì, lần chạy được đánh dấu bỏ qua.
+                var locked = await _periodLock.FindLockedAsync(legalEntityId, from, to, ct);
+                var message = locked is null ? "Mọi ngày cần tính thuộc kỳ công đã khóa." : TaPeriodLock.Message(locked);
+                run.Skip(JsonSerializer.Serialize(new { code = TaPeriodLock.ErrorCode, message }, ErrorJsonOptions), DateTime.UtcNow,
+                    (int)stopwatch.ElapsedMilliseconds);
+                await _context.SaveChangesAsync(ct);
+                return Fail(TaPeriodLock.ErrorCode, message);
+            }
             run.Succeed(DateTime.UtcNow, (int)stopwatch.ElapsedMilliseconds);
             await _context.SaveChangesAsync(ct);
             return Result<TaCalcRunDto>.Ok(ToDto(run), $"Đã tính lại {progress.DayRowCount} ngày công.");

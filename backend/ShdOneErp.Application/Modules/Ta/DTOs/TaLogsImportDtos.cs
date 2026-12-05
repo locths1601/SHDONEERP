@@ -15,8 +15,10 @@ public static class TaLogImportRowResults
     public const string OutsideEmployment = "OutsideEmployment";
     /// <summary>Thiếu mã, thiếu hoặc sai định dạng thời gian, hoặc ngày chưa tới.</summary>
     public const string Invalid = "Invalid";
+    /// <summary>Ngày của log thuộc kỳ công đã khóa của pháp nhân (T31) — log không được thêm vào kỳ đã khóa.</summary>
+    public const string PeriodLocked = "PeriodLocked";
 
-    public static readonly IReadOnlyList<string> All = new[] { Accepted, Duplicate, UnknownCode, OutsideEmployment, Invalid };
+    public static readonly IReadOnlyList<string> All = new[] { Accepted, Duplicate, UnknownCode, OutsideEmployment, Invalid, PeriodLocked };
 }
 
 public class TaLogImportRowDto
@@ -47,6 +49,8 @@ public class TaLogImportCounts
     public int UnknownCodeRows { get; set; }
     public int OutsideEmploymentRows { get; set; }
     public int InvalidRows { get; set; }
+    /// <summary>Dòng thuộc kỳ công đã khóa (T31).</summary>
+    public int PeriodLockedRows { get; set; }
     /// <summary>Tổng số dòng bị bỏ qua.</summary>
     public int RejectedRows => TotalRows - AcceptedRows;
 }

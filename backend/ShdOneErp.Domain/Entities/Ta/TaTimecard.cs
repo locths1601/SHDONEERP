@@ -374,6 +374,16 @@ public class TaCalcRun
         Finish(TaCalcRunStatuses.Failed, finishedAtUtc, durationMs);
     }
 
+    /// <summary>
+    /// Kết thúc mà không ghi ngày công nào vì mọi ngày cần tính thuộc kỳ công đã khóa (spec §5.1, T31); <paramref name="noteJson"/> cùng
+    /// dạng với ErrorJson (<c>code</c>, <c>message</c>) để danh sách lần chạy nói được lý do. Giữ số lượng đã ghi qua <see cref="ReportProgress"/>.
+    /// </summary>
+    public void Skip(string noteJson, DateTime finishedAtUtc, int durationMs)
+    {
+        ErrorJson = noteJson;
+        Finish(TaCalcRunStatuses.Skipped, finishedAtUtc, durationMs);
+    }
+
     private void Finish(string status, DateTime finishedAtUtc, int durationMs)
     {
         if (Status != TaCalcRunStatuses.Running)

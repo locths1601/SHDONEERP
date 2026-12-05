@@ -61,6 +61,7 @@ export const LOG_IMPORT_RESULT_LABELS: Record<TaLogImportRowResult, string> = {
   UnknownCode: 'Mã lạ',
   OutsideEmployment: 'Ngoài thời gian làm việc',
   Invalid: 'Sai dữ liệu',
+  PeriodLocked: 'Kỳ công đã khóa',
 };
 
 // ---------------------------------------------------------------- Xuất log ra Excel (T09)

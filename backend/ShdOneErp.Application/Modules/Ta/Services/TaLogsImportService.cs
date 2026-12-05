@@ -49,12 +49,16 @@ public class TaLogsImportService : ITaLogsImportService
     private readonly IShdOneErpDbContext _context;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissions;
+    private readonly ITaPeriodLockGuard _periodLock;
 
-    public TaLogsImportService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissions)
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
+    public TaLogsImportService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissions,
+        ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissions = permissions;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     private Guid? UserId => _currentUser.UserId;
@@ -97,7 +101,7 @@ public class TaLogsImportService : ITaLogsImportService
         var analysis = await AnalyzeAsync(file, legalEntityId, ct);
         if (!analysis.Success) return Result<TaLogImportCommitResultDto>.Fail(analysis.ErrorCode!, analysis.Message!);
         var preview = analysis.Data!;
-        if (!preview.CanCommit) return NothingToImport(preview);
+        if (!preview.CanCommit) return NothingToImport(preview, preview.Rows);
 
         var userId = UserId!.Value;
         var trackedBefore = _context.ChangeTracker.Entries().Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
@@ -144,7 +148,7 @@ public class TaLogsImportService : ITaLogsImportService
         {
             // Mọi dòng được nhận lúc xem trước đều vừa bị nguồn khác ghi trước: không có gì để lưu, không tạo đợt nhập.
             _context.ChangeTracker.Entries().Where(e => ReferenceEquals(e.Entity, batch)).ToList().ForEach(e => e.State = EntityState.Detached);
-            return NothingToImport(Count(new TaLogImportPreviewDto(), preview.Rows));
+            return NothingToImport(Count(new TaLogImportPreviewDto(), preview.Rows), preview.Rows);
         }
         if (lostRace)
         {
@@ -166,8 +170,14 @@ public class TaLogsImportService : ITaLogsImportService
             : $"Đã nhập {result.AcceptedRows} log chấm công, bỏ qua {result.RejectedRows} dòng.");
     }
 
-    private static Result<TaLogImportCommitResultDto> NothingToImport(TaLogImportCounts counts)
-        => Result<TaLogImportCommitResultDto>.Fail("NOTHING_TO_IMPORT",
+    private static Result<TaLogImportCommitResultDto> NothingToImport(TaLogImportCounts counts, IEnumerable<TaLogImportRowDto> rows)
+        => rows.FirstOrDefault(r => r.Result == TaLogImportRowResults.PeriodLocked) is { } locked
+            // T31: không còn gì để nhập và có dòng thuộc kỳ đã khóa → báo đúng mã khóa kỳ như mọi đường ghi khác của module.
+            ? Result<TaLogImportCommitResultDto>.Fail(TaPeriodLock.ErrorCode,
+                $"Không có dòng nào nhập được: {counts.PeriodLockedRows} dòng thuộc kỳ công đã khóa (dòng {locked.RowNumber}: {locked.Message})" +
+                (counts.RejectedRows > counts.PeriodLockedRows ? $", {counts.RejectedRows - counts.PeriodLockedRows} dòng bị bỏ qua vì lý do khác" : "") +
+                ". Người có quyền quản lý kỳ công phải mở lại kỳ trước.")
+            : Result<TaLogImportCommitResultDto>.Fail("NOTHING_TO_IMPORT",
             counts.DuplicateRows == counts.TotalRows
                 ? "Mọi dòng của tệp đã có log đúng phút đó — tệp này đã được nhập. Không có log mới nào được tạo."
                 : $"Không có dòng nào nhập được ({counts.RejectedRows} dòng bị bỏ qua). Hãy xem lý do ở từng dòng.");
@@ -199,6 +209,10 @@ public class TaLogsImportService : ITaLogsImportService
             : new HashSet<(Guid, DateTime)>();
 
         var evaluated = TaLogsImportRowEvaluator.Evaluate(rows, employees, existing, TaClock.Today());
+        // T31: log không được thêm vào ngày của kỳ công đã khóa (pháp nhân đã chọn = pháp nhân ghi trên log).
+        if (TaLogsImportRowEvaluator.AcceptedDateRange(evaluated) is { } range)
+            TaLogsImportRowEvaluator.MarkLocked(evaluated, legalEntityId,
+                await _periodLock.ListLockedAsync(new[] { legalEntityId }, range.From, range.To, ct));
         var acceptedRows = evaluated.Where(r => r.Result == TaLogImportRowResults.Accepted).ToList();
         var preview = Count(new TaLogImportPreviewDto
         {
@@ -222,6 +236,7 @@ public class TaLogsImportService : ITaLogsImportService
         counts.UnknownCodeRows = rows.Count(r => r.Result == TaLogImportRowResults.UnknownCode);
         counts.OutsideEmploymentRows = rows.Count(r => r.Result == TaLogImportRowResults.OutsideEmployment);
         counts.InvalidRows = rows.Count(r => r.Result == TaLogImportRowResults.Invalid);
+        counts.PeriodLockedRows = rows.Count(r => r.Result == TaLogImportRowResults.PeriodLocked);
         return counts;
     }
 

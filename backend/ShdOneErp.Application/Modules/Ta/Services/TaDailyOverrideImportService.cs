@@ -44,13 +44,17 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionResolver _permissions;
     private readonly ITaScheduleReadService _read;
+    private readonly ITaPeriodLockGuard _periodLock;
 
-    public TaDailyOverrideImportService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissions, ITaScheduleReadService read)
+    /// <param name="periodLock">Kiểm kỳ đã khóa (T30/T31) — DI luôn cấp; NULL = bộ mặc định trên cùng DbContext.</param>
+    public TaDailyOverrideImportService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissions, ITaScheduleReadService read,
+        ITaPeriodLockGuard? periodLock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _permissions = permissions;
         _read = read;
+        _periodLock = periodLock ?? new TaPeriodLockGuard(context);
     }
 
     private Guid? UserId => _currentUser.UserId;
@@ -108,6 +112,12 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
 
         var preview = analysis.Data!;
         var rows = preview.Rows;
+        // T31: có ngày thuộc kỳ đã khóa → báo đúng mã khóa kỳ (dòng đó cũng đã là dòng lỗi của bản xem trước); không lưu dòng nào.
+        var lockedDays = rows.Where(r => r.EmployeeId.HasValue && r.LegalEntityId.HasValue && r.WorkDate.HasValue)
+            .Select(r => new TaDailyOverrideDay(r.EmployeeId!.Value, r.LegalEntityId!.Value, DateOnly.FromDateTime(r.WorkDate!.Value),
+                r.DailyPatternId ?? Guid.Empty, r.Reason)).ToList();
+        if (await TaScheduleWriteService.FirstLockedDayAsync(_periodLock, lockedDays, ct) is { } locked)
+            return Fail<TaDailyOverrideImportCommitResultDto>(locked.ErrorCode!, locked.Message!);
         if (!preview.CanCommit)
         {
             var bad = preview.Rows.Where(r => !r.IsValid).Select(r => r.RowNumber).ToList();
@@ -208,6 +218,11 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         var shiftIds = patternsByCode.Values.SelectMany(g => g).Where(p => p.ShiftId.HasValue).Select(p => p.ShiftId!.Value).Distinct().ToList();
         var shiftCodes = await _context.TaShifts.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Code, ct);
 
+        // T31: kỳ đã khóa của các pháp nhân trong tệp — ngày thuộc kỳ đã khóa là dòng lỗi.
+        var lockedPeriods = minDate.HasValue && allowedLegalEntities.Count > 0
+            ? await _periodLock.ListLockedAsync(allowedLegalEntities, minDate.Value, maxDate!.Value, ct)
+            : Array.Empty<TaLockedPeriod>();
+
         // ---- Từng dòng
         var plan = new List<TaDailyOverrideImportRowDto>(rows.Count);
         var firstRowOf = new Dictionary<(Guid, DateOnly), int>();
@@ -257,6 +272,10 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
             }
 
             if (dto.Reason is { Length: > MaxReasonLength }) errors.Add($"Lý do tối đa {MaxReasonLength} ký tự.");
+
+            if (employee != null && raw.Date.HasValue
+                && TaPeriodLock.Covering(lockedPeriods, employee.LegalEntityId, raw.Date.Value) is { } lockedPeriod)
+                errors.Add(TaPeriodLock.RowMessage(lockedPeriod, raw.Date.Value));
 
             if (employee != null && raw.Date.HasValue)
             {

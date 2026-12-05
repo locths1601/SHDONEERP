@@ -37,6 +37,7 @@ const IMPORT_RESULT_TONES: Record<TaLogImportRowResult, StatusTone> = {
   UnknownCode: 'danger',
   OutsideEmployment: 'warning',
   Invalid: 'danger',
+  PeriodLocked: 'warning',
 };
 
 export function LogImportResultBadge({ result }: { result: TaLogImportRowResult }) {

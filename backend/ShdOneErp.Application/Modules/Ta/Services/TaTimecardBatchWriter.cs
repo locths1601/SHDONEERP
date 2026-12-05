@@ -30,8 +30,11 @@ internal sealed class TaTimecardBatchWriter
         _engine = engine;
     }
 
-    /// <summary>Tổng tiến độ sau lô vừa lưu.</summary>
-    public readonly record struct Progress(int EmployeeCount, int DayRowCount);
+    /// <summary>
+    /// Tổng tiến độ sau lô vừa lưu. <paramref name="RangeLocked"/>: một lô thấy MỌI ngày của lần chạy thuộc kỳ công đã khóa nên không
+    /// gọi engine, không ghi gì (T31) — lần chạy không ghi được ngày nào thì kết thúc <c>Skipped</c>.
+    /// </summary>
+    public readonly record struct Progress(int EmployeeCount, int DayRowCount, bool RangeLocked = false);
 
     /// <summary>
     /// Tính và lưu một lô. <paramref name="before"/> = tiến độ trước lô này; trả tiến độ sau lô. Ném lỗi khi engine / bước lưu lỗi
@@ -80,7 +83,17 @@ internal sealed class TaTimecardBatchWriter
     private async Task<Progress> CalculateAndSaveAsync(TaCalcRun run, Guid actingUserId, IReadOnlyCollection<Guid> employeeIds, Progress before,
         CancellationToken ct)
     {
-        var result = await _engine.CalculateAsync(new TaTimecardEngineRequest(actingUserId, run.LegalEntityId, employeeIds, run.FromDate, run.ToDate), ct);
+        // Kỳ đã khóa (spec §5.1, T31): đọc TRONG giao dịch đang giữ khóa ghi bảng công của pháp nhân — việc khóa kỳ lấy cùng khóa
+        // (TaPeriodWriteService), nên kỳ không thể chuyển sang Locked giữa lúc đọc ở đây và lúc lưu lô này.
+        var locked = await new TaPeriodLockGuard(_context).ListLockedAsync(new[] { run.LegalEntityId }, run.FromDate, run.ToDate, ct);
+        if (TaPeriodLock.CoversEveryDay(locked, run.FromDate, run.ToDate))
+            return before with { RangeLocked = true };
+
+        var computed = await _engine.CalculateAsync(new TaTimecardEngineRequest(actingUserId, run.LegalEntityId, employeeIds, run.FromDate, run.ToDate), ct);
+        // Ngày thuộc kỳ đã khóa không được ghi, không bị xoá mềm, sổ nghỉ bù của ngày đó cũng không đổi (sổ chỉ chạm ngày trong Days).
+        var result = locked.Count == 0
+            ? computed
+            : computed with { Days = computed.Days.Where(d => !locked.Any(p => p.Contains(DateOnly.FromDateTime(d.WorkDate)))).ToList() };
         var dayRows = await ApplyAsync(run.Id, result.Days, employeeIds, run.FromDate, run.ToDate, ct);
         // Sổ nghỉ bù (T26, khu vực Quỹ phép) là hình chiếu của chính các ngày công này: ghi trong cùng lần lưu.
         await new TaCompOffLedgerPosting(_context).ApplyAsync(run.LegalEntityId, actingUserId, result, DateTime.UtcNow, ct);

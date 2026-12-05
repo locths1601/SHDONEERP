@@ -121,7 +121,7 @@ public class TaPeriodsServiceTests
         var hit = await guard.FindLockedAsync(_le, new DateOnly(2099, 2, 20), new DateOnly(2099, 3, 1));
         var miss = await guard.FindLockedAsync(_le, new DateOnly(2099, 4, 1), new DateOnly(2099, 4, 30));
 
-        hit.Should().Be(new TaLockedPeriod(march.Id, march.Code, new DateOnly(2099, 3, 1), new DateOnly(2099, 3, 31)));
+        hit.Should().Be(new TaLockedPeriod(march.Id, march.Code, new DateOnly(2099, 3, 1), new DateOnly(2099, 3, 31)) { LegalEntityId = _le });
         miss.Should().BeNull();
         TaPeriodLock.Error(hit!).ErrorCode.Should().Be("TA_PERIOD_LOCKED");
     }
