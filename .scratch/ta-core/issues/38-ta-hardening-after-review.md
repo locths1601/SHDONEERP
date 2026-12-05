@@ -14,7 +14,7 @@
 - [x] **Own attendance data (low):** a user cannot add manual logs for, or override a timecard day of, their own employee record through the HR paths (`TaLogsWriteService`, `TaTimecardOverrideService`); self-service paths are unchanged. `TBD – default applied`. Tests.
 - [x] **Fail-closed read (low):** `sp_Ta_Request_ScheduleDay_GetList` takes `@CurrentUserId` and fails closed like every other `sp_Ta_*` read; its callers pass the user. New migration re-issuing only that procedure.
 - [x] **Lock inside the transaction (T31 gap):** every TA write that T31 guards re-checks `TA_PERIOD_LOCKED` inside its write transaction, as timecard writes already do (one shared helper, not copies). Test: a period locked between the service check and the save is still refused.
-- [ ] The check command from E01 is green on the lane's own database.
+- [x] The check command from E01 is green on the lane's own database.
 
 ## Result
 
