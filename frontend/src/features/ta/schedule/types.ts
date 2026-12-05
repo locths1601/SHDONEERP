@@ -201,6 +201,11 @@ export interface TaRosterDay {
   holidayName?: string | null;
   isCompensatoryWorkingDay: boolean;
   dayType?: TaDayType | null;
+  /**
+   * Giờ chuẩn (phút) như bộ tính công: khung làm việc, bắt buộc, không OT của ca đã resolve; 0 khi ngày không bắt buộc
+   * hoặc ngoài hợp đồng. Ngày lễ vẫn có giá trị (chế độ "Giờ làm việc" tự hiện "Lễ" với 0 giờ kế hoạch).
+   */
+  requiredMinutes: number;
 }
 
 /** Một dòng của bảng phân ca = một nhân viên, `days` đủ mỗi ngày một phần tử theo thứ tự trong khoảng xem. */
@@ -234,6 +239,79 @@ export interface TaRosterQuery {
   sortOrder?: 'ASC' | 'DESC';
   pageNumber: number;
   pageSize: number;
+}
+
+// ------------------------------------------------------------------ Roster tổng hợp: đơn trên trang + dòng tổng (TaScheduleDtos.cs)
+
+export type TaRosterRequestType = 'Leave' | 'Mission' | 'Ot' | 'LateEarly';
+
+/**
+ * Một dòng / (đơn, ngày công) của GET /ta/schedule/roster/requests — chỉ đơn Submitted / Approved, không bao giờ có lý do.
+ * Nghỉ: `minutes` tính lại theo ca hiện tại (0 khi ngày không bắt buộc); `leaveTypeName` / `payType` = null khi người xem
+ * không có quyền xem đơn nghỉ ở pháp nhân của nhân viên. OT theo số giờ không có `startAt` / `endAt`.
+ */
+export interface TaRosterRequest {
+  requestType: TaRosterRequestType;
+  requestId: string;
+  employeeId: string;
+  workDate: string;
+  status: 'Submitted' | 'Approved';
+  startAt: string | null;
+  endAt: string | null;
+  minutes: number;
+  rowVersionBase64: string | null;
+  canDecide: boolean;
+  /** Chỉ khi `canDecide`: duyệt qua API của HR hay của người được giao. */
+  decideRoute: 'Hr' | 'Me' | null;
+  /** Ngăn chi tiết đơn mở theo phạm vi nào; null = ẩn nút "Xem đơn". */
+  detailScope: 'hr' | 'me' | null;
+  unit: string | null;
+  halfDaySession: string | null;
+  payType: string | null;
+  leaveTypeName: string | null;
+  mode: string | null;
+  compensation: string | null;
+  lateInMinutes: number | null;
+  earlyOutMinutes: number | null;
+  missionKind: string | null;
+}
+
+/** GET /ta/schedule/roster/requests — các nhân viên của trang đang xem (≤ 100 id), khoảng ≤ 31 ngày. */
+export interface TaRosterRequestsQuery {
+  employeeIds: string[];
+  fromDate: string;
+  toDate: string;
+}
+
+/** GET /ta/schedule/roster/summary — cùng bộ lọc với bảng phân ca, tính cho cả tập đã lọc (không phân trang). */
+export type TaRosterSummaryQuery = Omit<TaRosterQuery, 'sortBy' | 'sortOrder' | 'pageNumber' | 'pageSize'>;
+
+export interface TaRosterSummaryDay {
+  workDate: string;
+  scheduledCount: number;
+  workingCount: number;
+  onLeaveSureCount: number;
+  missionCount: number;
+  maybeAbsentCount: number;
+  otApprovedMinutes: number;
+  otPendingMinutes: number;
+  plannedMinutes: number;
+  plannedMinutesAtRisk: number;
+}
+
+export interface TaRosterShiftCount {
+  workDate: string;
+  shiftCode: string;
+  count: number;
+}
+
+export interface TaRosterSummary {
+  employeeCount: number;
+  /** Tập lọc quá `maxEmployees`: `days` / `shiftCounts` rỗng — giao diện mời lọc hẹp hơn. */
+  tooLarge: boolean;
+  maxEmployees: number;
+  days: TaRosterSummaryDay[];
+  shiftCounts: TaRosterShiftCount[];
 }
 
 // ------------------------------------------------------------------ Nhập đổi ca từ Excel (TaScheduleImportDtos.cs)

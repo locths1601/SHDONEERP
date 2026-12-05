@@ -4,7 +4,8 @@ import { Skeleton } from '@/components/common';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
-import type { TaRosterDay, TaRosterRow } from '../types';
+import type { TaRosterDay, TaRosterRequest, TaRosterRow } from '../types';
+import { RequestStatusBadge } from '../../requests';
 import { formatNumberVi, excelCellTooltip, excelHeaderTooltip, formatOffsetRange } from '../../shared';
 import {
   describeRosterCell,
@@ -24,8 +25,22 @@ import {
   type RosterColumn,
   type RosterView,
 } from '../utils/roster';
+import {
+  ROSTER_OT_COMPENSATION_LABELS,
+  describeRosterRequests,
+  formatHoursShort,
+  rosterDayDots,
+  rosterDayHours,
+  rosterDayMarkers,
+  rosterModeRequests,
+  rosterMarker,
+  rosterOtAmount,
+  rosterRequestKey,
+  type RosterMode,
+} from '../utils/rosterOverlay';
 import type { ServerSort } from '../../shared';
 import { OverrideCorner, ROSTER_HATCH, ShiftChip } from './RosterParts';
+import { RosterMarkerChip, RosterMarkerRow } from './RosterMarkers';
 
 /** Khóa sắp xếp của cột nhân viên (ánh xạ sang cột server ở `RosterTab`). */
 export type RosterSortKey = 'employee' | 'code' | 'orgUnit';
@@ -38,6 +53,10 @@ export interface RosterActiveCell {
 
 interface RosterGridProps {
   view: RosterView;
+  /** Chế độ xem (roster tổng hợp): nội dung ô theo chế độ; `shifts` = đúng như bảng phân ca trước đây. */
+  mode: RosterMode;
+  /** Đơn của các nhân viên trên trang, gom theo `rosterRequestKey(nhân viên, ngày)`. */
+  requestsByKey: Map<string, TaRosterRequest[]>;
   columns: RosterColumn[];
   rows: TaRosterRow[];
   today: string;
@@ -220,28 +239,64 @@ function RosterHead({
   );
 }
 
-function CellContent({ day, kind, view, isCompensatory }: { day: TaRosterDay; kind: RosterCellKind; view: RosterView; isCompensatory: boolean }) {
+interface CellContentProps {
+  day: TaRosterDay;
+  kind: RosterCellKind;
+  view: RosterView;
+  isCompensatory: boolean;
+  /**
+   * Dòng phụ thay cho dòng mặc định (giờ ca / tên ngày lễ) — roster tổng hợp đặt dấu hiệu đơn vào đây để ô vẫn chỉ có
+   * một nhãn chính + một dòng phụ (Rule 25 §6); giờ ca khi đó vẫn có trong tooltip và nhãn đọc được của ô.
+   */
+  secondLine?: React.ReactNode;
+}
+
+/** Nội dung ô của "Bảng phân ca" (như trước roster tổng hợp); `secondLine` thêm / thay dòng phụ. */
+function CellContent({ day, kind, view, isCompensatory, secondLine }: CellContentProps) {
   const wide = view === 'week';
-  if (kind === 'NotEmployed') return <span className="text-2xs text-slate-400 dark:text-slate-500">—</span>;
-  if (kind === 'Unassigned') {
-    return <span className="max-w-full truncate text-2xs font-medium text-amber-700 dark:text-amber-300">{view === 'month' ? '?' : 'Chưa gán'}</span>;
+  if (kind === 'NotEmployed' || kind === 'Unassigned') {
+    return (
+      <>
+        {kind === 'NotEmployed' ? (
+          <span className="text-2xs text-slate-400 dark:text-slate-500">—</span>
+        ) : (
+          <span className="max-w-full truncate text-2xs font-medium text-amber-700 dark:text-amber-300">{view === 'month' ? '?' : 'Chưa gán'}</span>
+        )}
+        {secondLine}
+      </>
+    );
   }
   const holidayMark = kind === 'Holiday' && <span className="shrink-0 text-2xs font-semibold text-rose-600 dark:text-rose-300">Lễ</span>;
   if (!day.shiftCode) {
-    if (!wide) return holidayMark || <span className="text-2xs text-slate-400 dark:text-slate-500">Nghỉ</span>;
+    if (!wide) {
+      return (
+        <>
+          {holidayMark || <span className="text-2xs text-slate-400 dark:text-slate-500">Nghỉ</span>}
+          {secondLine}
+        </>
+      );
+    }
     return (
       <>
         <span className="flex w-full min-w-0 items-center gap-1">
           {holidayMark || <span className="text-2xs text-slate-400 dark:text-slate-500">Nghỉ</span>}
           {isCompensatory && <span className="shrink-0 text-2xs font-medium text-sky-700 dark:text-sky-300">Làm bù</span>}
         </span>
-        {kind === 'Holiday' && day.holidayName && (
-          <span className="block w-full truncate text-2xs text-rose-600/90 dark:text-rose-300/90">{day.holidayName}</span>
-        )}
+        {secondLine ??
+          (kind === 'Holiday' && day.holidayName && (
+            <span className="block w-full truncate text-2xs text-rose-600/90 dark:text-rose-300/90">{day.holidayName}</span>
+          ))}
       </>
     );
   }
-  if (!wide) return <ShiftChip code={day.shiftCode} label={view === 'month' ? shortShiftLabel(day.shiftCode) : undefined} />;
+  if (!wide) {
+    return (
+      <>
+        <ShiftChip code={day.shiftCode} label={view === 'month' ? shortShiftLabel(day.shiftCode) : undefined} />
+        {secondLine}
+      </>
+    );
+  }
   const range = formatOffsetRange(day.startOffsetMinutes, day.endOffsetMinutes);
   return (
     <>
@@ -253,14 +308,108 @@ function CellContent({ day, kind, view, isCompensatory }: { day: TaRosterDay; ki
           <span className="ml-auto shrink-0 pr-1.5 text-2xs tabular-nums text-slate-500 dark:text-slate-400">{formatNumberVi(day.shiftCardCount)} công</span>
         )}
       </span>
-      <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{range || '—'}</span>
+      {secondLine ?? <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{range || '—'}</span>}
     </>
   );
+}
+
+const NO_REQUESTS: readonly TaRosterRequest[] = [];
+
+type ModeCellProps = CellContentProps & { requests: readonly TaRosterRequest[] };
+
+/**
+ * Chế độ "Lịch tăng ca": dòng chính = ca + khung giờ / số giờ OT (nét đứt khi chờ duyệt), dòng phụ = Trả lương / Nghỉ bù +
+ * trạng thái. Ô hẹp chỉ còn ca + số giờ (trạng thái theo nét, toàn văn ở tooltip). Ngày không có OT hiện như bảng phân ca.
+ */
+function OtCellContent({ requests, ...base }: ModeCellProps) {
+  const ots = rosterModeRequests(requests, 'ot');
+  if (ots.length === 0 || base.kind === 'NotEmployed') return <CellContent {...base} />;
+  const first = ots[0];
+  const marker = rosterMarker(first);
+  const more = ots.length > 1 && <span className="shrink-0 text-[10px] font-medium leading-none text-slate-500 dark:text-slate-400">+{ots.length - 1}</span>;
+  if (base.view !== 'week') {
+    return (
+      <>
+        {base.day.shiftCode && <ShiftChip code={base.day.shiftCode} label={base.view === 'month' ? shortShiftLabel(base.day.shiftCode) : undefined} />}
+        <span className="flex max-w-full items-center gap-0.5">
+          <RosterMarkerChip marker={marker}>{formatHoursShort(first.minutes)}</RosterMarkerChip>
+          {more}
+        </span>
+      </>
+    );
+  }
+  const compensation = first.compensation ? ROSTER_OT_COMPENSATION_LABELS[first.compensation] ?? first.compensation : null;
+  return (
+    <>
+      <span className="flex w-full min-w-0 items-center gap-1">
+        {base.day.shiftCode && <ShiftChip code={base.day.shiftCode} className="shrink-0" />}
+        <RosterMarkerChip marker={marker}>{rosterOtAmount(first)}</RosterMarkerChip>
+        {more}
+      </span>
+      <span className="flex w-full min-w-0 items-center gap-1">
+        {compensation && <span className="min-w-0 truncate text-2xs text-slate-600 dark:text-slate-300">{compensation}</span>}
+        <span className="ml-auto shrink-0 pr-0.5">
+          <RequestStatusBadge status={first.status} size="sm" />
+        </span>
+      </span>
+    </>
+  );
+}
+
+/**
+ * Chế độ "Giờ làm việc": dòng chính = giờ kế hoạch ("8h"; ngày lễ "Lễ"; ngày không bắt buộc "0h" làm mờ),
+ * dòng phụ (chỉ khi có) = phần có thể mất nếu phép chờ duyệt được duyệt.
+ */
+function HoursCellContent({ requests, ...base }: ModeCellProps) {
+  if (base.kind === 'NotEmployed' || base.kind === 'Unassigned') return <CellContent {...base} />;
+  const { plannedMinutes, atRiskMinutes, isHoliday } = rosterDayHours(base.day, requests);
+  if (isHoliday) return <span className="text-xs font-semibold text-rose-600 dark:text-rose-300">Lễ</span>;
+  const muted = base.day.requiredMinutes <= 0;
+  return (
+    <>
+      <span
+        data-muted={muted ? 'true' : undefined}
+        className={cn('text-xs tabular-nums', muted ? 'text-slate-400 dark:text-slate-500' : 'font-semibold text-slate-800 dark:text-slate-100')}
+      >
+        {formatHoursShort(plannedMinutes)}
+      </span>
+      {atRiskMinutes > 0 && (
+        <span className="max-w-full truncate text-2xs font-medium tabular-nums text-amber-700 dark:text-amber-300">
+          {base.view === 'week' ? `có thể −${formatHoursShort(atRiskMinutes)}` : `−${formatHoursShort(atRiskMinutes)}`}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Ô theo chế độ: tổng hợp / phép = ô ca + dấu hiệu đơn; tăng ca; giờ làm; phân ca = như trước. */
+function ModeCellContent({ mode, requests, ...base }: ModeCellProps & { mode: RosterMode }) {
+  if (mode === 'shifts') return <CellContent {...base} />;
+  if (mode === 'hours') return <HoursCellContent {...base} requests={requests} />;
+  if (mode === 'ot') return <OtCellContent {...base} requests={requests} />;
+  const compact = base.view !== 'week';
+  const { markers, overflow } = compact ? rosterDayDots(requests, mode) : rosterDayMarkers(requests, mode);
+  return <CellContent {...base} secondLine={markers.length ? <RosterMarkerRow markers={markers} overflow={overflow} compact={compact} /> : undefined} />;
+}
+
+/** Dòng thêm cho tooltip / nhãn đọc được của ô theo chế độ (toàn văn các đơn, kể cả phần "+N"; giờ kế hoạch). */
+function modeCellExtras(mode: RosterMode, day: TaRosterDay, kind: RosterCellKind, requests: readonly TaRosterRequest[]): string[] {
+  if (mode === 'shifts') return [];
+  if (mode === 'hours') {
+    if (kind === 'NotEmployed' || kind === 'Unassigned') return [];
+    const { plannedMinutes, atRiskMinutes, isHoliday } = rosterDayHours(day, requests);
+    if (isHoliday) return ['Giờ kế hoạch: Lễ (0 giờ)'];
+    const risk = atRiskMinutes > 0 ? ` · có thể mất ${formatHoursShort(atRiskMinutes)} nếu phép chờ duyệt được duyệt` : '';
+    return [`Giờ kế hoạch: ${formatHoursShort(plannedMinutes)}${risk}`];
+  }
+  return describeRosterRequests(requests, mode);
 }
 
 interface RosterRowProps {
   row: TaRosterRow;
   view: RosterView;
+  mode: RosterMode;
+  requestsByKey: Map<string, TaRosterRequest[]>;
   columns: RosterColumn[];
   today: string;
   /** Ngày của ô đang mở popover trên dòng này; null với mọi dòng khác (giữ memo cho các dòng không đổi). */
@@ -271,7 +420,7 @@ interface RosterRowProps {
   rowNumber: number;
 }
 
-const RosterRowView = memo(function RosterRowView({ row, view, columns, today, activeDate, stackedName, rowNumber }: RosterRowProps) {
+const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByKey, columns, today, activeDate, stackedName, rowNumber }: RosterRowProps) {
   const totals = useMemo(() => rosterRowTotals(row.days), [row.days]);
   const orgTitle = [row.legalEntityName, row.branchName, row.orgUnitName, row.jobTitle].filter(Boolean).join(' · ');
   const totalsText = formatRosterTotals(totals);
@@ -316,7 +465,9 @@ const RosterRowView = memo(function RosterRowView({ row, view, columns, today, a
         const tdClass = cn('border-b border-r p-0.5 align-middle', GRID_LINE, columnTint(col));
         if (!day) return <td key={col.date} className={tdClass} />;
         const kind = rosterCellKind(day);
-        const label = describeRosterCell(row, day, today);
+        const requests = mode === 'shifts' ? NO_REQUESTS : requestsByKey.get(rosterRequestKey(row.employeeId, col.date)) ?? NO_REQUESTS;
+        const extras = modeCellExtras(mode, day, kind, requests);
+        const label = [describeRosterCell(row, day, today), ...extras].join(' · ');
         const employed = kind !== 'NotEmployed';
         const isCompensatory = day.isCompensatoryWorkingDay && (kind === 'Work' || kind === 'Off');
         const isActive = activeDate === col.date;
@@ -333,10 +484,10 @@ const RosterRowView = memo(function RosterRowView({ row, view, columns, today, a
               aria-haspopup="dialog"
               aria-expanded={isActive}
               // Tooltip kiểu Excel như DataGrid: "D3: Thứ 4, 09/12/2026" ⏎ "Giá trị: …" ⏎ nguồn lịch ⏎ gợi ý.
-              title={rosterDayCellTooltip(`${rosterDayLetter(index)}${rowNumber}`, col.title.split(' · ')[0], day)}
+              title={rosterDayCellTooltip(`${rosterDayLetter(index)}${rowNumber}`, col.title.split(' · ')[0], day, extras)}
               className={cn(CELL_BASE, CELL_BOX[view], isCompensatory ? CELL_COMPENSATORY : CELL_KIND[kind], isActive && 'ring-2 ring-primary/70')}
             >
-              <CellContent day={day} kind={kind} view={view} isCompensatory={isCompensatory} />
+              <ModeCellContent mode={mode} requests={requests} day={day} kind={kind} view={view} isCompensatory={isCompensatory} />
               {employed && day.source === 'DailyOverride' && (
                 <OverrideCorner title={describeRosterOverride(day)} testId={`ta-roster-override-${row.employeeId}-${col.date}`} />
               )}
@@ -408,7 +559,21 @@ function SkeletonRows({ view, columns }: Pick<RosterGridProps, 'view' | 'columns
  * hàng tiêu đề dính trên, cột nhân viên dính trái, cột tổng dính phải từ lg.
  * Mọi ô chỉ là một nút nhẹ; bấm ô được bắt ở `<tbody>` (uỷ quyền sự kiện) và popover dùng chung nằm ở `RosterTab`.
  */
-export function RosterGrid({ view, columns, rows, today, loading, stale, active, onCellClick, sort, onSortChange, ariaLabel }: RosterGridProps) {
+export function RosterGrid({
+  view,
+  mode,
+  requestsByKey,
+  columns,
+  rows,
+  today,
+  loading,
+  stale,
+  active,
+  onCellClick,
+  sort,
+  onSortChange,
+  ariaLabel,
+}: RosterGridProps) {
   // Cùng mốc `md` với độ rộng cột nhân viên (148px → 240px).
   const stackedName = !useMediaQuery('(min-width: 768px)');
   const handleBodyClick = (e: React.MouseEvent<HTMLTableSectionElement>) => {
@@ -425,6 +590,7 @@ export function RosterGrid({ view, columns, rows, today, loading, stale, active,
         aria-busy={loading || stale || undefined}
         data-testid={loading ? 'ta-roster-skeleton' : 'ta-roster-table'}
         data-view={view}
+        data-mode={mode}
       >
         <RosterHead view={view} columns={columns} sort={sort} onSortChange={onSortChange} />
         {loading ? (
@@ -439,6 +605,8 @@ export function RosterGrid({ view, columns, rows, today, loading, stale, active,
                 rowNumber={rowIndex + 1}
                 row={row}
                 view={view}
+                mode={mode}
+                requestsByKey={requestsByKey}
                 columns={columns}
                 today={today}
                 activeDate={active && active.employeeId === row.employeeId ? active.date : null}

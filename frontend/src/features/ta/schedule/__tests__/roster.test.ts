@@ -40,6 +40,7 @@ const day = (workDate: string, over: Partial<TaRosterDay> = {}): TaRosterDay => 
   hasEmployment: true,
   source: 'OrgUnit',
   requiredOneShift: true,
+  requiredMinutes: 0,
   weeklyPatternCode: 'W_T2T6',
   dailyPatternCode: 'D_HC',
   shiftCode: 'HC',

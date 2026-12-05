@@ -44,6 +44,7 @@ const day = (workDate: string, over: Partial<TaRosterDay> = {}): TaRosterDay => 
     endOffsetMinutes: weekend ? null : 1050,
     isCompensatoryWorkingDay: false,
     dayType: weekend ? 'Weekend' : 'Workday',
+    requiredMinutes: weekend ? 0 : 480,
     ...over,
   };
 };
@@ -135,6 +136,9 @@ describe('TaSchedulePage — Bảng phân ca', () => {
     vi.spyOn(taSetupService, 'list').mockResolvedValue([
       { id: 'dHc', legalEntityId: null, code: 'D_HC', name: 'Ngày hành chính', isActive: true, shiftId: 's1', shiftCode: 'HC', startOffsetMinutes: 480, endOffsetMinutes: 1050, requiredOneShift: true },
     ] as any);
+    // Roster tổng hợp (chế độ mặc định): đơn của trang + dòng tổng — trống, ô hiện như bảng phân ca.
+    vi.spyOn(taScheduleService, 'getRosterRequests').mockResolvedValue([]);
+    vi.spyOn(taScheduleService, 'getRosterSummary').mockResolvedValue({ employeeCount: 0, tooLarge: false, maxEmployees: 500, days: [], shiftCounts: [] });
   });
 
   afterEach(() => {
