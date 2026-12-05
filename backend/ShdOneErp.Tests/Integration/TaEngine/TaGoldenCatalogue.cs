@@ -31,7 +31,6 @@ public class TaGoldenCatalogue
         var pending = new Dictionary<string, string>();
         void Owned(string ticket, params string[] ids) { foreach (var id in ids) pending.Add(id, ticket); }
 
-        Owned("T12", "G2", "G4", "M2", "M3", "M4", "M5", "M6", "O1", "O2", "O3", "LE1", "LE2", "Z1");
         // 25 ô của ma trận chế độ quy công × kịch bản (C-RATIO/Sa trùng G2 nhưng vẫn là một ô phải có test)
         Owned("T13", CardModes.SelectMany(mode => Scenarios.Select(s => $"{mode}/{s}")).ToArray());
         Owned("T13", "R1", "R2", "R3", "X1");
