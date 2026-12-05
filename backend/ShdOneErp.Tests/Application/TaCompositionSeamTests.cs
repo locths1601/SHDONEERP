@@ -7,6 +7,7 @@ using ShdOneErp.Domain.Entities.Ta;
 using ShdOneErp.Infrastructure;
 using ShdOneErp.Infrastructure.Extensions;
 using ShdOneErp.Infrastructure.Persistence;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Application;
@@ -36,7 +37,7 @@ public class TaCompositionSeamTests
 
     private static ShdOneErpDbContext CreateSqlServerContext()
         // Chỉ dựng model (tên bảng theo provider SQL Server); không mở kết nối.
-        => new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer("Server=.;Database=none;").Options);
+        => new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.NeverOpenedConnectionString).Options);
 
     [Fact]
     public void Model_MapsTheTa1Entities_ToTheTablesOfMigration0098()
