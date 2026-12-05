@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { myTaLeaveBalanceService } from '../../balance';
+import { taPeriodConfirmationService } from '../../periods';
 import { myTaRequestService } from '../../requests';
 import { myTaAttendanceService } from '../services/taLogService';
 import { MyAttendancePage } from '../pages/MyAttendancePage';
@@ -230,5 +231,14 @@ describe('MyAttendancePage — "Công của tôi"', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Quỹ phép/ }));
     await waitFor(() => expect(balance).toHaveBeenCalled());
     expect(currentSearch).toBe('?tab=leave-balance');
+  });
+
+  it('tab "Xác nhận công" đặt panel xác nhận công của khu vực kỳ công (T34), không cần quyền ta.*', async () => {
+    const mine = vi.spyOn(taPeriodConfirmationService, 'mine').mockResolvedValue([]);
+    wrap('/me/attendance?tab=confirmation');
+
+    await waitFor(() => expect(mine).toHaveBeenCalled());
+    expect(screen.getByRole('tab', { name: /Xác nhận/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Chưa có kỳ công nào cần bạn xác nhận')).toBeInTheDocument();
   });
 });

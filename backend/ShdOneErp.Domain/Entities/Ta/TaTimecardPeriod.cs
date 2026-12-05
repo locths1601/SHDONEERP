@@ -74,6 +74,16 @@ public class TaTimecardPeriod : BaseEntity
     /// <summary>Khoảng [from, to] có chung ít nhất một ngày với kỳ này (tính cả hai đầu).</summary>
     public bool Overlaps(DateOnly from, DateOnly to) => FromDate <= to && ToDate >= from;
 
+    /// <summary>Đặt hạn nhân viên xác nhận công (T34) — chỉ khi kỳ đang ở bước nhân viên xác nhận.</summary>
+    public void SetConfirmationDueDate(DateOnly dueDate)
+    {
+        if (Status != TaPeriodStatuses.EmployeeConfirming)
+            throw new BusinessRuleViolationException("TA_PERIOD_INVALID_TRANSITION",
+                $"Kỳ công đang ở trạng thái {Status}, chỉ đặt hạn xác nhận khi kỳ ở bước nhân viên xác nhận.");
+        ConfirmationDueDate = dueDate;
+        MarkUpdated();
+    }
+
     /// <summary>Chuyển trạng thái được phép theo vòng đời (spec §5.1).</summary>
     public static bool CanTransition(string from, string to) => (from, to) switch
     {
