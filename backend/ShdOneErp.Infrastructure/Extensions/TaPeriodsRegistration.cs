@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using ShdOneErp.Application.Common.Scheduling;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
 using ShdOneErp.Application.Modules.Workflow.Interfaces;
@@ -24,5 +26,12 @@ internal sealed class TaPeriodsRegistration : ITaAreaRegistration
         services.AddScoped<ITaPeriodApprovalReadService, TaPeriodApprovalReadService>();
         services.AddScoped<ITaPeriodApprovalViewService, TaPeriodApprovalViewService>();
         services.AddSingleton<IWorkflowInstanceOwner, TaPeriodApprovalWorkflowOwner>();
+
+        // Nhân viên xác nhận công + tự xác nhận khi quá hạn (T34). Hẹn giờ bền: Sys_Timers + TimerDispatchHostedService (Timers:DispatchEnabled).
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ITaPeriodConfirmationService, TaPeriodConfirmationService>();
+        services.AddScoped<ITaPeriodConfirmationReadService, TaPeriodConfirmationReadService>();
+        services.AddScoped<ITaPeriodConfirmationViewService, TaPeriodConfirmationViewService>();
+        services.AddScoped<ITimerHandler, TaPeriodConfirmationAutoConfirmTimerHandler>();
     }
 }

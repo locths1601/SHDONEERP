@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Common.Scheduling;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
@@ -130,7 +131,8 @@ public class TaPeriodApprovalsSqlIntegrationTests
     private static TaPeriodApprovalReadService Read(TaGoldenFixture f, Guid? userId) => new(new TransactionSpExecutor(f), As(userId));
 
     private static TaPeriodWriteService Writer(TaGoldenFixture f, ShdOneErpDbContext c, Guid userId)
-        => new(c, As(userId), AllowEverything(), PeriodRead(f, userId), Approvals(c, userId));
+        => new(c, As(userId), AllowEverything(), PeriodRead(f, userId), Approvals(c, userId),
+            new TaPeriodConfirmationService(c, As(userId), AllowEverything(), new TimerService(c), TimeProvider.System));
 
     private static TaTimecardCalculationService Calculator(TaGoldenFixture f, ShdOneErpDbContext c)
         => new(c, As(f.HrUserId), AllowEverything(), new FixtureEngine(f), NullLogger<TaTimecardCalculationService>.Instance);

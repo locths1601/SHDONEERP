@@ -11,6 +11,7 @@ public partial class ShdOneErpDbContext
     public DbSet<TaTimecardPeriod> TaTimecardPeriods => Set<TaTimecardPeriod>();
     public DbSet<TaTimecardApproval> TaTimecardApprovals => Set<TaTimecardApproval>();
     public DbSet<TaTimecardApprovalEmployee> TaTimecardApprovalEmployees => Set<TaTimecardApprovalEmployee>();
+    public DbSet<TaTimecardConfirmation> TaTimecardConfirmations => Set<TaTimecardConfirmation>();
 
     /// <summary>
     /// T35: mỗi lần lưu, thay đổi dữ liệu ngày công đưa đơn vị đã duyệt về chờ duyệt (<see cref="TaPeriodsApprovalResetOnSave"/>).

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Common.Scheduling;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Services;
 using ShdOneErp.Application.Modules.Workflow.Services;
@@ -289,7 +290,8 @@ public class TaTimecardOverrideSqlIntegrationTests
         var c = app.Context;
         var approvals = new TaPeriodApprovalService(c, hr.Object, allow.Object, new TaUnitApprovalPolicy(c), new WorkflowExecutionService(c, hr.Object, allow.Object));
         var periods = new TaPeriodWriteService(c, hr.Object, allow.Object,
-            new TaPeriodReadService(new TaTransactionSpExecutor(f.Connection, f.Transaction), hr.Object), approvals);
+            new TaPeriodReadService(new TaTransactionSpExecutor(f.Connection, f.Transaction), hr.Object), approvals,
+            new TaPeriodConfirmationService(c, hr.Object, allow.Object, new TimerService(c), TimeProvider.System));
 
         async Task ApproveAsync()
         {

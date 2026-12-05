@@ -49,7 +49,7 @@ public class TaPeriodsServiceTests
             .AddInterceptors(new AuditSaveChangesInterceptor(_currentUser.Object))
             .Options);
 
-    private TaPeriodWriteService Writer(ShdOneErpDbContext c) => new(c, _currentUser.Object, _permissions.Object, _read.Object, NoUnitApprovals());
+    private TaPeriodWriteService Writer(ShdOneErpDbContext c) => new(c, _currentUser.Object, _permissions.Object, _read.Object, NoUnitApprovals(), NoConfirmations());
 
     /// <summary>Đối tượng duyệt theo đơn vị có test riêng (TaPeriodApproval*Tests); ở đây việc tạo chúng luôn thành công và không thêm gì.</summary>
     internal static ITaPeriodApprovalService NoUnitApprovals()
@@ -58,6 +58,16 @@ public class TaPeriodsServiceTests
         approvals.Setup(a => a.PrepareSyncAsync(It.IsAny<TaTimecardPeriod>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<TaPeriodApprovalSyncDto>.Ok(new TaPeriodApprovalSyncDto()));
         return approvals.Object;
+    }
+
+    /// <summary>Xác nhận công có test riêng (TaPeriodConfirmationServiceTests); ở đây mở / đóng xác nhận luôn thành công và không thêm gì.</summary>
+    internal static ITaPeriodConfirmationService NoConfirmations()
+    {
+        var confirmations = new Mock<ITaPeriodConfirmationService>();
+        confirmations.Setup(a => a.PrepareOpenAsync(It.IsAny<TaTimecardPeriod>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<TaConfirmationOpenedDto>.Ok(new TaConfirmationOpenedDto()));
+        confirmations.Setup(a => a.PrepareCloseAsync(It.IsAny<TaTimecardPeriod>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok());
+        return confirmations.Object;
     }
 
     private TaPeriodViewService Viewer() => new(_read.Object, _currentUser.Object, _permissions.Object);

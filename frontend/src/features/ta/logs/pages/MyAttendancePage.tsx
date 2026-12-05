@@ -3,10 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { PageContainer, Tabs } from '@/components/common';
 import { MyLeaveBalancePanel } from '../../balance';
+import { MyConfirmationPanel } from '../../periods';
 import { MyRequestsPanel } from '../../requests';
 import { MyAttendanceTab } from '../components/MyAttendanceTab';
 
-type MyAttendanceTabId = 'attendance' | 'requests' | 'leave-balance';
+type MyAttendanceTabId = 'attendance' | 'requests' | 'leave-balance' | 'confirmation';
 
 const DEFAULT_TAB: MyAttendanceTabId = 'attendance';
 
@@ -36,6 +37,13 @@ const TAB_ITEMS: { id: MyAttendanceTabId; label: string; shortLabel: string; des
     description: 'Quỹ phép còn lại của bạn theo từng loại nghỉ; đơn đang chờ duyệt đã được giữ chỗ.',
     render: () => <MyLeaveBalancePanel />,
   },
+  {
+    id: 'confirmation',
+    label: 'Xác nhận công',
+    shortLabel: 'Xác nhận',
+    description: 'Xác nhận hoặc khiếu nại bảng công của kỳ khi Phòng Nhân sự mở xác nhận; quá hạn thì hệ thống tự xác nhận.',
+    render: () => <MyConfirmationPanel />,
+  },
 ];
 
 /**
@@ -53,7 +61,7 @@ export const MyAttendancePage: React.FC = () => {
     <PageContainer
       compact
       title="Công của tôi"
-      subtitle="Chấm công, lịch làm việc, log, công đã tính, đơn từ và quỹ phép của bạn"
+      subtitle="Chấm công, lịch làm việc, log, công đã tính, đơn từ, quỹ phép và xác nhận công của bạn"
       breadcrumbs={[{ label: 'Của tôi' }, { label: 'Công của tôi' }]}
       headerMeta={
         <span className="inline-flex max-w-full items-center gap-1 text-xs text-slate-500 dark:text-slate-400" title={tabDef.description}>
@@ -64,7 +72,7 @@ export const MyAttendancePage: React.FC = () => {
       }
       actions={
         // QUY TẮC 2 HÀNG: tab nằm ở header, toolbar của lưới là hàng 2.
-        <div className="w-full min-w-0 lg:w-[26rem]">
+        <div className="w-full min-w-0 lg:w-[34rem]">
           <Tabs
             tabs={TAB_ITEMS.map(({ id, label, shortLabel }) => ({ id, label, shortLabel }))}
             activeTab={activeTab}
