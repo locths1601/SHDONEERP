@@ -24,6 +24,11 @@ public class ControllerActionPolicyGuardTests
     private const string Baseline = "controller-actions-without-permission-policy";
     private const string PermissionPolicyPrefix = "Permission:";
 
+    private const string TaSelfService =
+        "TA self-service (docs/hrm/TA_CORE_SPEC_V1.md section 6): no ta.* permission by decision; the service derives the employee from the "
+        + "account and the approval kernel enforces assignee-or-approve-permission; pinned by "
+        + "TaRequestsApiWiringTests.SelfServiceEndpoints_RequireSignIn_AndNeverAcceptAnEmployeeId";
+
     /// <summary>
     /// Actions that any signed-in user may call, by a recorded decision. Key: <c>Controller.Action</c>.
     /// Add an entry only with the place where the decision is written down.
@@ -35,7 +40,17 @@ public class ControllerActionPolicyGuardTests
         ["AuthController.Logout"] = "acts on the caller's own session: revokes the caller's own refresh token",
         ["EmployeeContactCardController.ByEmployee"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
         ["EmployeeContactCardController.ByUser"] = "work contact card for every signed-in user; pinned by UserAccountApiWiringTests.EmployeeContactCardController_AnySignedInUser_NoPermissionPolicy",
-        ["UsersController.Lookup"] = "user picker; the SP fails closed; pinned by UserAccountApiWiringTests.UsersController_EveryActionGatedByIdentityUserPolicy_ExceptLookup",
+        ["MyTaRequestsController.ApproveLeaveRequest"] = TaSelfService,
+        ["MyTaRequestsController.CancelMyLeaveRequest"] = TaSelfService,
+        ["MyTaRequestsController.CreateMyLeaveRequest"] = TaSelfService,
+        ["MyTaRequestsController.GetLeaveRequest"] = TaSelfService,
+        ["MyTaRequestsController.GetMyApprovals"] = TaSelfService,
+        ["MyTaRequestsController.GetMyLeaveRequests"] = TaSelfService,
+        ["MyTaRequestsController.GetMyLeaveTypeOptions"] = TaSelfService,
+        ["MyTaRequestsController.RejectLeaveRequest"] = TaSelfService,
+        ["MyTaRequestsController.SubmitMyLeaveRequest"] = TaSelfService,
+        ["MyTaRequestsController.UploadMyAttachment"] = TaSelfService,
+        ["UsersController.Lookup"] ="user picker; the SP fails closed; pinned by UserAccountApiWiringTests.UsersController_EveryActionGatedByIdentityUserPolicy_ExceptLookup",
     };
 
     private readonly ITestOutputHelper _output;

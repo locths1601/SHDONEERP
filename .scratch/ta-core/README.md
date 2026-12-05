@@ -13,7 +13,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
   `12-golden-tests`, `20-environment-audit`, plus the legacy source copy in `legacy-src/`.
 - Spec `docs/hrm/TA_CORE_SPEC_V1.md`; its status sections (§9.x) are where defaults are marked `TBD – default applied`.
 - Wiki `docs/wiki/` — owner decisions (`ta-business-decisions.md`), playbook, migration ledger, environment gaps.
-- Binding rules `.claude/rules/*.mdc` (not auto-loaded: read the ones a ticket names).
+- Binding rules `.claude/rules/*.md` (renamed from `*.mdc` on 2026-12-05; read the ones a ticket names).
 
 ## How to take a ticket
 
@@ -40,7 +40,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T08](issues/08-devices-device-push-api.md) | Devices and device push API | TA-2 | logs | T05 | ready-for-agent |
 | [T09](issues/09-log-export.md) | Log export | TA-2 | logs | T05 | ready-for-agent |
 | [T10](issues/10-daily-override-excel-import.md) | Daily-override Excel import | TA-2 | schedule | T01, T02, E01, E02 | done `ced9bcd` |
-| [T11](issues/11-engine-walking-skeleton.md) | Engine walking skeleton: recalculate one employee end to end | TA-3 | engine-sql + timecard | T01, T02, T03, E01, E02 | ready-for-agent |
+| [T11](issues/11-engine-walking-skeleton.md) | Engine walking skeleton: recalculate one employee end to end | TA-3 | engine-sql + timecard | T01, T02, T03, E01, E02 | done `02079bd` |
 | [T12](issues/12-engine-log-windows-late-early-missing-log.md) | Engine: log windows, late/early, missing log | TA-3 | engine-sql | T11 | ready-for-agent |
 | [T13](issues/13-engine-card-count-rounding-exemption.md) | Engine: card-count modes, rounding, exemption | TA-3 | engine-sql | T12 | ready-for-agent |
 | [T14](issues/14-engine-overnight-night-minutes.md) | Engine: overnight shift and night minutes | TA-3 | engine-sql | T12 | ready-for-agent |
@@ -48,7 +48,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T16](issues/16-timecard-grid-day-drawer.md) | Monthly timecard grid and day drawer | TA-3 | timecard | T11 | ready-for-agent |
 | [T17](issues/17-background-recalculation-run-tracking.md) | Background recalculation and run tracking | TA-3 | timecard | T11 | ready-for-agent |
 | [T18](issues/18-recalculate-when-logs-change.md) | Recalculate when logs change | TA-3 | timecard | T17, T05 | ready-for-agent |
-| [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | ready-for-agent |
+| [T19](issues/19-approval-kernel-leave-request.md) | Approval kernel + leave request | TA-4 | requests | T01, T02, E01, E02 | done `15f54c4` |
 | [T20](issues/20-engine-leave-phase-recalc-on-decision.md) | Engine: leave phase + recalculation on decision | TA-4 | engine-sql | T19, T12, T17 | ready-for-agent |
 | [T21](issues/21-leave-balance-mvp.md) | Leave balance MVP | TA-4 | balance | T19 | ready-for-agent |
 | [T22](issues/22-mission-request.md) | Mission request | TA-4 | requests | T19 | ready-for-agent |

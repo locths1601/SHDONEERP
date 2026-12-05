@@ -14,6 +14,8 @@ vi.mock('@/features/hrm-actions', () => ({
   PendingHrActionsPanel: () => <div>hr-actions-panel</div>,
   usePendingHrActions: () => ({ data: [] }),
 }));
+// Tab mở rộng của module khác (vd. chấm công) không thuộc phạm vi test này — và không được gọi API thật.
+vi.mock('@/features/approval-inbox', () => ({ useApprovalInboxTabs: () => [], visibleApprovalInboxTabs: () => [] }));
 vi.mock('../components', () => ({ OffboardingCaseDrawer: () => null }));
 vi.mock('../api', async (orig) => ({
   ...(await orig<typeof import('../api')>()),

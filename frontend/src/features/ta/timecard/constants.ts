@@ -1,0 +1,55 @@
+import type { StatusTone } from '@/components/common/StatusBadge';
+import type { TaDayType } from '../shared';
+import type { TaCalculationStatus } from './types';
+
+export const TA_TIMECARD_VIEW_PERMISSION = 'ta.timecard.view';
+export const TA_TIMECARD_MANAGE_PERMISSION = 'ta.timecard.manage';
+
+/** Gốc khoá truy vấn của khu vực — mọi truy vấn bảng công bắt đầu bằng khoá này. */
+export const TA_TIMECARD_QUERY_KEY = ['ta-timecard'] as const;
+
+/** Giới hạn khoảng ngày của GET /days và POST /recalculate (backend: TA_CALC_RANGE_TOO_LONG). */
+export const MAX_TIMECARD_RANGE_DAYS = 62;
+
+/**
+ * Mã lỗi của lệnh tính lại mà MÀN HÌNH tự hiển thị trong banner phía trên lưới (không bật thêm toast) —
+ * thông điệp kèm theo do backend soạn và an toàn để hiện cho người dùng.
+ */
+export const TA_TIMECARD_FORM_ERROR_CODES: ReadonlySet<string> = new Set([
+  'TA_CALC_RANGE_TOO_LONG',
+  'TA_CALC_INVALID_RANGE',
+  'TA_CALC_EMPLOYEE_REQUIRED',
+  'TA_CALC_EMPLOYEE_NOT_FOUND',
+  'TA_CALC_MULTIPLE_LEGAL_ENTITIES',
+  'TA_CALC_FAILED',
+]);
+
+/** Mã hiển thị cho ngày không có `calculationStatus` (backend trả null). */
+export const NORMAL_CALCULATION_STATUS = 'Normal';
+export const NORMAL_CALCULATION_STATUS_LABEL = 'Bình thường';
+
+export const CALCULATION_STATUS_LABELS: Record<TaCalculationStatus, string> = {
+  NoSchedule: 'Chưa có lịch',
+  InvalidPeriodBalance: 'Lệch cân đối công',
+  MissingIn: 'Thiếu giờ vào',
+  MissingOut: 'Thiếu giờ ra',
+  NeedsExplanation: 'Cần giải trình',
+  Exempt: 'Miễn chấm công',
+};
+
+/** Đỏ = dữ liệu sai / thiếu phải xử lý; hổ phách = cần người xem lại; xanh dương = ngoại lệ hợp lệ. */
+export const CALCULATION_STATUS_TONE: Record<TaCalculationStatus, StatusTone> = {
+  NoSchedule: 'warning',
+  InvalidPeriodBalance: 'danger',
+  MissingIn: 'danger',
+  MissingOut: 'danger',
+  NeedsExplanation: 'warning',
+  Exempt: 'info',
+};
+
+/** Tông của loại ngày — cùng quy ước với lịch làm việc: ngày thường xanh, nghỉ tuần xám, lễ đỏ. */
+export const TIMECARD_DAY_TYPE_TONE: Record<TaDayType, StatusTone> = {
+  Workday: 'success',
+  Weekend: 'neutral',
+  Holiday: 'danger',
+};

@@ -1,0 +1,71 @@
+using System.Reflection;
+using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
+using ShdOneErp.Api.Controllers;
+using Xunit;
+
+namespace ShdOneErp.Tests.Api;
+
+/// <summary>
+/// T19 — cổng ngoài của đơn nghỉ: mỗi endpoint HR khai đúng policy quyền (xem / lập thay / duyệt thay) và đường tự phục vụ
+/// chỉ cần đăng nhập nhưng không có tham số / trường nào nhận mã nhân viên. Tầng service kiểm lại theo pháp nhân
+/// (<c>TaRequestsLeaveServiceTests</c>).
+/// </summary>
+public class TaRequestsApiWiringTests
+{
+    private static IEnumerable<MethodInfo> Actions(Type controller)
+        => controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(m => m.GetCustomAttributes<HttpMethodAttribute>().Any());
+
+    private static string Endpoint(MethodInfo action)
+    {
+        var http = action.GetCustomAttributes<HttpMethodAttribute>().Single();
+        return $"{http.HttpMethods.Single()} {http.Template}".TrimEnd();
+    }
+
+    [Fact]
+    public void HrLeaveRequestEndpoints_EachDeclareThePermissionPolicyOfTheirAction()
+    {
+        var policies = Actions(typeof(TaLeaveRequestsController))
+            .ToDictionary(Endpoint, a => a.GetCustomAttributes<AuthorizeAttribute>().Select(x => x.Policy).SingleOrDefault());
+
+        policies.Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
+            ["GET"] = "Permission:ta.leave_request.view",
+            ["GET {id:guid}"] = "Permission:ta.leave_request.view",
+            ["GET leave-type-options"] = "Permission:ta.leave_request.create",
+            ["POST"] = "Permission:ta.leave_request.create",
+            ["POST attachments"] = "Permission:ta.leave_request.create",
+            ["POST {id:guid}/submit"] = "Permission:ta.leave_request.create",
+            ["POST {id:guid}/approve"] = "Permission:ta.leave_request.approve",
+            ["POST {id:guid}/reject"] = "Permission:ta.leave_request.approve",
+            ["POST {id:guid}/cancel"] = "Permission:ta.leave_request.approve",
+        });
+    }
+
+    [Fact]
+    public void SelfServiceEndpoints_RequireSignIn_AndNeverAcceptAnEmployeeId()
+    {
+        var controller = typeof(MyTaRequestsController);
+        controller.GetCustomAttribute<AuthorizeAttribute>().Should().NotBeNull("mọi endpoint tự phục vụ phải yêu cầu đăng nhập");
+        controller.GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("api/v1/me/ta");
+
+        var actions = Actions(controller).ToList();
+        actions.Should().NotBeEmpty();
+        foreach (var action in actions)
+        {
+            action.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull($"{action.Name} không được mở cho người chưa đăng nhập");
+            foreach (var parameter in action.GetParameters())
+            {
+                parameter.Name.Should().NotContainEquivalentOf("employee", $"{action.Name} không được nhận mã nhân viên");
+                var bodyProperties = parameter.ParameterType.Namespace?.StartsWith("ShdOneErp", StringComparison.Ordinal) == true
+                    ? parameter.ParameterType.GetProperties().Select(p => p.Name)
+                    : Enumerable.Empty<string>();
+                bodyProperties.Should().NotContain(p => p.Contains("EmployeeId", StringComparison.OrdinalIgnoreCase),
+                    $"{action.Name}: {parameter.ParameterType.Name} không được có trường mã nhân viên");
+            }
+        }
+    }
+}
