@@ -80,4 +80,10 @@ re-issue a returned number.
 
 | 0180 | T40 | `sp_Ta_Schedule_Roster_GetList` takes an employee-id list (grid entry add employees) | 2026-12-06 | merged into `feature/ta-core` (`83e362b`); applied to `ShdOneErpDb` 2026-12-06; locked 2026-12-06 |
 
-Next free number on 2026-12-06: **0181**.
+| 0181 | RO1 | roster required minutes + leave minutes on current shift (`fn_Ta_RosterDayMinutes`, `fn_Ta_RosterLeaveDayMinutes`, roster SP re-issue) | 2026-12-06 | reserved (plan `f1edca5`) |
+
+| 0182 | RO2 | `sp_Ta_Schedule_RosterRequests_GetList` | 2026-12-06 | reserved |
+
+| 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | reserved |
+
+Next free number on 2026-12-06: **0184**.
