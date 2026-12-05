@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../common/ErrorBoundary';
 import { TooltipProvider } from '../ui/tooltip';
 import { HOME_ITEM, NAV_GROUPS, resolveActiveNavHref } from './navigation';
 import { recordRecentRoute } from './CommandPalette';
+import { resolveDaypart, type Daypart } from '@/lib/daypart';
 
 function resolveRouteTitle(pathname: string, search: string): string {
   if (pathname === '/') return HOME_ITEM.label;
@@ -15,8 +16,18 @@ function resolveRouteTitle(pathname: string, search: string): string {
   return items.find((i) => i.href === href)?.label ?? 'Không gian làm việc';
 }
 
+function useDaypart(): Daypart {
+  const [daypart, setDaypart] = useState<Daypart>(() => resolveDaypart(new Date()));
+  useEffect(() => {
+    const id = window.setInterval(() => setDaypart(resolveDaypart(new Date())), 5 * 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return daypart;
+}
+
 export const MainLayout: React.FC = () => {
   const location = useLocation();
+  const daypart = useDaypart();
 
   useEffect(() => {
     const pageTitle = resolveRouteTitle(location.pathname, location.search);
@@ -26,7 +37,8 @@ export const MainLayout: React.FC = () => {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex min-h-[100dvh] bg-[var(--app-bg,hsl(var(--background)))] text-foreground antialiased font-sans">
+      <div className="relative isolate flex min-h-[100dvh] bg-[var(--app-bg,hsl(var(--background)))] text-foreground antialiased font-sans">
+        <div aria-hidden="true" className="app-ambient" data-daypart={daypart} />
         <a
           href="#main-content"
           className="skip-link fixed left-3 top-3 z-[100] rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-lg focus:outline-none focus:ring-2 focus:ring-white"

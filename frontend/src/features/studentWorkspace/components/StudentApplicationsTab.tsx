@@ -115,12 +115,13 @@ const ApplicationCard: React.FC<{ app: StudentApplicationListItemDto; onOpen: ()
       <div className="w-full space-y-1">
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-muted-foreground">Giấy tờ đã thẩm định</span>
-          <span className="font-semibold tabular-nums text-foreground">
+          <span
+            className="font-semibold tabular-nums text-foreground"
+            title={remaining > 0 ? `Còn ${remaining} giấy tờ chưa thẩm định` : undefined}
+          >
             {app.verifiedChecklistItems}/{app.totalChecklistItems}
-            {percent === 100 && app.totalChecklistItems > 0 ? (
+            {percent === 100 && app.totalChecklistItems > 0 && (
               <Check className="ml-1 inline h-3 w-3 text-emerald-600" />
-            ) : (
-              <span className="text-muted-foreground"> · còn {remaining}</span>
             )}
           </span>
         </div>

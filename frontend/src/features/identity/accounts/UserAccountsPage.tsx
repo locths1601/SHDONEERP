@@ -166,7 +166,6 @@ export const UserAccountsPage: React.FC = () => {
       compact
       title="Tài khoản người dùng"
       subtitle="Tạo, khóa / mở, đặt lại mật khẩu và gắn tài khoản với hồ sơ nhân sự"
-      headerMeta={<span className="whitespace-nowrap text-xs text-slate-500 tabular-nums">{total.toLocaleString('vi-VN')} tài khoản</span>}
       breadcrumbs={[{ label: 'Trang chủ', href: '/' }, { label: 'Quản trị hệ thống' }, { label: 'Tài khoản người dùng' }]}
       actions={
         <Can permission="identity.user.create">

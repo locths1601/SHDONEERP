@@ -347,9 +347,17 @@ const CurrentWorkCard: React.FC<{ master: EmployeeMaster360; onRecordChange?: ()
     </div>
     {onRecordChange && (
       <Can permission="hrm.action.create">
-        <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-          Đổi đơn vị, vị trí, bậc, quản lý hoặc lương qua <strong>Ghi nhận thay đổi</strong> để có lịch sử và quyết định.
-          <Button size="sm" variant="outline" className="mt-2 w-full" onClick={onRecordChange}>Ghi nhận thay đổi</Button>
+        <div className="mt-3">
+          {/* Rule 25 §6: câu hướng dẫn tĩnh → tooltip của nút */}
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full"
+            onClick={onRecordChange}
+            title="Đổi đơn vị, vị trí, bậc, quản lý hoặc lương qua Ghi nhận thay đổi để có lịch sử và quyết định"
+          >
+            Ghi nhận thay đổi
+          </Button>
         </div>
       </Can>
     )}

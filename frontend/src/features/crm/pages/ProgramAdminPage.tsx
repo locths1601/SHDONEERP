@@ -35,7 +35,7 @@ const ProgramList: React.FC<{
         <li key={p.id} role="option" aria-selected={active}>
           <div
             className={cn(
-              'group flex items-start gap-2 px-3 py-2.5 short:py-2 cursor-pointer transition-colors',
+              'group relative flex items-start gap-2 px-3 py-2.5 short:py-2 cursor-pointer transition-colors',
               active ? 'bg-blue-50/90 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
             )}
             onClick={() => onSelect(p.id)}
@@ -44,7 +44,7 @@ const ProgramList: React.FC<{
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[13px] font-medium text-slate-800 dark:text-slate-100 truncate" title={p.name}>
+                <span className="text-[13px] font-medium text-slate-800 dark:text-slate-100 truncate" title={p.requiresIntake ? p.name : `${p.name} — không theo kỳ`}>
                   {p.name}
                 </span>
               </div>
@@ -60,7 +60,7 @@ const ProgramList: React.FC<{
                 {p.requiresIntake ? (
                   <span className="text-[11px] text-slate-500 tabular-nums">{p.openIntakeCount} kỳ đang mở</span>
                 ) : (
-                  <span className="text-[11px] text-slate-500">Không theo kỳ</span>
+                  <span className="sr-only">Không theo kỳ</span>
                 )}
               </div>
             </div>
@@ -241,10 +241,13 @@ export const ProgramAdminPage: React.FC = () => {
     <section className="min-w-0 space-y-2">
       <div className="flex items-center gap-2 min-w-0 flex-nowrap">
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+          <h2
+            className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate"
+            title={selected.requiresIntake ? undefined : 'Chương trình không bắt buộc theo kỳ — vẫn có thể khai báo kỳ để tham khảo.'}
+          >
             Kỳ nhập học · <span className="font-mono">{selected.code}</span>
           </h2>
-          {!selected.requiresIntake && <p className="text-[11px] text-slate-500 truncate">Chương trình không bắt buộc theo kỳ — vẫn có thể khai báo kỳ để tham khảo.</p>}
+          {!selected.requiresIntake && <p className="sr-only">Chương trình không bắt buộc theo kỳ — vẫn có thể khai báo kỳ để tham khảo.</p>}
         </div>
         {canManage && selected.status === 'Active' && (
           <Button size="sm" icon={CalendarPlus} onClick={() => setIntakeDrawer({ open: true, intake: null })} className="shrink-0">

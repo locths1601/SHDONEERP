@@ -213,7 +213,10 @@ export const OrgChartNavigatorRail: React.FC<OrgChartNavigatorRailProps> = ({
       <div className="h-9 px-2.5 border-b border-border flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
           <FolderTree className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-          <span className="text-xs font-semibold text-foreground truncate">
+          <span
+            className="text-xs font-semibold text-foreground truncate"
+            title="Mục lục Cơ cấu — bấm để định vị trên sơ đồ · nhấn đúp để xem hồ sơ"
+          >
             Mục lục Cơ cấu
           </span>
         </div>
@@ -248,9 +251,7 @@ export const OrgChartNavigatorRail: React.FC<OrgChartNavigatorRailProps> = ({
         ))}
       </div>
 
-      <div className="px-2.5 py-1.5 border-t border-border text-[10.5px] text-muted-foreground shrink-0">
-        Bấm để định vị trên sơ đồ · Nhấn đúp để xem hồ sơ
-      </div>
+      <p className="sr-only">Bấm để định vị trên sơ đồ · Nhấn đúp để xem hồ sơ</p>
     </aside>
   );
 };

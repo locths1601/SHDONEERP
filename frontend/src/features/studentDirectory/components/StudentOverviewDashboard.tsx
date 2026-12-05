@@ -246,31 +246,16 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
   return (
     <div className="space-y-3 short:space-y-2.5 w-full pb-4">
       {/* 1. Thanh điều hướng & lọc nhanh Dashboard — 1 hàng từ lg, xếp dọc gọn trên màn hẹp (không flex-wrap) */}
-      <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/95 px-3 py-2 short:py-1.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 min-w-0">
+      <div
+        className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/95 px-3 py-2 short:py-1.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 min-w-0"
+        title={`Nhấn từng chỉ số hoặc mốc hồ sơ để mở danh sách lọc${stats?.referenceDate ? ` · Số liệu ngày ${formatDateOnly(stats.referenceDate)}` : ''}`}
+      >
+        {/* Rule 25 §6: tiêu đề khối + câu hướng dẫn chuyển sang sr-only / tooltip — tab "Tổng quan" đã nói rõ ngữ cảnh */}
+        <h2 className="sr-only">Tổng quan Tuyển sinh & Tiến độ 13 mốc</h2>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-          <div className="flex items-center gap-2 min-w-0 sm:flex-1 lg:flex-initial">
-            <span
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-sky-800/70"
-              aria-hidden="true"
-            >
-              <GitBranch className="w-4 h-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight truncate">
-                Tổng quan Tuyển sinh & Tiến độ 13 mốc
-              </h2>
-              <p
-                className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate short:hidden"
-                title="Nhấn từng chỉ số hoặc mốc hồ sơ để mở danh sách lọc"
-              >
-                Nhấn từng chỉ số hoặc mốc hồ sơ để mở danh sách lọc
-                {stats?.referenceDate ? ` · ${formatDateOnly(stats.referenceDate)}` : ''}
-              </p>
-            </div>
-          </div>
 
           {orgFilters && orgFilters.legalEntities.length > 0 && onSelectLegalEntity && (
-            <div className="flex items-center gap-1.5 lg:pl-2.5 lg:border-l border-slate-200 dark:border-slate-800 min-w-0 sm:shrink-0">
+            <div className="flex items-center gap-1.5 min-w-0 sm:shrink-0">
               <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
               <select
                 aria-label="Lọc tổng quan theo pháp nhân"
@@ -400,9 +385,6 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
               >
                 {fmt(female)}
               </button>
-              <span className="ml-auto truncate text-[11px] text-slate-500 dark:text-slate-400">
-                {Math.round(malePct)}% / {Math.round(femalePct)}%
-              </span>
             </div>
             <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex" aria-hidden="true">
               <div style={{ width: `${malePct}%` }} className="h-full bg-blue-500" />
@@ -420,7 +402,6 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
             icon={<Calendar className="w-4 h-4" />}
             color="green"
             title={`Tính trên ${fmt(stats?.validDobCount ?? 0)} hồ sơ có ngày sinh hợp lệ`}
-            badgeText={stats?.validDobCount ? `${fmt(stats.validDobCount)} HV` : undefined}
             className="h-full min-w-0"
           />
 
@@ -433,8 +414,7 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
               value={fmt(visaGrantedCount)}
               icon={<PlaneTakeoff className="w-4 h-4" />}
               color="purple"
-              badgeText={total > 0 ? `${fmtPct(pct(visaGrantedCount, total))}` : undefined}
-              title={`${fmt(visaGrantedCount)} có visa · ${fmt(departedCount)} đã xuất cảnh. Nhấn để lọc danh sách có Visa.`}
+              title={`${fmt(visaGrantedCount)} có visa${total > 0 ? ` (${fmtPct(pct(visaGrantedCount, total))})` : ''} · ${fmt(departedCount)} đã xuất cảnh. Nhấn để lọc danh sách có Visa.`}
               className="h-full"
             />
           </KpiTileButton>
@@ -460,8 +440,7 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
               value={fmtPct(completePct)}
               icon={<ShieldCheck className="w-4 h-4" />}
               color="green"
-              badgeText="Đạt chuẩn"
-              title={`${fmt(completeCount)}/${fmt(total)} hồ sơ đủ dữ liệu.`}
+              title={`Đạt chuẩn: ${fmt(completeCount)}/${fmt(total)} hồ sơ đủ dữ liệu.`}
               className="h-full min-w-0"
             />
           )}
@@ -498,16 +477,19 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
           <div className="min-w-0">
             <div className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-2 min-w-0">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate max-w-full">
+              <h2
+                className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate max-w-full"
+                title="Theo dõi phân bổ học viên qua toàn bộ 13 bước xử lý hồ sơ — bấm từng mốc để mở bảng lọc chi tiết"
+              >
                 Phễu 13 mốc tiến độ hồ sơ du học
               </h2>
-              <span className="shrink-0 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300 tabular-nums">
-                Đã vào quy trình: {fmt(inProcessCount)} HV ({fmtPct(pct(inProcessCount, funnelBase))})
+              <span
+                className="shrink-0 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300 tabular-nums"
+                title={`Đã vào quy trình: ${fmt(inProcessCount)} HV (${fmtPct(pct(inProcessCount, funnelBase))})`}
+              >
+                Đã vào quy trình: {fmt(inProcessCount)} HV
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 short:hidden max-sm:line-clamp-2">
-              Theo dõi phân bổ học viên qua toàn bộ 13 bước xử lý hồ sơ — bấm từng mốc để mở bảng lọc chi tiết
-            </p>
           </div>
 
           <Button
@@ -545,11 +527,21 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
           </div>
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-x-4 gap-y-1 text-xs">
             {phaseRollups.map(({ meta, count, share }) => (
-              <div key={meta.id} className="flex items-center gap-1.5 tabular-nums min-w-0">
+              <div
+                key={meta.id}
+                className="flex items-center gap-1.5 tabular-nums min-w-0"
+                title={`${meta.title}: ${fmt(count)} HV (${fmtPct(share)})`}
+              >
                 <span className={cn('w-2.5 h-2.5 rounded-sm shrink-0', meta.barClass)} aria-hidden="true" />
                 <span className="text-slate-600 dark:text-slate-300 font-medium truncate">{meta.shortLabel}:</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100 shrink-0">{fmt(count)}</span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">({fmtPct(share)})</span>
+                <span
+                  className={cn(
+                    'font-bold shrink-0',
+                    count > 0 ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500'
+                  )}
+                >
+                  {fmt(count)}
+                </span>
               </div>
             ))}
           </div>
@@ -576,23 +568,17 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
           <>
             {/* Hàng mốc 0: Chưa bắt đầu */}
             {unstartedBucket && (
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2 short:py-1.5 min-w-0">
+              <div
+                className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2 short:py-1.5 min-w-0"
+                title={`${unstartedBucket.name} (hồ sơ mới tiếp nhận hoặc chưa cập nhật mốc xử lý): ${fmt(unstartedBucket.studentCount)} HV (${fmtPct(pct(unstartedBucket.studentCount, funnelBase))})`}
+              >
                 <div className="flex items-center gap-2 text-xs min-w-0">
                   <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true" />
-                  <span className="font-semibold text-slate-800 dark:text-slate-100 shrink-0">{unstartedBucket.name}</span>
-                  <span
-                    className="hidden sm:inline truncate text-slate-500 dark:text-slate-400"
-                    title="Hồ sơ mới tiếp nhận hoặc chưa cập nhật mốc xử lý"
-                  >
-                    (hồ sơ mới tiếp nhận hoặc chưa cập nhật mốc xử lý)
-                  </span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">{unstartedBucket.name}</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs tabular-nums shrink-0">
                   <span className="font-bold text-slate-900 dark:text-slate-100">
                     {fmt(unstartedBucket.studentCount)} HV
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    ({fmtPct(pct(unstartedBucket.studentCount, funnelBase))})
                   </span>
                 </div>
               </div>
@@ -681,9 +667,6 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
                               >
                                 {fmt(m.studentCount)}
                               </span>
-                              <span className="text-[11px] text-slate-400 dark:text-slate-500 w-10 text-right">
-                                {fmtPct(totalShare)}
-                              </span>
                             </span>
                           </button>
                         );
@@ -705,12 +688,12 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
           className={cn(PANEL, 'lg:col-span-7 min-w-0 space-y-2.5')}
         >
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+            <h2
+              className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate"
+              title="Các nhóm hồ sơ cần ưu tiên theo dõi hoặc phân công cán bộ"
+            >
               Tình trạng hồ sơ & Hàng đợi xử lý
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate short:hidden">
-              Các nhóm hồ sơ cần ưu tiên theo dõi hoặc phân công cán bộ
-            </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -897,11 +880,13 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
           {/* Top Sales phụ trách */}
           <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5 text-amber-500" />
+              <h3
+                className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5"
+                title="Nhấn để lọc học viên"
+              >
+                <Award className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
                 <span>Sales phụ trách nổi bật</span>
               </h3>
-              <span className="text-[11px] text-slate-400">Nhấn để lọc học viên</span>
             </div>
 
             {topSalesmen.length === 0 ? (
@@ -916,6 +901,7 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
                     type="button"
                     onClick={() => onOpenList({ filters: { salesOwnerEmployeeId: s.employeeId } })}
                     aria-label={`Lọc học viên của ${s.fullName}${s.employeeCode ? ` (${s.employeeCode})` : ''}: ${fmt(s.studentCount)} HV`}
+                    title={`${s.fullName}: ${fmt(s.studentCount)} HV (${fmtPct(s.sharePercentage)}) — nhấn để lọc học viên`}
                     className={cn(
                       'w-full group rounded-lg border border-slate-200/70 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 px-2.5 py-1.5 short:py-1 text-left hover:border-sky-300 dark:hover:border-sky-700 transition-colors cursor-pointer',
                       FOCUS_RING
@@ -934,10 +920,7 @@ export const StudentOverviewDashboard: React.FC<StudentOverviewDashboardProps> =
                         )}
                       </span>
                       <span className="shrink-0 font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                        {fmt(s.studentCount)} HV{' '}
-                        <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                          ({fmtPct(s.sharePercentage)})
-                        </span>
+                        {fmt(s.studentCount)} HV
                       </span>
                     </div>
                     <div className="mt-1 h-1 w-full rounded-full bg-slate-200/70 dark:bg-slate-700/70 overflow-hidden">

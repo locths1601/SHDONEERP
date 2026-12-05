@@ -204,8 +204,7 @@ export const GeographyImportWizard: React.FC<GeographyImportWizardProps> = ({ on
             <span className="w-6 h-6 rounded-full bg-blue-900 text-white text-xs font-bold flex items-center justify-center">
               2
             </span>
-            <h3 className="text-sm font-semibold text-slate-800">Kết quả kiểm tra</h3>
-            <span className="text-xs text-slate-500">Batch: {preview.batchId}</span>
+            <h3 className="text-sm font-semibold text-slate-800" title={`Batch: ${preview.batchId}`}>Kết quả kiểm tra</h3>
           </div>
 
           <div className="p-5 space-y-4">

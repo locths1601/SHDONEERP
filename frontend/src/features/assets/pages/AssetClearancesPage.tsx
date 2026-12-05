@@ -169,7 +169,6 @@ export const AssetClearancesPage: React.FC = () => {
       title="Thu hồi tài sản nghỉ việc"
       subtitle="Đồng bộ trực tiếp từ hồ sơ nghỉ việc HRM để kiểm soát tài sản nhân sự phải bàn giao trước ngày nghỉ."
       breadcrumbs={[{ label: 'Tài sản', href: '/assets' }, { label: 'Thu hồi nghỉ việc' }]}
-      headerMeta={<span className="text-xs text-muted-foreground tabular-nums">({totalItems} mục)</span>}
       actions={
         <Can permission={ASSET_PERMISSIONS.clearanceManage}>
           <Button
@@ -190,7 +189,6 @@ export const AssetClearancesPage: React.FC = () => {
         keyExtractor={(r) => r.id}
         gridStorageKey="assets_clearances_list"
         defaultRowHeight="normal"
-        showColumnLetters
         enableExcelMode
         enablePagination={false}
         loading={isLoading}

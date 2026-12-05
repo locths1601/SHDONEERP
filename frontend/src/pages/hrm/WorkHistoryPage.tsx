@@ -1020,7 +1020,6 @@ export const WorkHistoryPage: React.FC = () => {
                       selectedIds={selectedAssignmentIds}
                       onSelectionChange={setSelectedAssignmentIds}
                       showStt
-                      showColumnLetters
                       enableExcelMode
                       enableColumnResizing
                       enableColumnReordering
@@ -1118,7 +1117,6 @@ export const WorkHistoryPage: React.FC = () => {
                       keyExtractor={(b) => b.id}
                       gridStorageKey="hrm_work_history_batches"
                       showStt
-                      showColumnLetters
                       enableExcelMode
                       enableColumnResizing
                       enableColumnReordering

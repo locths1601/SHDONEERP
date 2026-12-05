@@ -498,7 +498,6 @@ export const OrgUnitTableView: React.FC<OrgUnitTableViewProps> = ({
       error={error}
       onRetry={onRetry}
       defaultRowHeight="normal"
-      showColumnLetters={true}
       enableToolbar={true}
       hideToolbarSearch={true}
       toolbarExtraLeft={toolbarExtraLeft}

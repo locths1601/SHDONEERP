@@ -161,16 +161,19 @@ export const PartyDetailDrawer: React.FC<Props> = ({ partyId, onClose }) => {
                       ) : (
                         <MapPin className="w-4 h-4 text-slate-400" />
                       )}
-                      <span className="font-medium text-slate-800">{cm.value}</span>
+                      <span className="font-medium text-slate-800" title={cm.contactType}>
+                        <span className="sr-only">{cm.contactType}: </span>
+                        {cm.value}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {cm.isPrimary && (
+                    {/* Rule 25 §6: loại kênh đã thể hiện bằng icon — chữ loại kênh chuyển vào tooltip/sr-only. */}
+                    {cm.isPrimary && (
+                      <div className="flex items-center gap-2">
                         <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                           Mặc định
                         </span>
-                      )}
-                      <span className="text-xs text-slate-400">{cm.contactType}</span>
-                    </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

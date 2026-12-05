@@ -200,11 +200,8 @@ export const UserGroupPermissionMatrixDrawer: React.FC<UserGroupPermissionMatrix
                               <span className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
                                 {p.code}
                               </span>
-                              <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{p.name}</span>
+                              <span className="text-xs font-medium text-slate-800 dark:text-slate-200" title={p.description || undefined}>{p.name}</span>
                             </div>
-                            {p.description && (
-                              <p className="text-[11px] text-slate-500 mt-0.5">{p.description}</p>
-                            )}
                           </div>
                         </label>
                       );

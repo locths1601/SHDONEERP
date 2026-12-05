@@ -192,16 +192,13 @@ export const ActionPermissionMappingViewer: React.FC = () => {
                         <span className="font-mono font-bold text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-100">
                           {item.actionCode}
                         </span>
-                        <span className="font-medium text-slate-800">{item.actionName}</span>
+                        <span className="font-medium text-slate-800" title={item.permissionDescription || undefined}>{item.actionName}</span>
                         {item.isDefault && (
                           <span className="text-[9px] bg-slate-100 text-slate-600 px-1 py-0.2 rounded font-semibold">
                             Default
                           </span>
                         )}
                       </div>
-                      {item.permissionDescription && (
-                        <p className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[200px]">{item.permissionDescription}</p>
-                      )}
                     </td>
 
                     {/* PermissionCode */}

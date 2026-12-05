@@ -200,6 +200,8 @@ export const GateRequirementGroups: React.FC<{
             {g.items.map((r) => {
               const idx = items.indexOf(r);
               const action = renderAction?.(r, idx);
+              const typeLabel = REQUIREMENT_TYPE_META[r.requirementType as CrmRequirementType]?.label ?? r.requirementType;
+              const when = `${r.kind === 'Exit' ? 'Khi rời' : 'Khi vào'} ${stageName ? stageName(r.stageCode) : r.stageCode}`;
               return (
                 <li key={idx} className="px-3 py-2">
                   <div className="flex items-start gap-2 min-w-0">
@@ -208,23 +210,20 @@ export const GateRequirementGroups: React.FC<{
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap text-[13px]">
-                        <span className="font-medium text-slate-800 dark:text-slate-100 break-words">
+                        <span className="font-medium text-slate-800 dark:text-slate-100 break-words" title={[typeLabel, when, r.fieldCode].filter(Boolean).join(' · ')}>
                           {r.message || REQUIREMENT_TYPE_META[r.requirementType as CrmRequirementType]?.label || r.requirementType}
                         </span>
                         {r.resolvedLocally && <span className="text-[11px] text-emerald-700 dark:text-emerald-300">(đạt khi xác nhận)</span>}
                       </div>
+                      {/* Một dòng phụ: loại điều kiện (khi nhãn chính là thông điệp riêng) + thời điểm; mã trường kỹ thuật chỉ ở title (Rule 25 mục 6). */}
                       <div className="text-[11px] text-slate-500 flex items-center gap-1.5 flex-wrap">
-                        <span>{REQUIREMENT_TYPE_META[r.requirementType as CrmRequirementType]?.label ?? r.requirementType}</span>
-                        <span>·</span>
-                        <span>
-                          {r.kind === 'Exit' ? 'Khi rời' : 'Khi vào'} {stageName ? stageName(r.stageCode) : r.stageCode}
-                        </span>
-                        {r.fieldCode && (
+                        {r.message && (
                           <>
+                            <span>{typeLabel}</span>
                             <span>·</span>
-                            <span className="font-mono">{r.fieldCode}</span>
                           </>
                         )}
+                        <span>{when}</span>
                       </div>
                       {action && <div className="mt-2">{action}</div>}
                     </div>

@@ -184,9 +184,12 @@ export const MyDayPage: React.FC = () => {
       headerMeta={
         /* QUY TẮC 2 HÀNG: ngày + cảnh báo nằm cùng dòng tiêu đề thay vì chiếm 1 hàng riêng. */
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="hidden sm:inline-flex items-center h-6 px-2 rounded-md bg-sky-50 dark:bg-sky-950/40 text-[11px] font-medium text-sky-700 dark:text-sky-300 whitespace-nowrap shrink-0">
-            {weekdayOf(date)} · {formatDateOnly(date).slice(0, 5)}
-          </span>
+          {/* Rule 25 §6: ngày khác hôm nay đã có ở tiêu đề + nút chọn ngày → chỉ hiện nhãn ngày khi đang xem hôm nay */}
+          {isToday && (
+            <span className="hidden sm:inline-flex items-center h-6 px-2 rounded-md bg-sky-50 dark:bg-sky-950/40 text-[11px] font-medium text-sky-700 dark:text-sky-300 whitespace-nowrap shrink-0">
+              {weekdayOf(date)} · {formatDateOnly(date).slice(0, 5)}
+            </span>
+          )}
           {alerts.length > 0 && <StatStrip items={alerts} className="[&>*]:h-7 max-sm:[&>*>span:last-child]:hidden" />}
         </div>
       }
@@ -203,7 +206,7 @@ export const MyDayPage: React.FC = () => {
               align="center"
               containerClassName="!w-auto"
               className={cn(
-                'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors',
+                'inline-flex items-center gap-1 h-[21px] short:h-5 px-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors',
                 'hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
                 isToday ? 'text-slate-800 dark:text-slate-100' : 'text-sky-700 dark:text-sky-300'
               )}

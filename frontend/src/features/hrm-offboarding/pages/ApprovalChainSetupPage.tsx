@@ -221,8 +221,13 @@ export const ApprovalChainSetupPage: React.FC = () => {
         </section>
 
         <aside className="space-y-3 self-start rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Xem trước ai duyệt</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Chọn một nhân sự để xem đơn của họ sẽ đi qua những ai (theo quy trình đã lưu).</p>
+          {/* Rule 25 §6: câu hướng dẫn tĩnh → tooltip của tiêu đề thẻ */}
+          <h2
+            className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+            title="Chọn một nhân sự để xem đơn của họ sẽ đi qua những ai (theo quy trình đã lưu)."
+          >
+            Xem trước ai duyệt
+          </h2>
           <CustomSelect
             searchable
             placeholder="— Chọn nhân sự —"

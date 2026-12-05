@@ -343,7 +343,7 @@ export interface DataGridProps<T = any> {
   enableFormulaBarToggle?: boolean;
   enableExcelShortcutsHelp?: boolean; // Default true: shows keyboard shortcuts guide on toolbar
   gridRef?: React.Ref<DataGridRef>;
-  showColumnLetters?: boolean; // Displays Excel column letters (A, B, C...) on headers
+  showColumnLetters?: boolean; // Excel column letters (A, B, C...) on headers. Off by default (rule 25 section 6): turn on only for in-grid editing screens.
   onInsertRowAbove?: (rowIndex: number) => void;
   onInsertRowBelow?: (rowIndex: number) => void;
   onDeleteRow?: (rowIndex: number) => void;

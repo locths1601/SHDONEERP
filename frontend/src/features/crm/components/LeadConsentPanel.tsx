@@ -102,10 +102,10 @@ const ConsentMatrix: React.FC<{ data: CrmLeadConsentsDto }> = ({ data }) => {
                   </span>
                   <span className="flex items-center gap-1 text-[11px] text-slate-500 tabular-nums min-w-0">
                     <Icon className="w-3 h-3 shrink-0" aria-hidden />
-                    <span className="truncate max-w-[12rem]" title={c.contactValue}>
+                    <span className="truncate max-w-[12rem]" title={c.isMasked ? `${c.contactValue} (đã che)` : c.contactValue}>
                       {c.contactValue}
                     </span>
-                    {c.isMasked && <span className="shrink-0">(đã che)</span>}
+                    {c.isMasked && <span className="sr-only">(đã che)</span>}
                   </span>
                 </th>
               );
@@ -129,7 +129,8 @@ const ConsentMatrix: React.FC<{ data: CrmLeadConsentsDto }> = ({ data }) => {
                 <td key={i} className="align-top px-2.5 py-2">
                   <div className="flex items-center gap-1 flex-wrap">
                     <CellBadge cell={cell.all} />
-                    <span className="text-[10px] text-slate-400">mọi kênh</span>
+                    {/* Nhãn lặp ở mọi ô — chỉ cho trình đọc màn hình (Rule 25 mục 6). */}
+                    <span className="sr-only">mọi kênh</span>
                   </div>
                   {cell.channels.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">

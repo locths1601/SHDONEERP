@@ -242,7 +242,7 @@ export const StudentOverviewTab: React.FC<StudentOverviewTabProps> = ({
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     {isPhone ? <Phone className="h-3.5 w-3.5" /> : <Mail className="h-3.5 w-3.5" />}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1" title={c.contactType || undefined}>
                     {href ? (
                       <a href={href} className="block truncate text-xs font-semibold text-foreground hover:text-blue-600 hover:underline">
                         {c.value}
@@ -250,10 +250,9 @@ export const StudentOverviewTab: React.FC<StudentOverviewTabProps> = ({
                     ) : (
                       <span className="block truncate text-xs font-semibold text-foreground">{c.value}</span>
                     )}
-                    <span className="text-[10px] text-muted-foreground">
-                      {c.contactType}
-                      {c.notes ? ` · ${c.notes}` : ''}
-                    </span>
+                    {/* Rule 25 §6: loại kênh đã thể hiện bằng icon → chỉ còn ghi chú (nếu có) là dòng phụ. */}
+                    <span className="sr-only">{c.contactType}</span>
+                    {c.notes && <span className="text-[10px] text-muted-foreground">{c.notes}</span>}
                   </div>
                   {c.isPrimary && (
                     <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950 dark:text-sky-300">

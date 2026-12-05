@@ -159,9 +159,13 @@ const TimelineEntry: React.FC<{
             )}
           </div>
         </div>
-        <time className="shrink-0 text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums leading-tight" dateTime={item.occurredAtUtc} title={formatDateTimeVi(item.occurredAtUtc)}>
+        {/* Giờ tương đối nói lại giờ đã hiện (ngày ở tiêu đề nhóm) — chỉ giữ trong title (Rule 25 mục 6). */}
+        <time
+          className="shrink-0 text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums leading-tight"
+          dateTime={item.occurredAtUtc}
+          title={relative ? `${formatDateTimeVi(item.occurredAtUtc)} · ${relative}` : formatDateTimeVi(item.occurredAtUtc)}
+        >
           {formatTimelineTime(item.occurredAtUtc)}
-          {relative && <span className="block text-[10px] text-slate-400">{relative}</span>}
         </time>
       </div>
       {item.detail && (

@@ -109,8 +109,9 @@ export const WorkloadPage: React.FC = () => {
       width: '140px',
       align: 'right',
       render: (r) => (
-        <span className="tabular-nums text-[13px] whitespace-nowrap">
-          {r.plannedHours}h <span className="text-slate-400">·</span> {r.loggedHours}h <span className="text-[11px] text-slate-400">/ {r.capacityHours}h</span>
+        // Rule 25 §6: năng lực tuần gần như giống nhau ở mọi dòng → để ở tooltip, không lặp thành chữ trong từng ô
+        <span className="tabular-nums text-[13px] whitespace-nowrap" title={`Kế hoạch ${r.plannedHours}h · thực tế ${r.loggedHours}h / năng lực ${r.capacityHours}h`}>
+          {r.plannedHours}h <span className="text-slate-400">·</span> {r.loggedHours}h
         </span>
       ),
     },
@@ -145,7 +146,7 @@ export const WorkloadPage: React.FC = () => {
           <button type="button" className="px-2 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Tuần trước" onClick={() => setWeekStart(addDays(weekStart, -7))}>
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <button type="button" className="px-1.5 text-[13px] font-medium whitespace-nowrap" onClick={() => setWeekStart(mondayOf(todayIso()))} title="Về tuần này">
+          <button type="button" className="px-1 text-xs font-medium whitespace-nowrap" onClick={() => setWeekStart(mondayOf(todayIso()))} title="Về tuần này">
             {isThisWeek ? 'Tuần này' : `${formatDateOnly(weekStart).slice(0, 5)} – ${formatDateOnly(weekEnd).slice(0, 5)}`}
           </button>
           <button type="button" className="px-2 h-full text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Tuần sau" onClick={() => setWeekStart(addDays(weekStart, 7))}>
@@ -162,7 +163,7 @@ export const WorkloadPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm nhân sự…"
             aria-label="Tìm nhân sự"
-            className="w-full h-9 short:h-8 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
+            className="w-full h-[27px] short:h-6 pl-8 pr-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-900/40 outline-none transition"
           />
         </div>
         <div className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

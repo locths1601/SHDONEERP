@@ -225,8 +225,13 @@ const GradeDrawer: React.FC<{ isOpen: boolean; onClose: () => void; scale: Grade
         >
           <div className={FORM_SECTION}>
             <div>
-              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">Khung lương tham chiếu (không bắt buộc)</p>
-              <p className="mt-0.5 text-xs text-slate-500">Chỉ người có quyền xem lương nhìn thấy. Đợt này chưa kiểm tra gói lương theo khung (DEC-ORG-06).</p>
+              {/* Rule 25 §6: ghi chú tĩnh (kèm mã quyết định nội bộ) → tooltip của tiêu đề nhóm */}
+              <p
+                className="text-sm font-medium text-slate-800 dark:text-slate-100"
+                title="Chỉ người có quyền xem lương nhìn thấy. Đợt này chưa kiểm tra gói lương theo khung (DEC-ORG-06)."
+              >
+                Khung lương tham chiếu (không bắt buộc)
+              </p>
             </div>
             <div className={`${FORM_GRID} grid-cols-1 sm:grid-cols-3`}>
               <Input id="grade-min" label="Tối thiểu" inputMode="numeric" value={form.salaryMin} onChange={(e) => setForm({ ...form, salaryMin: e.target.value })} />

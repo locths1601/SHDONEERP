@@ -59,7 +59,8 @@ export const PipelineValidationPanel: React.FC<Props> = ({ serverIssues, serverC
         {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
         {ok ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : errors > 0 ? <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />}
         <span className="text-xs font-semibold flex-1 min-w-0 truncate">
-          {ok ? 'Cấu hình hợp lệ' : `${errors} lỗi · ${warnings} cảnh báo`}
+          {/* Chỉ hiện phần khác 0 (Rule 25 mục 6). */}
+          {ok ? 'Cấu hình hợp lệ' : [errors > 0 && `${errors} lỗi`, warnings > 0 && `${warnings} cảnh báo`].filter(Boolean).join(' · ')}
           {serverCheckedAt && (
             <span className="font-normal text-slate-500">
               {' '}

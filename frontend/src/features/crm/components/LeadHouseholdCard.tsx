@@ -124,9 +124,9 @@ const PersonCard: React.FC<{
         <div className="flex items-center gap-1.5 min-w-0">
           <Phone className="w-3.5 h-3.5 shrink-0 text-slate-400" aria-hidden />
           <dt className="sr-only">Điện thoại</dt>
-          <dd className="min-w-0 truncate tabular-nums">
+          <dd className="relative min-w-0 truncate tabular-nums" title={p.isPhoneMasked && phone ? 'Số đã được che' : undefined}>
             {phone ?? <span className="text-slate-400">Chưa có SĐT</span>}
-            {p.isPhoneMasked && phone && <span className="ml-1 text-[11px] text-slate-500">(đã che)</span>}
+            {p.isPhoneMasked && phone && <span className="sr-only">(đã che)</span>}
           </dd>
           {dial && (
             <span className="ml-auto flex items-center shrink-0">

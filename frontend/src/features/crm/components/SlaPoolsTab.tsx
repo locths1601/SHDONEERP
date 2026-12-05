@@ -55,11 +55,14 @@ export const SlaPoolsTab: React.FC<{ canManage: boolean }> = ({ canManage }) => 
       groupable: true,
       accessorFn: (p) => poolScopeLabel(p),
       render: (p) => (
-        <div className="min-w-0 leading-tight">
+        <div className="min-w-0 leading-tight" title={`${p.businessUnitName ?? '—'} · ${p.branchName ?? 'Mọi chi nhánh'} · ${p.programName ?? 'Mọi chương trình'}`}>
           <div className="text-[13px] truncate">{p.businessUnitName ?? '—'}</div>
-          <div className="text-[11px] text-slate-500 truncate">
-            {p.branchName ?? 'Mọi chi nhánh'} · {p.programName ?? 'Mọi chương trình'}
-          </div>
+          {/* Cả hai đều mặc định ("Mọi chi nhánh · Mọi chương trình") → không thêm dòng phụ (Rule 25 mục 6). */}
+          {(p.branchName || p.programName) && (
+            <div className="text-[11px] text-slate-500 truncate">
+              {p.branchName ?? 'Mọi chi nhánh'} · {p.programName ?? 'Mọi chương trình'}
+            </div>
+          )}
         </div>
       ),
     },

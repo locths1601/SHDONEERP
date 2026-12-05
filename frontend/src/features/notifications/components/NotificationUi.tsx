@@ -105,13 +105,7 @@ export const NotificationRow: React.FC<RowProps> = ({ item, onOpen, onMarkRead, 
             {relativeTimeVi(item.createdAtUtc)}
           </span>
           <span aria-hidden>·</span>
-          <span className="truncate">{moduleLabel(item.module)}</span>
-          {!compact && (
-            <>
-              <span aria-hidden>·</span>
-              <span className="font-mono truncate">{item.eventCode}</span>
-            </>
-          )}
+          <span className="truncate" title={item.eventCode || undefined}>{moduleLabel(item.module)}</span>
         </span>
       </button>
       {(onMarkRead || onArchive) && (

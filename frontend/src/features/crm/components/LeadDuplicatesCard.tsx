@@ -69,12 +69,19 @@ export const LeadDuplicatesCard: React.FC<Props> = ({ leadId, onMerged }) => {
           {masked.map((h, i) => {
             const fields = formatMatchedFields(h.matchedFields);
             return (
-              <li key={`masked-${i}`} className="flex gap-1.5 rounded-md border border-dashed border-slate-200 dark:border-slate-800 p-2 text-xs text-slate-600 dark:text-slate-300">
+              <li
+                key={`masked-${i}`}
+                className="relative flex gap-1.5 rounded-md border border-dashed border-slate-200 dark:border-slate-800 p-2 text-xs text-slate-600 dark:text-slate-300"
+                title="Chỉ liên kết, không xem được chi tiết."
+              >
                 <Link2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
                 <span className="min-w-0">
                   {describeMaskedLead(h)}
                   {fields && <span className="text-slate-500"> · trùng {fields}</span>}
-                  <span className="block text-[11px] text-slate-500">{getDuplicateKindLabel(h.kind)} — chỉ liên kết, không xem được chi tiết.</span>
+                  <span className="block text-[11px] text-slate-500">
+                    {getDuplicateKindLabel(h.kind)}
+                    <span className="sr-only"> — chỉ liên kết, không xem được chi tiết.</span>
+                  </span>
                 </span>
               </li>
             );

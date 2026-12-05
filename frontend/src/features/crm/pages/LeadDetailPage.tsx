@@ -54,8 +54,10 @@ const InfoCard: React.FC<{ lead: CrmLeadDetailDto; onEdit?: () => void }> = ({ l
   >
     <div className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
       <InfoRow label="Điện thoại">
-        <span className="tabular-nums">{lead.capabilities.canViewPii ? lead.phoneE164 || lead.phone || '—' : lead.phone || '—'}</span>
-        {lead.isPhoneMasked && <span className="ml-1.5 text-[11px] text-slate-500">(đã che)</span>}
+        <span className="tabular-nums" title={lead.isPhoneMasked ? 'Số đã được che' : undefined}>
+          {lead.capabilities.canViewPii ? lead.phoneE164 || lead.phone || '—' : lead.phone || '—'}
+        </span>
+        {lead.isPhoneMasked && <span className="sr-only">(đã che)</span>}
       </InfoRow>
       <InfoRow label="Email">{lead.email || <Dash />}</InfoRow>
       <InfoRow label="Người liên hệ là">{SUBMITTER_RELATION_LABELS[lead.submitterRelation as SubmitterRelation] ?? lead.submitterRelation}</InfoRow>

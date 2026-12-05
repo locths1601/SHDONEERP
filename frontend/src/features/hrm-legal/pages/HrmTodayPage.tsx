@@ -57,15 +57,15 @@ export const HrmTodayPage: React.FC = () => {
     detail: (row: TodoRow) => React.ReactNode,
   ) =>
     rows.length === 0 || (activeGroup !== 'all' && activeGroup !== key) ? null : (
-      <section key={key} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-100">
+      <section key={key} className="glass-panel overflow-hidden rounded-xl">
+        <h2 className="glass-divider flex items-center gap-2 border-b px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
           {icon}
           <span className="truncate">{title}</span>
           <StatusBadge status={key} label={String(rows.length)} tone={tone} size="sm" className="ml-auto tabular-nums" />
         </h2>
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        <ul className="glass-divide">
           {rows.map((row) => (
-            <li key={`${row.kind}-${row.employmentId}-${row.contractId ?? ''}`} className="flex flex-wrap items-center gap-3 px-4 py-2.5 short:py-2 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+            <li key={`${row.kind}-${row.employmentId}-${row.contractId ?? ''}`} className="glass-row flex flex-wrap items-center gap-3 px-4 py-2.5 short:py-2">
               <div className="min-w-0 flex-1">
                 <EmployeeNameTag
                   employeeId={row.employeeId}
@@ -158,11 +158,11 @@ export const HrmTodayPage: React.FC = () => {
                   className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition cursor-pointer ${
                     activeGroup === c.id
                       ? 'border-blue-600 bg-blue-600 text-white dark:border-sky-500 dark:bg-sky-600'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                      : 'glass-tile text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   <span>{c.label}</span>
-                  <span className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${activeGroup === c.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+                  <span className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${activeGroup === c.id ? 'bg-white/20 text-white' : 'bg-slate-900/[0.06] text-slate-600 dark:bg-white/10 dark:text-slate-300'}`}>
                     {c.count}
                   </span>
                 </button>
@@ -172,15 +172,15 @@ export const HrmTodayPage: React.FC = () => {
 
           <div className={`grid grid-cols-1 gap-3.5 ${visibleGroups > 1 ? 'xl:grid-cols-2' : ''}`}>
             {data.pendingMyApproval.length > 0 && (activeGroup === 'all' || activeGroup === 'approval') && (
-              <section className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-2xs dark:border-amber-900/70 dark:bg-slate-900">
+              <section className="glass-panel overflow-hidden rounded-xl ring-1 ring-inset ring-amber-300/70 dark:ring-amber-800/70">
                 <h2 className="flex items-center gap-2 border-b border-amber-100 bg-amber-50/50 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-slate-100">
                   <ClipboardCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                   <span>Chờ tôi duyệt</span>
                   <StatusBadge status="Pending" label={String(data.pendingMyApproval.length)} tone="warning" size="sm" className="ml-auto tabular-nums" />
                 </h2>
-                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                <ul className="glass-divide">
                   {data.pendingMyApproval.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 short:py-2 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <li key={p.id} className="glass-row flex flex-wrap items-center gap-3 px-4 py-2.5 short:py-2">
                       <div className="min-w-0 flex-1">
                         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm font-medium text-slate-900 dark:text-slate-100">
                           {p.title} ·

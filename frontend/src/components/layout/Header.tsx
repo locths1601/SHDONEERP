@@ -75,7 +75,7 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="h-14 short:h-12 bg-[var(--app-header-bg)]/95 backdrop-blur border-b border-[var(--app-header-border)] px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-2xs">
+      <header className="glass-shell h-14 short:h-12 bg-[var(--app-header-bg)] backdrop-blur border-b border-[var(--app-header-border)] px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-2xs">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {isDesktop ? (
             <button
@@ -135,7 +135,7 @@ export const Header: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* Mở nhanh Theme Studio (13 bộ giao diện & tuỳ biến màu) */}
+          {/* Mở nhanh Theme Studio (bộ giao diện & tuỳ biến màu) */}
           <button
             type="button"
             onClick={() => setThemeModalOpen(true)}

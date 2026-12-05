@@ -133,13 +133,10 @@ export const GeographyUnitHistoryDrawer: React.FC<GeographyUnitHistoryDrawerProp
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-slate-800 truncate">{v.name}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">
+                    <div className="text-xs text-slate-500 mt-0.5" title={v.sourceVersion ? `Nguồn phiên bản: ${v.sourceVersion}` : undefined}>
                       v{v.versionNo} · {formatUtcDate(v.effectiveFromUtc)}
                       {v.effectiveToUtc ? ` → ${formatUtcDate(v.effectiveToUtc)}` : ' (đang hiệu lực)'}
                     </div>
-                    {v.sourceVersion && (
-                      <div className="text-xs text-slate-400 mt-0.5">Nguồn phiên bản: {v.sourceVersion}</div>
-                    )}
                   </div>
                   <span className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600">
                     {v.changeType || '—'}

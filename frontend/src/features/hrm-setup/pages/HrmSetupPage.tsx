@@ -216,9 +216,9 @@ export const HrmSetupPage: React.FC = () => {
             className="inline-flex max-w-full items-center gap-1 text-xs text-slate-500 dark:text-slate-400"
             title={catalog.description}
           >
+            {/* Rule 25 §6: mô tả tĩnh của danh mục chỉ ở tooltip + trình đọc màn hình, không thành dòng chữ */}
             <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="hidden truncate 2xl:inline">{catalog.description}</span>
-            <span className="sr-only 2xl:hidden">{catalog.description}</span>
+            <span className="sr-only">{catalog.description}</span>
           </span>
         ) : undefined
       }

@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
+  DEFAULT_THEME_PRESET_ID,
   DENSITY_META,
   RADIUS_VALUES,
   THEME_CATEGORY_LABELS,
@@ -471,7 +472,7 @@ export function ThemeCustomizerModal({
                 Theme Studio — Tuỳ biến giao diện
               </DialogTitle>
               <p className="text-xs text-muted-foreground mt-0.5 truncate short:hidden">
-                13 bộ giao diện hiện đại (SHD, TweakCN, Radix, Catppuccin, Nord) & tuỳ chỉnh 4 lớp màu trực tiếp.
+                {THEME_PRESETS.length} bộ giao diện (SHD Kính Mờ, TweakCN, Radix, Catppuccin, Nord) & tuỳ chỉnh 4 lớp màu trực tiếp.
               </p>
             </div>
           </div>
@@ -602,7 +603,7 @@ export function ThemeCustomizerModal({
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 rows={3}
-                placeholder='Dán chuỗi JSON giao diện (vd. {"presetId":"shd-crimson",...})'
+                placeholder='Dán chuỗi JSON giao diện (vd. {"presetId":"shd-glass",...})'
                 className="w-full rounded-md border border-border bg-card p-2 text-xs font-mono text-foreground outline-none focus:ring-1 focus:ring-ring"
               />
               <div className="flex justify-end gap-2">
@@ -697,7 +698,7 @@ export function ThemeCustomizerModal({
                             <span
                               className={cn(
                                 'px-1.5 py-0.5 rounded text-[9.5px] font-semibold leading-none shrink-0',
-                                preset.id === 'shd-crimson'
+                                preset.id === DEFAULT_THEME_PRESET_ID
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted text-muted-foreground',
                               )}
