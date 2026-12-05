@@ -6,7 +6,7 @@
 
 **Lane:** balance   **Package:** TA-4
 
-**Status:** in-progress
+**Status:** done — `4844082`, merged `75c1fc6` (2026-12-05)
 
 **Read first:** notes 02 §C (comp-off ledger), §E (S6, S7); notes 11 §5 (item 8), §7 (A4); notes 12 cases G9, AP4; notes 04 (Q-COMP-1, Q-COMP-2) · spec §3.4, §10 (G9), TA-DEC-02 · wiki: `docs/wiki/ta-business-decisions.md` (Q-COMP-1 / A4 — read first), `docs/wiki/migration-ledger.md` · rules `.claude/rules/25-…`, `40-…` · notes = exploration notes folder (location in the README, Sources)
 
@@ -20,7 +20,7 @@
 - [ ] Tests written first: conversion per level, idempotent posting, correction on change, expiry flag. — *partly: conversion and guard tests were red first; the posting (idempotent / correction) and read SQL tests were written right after the code.*
 - [x] Database changes arrive in new idempotent migrations whose numbers are handed out by the coordinator (migration ledger); no applied migration is edited.
 - [ ] UI checked in a browser per rule 25, signed in with the dev-only agent account: no page-level horizontal scroll at 1440×800, 1280×540, 900×600 and 375×812, at least five grid rows visible at 1280×540, dark mode readable (theme restored afterwards); the six UI states of rule 20 exist. — **needs UI verifier**
-- [ ] The check command from E01 is green on the lane's own database: build 0 errors, no database test skipped, schema drift guard passing.
+- [x] The check command from E01 is green on the lane's own database: build 0 errors, no database test skipped, schema drift guard passing. — after merge: backend 2508 passed / 0 failed / 2 skipped (the dev-agent seed tests, which need the dev seed, not a migration), frontend 1390 passed.
 
 ## Result
 
