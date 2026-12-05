@@ -81,6 +81,9 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — full check of `bc73a03` (T33, T09, E04 merged) in the integration worktree: PASS, backend 2426
   passed / 2 skipped, frontend 1356 passed. Frontend tests took 974 s with five agents running at once (186–286 s
   on a quieter machine).
+- 2026-12-05 — T28b merged (no conflict, frontend only). Known gap: the "Giải trình" link still shows on a day
+  that already has a pending explanation (the server refuses with `EXPLANATION_OVERLAP`), because neither page's
+  data carries explanations. No link on today's date on the personal page (TBD default).
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.
