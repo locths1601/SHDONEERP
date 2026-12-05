@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
@@ -15,5 +16,8 @@ internal sealed class TaLogsRegistration : ITaAreaRegistration
         services.AddScoped<ITaLogsProfileWriteService, TaLogsProfileWriteService>();
         services.AddScoped<ITaLogsWriteService, TaLogsWriteService>();
         services.AddScoped<ITaLogsImportService, TaLogsImportService>();
+        // T07 — chấm công web của chính nhân viên; đồng hồ hệ thống thay được trong test.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ITaLogsCheckInService, TaLogsCheckInService>();
     }
 }

@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { Fingerprint } from 'lucide-react';
+import { CalendarCheck, Fingerprint } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
 import { orgUnitService } from '@/services/orgUnitService';
 import { taLogService } from '../services/taLogService';
 import { TaLogPage } from '../pages/TaLogPage';
+import { MyAttendancePage } from '../pages/MyAttendancePage';
 import logsArea from '../area';
 import type { TaEmployeeTimeProfileRow } from '../types';
 
@@ -243,6 +244,13 @@ describe('khu vực logs đăng ký tuyến và mục menu', () => {
         permission: 'ta.log.view',
         page: TaLogPage,
         nav: { group: 'ta', order: 40, label: 'Log chấm công', icon: Fingerprint, keywords: expect.stringContaining('ho so cham cong') },
+      },
+      {
+        // T07 — tự phục vụ: không cần quyền ta.*, đứng đầu nhóm "Của tôi".
+        path: 'me/attendance',
+        permission: null,
+        page: MyAttendancePage,
+        nav: { group: 'me', order: 10, label: 'Công của tôi', icon: CalendarCheck, keywords: expect.stringContaining('cham cong web') },
       },
     ]);
   });
