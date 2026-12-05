@@ -31,6 +31,9 @@ that `check.ps1` runs; each has a baseline list of old violations that may only 
 - Baseline on 2026-12-05 (E01 report, worktree): backend 1365 passed / 2 skipped on a lane database; frontend 921
   passed. vitest `testTimeout` was raised to 20 s because 5 s timeouts failed under machine load.
 
+- 2026-12-05 (E04, `289f731`): `check.ps1 -Database <db>` first compares migration files with the database and stops
+  in seconds if it is behind; `database/scripts/migration-status.ps1` runs that comparison alone.
+
 ## Build and test
 
 - 2026-12-05: the owner's API process runs from the main checkout and locks its exe. In the MAIN checkout build
@@ -139,6 +142,12 @@ numbers, and the `/approvals` page, which had no TA tab slot on that date.
   through the DOM instead.
 
 ## Traps met so far
+
+- 2026-12-05 (T28 retro): the harness refuses some shell commands as too complex (heredoc `cat >`, `sed -i`,
+  loops over git). Create and edit files with the Write/Edit tools, run one plain git command per call, and commit
+  with `git commit -F <file>`; a PowerShell here-string commit failed once.
+- 2026-12-05 (T28 retro): an agent worktree may be created from `main`, which has no `.scratch/ta-core/`. The brief's
+  base-commit line (`git reset --hard feature/ta-core` if the base is missing) comes before reading anything.
 
 - 2026-12-05: Windows PowerShell 5.1 `Get-Content` reads UTF-8 files without a BOM as the ANSI code page, so a
   `(Get-Content f) -replace … | Set-Content -Encoding utf8 f` round trip mangles every Vietnamese character (it hit

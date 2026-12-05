@@ -286,7 +286,7 @@ public class TaTimecardGridSqlIntegrationTests
         day.WorkingCardCount.Should().Be(1m, "sửa tay đang hiệu lực thắng giá trị engine");
         day.LateMinutes.Should().Be(0, "sửa về 0 vẫn là một giá trị sửa tay");
         day.AbsentCardCount.Should().Be(0.5m, "sửa tay đã gỡ không còn hiệu lực");
-        day.RecognizedCardCount.Should().Be(0.5m, "trường không sửa giữ giá trị engine");
+        day.RecognizedCardCount.Should().Be(1m, "công hưởng = engine 0,5 + phần sửa tay của công làm việc +0,5 (migration 0151)");
         day.WorkingMinutes.Should().Be(240);
         row.TotalWorkingCardCount.Should().Be(1m);
         row.TotalLateMinutes.Should().Be(0);
@@ -336,7 +336,8 @@ public class TaTimecardGridSqlIntegrationTests
     {
         await using var f = await TaGoldenFixture.CreateAsync();
         var employee = await f.NewEmployeeAsync();
-        var dayId = await DayAsync(f, employee, Holiday, "[DayType],[HolidayName],[RecognizedCardCount]", "N'Holiday', N'Lễ thử', 1");
+        // Bộ tính công không cho công lễ (0, công hưởng 0); HR sửa tay công lễ = 1 → công hưởng hiệu lực theo đó = 1 (migration 0151).
+        var dayId = await DayAsync(f, employee, Holiday, "[DayType],[HolidayName],[RecognizedCardCount]", "N'Holiday', N'Lễ thử', 0");
         await OverrideAsync(f, dayId, "HolidayCardCount", 1m);
 
         var row = (await GridAsync(f, f.HrUserId)).Items.Single();
@@ -404,7 +405,7 @@ public class TaTimecardGridSqlIntegrationTests
         detail.Day.DebugNote.Should().Be("DefaultLogRule");
         detail.Day.RowVersionBase64.Should().NotBeNullOrEmpty();
         detail.Effective.WorkingCardCount.Should().Be(1m);
-        detail.Effective.RecognizedCardCount.Should().Be(0.5m);
+        detail.Effective.RecognizedCardCount.Should().Be(1m, "công hưởng theo công làm việc đã sửa tay; sửa tay công hưởng đã gỡ thì không còn hiệu lực");
         detail.Effective.WorkingMinutes.Should().Be(240);
         detail.Effective.TotalOtMinutes.Should().Be(45);
         var active = detail.Overrides.Should().ContainSingle("chỉ gồm sửa tay đang hiệu lực").Subject;

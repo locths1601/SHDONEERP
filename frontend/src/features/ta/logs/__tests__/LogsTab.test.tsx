@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
 import { employeeService } from '@/services/employeeService';
@@ -332,5 +333,77 @@ describe('TaLogPage — thêm log bằng tay', () => {
     const drawer = await screen.findByRole('dialog');
 
     expect(await within(drawer).findByText(/hrm\.employee\.view/)).toBeInTheDocument();
+  });
+});
+
+describe('TaLogPage — xuất log ra Excel (T09)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(legalEntityService, 'getLookup').mockResolvedValue([{ id: 'le1', code: 'SHD', name: 'SHD Việt Nam', status: 'Active' }] as any);
+    vi.spyOn(employeeService, 'getLookup').mockResolvedValue([
+      { id: 'e1', employeeCode: 'NV001', fullName: 'Nguyễn Văn A', department: 'Phòng Kế toán', legalEntityName: 'SHD Việt Nam' },
+    ] as any);
+    vi.spyOn(taLogService, 'listLogs').mockResolvedValue(paged([log()]));
+  });
+
+  const FILTERED = '/ta/logs?tab=logs&le=le1&emp=e1&from=2026-12-01&to=2026-12-31&src=Manual&st=Active&oz=1&sort=time&dir=desc&page=2&size=50';
+
+  it('quyền xuất độc lập: có xem / thêm / nhập / hủy mà không có ta.log.export thì không có nút xuất', async () => {
+    signIn({ permissions: ['ta.log.view', 'ta.log.create', 'ta.log.import', 'ta.log.delete'] });
+    wrap(FILTERED);
+
+    expect(await screen.findByText('01/12/2026 08:03')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xuất Excel' })).toBeNull();
+  });
+
+  it('có ta.log.export: xuất đúng bộ lọc hiện tại (không gửi trang, cỡ trang, sắp xếp) và báo thành công', async () => {
+    signIn({ permissions: ['ta.log.view', 'ta.log.export'] });
+    const exportLogs = vi.spyOn(taLogService, 'exportLogs').mockResolvedValue(undefined);
+    const success = vi.spyOn(toast, 'success');
+    wrap(FILTERED);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
+
+    await waitFor(() =>
+      expect(exportLogs).toHaveBeenCalledWith({
+        legalEntityId: 'le1', employeeId: 'e1', fromDate: '2026-12-01', toDate: '2026-12-31', source: 'Manual', status: 'Active', isOutOfZone: true,
+      })
+    );
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Đã xuất log chấm công ra Excel.'));
+  });
+
+  it('chưa chọn khoảng ngày: nhắc chọn "Từ ngày" và "Đến ngày", không gọi API', async () => {
+    signIn({ permissions: ['ta.log.view', 'ta.log.export'] });
+    const exportLogs = vi.spyOn(taLogService, 'exportLogs').mockResolvedValue(undefined);
+    const warning = vi.spyOn(toast, 'warning');
+    wrap('/ta/logs?tab=logs&from=2026-12-01');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
+
+    expect(warning).toHaveBeenCalledWith(expect.stringMatching(/Từ ngày.*Đến ngày/));
+    expect(exportLogs).not.toHaveBeenCalled();
+  });
+
+  it('vượt giới hạn số dòng (400 EXPORT_TOO_LARGE): hiện nguyên thông điệp của máy chủ', async () => {
+    signIn({ permissions: ['ta.log.view', 'ta.log.export'] });
+    const message = 'Bộ lọc hiện tại khớp 25.000 log, vượt giới hạn 20.000 log mỗi lần xuất. Hãy thu hẹp khoảng ngày hoặc chọn pháp nhân / nhân viên rồi xuất lại.';
+    vi.spyOn(taLogService, 'exportLogs').mockRejectedValue(Object.assign(new Error(message), { status: 400 }));
+    const error = vi.spyOn(toast, 'error');
+    wrap(FILTERED);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
+
+    await waitFor(() => expect(error).toHaveBeenCalledWith(message));
+  });
+
+  it('403 khi xuất: báo không có quyền', async () => {
+    signIn({ permissions: ['ta.log.view', 'ta.log.export'] });
+    vi.spyOn(taLogService, 'exportLogs').mockRejectedValue(Object.assign(new Error('Bạn không có quyền tải tệp này.'), { status: 403 }));
+    const error = vi.spyOn(toast, 'error');
+    wrap(FILTERED);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
+
+    await waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringMatching(/quyền/)));
   });
 });

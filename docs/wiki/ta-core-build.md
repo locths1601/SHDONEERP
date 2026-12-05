@@ -43,6 +43,44 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — T25 merged in `610df49` (no conflict); its 15 golden cases pass, G3 waits for T27. Its first check
   log was overwritten by another agent writing the same file name in the shared session scratchpad; IMPLEMENTER §2
   now says to name logs after the ticket.
+- 2026-12-05 — full check of `c3df317` (T35 merged) in the integration worktree: PASS, backend 2208 passed / 2
+  skipped, frontend 1296 passed.
+- 2026-12-05 — T08 merged in `8a4605a` (no conflict). Device push `POST api/v1/ta/logs/device-push` is
+  `[AllowAnonymous]` + per-device key (`X-Device-Key`, SHA-256 stored only); the policy guard gained an
+  `AnonymousByDesign` list that now names every anonymous action with a reason. No rate limit on the push.
+- 2026-12-05 — T32 merged in `523e34b` (no conflict); overrides implement `ITaTimecardDayDependent`, so an override
+  on an approved unit resets its approval (SQL test). Its branch had feature/ta-core only up to `c3df317` (before
+  T25), and its golden G17 added a 19:00 log because the OT phase was a stub then: re-check G17 on the merged tip.
+  It maps a locked period to HTTP 400; T31 (lock enforcement) should make one code for every TA write. It found
+  that `check.ps1` does not apply migrations: after merging, 32 tests failed until `lane-db.ps1` re-ran;
+  IMPLEMENTER §4 step 4 now says so.
+- 2026-12-05 — full check of `7a785cd` (T25 and T08 merged) in the integration worktree: PASS, backend 2289
+  passed / 2 skipped, frontend 1305 passed.
+- 2026-12-05 — T28 merged in `1e2ee0c` (no conflict). It added `TaAttendanceLog.CreateFromExplanation` to the logs
+  entity instead of calling the logs write service, which saves on its own and cannot join the approval's single
+  save; the factory raises the same log-changed event. Its `ExplainDayLink` is not placed yet: follow-up ticket
+  T28b, after T09 and T33.
+- 2026-12-05 — retro on the T28 session (64 min, 233 tool calls). Pursued: IMPLEMENTER §2 allows one additive
+  member in another lane's entity/interface as a reported deviation, anything bigger is a follow-up ticket;
+  §4 runs the full check once after commit, merge and `lane-db.ps1` (it ran twice before); playbook traps for
+  refused shell commands. Proposed as environment ticket E04: `check.ps1 -Database` fails in seconds when the lane
+  database lacks a migration file. Not pursued: a shared UI slot for cross-lane links (few tickets left; T28b).
+  Lesson for ticket writing: a "call X in another lane" criterion must name a method checked against the code.
+- 2026-12-05 — full check of `275774e` (T32 on top of T25) in the integration worktree: PASS, backend 2339 passed /
+  2 skipped, frontend 1323 passed; G17 holds with the real OT phase.
+- 2026-12-05 — T33 merged (no conflict): nightly run through T17's queue, no endpoint, no migration. The hosted
+  loop inside a running API is unverified.
+- 2026-12-05 — T09 merged (no conflict): `TaLogsExportController`, `sp_Ta_Log_Export` (0163). No group is granted
+  `ta.log.export` by migration, and exports are not audited because nothing implements `IAuditLogService` in the
+  repo (environment gap, affects every export ticket incl. T36).
+- 2026-12-05 — E04 merged (no conflict): `database/scripts/migration-status.ps1` (read-only) and a pre-build
+  comparison in `check.ps1` for full backend runs with `-Database` or the env var; a lane DB missing a migration
+  fails in about a second, naming the file and the `lane-db.ps1` fix. Without a target database nothing is compared.
+- 2026-12-05 — T34 merged (no conflict); it added the "Xác nhận công" tab to the logs lane's `MyAttendancePage`
+  (cross-lane page edit, reported) and adjusted period-writer setup in T30/T35/T32 tests.
+- 2026-12-05 — full check of `bc73a03` (T33, T09, E04 merged) in the integration worktree: PASS, backend 2426
+  passed / 2 skipped, frontend 1356 passed. Frontend tests took 974 s with five agents running at once (186–286 s
+  on a quieter machine).
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.

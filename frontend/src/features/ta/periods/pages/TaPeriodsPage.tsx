@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, CalendarCheck, CalendarRange, Lock, LockOpen, Plus, RefreshCw, Users } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CalendarRange, ClipboardCheck, Lock, LockOpen, Plus, RefreshCw, Users } from 'lucide-react';
 import { Button, Can, CustomSelect, FilterChip, InlineFilterChips, PageContainer, SearchInput } from '@/components/common';
 import { DataGrid, type Column } from '@/components/common/DataGrid';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { ALL_SCOPES, formatNumberVi, readServerSort, serverSortPatch, useRowConfirm, type ServerSortMap } from '../../shared';
 import { CreatePeriodDrawer } from '../components/CreatePeriodDrawer';
 import { PeriodApprovalsDrawer } from '../components/PeriodApprovalsDrawer';
+import { PeriodConfirmationsDrawer } from '../components/PeriodConfirmationsDrawer';
 import { PeriodStatusBadge } from '../components/PeriodStatusBadge';
 import { PeriodTransitionDialog } from '../components/PeriodTransitionDialog';
 import { PERIOD_STATUSES, PERIOD_STATUS_META, TA_PERIOD_MANAGE_PERMISSION } from '../constants';
@@ -145,6 +146,9 @@ export const TaPeriodsPage: React.FC = () => {
   const [approvalsOfId, setApprovalsOfId] = useState<string | null>(null);
   const setApprovalsOf = (p: TaPeriod) => setApprovalsOfId(p.id);
   const approvalsOf = approvalsOfId ? (items.find((p) => p.id === approvalsOfId) ?? null) : null;
+  // Xác nhận công của nhân viên trong một kỳ (T34) — cùng cách giữ theo id.
+  const [confirmationsOfId, setConfirmationsOfId] = useState<string | null>(null);
+  const confirmationsOf = confirmationsOfId ? (items.find((p) => p.id === confirmationsOfId) ?? null) : null;
 
   const legalEntityName = legalEntityId ? legalEntities.find((le) => le.id === legalEntityId)?.name ?? 'đã chọn' : null;
   const activeSearch = searchTerm.trim();
@@ -245,7 +249,7 @@ export const TaPeriodsPage: React.FC = () => {
     {
       key: 'actions',
       header: '',
-      width: canManage ? '220px' : '76px',
+      width: canManage ? '248px' : '76px',
       align: 'right',
       stickyRight: true,
       sortable: false,
@@ -272,6 +276,21 @@ export const TaPeriodsPage: React.FC = () => {
             >
               <Users className="h-3.5 w-3.5" />
             </Button>
+            {canManage && (
+              <Button
+                variant="ghost"
+                size="xs"
+                className="w-7 px-0"
+                title={`Xác nhận công của nhân viên — kỳ ${r.code}`}
+                aria-label={`Xem xác nhận công kỳ ${r.code}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmationsOfId(r.id);
+                }}
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+              </Button>
+            )}
             {canManage && (
               <Button
                 variant={r.status === 'ManagerApproving' ? 'outline' : 'ghost'}
@@ -416,6 +435,7 @@ export const TaPeriodsPage: React.FC = () => {
       />
 
       <PeriodApprovalsDrawer period={approvalsOf} onClose={() => setApprovalsOfId(null)} />
+      <PeriodConfirmationsDrawer period={confirmationsOf} onClose={() => setConfirmationsOfId(null)} />
       <CreatePeriodDrawer isOpen={creating} onClose={() => setCreating(false)} legalEntities={legalEntities} defaultLegalEntityId={legalEntityId} />
       <PeriodTransitionDialog
         period={step.target}

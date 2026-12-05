@@ -32,6 +32,8 @@ public class ControllerActionPolicyGuardTests
     // T35: the approver of a unit's timecard is the unit head (Q-UNIT-1), who usually holds no ta.* permission.
     private const string TaUnitDecide = "TA unit timecard approval, only the assigned approver or a holder of ta.timecard.approve at the period's legal entity sees or decides; anyone else is refused: ";
     private const string UnitSql = "TaPeriodApprovalsSqlIntegrationTests.";
+    private const string ConfirmService = "TaPeriodConfirmationServiceTests.";
+    private const string ConfirmSql = "TaPeriodConfirmationsSqlIntegrationTests.";
     private const string UnitApi = "TaPeriodApprovalsApiSecurityTests.";
     private const string LeaveService = "TaRequestsLeaveServiceTests.";
     private const string LeaveSql = "TaLeaveRequestSqlIntegrationTests.";
@@ -39,6 +41,8 @@ public class ControllerActionPolicyGuardTests
     private const string MissionSql = "TaMissionRequestSqlIntegrationTests.";
     private const string OtService = "TaRequestsOtServiceTests.";
     private const string OtSql = "TaOtRequestSqlIntegrationTests.";
+    private const string ExplanationService = "TaRequestsExplanationServiceTests.";
+    private const string ExplanationSql = "TaExplanationSqlIntegrationTests.";
 
     /// <summary>
     /// Actions that any signed-in user may call, by a recorded decision. Key: <c>Controller.Action</c>.
@@ -74,6 +78,12 @@ public class ControllerActionPolicyGuardTests
         ["MyTaRequestsController.GetOtRequest"] = TaOwn + OtSql + "AnotherEmployee_SeesNothingOfSomeoneElsesOtRequest_ThroughSelfService",
         ["MyTaRequestsController.RejectOtRequest"] = TaDecide + OtService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
         ["MyTaRequestsController.SubmitMyOtRequest"] = TaOwn + OtService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesOtRequest_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.ApproveExplanation"] = TaDecide + ExplanationService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndCreatesNoLog",
+        ["MyTaRequestsController.CancelMyExplanation"] = TaOwn + ExplanationService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesExplanation_ThroughTheSelfServicePath",
+        ["MyTaRequestsController.CreateMyExplanation"] = TaOwn + ExplanationService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",
+        ["MyTaRequestsController.GetExplanation"] = TaOwn + ExplanationSql + "AnotherEmployee_SeesNothingOfSomeoneElsesExplanation_ThroughSelfService",
+        ["MyTaRequestsController.RejectExplanation"] = TaDecide + ExplanationService + "Decide_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndCreatesNoLog",
+        ["MyTaRequestsController.SubmitMyExplanation"] = TaOwn + ExplanationService + "AnotherEmployee_CanNeitherSubmitNorCancelSomeoneElsesExplanation_ThroughTheSelfServicePath",
         ["MyTaRequestsController.ApproveLeaveRequest"] = TaDecide + LeaveService + "Approve_ByAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden_AndChangesNothing",
         ["MyTaRequestsController.CancelMyLeaveRequest"] = TaOwn + LeaveService + "AnotherEmployee_CannotCancelSomeoneElsesRequest_ThroughTheSelfServicePath",
         ["MyTaRequestsController.CreateMyLeaveRequest"] = TaOwn + LeaveService + "CreateMine_IgnoresAnyEmployeeIdInThePayload",
@@ -91,6 +101,10 @@ public class ControllerActionPolicyGuardTests
         ["MyTaTimecardApprovalsController.GetTimecardApproval"] = TaUnitDecide + UnitApi + "Detail_ForAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
         ["MyTaTimecardApprovalsController.GetTimecardApprovalEmployees"] = TaUnitDecide + UnitApi + "Detail_ForAUserWhoIsNeitherTheAssigneeNorAPermissionHolder_IsForbidden",
         ["MyTaTimecardApprovalsController.RejectTimecard"] = TaUnitDecide + UnitSql + "Deciding_NeedsTheAssignment_OrTheApprovePermissionAtThePeriodsLegalEntity_AndARejectionNeedsAComment",
+        // T34: the employee confirms or disputes their own timecard of a period (spec section 5.1 / 6).
+        ["MyTaPeriodConfirmationsController.ConfirmMyTimecard"] = TaOwn + ConfirmService + "Confirm_ActsOnlyOnTheSignedInUsersOwnRow",
+        ["MyTaPeriodConfirmationsController.DisputeMyTimecard"] = TaOwn + ConfirmService + "AUserWithoutARowInThePeriod_CanNeitherConfirmNorDispute_AndChangesNothing",
+        ["MyTaPeriodConfirmationsController.GetMyConfirmations"] = TaOwn + ConfirmSql + "Mine_ReturnsOnlyTheSignedInEmployeesOwnRows_AndNeverAColleagues",
         ["UsersController.Lookup"] ="user picker; the SP fails closed; pinned by UserAccountApiWiringTests.UsersController_EveryActionGatedByIdentityUserPolicy_ExceptLookup",
     };
 

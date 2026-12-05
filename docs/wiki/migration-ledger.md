@@ -44,18 +44,24 @@ re-issue a returned number.
 
 | 0147–0148 | T35 | unit approval of the period | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
-| 0149–0150 | T08 | devices and device push API | 2026-12-05 | handed out |
+| 0149 | T08 | devices and device push API | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0150 returned unused, retired) |
 
-| 0151–0152 | T32 | manual overrides | 2026-12-05 | handed out |
+| 0151 | T32 | manual overrides | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0152 returned unused, retired) |
 
-| 0153–0154 | T28 | attendance explanation → logs | 2026-12-05 | handed out |
+| 0153–0154 | T28 | attendance explanation → logs | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` |
 
 | 0155 | T23 | engine: mission phase | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0156 returned unused, retired) |
 
 | 0157 | T25 | engine: OT phase | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0158 returned unused, retired) |
 
-| 0159–0160 | T34 | employee confirmation and auto-confirm | 2026-12-05 | handed out |
+| 0159 | T34 | employee confirmation and auto-confirm | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0160 returned unused, retired) |
 
 | 0161–0162 | T26 | comp-off ledger | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0163**.
+| 0163 | T09 | log export | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0164 returned unused, retired) |
+
+| 0165–0166 | T33 | nightly calculation job | 2026-12-05 | both returned unused, retired |
+
+| 0167–0168 | T27 | late/early request + engine threshold | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0169**.

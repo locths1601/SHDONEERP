@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Common.Scheduling;
 using ShdOneErp.Application.Modules.Ta.DTOs;
 using ShdOneErp.Application.Modules.Ta.Interfaces;
 using ShdOneErp.Application.Modules.Ta.Services;
@@ -126,7 +127,8 @@ public class TaPeriodsSqlIntegrationTests
 
     private static TaPeriodWriteService Writer(TaGoldenFixture f, ShdOneErpDbContext c, Guid userId)
         => new(c, As(userId), AllowEverything(), Read(f, userId),
-            new TaPeriodApprovalService(c, As(userId), AllowEverything(), new TaUnitApprovalPolicy(c), new WorkflowExecutionService(c, As(userId), AllowEverything())));
+            new TaPeriodApprovalService(c, As(userId), AllowEverything(), new TaUnitApprovalPolicy(c), new WorkflowExecutionService(c, As(userId), AllowEverything())),
+            new TaPeriodConfirmationService(c, As(userId), AllowEverything(), new TimerService(c), TimeProvider.System));
 
     private static TaTimecardCalculationService Calculator(TaGoldenFixture f, ShdOneErpDbContext c)
         => new(c, As(f.HrUserId), AllowEverything(), new FixtureEngine(f), NullLogger<TaTimecardCalculationService>.Instance);
@@ -458,7 +460,7 @@ public class TaPeriodsSqlIntegrationTests
                     .AddInterceptors(rendezvous).Options);
                 contexts.Add(context);
                 await context.TaTimecardPeriods.AsNoTracking().AnyAsync(p => p.Id == Guid.Empty);
-                var service = new TaPeriodWriteService(context, As(Guid.NewGuid()), AllowEverything(), Mock.Of<ITaPeriodReadService>(), Mock.Of<ITaPeriodApprovalService>());
+                var service = new TaPeriodWriteService(context, As(Guid.NewGuid()), AllowEverything(), Mock.Of<ITaPeriodReadService>(), Mock.Of<ITaPeriodApprovalService>(), Mock.Of<ITaPeriodConfirmationService>());
                 var request = new CreateTaPeriodRequest { LegalEntityId = legalEntityId, Code = code, FromDate = DateTime.Parse(from), ToDate = DateTime.Parse(to) };
                 runs.Add(() => service.CreateAsync(request));
             }

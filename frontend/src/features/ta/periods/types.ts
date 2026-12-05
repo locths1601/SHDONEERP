@@ -131,3 +131,85 @@ export interface TaPeriodApprovalSyncResult {
   resetApprovalCount: number;
   employeesWithoutUnitCount: number;
 }
+
+// ---------------------------------------------------------------- Xác nhận công của nhân viên (T34)
+
+/** Trạng thái xác nhận công (Ta_TimecardConfirmations.Status). */
+export type TaConfirmationStatus = 'Pending' | 'Confirmed' | 'AutoConfirmed' | 'Disputed' | 'Resolved';
+
+/** Tiến độ xác nhận của một kỳ (GET /ta/periods/{id}/confirmations/summary). */
+export interface TaPeriodConfirmationSummary {
+  periodId: string;
+  legalEntityId: string;
+  periodCode: string;
+  periodStatus: TaPeriodStatus;
+  confirmationDueDate?: string | null;
+  totalCount: number;
+  pendingCount: number;
+  confirmedCount: number;
+  autoConfirmedCount: number;
+  disputedCount: number;
+  resolvedCount: number;
+  /** Nhân viên có ngày công trong kỳ nhưng chưa có dòng xác nhận (ngày công có sau khi mở xác nhận). */
+  employeesWithoutConfirmationCount: number;
+}
+
+/** Một dòng xác nhận phía HR (GET /ta/periods/{id}/confirmations). */
+export interface TaPeriodConfirmation {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  /** Trống = nhân viên không có tài khoản đăng nhập (tự xác nhận khi đến hạn). */
+  employeeUserId?: string | null;
+  status: TaConfirmationStatus;
+  /** "yyyy-MM-dd". */
+  disputedDates: string[];
+  comment?: string | null;
+  respondedAtUtc?: string | null;
+  resolvedByUserId?: string | null;
+  resolvedByName?: string | null;
+  resolvedAtUtc?: string | null;
+  resolutionNote?: string | null;
+  rowVersionBase64: string;
+}
+
+export interface TaPeriodConfirmationQuery {
+  status?: TaConfirmationStatus;
+  searchTerm?: string;
+  pageNumber: number;
+  pageSize: number;
+}
+
+/** Xác nhận công của chính người đăng nhập (GET /me/ta/periods/confirmations). */
+export interface TaMyConfirmation {
+  id: string;
+  periodId: string;
+  periodCode: string;
+  legalEntityId: string;
+  legalEntityName: string;
+  fromDate: string;
+  toDate: string;
+  periodStatus: TaPeriodStatus;
+  confirmationDueDate?: string | null;
+  employeeId: string;
+  status: TaConfirmationStatus;
+  disputedDates: string[];
+  comment?: string | null;
+  respondedAtUtc?: string | null;
+  resolvedAtUtc?: string | null;
+  resolutionNote?: string | null;
+  /** Còn trả lời được (kỳ đang chờ nhân viên xác nhận, dòng còn chờ, chưa quá hạn). */
+  canRespond: boolean;
+}
+
+export interface DisputeTimecardPayload {
+  /** "yyyy-MM-dd". */
+  dates: string[];
+  comment: string;
+}
+
+export interface ResolveConfirmationPayload {
+  resolutionNote: string;
+  rowVersionBase64: string;
+}
