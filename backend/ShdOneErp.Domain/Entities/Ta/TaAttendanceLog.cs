@@ -107,6 +107,33 @@ public class TaAttendanceLog : BaseEntity
     }
 
     /// <summary>
+    /// Log sinh ra khi đơn giải trình công được duyệt (T28) — luôn gắn với đơn đã tạo ra nó; hủy đơn đã duyệt thì hủy đúng các
+    /// log có <see cref="ExplanationId"/> này. <paramref name="userId"/> = người duyệt.
+    /// </summary>
+    /// <param name="localTime">Giờ địa phương của pháp nhân; giây bị bỏ.</param>
+    public static TaAttendanceLog CreateFromExplanation(Guid employeeId, Guid legalEntityId, DateTime localTime, Guid explanationId, Guid? userId)
+    {
+        if (employeeId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_EMPLOYEE_REQUIRED", "Phải chọn nhân viên.");
+        if (legalEntityId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_LEGAL_ENTITY_REQUIRED", "Nhân viên chưa thuộc pháp nhân nào.");
+        if (explanationId == Guid.Empty)
+            throw new BusinessRuleViolationException("TA_EXPLANATION_REQUIRED", "Log giải trình phải thuộc một đơn giải trình.");
+
+        var log = new TaAttendanceLog
+        {
+            EmployeeId = employeeId,
+            LegalEntityId = legalEntityId,
+            LogTime = TruncateToMinute(localTime),
+            Source = TaLogSources.Explanation,
+            ExplanationId = explanationId,
+            CreatedByUserId = userId
+        };
+        log.RaiseChanged(TaAttendanceLogChangedEvent.Added, userId);
+        return log;
+    }
+
+    /// <summary>
     /// Log nhân viên tự chấm trên web ("Công của tôi", T07). Nhân viên là người đang đăng nhập; giờ là giờ máy chủ đã đổi
     /// sang giờ địa phương của pháp nhân — trình duyệt không gửi giờ.
     /// </summary>
