@@ -33,8 +33,36 @@ read them explicitly; noted 2026-12-05).
 - `sqlcmd` needs `-I` (QUOTED_IDENTIFIER) for TA tables and `-f 65001` for Vietnamese text. In Git Bash quote
   Windows paths: `-i 'E:\…\file.sql'`.
 
+## Adding a backend TA slice (recipe from T01, as of `484b1ab`, 2026-12-05)
+
+`<Area>` = Logs, Timecard, Requests, Balance, Periods. Add files only; do not edit another area's files.
+
+1. Entities in `Domain/Entities/Ta/`.
+2. DbSets in partials: `Application/Common/Interfaces/IShdOneErpDbContext.Ta<Area>.cs` and
+   `Infrastructure/Persistence/ShdOneErpDbContext.Ta<Area>.cs`.
+3. EF mapping in `Persistence/Configurations/Ta<Area>Configurations.cs` (public parameterless constructor;
+   `ApplyTaConfigurations()` discovers it by reflection).
+4. Application code in `Modules/Ta/{DTOs,Interfaces,Services,Validators}/Ta<Area>*.cs`.
+5. Read service in `StoredProcedures/ReadServices/Ta<Area>ReadService.Sp.cs`.
+6. DI in `Infrastructure/Extensions/Ta<Area>Registration.cs : ITaAreaRegistration` (`AddTaModule` discovers it).
+7. Shared helpers live in `Modules/Ta/Shared` (`TaRowVersion`, `TaClock`, `TaDbErrors`, `TaPermissions`,
+   `ITaCurrentEmployeeResolver`) and `DTOs/TaJson`.
+8. `TaCompositionSeamTests` fails when step 3 or 6 is missed.
+
+Still shared after T01: base DTOs in `TaSetupDtos.cs`, `Modules/Ta/Shared`, the spec status section, migration
+numbers, the dev seed script.
+
+## Stored-procedure executor (as of `687c4de`, 2026-12-05)
+
+- `ISpExecutor` signatures did not change in T03. To pass a GUID list or a timeout, give the existing `parameters`
+  argument a `new SpParameters(values).AddGuidList("Name", ids).WithTimeout(TimeSpan)`; the list arrives as the
+  table type `dbo.GuidList ([Id] UNIQUEIDENTIFIER PRIMARY KEY)` created by migration 0104.
+- No non-query executor method existed on that date; timeouts above the 30 s default were not exercised by tests.
+
 ## Worktrees
 
+- 2026-12-05: the Agent tool put worktrees under `.claude/worktrees/agent-<id>` inside the repo; that folder was
+  git-ignored in `680e768`.
 - A worktree has no `frontend/node_modules`. On 2026-12-05 the approach chosen was a directory junction to the main
   checkout's folder (`cmd /c mklink /J frontend\node_modules E:\MyProject\SHDONEERP\frontend\node_modules`);
   `node_modules` is git-ignored. Do not run `npm install` in a worktree.
@@ -54,6 +82,11 @@ read them explicitly; noted 2026-12-05).
   through the DOM instead.
 
 ## Traps met so far
+
+- 2026-12-05 (T03 report): `AssetSqlIntegrationTests` failed in 2 of 5 full runs and passed in 3; not checked
+  against the baseline. Treat one red Asset test as a known flake until it is fixed, and re-run before blaming a change.
+- 2026-12-05 (T03): the SP-executor probe test creates and drops a real procedure `sp_Test_T03_GuidListProbe_<guid>`
+  in whatever database the tests target.
 
 - 2026-12-05: after many rapid edits Vite served a stale module ("does not provide an export named …") and the
   whole app rendered blank; restarting the dev server fixed it. Three Vite servers shared one dep cache.

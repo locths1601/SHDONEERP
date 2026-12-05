@@ -96,11 +96,8 @@ public static class DependencyInjection
         services.AddScoped<IHrmSetupWriteService, HrmSetupWriteService>();
         services.AddScoped<IHrmSetupReadService, HrmSetupReadService>();
 
-        // Chấm công & Nghỉ phép (TA-1)
-        services.AddScoped<ShdOneErp.Application.Modules.Ta.Interfaces.ITaSetupReadService, TaSetupReadService>();
-        services.AddScoped<ShdOneErp.Application.Modules.Ta.Interfaces.ITaSetupWriteService, ShdOneErp.Application.Modules.Ta.Services.TaSetupWriteService>();
-        services.AddScoped<ShdOneErp.Application.Modules.Ta.Interfaces.ITaScheduleReadService, TaScheduleReadService>();
-        services.AddScoped<ShdOneErp.Application.Modules.Ta.Interfaces.ITaScheduleWriteService, ShdOneErp.Application.Modules.Ta.Services.TaScheduleWriteService>();
+        // Chấm công & Nghỉ phép: mỗi khu vực TA tự đăng ký qua ITaAreaRegistration (Extensions/Ta*Registration.cs)
+        services.AddTaModule(configuration);
         services.AddScoped<IHrmOrgStructureReadService, HrmOrgStructureReadService>();
         services.AddScoped<IHrmOrgStructureWriteService, ShdOneErp.Application.Modules.HrmSetup.Services.HrmOrgStructureWriteService>();
         services.AddScoped<IAssignmentCatalogResolver, ShdOneErp.Application.Modules.HrmSetup.Services.AssignmentCatalogResolver>();
