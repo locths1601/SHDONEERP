@@ -137,3 +137,16 @@ export const useRemoveTimecardOverride = () => {
     },
   });
 };
+
+/**
+ * Tải tệp Excel tổng hợp công của một kỳ (T36). Lỗi (403, vượt giới hạn số dòng, kỳ không tồn tại) báo bằng toast với thông
+ * điệp của máy chủ — không có form để hiện lỗi.
+ */
+export const useExportTimecardSummary = () =>
+  useMutation({
+    mutationFn: ({ periodId, periodCode }: { periodId: string; periodCode: string }) => taTimecardService.exportPeriodSummary(periodId, periodCode),
+    onSuccess: (_data, { periodCode }) => {
+      toast.success(`Đã xuất tổng hợp công kỳ ${periodCode} ra Excel.`);
+    },
+    onError: taErrorToast('Không xuất được tổng hợp công.', false),
+  });
