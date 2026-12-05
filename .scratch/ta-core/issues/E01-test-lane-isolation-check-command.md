@@ -6,7 +6,7 @@
 
 **Lane:** env   **Package:** env
 
-**Status:** ready-for-agent
+**Status:** done — commits `7cb4ecb`, `b138650`, `4821b2f`, merged `fdd6c1e` (2026-12-05)
 
 **Read first:** notes 20 §1 (repo-path helper, 1b build command, 1c fixed lanes), §4 (4a test-database helper, 4b no default to the dev DB, 4c disposable-DB wrapper), §5 (fix a and c), "Ranked top 5" items 3–4, "What was not verified" · wiki: `docs/wiki/environment-gaps.md` (findings 3, 4, 9), `docs/wiki/agent-playbook.md` (Build and test, Databases, Worktrees), `docs/wiki/working-agreement.md` (Database, Credentials) · rules `.claude/rules/10-migration-workflow.mdc`, `30-bug-fix-protocol.mdc` · notes = exploration notes folder (location in the README, Sources)
 

@@ -24,6 +24,8 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
 - 2026-12-05 — T02 merged in `713db67` (implementer commit `2e6a53d`): frontend TA seams; `features/ta` split
   into `setup/`, `schedule/`, `shared/`. Frontend tests 313 → 337. Not checked in a browser on that date.
 
+- 2026-12-05 — E01 merged in `fdd6c1e`. All of wave 0 (E01, E02, T01, T02, T03) was on the branch that day.
+
 ## Where things are
 
 - Tickets: `.scratch/ta-core/issues/`. Graph, lanes and waves: `ta-core/notes/03-ticket-graph.md` §0–1.

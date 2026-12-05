@@ -27,7 +27,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 
 | Id | Title | Package | Lane | Blocked by | Status |
 |---|---|---|---|---|---|
-| [E01](issues/E01-test-lane-isolation-check-command.md) | Test and lane isolation with one check command | env | env | — | ready-for-agent |
+| [E01](issues/E01-test-lane-isolation-check-command.md) | Test and lane isolation with one check command | env | env | — | done `fdd6c1e` |
 | [E02](issues/E02-spa-token-refresh-agent-account.md) | SPA token refresh and dev-only agent account | env | env | — | done `0632f71` |
 | [E03](issues/E03-guardrails-agent-docs-guard-tests.md) | Guardrails: agent pointers, coding standards, guard tests, pre-commit check | env | env | E01, E02 | ready-for-agent |
 | [T01](issues/01-prefactor-backend-ta-composition-seams.md) | Prefactor: backend TA composition seams | pre | all backend | — | done `484b1ab` |
@@ -68,7 +68,7 @@ Tickets are short on purpose: they say what must work and how it is proven, and 
 | [T36](issues/36-excel-export-payroll-feed.md) | Excel export and payroll feed | TA-5 | timecard | T30, T32 | ready-for-agent |
 | [T37](issues/37-schedule-hardening.md) | Schedule hardening (overlap race, bulk chunking) | TA-5 | schedule | T01, E01 | ready-for-agent |
 
-**Frontier on 2026-12-05 after E02, T01, T02 and T03: E01 (in progress); then T04, T10, T11, T19, T37.**
+**Frontier on 2026-12-05 after E01, E02, T01, T02, T03: T04, T10, T11, T19, T37, E03.**
 
 Gating by the environment tickets follows the audit (`20-environment-audit`, "BEFORE" = must be done before more
 feature work). E01 (isolation, one check command) gates every feature ticket: it is listed on the tickets whose other

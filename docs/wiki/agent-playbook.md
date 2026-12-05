@@ -13,6 +13,19 @@ read them explicitly; noted 2026-12-05).
 - Frontend `frontend/` — React 18, TS strict, Vite, Tailwind, TanStack Query. Features in `src/features/<name>`.
 - TA code: `backend/**/Ta/**`, `frontend/src/features/ta/**`, migrations 0098–0103.
 
+## The three commands (from E01, as of `fdd6c1e`, 2026-12-05) — run from the repo root
+
+- New worktree: `powershell -NoProfile -ExecutionPolicy Bypass -File scriptsootstrap-worktree.ps1 -Database ShdOneErp_Lane_<ticket>`
+  (junctions `frontend/node_modules`, creates and migrates the lane database, prints the env var line).
+- Check everything: `powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1 [-Backend|-Frontend] [-Database <name>] [-TempArtifacts]`
+  (use `-TempArtifacts` in the main checkout while the owner's API is running).
+- Lane database: `powershell -NoProfile -ExecutionPolicy Bypass -File database\scripts\lane-db.ps1 -Name ShdOneErp_Lane_<ticket> [-Drop]`
+  (accepts only `ShdOneErp_Lane_*` names).
+- Tests take their database from `TestDatabase.ConnectionString` (env `SHD_TEST_DB_CONNECTION_STRING`, else
+  integrated security on localhost). `HrActionSqlIntegrationTests.Resolve()` no longer exists.
+- Baseline on 2026-12-05 (E01 report, worktree): backend 1365 passed / 2 skipped on a lane database; frontend 921
+  passed. vitest `testTimeout` was raised to 20 s because 5 s timeouts failed under machine load.
+
 ## Build and test
 
 - 2026-12-05: the owner's API process runs from the main checkout and locks its exe. In the MAIN checkout build
