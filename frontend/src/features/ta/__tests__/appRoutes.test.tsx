@@ -29,7 +29,7 @@ const openApp = (url: string) => {
   );
 };
 
-const pageTitle = (name: string) => screen.findByRole('heading', { level: 1, name }, { timeout: 5000 });
+const pageTitle = (name: string) => screen.findByRole('heading', { level: 1, name });
 
 /** Các tuyến chấm công trong khung ứng dụng thật (App.tsx) — phải giữ nguyên URL và quyền xem như trước khi tách. */
 describe('App: tuyến chấm công do feature TA khai báo', () => {
