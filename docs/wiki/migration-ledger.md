@@ -22,7 +22,7 @@ numbers listed for it. File name: `database/migrations/YYYYMMDD_NNNN_PascalCaseN
 | 0131 | T14 | engine: night minutes (`sp_Ta_Timecard_Calc_Night`) | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0132 returned unused, retired) |
 | 0133–0134 | T15 | engine: holiday and công lễ | 2026-12-05 | handed out |
 | 0121 | T16 | timecard grid reads (`fn_Ta_Timecard_DayEffective`) | 2026-12-05 | merged `ff175d0`; not yet applied to `ShdOneErpDb` (0122 returned unused, retired) |
-| 0123–0124 | T21 | leave balance MVP | 2026-12-05 | handed out |
+| 0123 | T21 | leave balance MVP | 2026-12-05 | merged; not yet applied to `ShdOneErpDb` (0124 returned unused, retired) |
 | 0125–0126 | T22 | mission request | 2026-12-05 | handed out |
 
 Unused numbers of a range are returned here when the ticket merges.
