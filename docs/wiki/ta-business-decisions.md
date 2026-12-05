@@ -39,6 +39,27 @@ this page records what was decided afterwards and where it was applied. Question
   mission without a daily shift change counts nothing (D12); a mission on a holiday or optional day is ignored, as
   leave is. The holiday rule was the implementer's own call and changes pay: ask the owner.
 
+- **T25 (OT), applied 2026-12-05 by the implementer, see ticket 25 `## Result`** — an attendance-exempt employee
+  gets no OT even with an approved request (A15); when approved OT overlaps, the older request keeps the shared
+  minutes and an auto-approve period comes last; workday night OT stays at the period's own level (Q-OT-1 / A6).
+  A15 changes pay: ask the owner.
+
+- **T08 (devices), applied 2026-12-05, see ticket 08 `## Result`** — Q-PERM-1: devices managed with
+  `ta.log.create`, listed with `ta.log.view`; at most 1000 logs and 1 MB per push; a device's legal entity is fixed
+  at creation.
+
+- **T32 (overrides), applied 2026-12-05, see ticket 32 `## Result`** — the recognised working value follows the
+  overridden components unless it is overridden itself; minutes 0–1440, cards 0–10 with 3 decimals; removing an
+  override needs no reason.
+
+- **T28 (explanation), applied 2026-12-05, see ticket 28 `## Result`** — no explanation for future dates; the
+  employee cannot cancel an approved explanation, HR can; "needs explanation" days pre-fill as missing both in
+  and out.
+
+- **T33 (nightly job), applied 2026-12-05, see ticket 33 `## Result`** — Q-PERIOD-1: days in no period are
+  calculated; inactive legal entities or ones without employees get no run; a missed 02:00 run is caught up the
+  same day when the server starts.
+
 ## Documents that lag behind these decisions (2026-12-05, ticket publisher's report)
 
 - Spec §10 (G9) and notes 12 (G9, AP4) and notes 04 still said comp-off +90; tickets T25/T26 use +135.

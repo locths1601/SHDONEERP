@@ -9,4 +9,5 @@ public partial interface IShdOneErpDbContext
     DbSet<TaLeaveRequest> TaLeaveRequests { get; }
     DbSet<TaMissionRequest> TaMissionRequests { get; }
     DbSet<TaOtRequest> TaOtRequests { get; }
+    DbSet<TaAttendanceExplanation> TaAttendanceExplanations { get; }
 }

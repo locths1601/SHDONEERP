@@ -6,11 +6,15 @@ import { logClock } from '../utils/myAttendance';
 import { myTaAttendanceService, taLogService } from '../services/taLogService';
 import type {
   AddTaManualLogRequest,
+  CreateTaDeviceRequest,
   MyTaAttendanceQuery,
   SaveTaEmployeeTimeProfileRequest,
+  SetTaDeviceActiveRequest,
   TaAttendanceLogQuery,
+  TaDeviceQuery,
   TaEmployeeTimeProfileQuery,
   TaLogImportBatchQuery,
+  UpdateTaDeviceRequest,
 } from '../types';
 
 export const TA_LOGS_QUERY_KEY = ['ta-logs'] as const;
@@ -111,6 +115,68 @@ export const useTaLogImportBatches = (q: TaLogImportBatchQuery, enabled = true) 
     placeholderData: keepPreviousData,
     enabled,
   });
+
+// ---------------------------------------------------------------- Thiết bị chấm công (T08)
+
+/** Thiết bị chấm công. Giữ trang trước trong lúc tải để lưới không chớp. */
+export const useTaDevices = (q: TaDeviceQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_LOGS_QUERY_KEY, 'devices', q],
+    queryFn: () => taLogService.listDevices(q),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+/**
+ * Tạo thiết bị / tạo lại khóa trả khóa API MỘT lần. `gcTime: 0`: kết quả (chứa khóa) không ở lại bộ nhớ đệm của TanStack Query
+ * sau khi nơi gọi đã chép nó vào hộp thoại hiện khóa và gọi `reset()`.
+ */
+export const useCreateTaDevice = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateTaDeviceRequest) => taLogService.createDevice(payload),
+    gcTime: 0,
+    onError: taErrorToast('Không thể khai báo thiết bị.'),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: TA_LOGS_QUERY_KEY }),
+  });
+};
+
+export const useUpdateTaDevice = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateTaDeviceRequest }) => taLogService.updateDevice(id, payload),
+    onSuccess: () => toast.success('Đã lưu thiết bị.'),
+    onError: taErrorToast('Không thể lưu thiết bị.'),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: TA_LOGS_QUERY_KEY }),
+  });
+};
+
+/** Lỗi 409 do hộp thoại xác nhận xử lý (tải lại, hỏi lại) — không bật thêm toast. */
+export const useRegenerateTaDeviceKey = () => {
+  const queryClient = useQueryClient();
+  const errorToast = taErrorToast('Không tạo được khóa mới.', false);
+  return useMutation({
+    mutationFn: ({ id, rowVersionBase64 }: { id: string; rowVersionBase64: string | null }) => taLogService.regenerateDeviceKey(id, rowVersionBase64),
+    gcTime: 0,
+    onError: (err: unknown) => {
+      if (!isTaConcurrencyConflict(err)) errorToast(err);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: TA_LOGS_QUERY_KEY }),
+  });
+};
+
+export const useSetTaDeviceStatus = () => {
+  const queryClient = useQueryClient();
+  const errorToast = taErrorToast('Không đổi được trạng thái thiết bị.', false);
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: SetTaDeviceActiveRequest }) => taLogService.setDeviceStatus(id, payload),
+    onSuccess: (_, { payload }) => toast.success(payload.isActive ? 'Đã dùng lại thiết bị.' : 'Đã ngừng dùng thiết bị.'),
+    onError: (err: unknown) => {
+      if (!isTaConcurrencyConflict(err)) errorToast(err);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: TA_LOGS_QUERY_KEY }),
+  });
+};
 
 // ---------------------------------------------------------------- "Công của tôi" + chấm công web (T07)
 

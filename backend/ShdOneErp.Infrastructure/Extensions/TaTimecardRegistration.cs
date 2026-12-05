@@ -10,7 +10,7 @@ using ShdOneErp.Infrastructure.Services.Ta;
 namespace ShdOneErp.Infrastructure.Extensions;
 
 /// <summary>TA — bảng công: engine tính công, lưu kết quả và lần chạy, đọc ngày công (TA-3); tính lại nền + worker (T17);
-/// tính lại khi đơn được quyết định (T20).</summary>
+/// tính lại khi đơn được quyết định (T20); tính công hằng đêm (T33).</summary>
 internal sealed class TaTimecardRegistration : ITaAreaRegistration
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
@@ -19,6 +19,7 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
         services.AddScoped<ITaTimecardReadService, TaTimecardReadService>();
         services.AddScoped<ITaTimecardCalculationService, TaTimecardCalculationService>();
         services.AddScoped<ITaTimecardViewService, TaTimecardViewService>();
+        services.AddScoped<ITaTimecardOverrideService, TaTimecardOverrideService>();   // sửa tay (T32)
 
         // Tính lại nền (T17): một lớp phục vụ cả HR (ITaCalcRunService) lẫn lần chạy hệ thống (ITaCalcRunQueue — T18, T20, T33).
         services.AddScoped<TaCalcRunService>();
@@ -39,5 +40,10 @@ internal sealed class TaTimecardRegistration : ITaAreaRegistration
         services.AddScoped<IEventHandler<TaRequestCancelledAfterApprovalEvent>>(sp => sp.GetRequiredService<TaTimecardRequestRecalculationHandler>());
         if (configuration.GetValue(TaCalcRunHostedService.EnabledKey, true))
             services.AddHostedService<TaCalcRunHostedService>();
+
+        // Tính công hằng đêm (T33): 02:00 giờ pháp nhân xếp hàng lần chạy Nightly; "chạy ngay" (ITaNightlyCalcJob) có cả khi tắt job.
+        services.AddScoped<ITaNightlyCalcJob, TaNightlyCalcJob>();
+        if (configuration.GetValue(TaNightlyCalcHostedService.EnabledKey, true))
+            services.AddHostedService<TaNightlyCalcHostedService>();
     }
 }

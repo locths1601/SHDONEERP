@@ -6,11 +6,12 @@ import { PageContainer, Tabs } from '@/components/common';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
 import { useAuthStore } from '@/stores/authStore';
 import { TA_LOG_IMPORT_PERMISSION } from '../constants';
+import { DevicesTab } from '../components/DevicesTab';
 import { ImportBatchesTab } from '../components/ImportBatchesTab';
 import { LogsTab } from '../components/LogsTab';
 import { ProfilesTab } from '../components/ProfilesTab';
 
-type LogTab = 'profiles' | 'logs' | 'imports';
+type LogTab = 'profiles' | 'logs' | 'imports' | 'devices';
 
 /** Tab mở mặc định của /ta/logs. */
 const DEFAULT_TAB: LogTab = 'profiles';
@@ -36,11 +37,17 @@ const TAB_ITEMS: { id: LogTab; label: string; shortLabel: string; description: s
     // Rule 40: lịch sử nhập thuộc quyền nhập, không thuộc quyền xem log — không có quyền thì không có tab.
     permission: TA_LOG_IMPORT_PERMISSION,
   },
+  {
+    id: 'devices',
+    label: 'Thiết bị',
+    shortLabel: 'Thiết bị',
+    description: 'Máy chấm công / middleware tự đẩy log vào hệ thống bằng khóa API riêng của từng máy. Khóa chỉ hiện một lần khi tạo.',
+  },
 ];
 
 /**
  * Log chấm công (TA-2). Tab đầu tiên: hồ sơ chấm công của nhân viên; tab thứ hai: log chấm công; tab thứ ba (chỉ khi có quyền
- * `ta.log.import`): lịch sử nhập log từ tệp. Tab và bộ lọc được giữ trên URL; đổi tab thì xoá bộ lọc của tab cũ.
+ * `ta.log.import`): lịch sử nhập log từ tệp; tab cuối: thiết bị chấm công đẩy log (T08). Tab và bộ lọc được giữ trên URL; đổi tab thì xoá bộ lọc của tab cũ.
  */
 export const TaLogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -83,7 +90,7 @@ export const TaLogPage: React.FC = () => {
       }
       actions={
         // QUY TẮC 2 HÀNG: tab nằm ở header, toolbar của lưới là hàng 2.
-        <div className="w-full min-w-0 lg:w-[30rem]">
+        <div className="w-full min-w-0 lg:w-[36rem]">
           <Tabs
             tabs={tabs.map(({ id, label, shortLabel }) => ({ id, label, shortLabel }))}
             activeTab={activeTab}
@@ -98,6 +105,7 @@ export const TaLogPage: React.FC = () => {
       {activeTab === 'profiles' && <ProfilesTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
       {activeTab === 'logs' && <LogsTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
       {activeTab === 'imports' && <ImportBatchesTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
+      {activeTab === 'devices' && <DevicesTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} />}
     </PageContainer>
   );
 };

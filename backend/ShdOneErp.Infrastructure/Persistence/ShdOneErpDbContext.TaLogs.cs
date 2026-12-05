@@ -9,4 +9,5 @@ public partial class ShdOneErpDbContext
     public DbSet<TaEmployeeTimeProfile> TaEmployeeTimeProfiles => Set<TaEmployeeTimeProfile>();
     public DbSet<TaAttendanceLog> TaAttendanceLogs => Set<TaAttendanceLog>();
     public DbSet<TaLogImportBatch> TaLogImportBatches => Set<TaLogImportBatch>();
+    public DbSet<TaDevice> TaDevices => Set<TaDevice>();
 }

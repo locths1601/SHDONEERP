@@ -32,6 +32,10 @@ internal sealed class TaRequestsRegistration : ITaAreaRegistration
         services.AddScoped<ITaOtRequestReadService, TaOtRequestReadService>();
         services.AddScoped<ITaOtRequestService, TaOtRequestService>();
 
+        // Đơn giải trình công (duyệt → log nguồn Explanation)
+        services.AddScoped<ITaExplanationReadService, TaExplanationReadService>();
+        services.AddScoped<ITaExplanationService, TaExplanationService>();
+
         // Mọi loại đơn: "đơn của tôi" và tệp đính kèm của một đơn
         services.AddScoped<ITaMyRequestReadService, TaRequestSharedReadService>();
         services.AddScoped<ITaRequestAttachmentListReader, TaRequestSharedReadService>();

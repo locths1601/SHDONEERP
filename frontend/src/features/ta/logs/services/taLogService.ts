@@ -3,11 +3,16 @@ import { downloadApiFile } from '@/features/hrm-offboarding/api';
 import type { PagedData } from '@/types/api';
 import type {
   AddTaManualLogRequest,
+  CreateTaDeviceRequest,
   MyTaAttendance,
   MyTaAttendanceQuery,
   SaveTaEmployeeTimeProfileRequest,
+  SetTaDeviceActiveRequest,
   TaAttendanceLogQuery,
   TaAttendanceLogRow,
+  TaDeviceKeyIssued,
+  TaDeviceQuery,
+  TaDeviceRow,
   TaEmployeeTimeProfileQuery,
   TaEmployeeTimeProfileRow,
   TaLogImportBatchQuery,
@@ -15,12 +20,14 @@ import type {
   TaLogImportCommitResult,
   TaLogImportPreview,
   TaWebCheckInResult,
+  UpdateTaDeviceRequest,
   VoidTaAttendanceLogRequest,
 } from '../types';
 import { LOG_IMPORT_TEMPLATE_NAME } from '../constants';
 
 const BASE_URL = '/ta/logs';
 const IMPORT_URL = `${BASE_URL}/import`;
+const DEVICES_URL = `${BASE_URL}/devices`;
 
 const importForm = (file: File, legalEntityId: string): FormData => {
   const form = new FormData();
@@ -58,6 +65,22 @@ export const taLogService = {
 
   /** Lịch sử nhập log, mới nhất trước — trong các pháp nhân người dùng được nhập. */
   listImportBatches: (q: TaLogImportBatchQuery) => apiClient.get<PagedData<TaLogImportBatchRow>>(`${IMPORT_URL}/batches`, { ...q }),
+
+  // ---------------------------------------------------------------- Thiết bị chấm công (T08) — quản lý bằng ta.log.create
+  /** Thiết bị trong các pháp nhân người dùng được xem log. Không chứa khóa. */
+  listDevices: (q: TaDeviceQuery) => apiClient.get<PagedData<TaDeviceRow>>(DEVICES_URL, { ...q }),
+
+  /** Khai báo thiết bị; phản hồi chứa khóa API — lần duy nhất khóa được trả về. Trùng số sê-ri → 409 DUPLICATE_CODE. */
+  createDevice: (payload: CreateTaDeviceRequest) => apiClient.post<TaDeviceKeyIssued>(DEVICES_URL, payload),
+
+  updateDevice: (id: string, payload: UpdateTaDeviceRequest) => apiClient.put<void>(`${DEVICES_URL}/${id}`, payload),
+
+  /** Cấp khóa mới (hiện một lần); khóa cũ hết hiệu lực ngay. */
+  regenerateDeviceKey: (id: string, rowVersionBase64: string | null) =>
+    apiClient.post<TaDeviceKeyIssued>(`${DEVICES_URL}/${id}/regenerate-key`, { rowVersionBase64 }),
+
+  /** Ngừng dùng / dùng lại; thiết bị ngừng dùng bị từ chối khi đẩy log. */
+  setDeviceStatus: (id: string, payload: SetTaDeviceActiveRequest) => apiClient.post<void>(`${DEVICES_URL}/${id}/status`, payload),
 };
 
 /**

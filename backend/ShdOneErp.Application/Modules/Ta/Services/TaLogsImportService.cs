@@ -190,35 +190,8 @@ public class TaLogsImportService : ITaLogsImportService
         var rows = read.Data!;
 
         // ---- Tra cứu một lần cho cả tệp: hồ sơ chấm công của pháp nhân đã chọn có mã xuất hiện trong tệp.
-        var codes = rows.Select(r => r.AttendanceCode).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var lookupCodes = codes.Concat(codes.Select(c => c.ToUpperInvariant())).Concat(codes.Select(c => c.ToLowerInvariant())).Distinct().ToList();
-        var profiles = await (
-            from p in _context.TaEmployeeTimeProfiles.AsNoTracking()
-            join e in _context.Employees.AsNoTracking() on p.EmployeeId equals e.Id
-            where p.LegalEntityId == legalEntityId && p.AttendanceCode != null && lookupCodes.Contains(p.AttendanceCode)
-                  // Nhân viên đã chuyển pháp nhân mà hồ sơ chấm công chưa lưu lại thì không còn thuộc pháp nhân này.
-                  && e.LegalEntityId == legalEntityId && !e.IsDeleted
-            select new { p.AttendanceCode, e.Id, e.EmployeeCode, e.PartyId, e.Status }).ToListAsync(ct);
-
-        var employeeIds = profiles.Select(p => p.Id).Distinct().ToList();
-        var partyIds = profiles.Select(p => p.PartyId).Distinct().ToList();
-        var names = (await _context.Persons.AsNoTracking().Where(p => partyIds.Contains(p.PartyId))
-                .Select(p => new { p.PartyId, p.LastName, p.FirstName }).ToListAsync(ct))
-            .ToDictionary(p => p.PartyId, p => $"{p.LastName} {p.FirstName}".Trim());
-        // Thời gian làm việc như engine tính công: MIN(StartDate) … MAX(EndDate, chưa có ngày nghỉ = không giới hạn).
-        var employments = (await _context.Employments.AsNoTracking().Where(x => employeeIds.Contains(x.EmployeeId))
-                .Select(x => new { x.EmployeeId, x.StartDate, x.EndDate }).ToListAsync(ct))
-            .GroupBy(x => x.EmployeeId)
-            .ToDictionary(g => g.Key, g => (
-                FirstStart: DateOnly.FromDateTime(g.Min(x => x.StartDate)),
-                LastEnd: g.Any(x => x.EndDate == null) ? (DateOnly?)null : DateOnly.FromDateTime(g.Max(x => x.EndDate!.Value))));
-
-        var employees = profiles.Select(p =>
-        {
-            var hasRows = employments.TryGetValue(p.Id, out var range);
-            return new TaLogImportEmployee(p.Id, p.EmployeeCode, names.GetValueOrDefault(p.PartyId), p.AttendanceCode!,
-                hasRows, hasRows ? range.FirstStart : null, hasRows ? range.LastEnd : null, p.Status == "Resigned");
-        }).ToList();
+        var employees = await TaLogsEmployeeCodeLookup.EmployeesAsync(_context, legalEntityId, rows.Select(r => r.AttendanceCode), ct);
+        var employeeIds = employees.Select(e => e.EmployeeId).Distinct().ToList();
 
         var times = rows.Where(r => r.LogTime.HasValue).Select(r => TaAttendanceLog.TruncateToMinute(r.LogTime!.Value)).ToList();
         var existing = employeeIds.Count > 0 && times.Count > 0
@@ -256,11 +229,8 @@ public class TaLogsImportService : ITaLogsImportService
         => ExistingActiveAsync(rows.Select(r => r.EmployeeId!.Value).Distinct().ToList(), rows.Min(r => r.LogTime!.Value), rows.Max(r => r.LogTime!.Value), ct);
 
     /// <summary>Log còn hiệu lực của các nhân viên trong khoảng giờ của tệp — ở MỌI pháp nhân, vì trùng xét theo nhân viên + phút.</summary>
-    private async Task<HashSet<(Guid, DateTime)>> ExistingActiveAsync(List<Guid> employeeIds, DateTime from, DateTime to, CancellationToken ct)
-        => (await _context.TaAttendanceLogs.AsNoTracking()
-                .Where(l => employeeIds.Contains(l.EmployeeId) && l.LogTime >= from && l.LogTime <= to && l.Status == TaLogStatuses.Active)
-                .Select(l => new { l.EmployeeId, l.LogTime }).ToListAsync(ct))
-            .Select(l => (l.EmployeeId, l.LogTime)).ToHashSet();
+    private Task<HashSet<(Guid, DateTime)>> ExistingActiveAsync(List<Guid> employeeIds, DateTime from, DateTime to, CancellationToken ct)
+        => TaLogsEmployeeCodeLookup.ExistingActiveAsync(_context, employeeIds, from, to, ct);
 
     /// <summary>Tách tệp thành các dòng thô (mã chấm công, thời gian); chưa tra cứu dữ liệu.</summary>
     private static Result<List<TaLogImportRawRow>> ReadRows(IUploadedFile file)
