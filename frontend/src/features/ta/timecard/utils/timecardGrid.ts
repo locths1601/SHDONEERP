@@ -81,16 +81,20 @@ export function indexTimecardDays(days: readonly TaTimecardGridDay[]): Map<strin
 // ------------------------------------------------------------------ Ô ngày
 
 /**
- * Loại ô (thứ tự ưu tiên từ trên xuống): chưa tính → có trạng thái cần xử lý → miễn chấm công → công lễ → có công làm →
- * công tác → nghỉ phép → vắng → ngày lễ không có công lễ → nghỉ.
+ * Loại ô (thứ tự ưu tiên từ trên xuống): chưa tính → có trạng thái cần xử lý → công lễ → có công làm (miễn chấm công thì
+ * là loại riêng) → công tác → nghỉ phép → vắng → ngày lễ không có công lễ → nghỉ.
+ * "Miễn chấm công" (`Exempt`, T13) KHÔNG phải vấn đề cần xử lý: nhân viên được tính đủ giờ, đủ công mà không cần log. Engine
+ * gắn trạng thái này cho mọi ngày có ca của người được miễn, kể cả ngày lễ / ngày không bắt buộc (không có công làm) — những
+ * ngày đó hiện như ngày lễ / nghỉ bình thường, trạng thái vẫn có trong tooltip và ngăn chi tiết.
  */
 export type TimecardCellKind = 'NotCalculated' | 'Issue' | 'Exempt' | 'Holiday' | 'Work' | 'Mission' | 'Leave' | 'Absent' | 'Off';
 
 export function timecardCellKind(day: TaTimecardGridDay | undefined): TimecardCellKind {
   if (!day) return 'NotCalculated';
-  if (day.calculationStatus) return day.calculationStatus === 'Exempt' ? 'Exempt' : 'Issue';
+  const exempt = day.calculationStatus === 'Exempt';
+  if (day.calculationStatus && !exempt) return 'Issue';
   if (day.holidayCardCount > 0) return 'Holiday';
-  if (day.workingCardCount > 0) return 'Work';
+  if (day.workingCardCount > 0) return exempt ? 'Exempt' : 'Work';
   if (day.missionCardCount > 0) return 'Mission';
   if (day.leavePaidCardCount > 0 || day.leaveUnpaidCardCount > 0 || day.leaveSocialInsuranceCardCount > 0) return 'Leave';
   if (day.absentCardCount > 0) return 'Absent';

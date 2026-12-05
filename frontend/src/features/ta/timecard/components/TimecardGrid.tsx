@@ -73,7 +73,7 @@ const STICKY_BODY = 'bg-white group-hover:bg-slate-50 dark:bg-slate-900 dark:gro
 
 const CELL_BASE =
   'relative flex w-full min-w-0 cursor-pointer justify-center rounded-md border text-center text-2xs font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
-/** Màu ô theo loại — đỏ: phải xử lý / vắng; hồng: lễ; xanh dương: công tác; tím: nghỉ phép; xám: nghỉ / chưa tính. */
+/** Màu ô theo loại — đỏ: phải xử lý / vắng; hồng: lễ; xanh dương: công tác (nền) / miễn chấm công (chữ); tím: nghỉ phép; xám: nghỉ / chưa tính. */
 const CELL_KIND: Record<TimecardCellKind, string> = {
   NotCalculated: 'border-dashed border-slate-200 text-slate-300 hover:border-slate-400 dark:border-slate-700 dark:text-slate-600 dark:hover:border-slate-500',
   Issue: 'border-amber-400 bg-amber-50 text-amber-800 hover:border-amber-500 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:border-amber-500',

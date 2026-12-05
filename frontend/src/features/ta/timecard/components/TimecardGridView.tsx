@@ -46,6 +46,7 @@ const STATE_CARD = 'overflow-hidden rounded-xl border border-slate-200/80 bg-whi
 /** Chú giải ký hiệu trong ô — một dòng, tràn thì cuộn ngang; màn thấp chỉ còn ký hiệu, toàn văn ở tooltip. */
 const LEGEND: { code: string; label: string; swatch: string }[] = [
   { code: '1', label: 'Công được hưởng', swatch: 'border-transparent text-slate-800 dark:text-slate-100' },
+  { code: '1', label: 'Miễn chấm công', swatch: 'border-transparent text-sky-700 dark:text-sky-300' },
   { code: 'L', label: 'Lễ', swatch: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200' },
   { code: 'P', label: 'Phép', swatch: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200' },
   { code: 'KL', label: 'Không lương', swatch: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200' },
@@ -69,7 +70,7 @@ function TimecardLegend() {
       data-testid="ta-timecard-legend"
     >
       {LEGEND.map((l) => (
-        <span key={l.code} className="inline-flex shrink-0 items-center gap-1">
+        <span key={l.label} className="inline-flex shrink-0 items-center gap-1">
           <span aria-hidden className={cn('inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border px-0.5 font-semibold tabular-nums', l.swatch)}>
             {l.code}
           </span>

@@ -119,6 +119,8 @@ describe('loại ô và ký hiệu trong ô', () => {
     ['chưa có lịch', day('2026-12-01', { ...NO_WORK, calculationStatus: 'NoSchedule' }), 'Issue', '?'],
     ['mã trạng thái mới của server', day('2026-12-01', { calculationStatus: 'SomethingNew' }), 'Issue', '!'],
     ['miễn chấm công', day('2026-12-01', { calculationStatus: 'Exempt' }), 'Exempt', '1'],
+    ['miễn chấm công, ngày lễ có công lễ', day('2026-12-24', { ...NO_WORK, calculationStatus: 'Exempt', dayType: 'Holiday', holidayCardCount: 1, recognizedCardCount: 1 }), 'Holiday', 'L'],
+    ['miễn chấm công, ngày không bắt buộc (không có công)', day('2026-12-06', { ...NO_WORK, calculationStatus: 'Exempt', dayType: 'Weekend' }), 'Off', '–'],
     ['công lễ', day('2026-12-24', { ...NO_WORK, dayType: 'Holiday', holidayCardCount: 1, recognizedCardCount: 1 }), 'Holiday', 'L'],
     ['lễ rơi vào ngày nghỉ (không có công lễ)', day('2026-12-26', { ...NO_WORK, dayType: 'Holiday' }), 'Holiday', 'L'],
     ['công tác cả ngày', day('2026-12-01', { ...NO_WORK, missionCardCount: 1, recognizedCardCount: 1 }), 'Mission', 'CT'],
@@ -175,6 +177,13 @@ describe('tooltip kiểu Excel', () => {
     const missing = day('2026-12-01', { ...NO_WORK, absentCardCount: 1, calculationStatus: 'MissingOut', firstIn: '2026-12-01T08:00:00' });
     expect(timecardDayCellTooltip('B1', 'Thứ 3, 01/12/2026', missing)).toContain('Trạng thái: Thiếu giờ ra');
     expect(timecardCellValue(missing)).toBe('Công hưởng 0 · vắng 1');
+  });
+
+  it('miễn chấm công: tooltip ghi rõ trạng thái bằng tiếng Việt', () => {
+    const exempt = day('2026-12-01', { calculationStatus: 'Exempt', firstIn: null, lastOut: null });
+    expect(timecardDayCellTooltip('B1', 'Thứ 3, 01/12/2026', exempt)).toBe(
+      ['B1: Thứ 3, 01/12/2026', 'Giá trị: Công hưởng 1 · làm 1', 'Ca HC', 'Trạng thái: Miễn chấm công', 'Bấm để xem chi tiết'].join('\n')
+    );
   });
 
   it('ngày lễ ghi tên ngày lễ và công lễ', () => {

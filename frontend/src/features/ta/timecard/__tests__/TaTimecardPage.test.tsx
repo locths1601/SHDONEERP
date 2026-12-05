@@ -546,6 +546,39 @@ describe('TaTimecardPage — ngăn chi tiết ngày', () => {
     expect(cell('e1', '2026-12-02')).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('ngày miễn chấm công (Exempt): ô hiện số công với loại riêng, không tính là ngày cần xử lý; ngăn kéo có nhãn "Miễn chấm công"', async () => {
+    const exemptRow = gridRow({
+      employeeId: 'e3',
+      employeeCode: 'NV003',
+      employeeName: 'Lê Văn C',
+      dayCount: 1,
+      totalWorkingCardCount: 1,
+      totalRecognizedCardCount: 1,
+      days: [day('2026-12-01', { calculationStatus: 'Exempt', firstIn: null, lastOut: null })],
+    });
+    vi.mocked(taTimecardService.getGrid).mockResolvedValue(paged([exemptRow]));
+    vi.spyOn(taTimecardService, 'getDay').mockResolvedValue({
+      ...DETAIL,
+      day: { ...DETAIL.day, id: 'd-ex', employeeId: 'e3', workDate: '2026-12-01T00:00:00', calculationStatus: 'Exempt', hasOutOfZoneLog: false, firstIn: null, lastOut: null, logPairsJson: null },
+      overrides: [],
+    });
+    wrap();
+    await screen.findByTestId('ta-timecard-table');
+
+    const exemptCell = cell('e3', '2026-12-01');
+    expect(exemptCell).toHaveAttribute('data-kind', 'Exempt');
+    expect(exemptCell).toHaveTextContent('1');
+    expect(exemptCell.getAttribute('title')).toContain('Trạng thái: Miễn chấm công');
+    expect(within(screen.getByTestId('ta-timecard-legend')).getByText('Miễn chấm công')).toBeInTheDocument();
+
+    fireEvent.click(exemptCell);
+    const drawer = await screen.findByTestId('ta-timecard-day-drawer');
+    const badge = await within(drawer).findByText('Miễn chấm công');
+    // StatusBadge tông "info" (xanh dương) — không phải đỏ / hổ phách của trạng thái cần xử lý.
+    expect(badge.closest('[class*="bg-"]')?.className).toMatch(/blue|sky/);
+    expect(within(drawer).queryByText('Thiếu giờ ra')).toBeNull();
+  });
+
   it('ô đang mở nằm trên URL: tải lại trang vẫn mở đúng ngăn kéo', async () => {
     const getDay = vi.spyOn(taTimecardService, 'getDay').mockResolvedValue(DETAIL);
     wrap(OPEN_DAY_URL);
