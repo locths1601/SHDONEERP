@@ -42,4 +42,6 @@ re-issue a returned number.
 | 0143–0144 | T20 | engine: leave phase + recalculation on decision | 2026-12-05 | handed out |
 | 0145–0146 | T18 | recalculate when logs change | 2026-12-05 | handed out |
 
-Next free number on 2026-12-05: **0147**.
+| 0147–0148 | T35 | unit approval of the period | 2026-12-05 | handed out |
+
+Next free number on 2026-12-05: **0149**.
