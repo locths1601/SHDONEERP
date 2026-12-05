@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Clock, X, ChevronDown, Check, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown } from 'lucide-react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { cn } from '@/lib/utils';
+import { CONTROL_HEIGHT, CONTROL_RADIUS, CONTROL_TEXT } from '@/lib/controlSize';
 
 export interface TimePickerProps {
   value?: string; // Format "HH:mm" (24-hour)
@@ -242,12 +243,6 @@ export function TimePicker({
     return slots;
   }, [step]);
 
-  const sizeClasses = {
-    sm: 'h-8 text-xs px-2.5',
-    md: 'h-9 text-sm px-3',
-    lg: 'h-10 text-sm px-3.5',
-  };
-
   // Period label for active time
   const periodLabel = useMemo(() => {
     if (!parsed) return '';
@@ -272,7 +267,9 @@ export function TimePicker({
         <PopoverPrimitive.Anchor asChild>
           <div
             className={cn(
-              'group relative flex items-center w-full rounded-lg border transition-all',
+              'group relative flex items-center w-full border transition-all',
+              CONTROL_HEIGHT[size],
+              CONTROL_RADIUS,
               'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100',
               error
                 ? 'border-rose-400 dark:border-rose-600 ring-1 ring-rose-400/20'
@@ -309,8 +306,8 @@ export function TimePicker({
               }}
               placeholder={placeholder}
               className={cn(
-                'w-full bg-transparent font-mono font-medium outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500',
-                sizeClasses[size]
+                'h-full w-full min-w-0 bg-transparent font-mono font-medium outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500',
+                CONTROL_TEXT[size]
               )}
             />
 
