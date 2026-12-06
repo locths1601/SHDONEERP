@@ -129,6 +129,10 @@ public class ControllerActionPolicyGuardTests
         ["CommPublicController.Unsubscribe"] = "one-click unsubscribe link from an e-mail (SCR-PUB-01); the token in the URL is the credential",
         ["CommPublicController.UnsubscribeInfo"] = "one-click unsubscribe link from an e-mail (SCR-PUB-01); the token in the URL is the credential",
         ["CommPublicController.Webhook"] = "provider webhook; the adapter verifies the provider's signature",
+        ["EOfficeMediaController.Content"] = "E-Office file view (ADR-014, EO-M3): <img>/<video>/<iframe> cannot send the Authorization header; "
+            + "the short-lived media token in the URL is the credential (Data Protection, bound to one user and one file) and the "
+            + "service re-checks that user's view right on every request; pinned by "
+            + "EOfficeFileServiceTests.MediaToken_IsBoundToItsUserAndFile_AndRechecksTheViewRight",
         ["HealthController.Check"] = "liveness probe; returns no business data",
         ["SsoController.Callback"] = "identity-provider redirect back to the API; the SSO service validates the state and code",
         ["SsoController.Exchange"] = "trades a one-time SSO code for a session; the code is the credential",

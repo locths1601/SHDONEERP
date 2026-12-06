@@ -94,3 +94,19 @@ public sealed class EOfficeFileContent
     public string ContentType { get; init; } = "application/octet-stream";
     public string FileName { get; init; } = "file";
 }
+
+public sealed class IssueEOfficeMediaTokensRequest
+{
+    public List<Guid> AttachmentIds { get; set; } = new();
+}
+
+/// <summary>Mã xem một tệp, kèm trạng thái bản xem để giao diện chọn cách hiển thị.</summary>
+public sealed class EOfficeMediaTokenDto
+{
+    public Guid AttachmentId { get; init; }
+    public string Token { get; init; } = string.Empty;
+    public DateTime ExpiresAtUtc { get; init; }
+    public string PreviewStatus { get; init; } = string.Empty;
+    public bool HasPreview { get; init; }
+    public bool HasPoster { get; init; }
+}

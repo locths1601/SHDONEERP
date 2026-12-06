@@ -20,10 +20,17 @@ public class EOfficeFileService : IEOfficeFileService, IEOfficeAttachmentLinker
     private readonly IEOfficeUploadChunkStore _chunks;
     private readonly IEOfficeFileReader _reader;
     private readonly IReadOnlyDictionary<string, IEOfficeAttachmentOwner> _owners;
+    private readonly IEOfficeMediaTokens _mediaTokens;
+
+    /// <summary>Đủ dài cho một lần xem video; mỗi yêu cầu vẫn kiểm lại quyền.</summary>
+    public static readonly TimeSpan MediaTokenLifetime = TimeSpan.FromHours(4);
+    public const int MaxMediaTokensPerRequest = 100;
 
     public EOfficeFileService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissionResolver,
-        IDocumentStorageService storage, IEOfficeUploadChunkStore chunks, IEOfficeFileReader reader, IEnumerable<IEOfficeAttachmentOwner> owners)
+        IDocumentStorageService storage, IEOfficeUploadChunkStore chunks, IEOfficeFileReader reader, IEnumerable<IEOfficeAttachmentOwner> owners,
+        IEOfficeMediaTokens mediaTokens)
     {
+        _mediaTokens = mediaTokens;
         _context = context;
         _currentUser = currentUser;
         _permissionResolver = permissionResolver;
@@ -151,9 +158,47 @@ public class EOfficeFileService : IEOfficeFileService, IEOfficeAttachmentLinker
     public async Task<Result<EOfficeFileContent>> OpenAsync(string ownerType, Guid attachmentId, EOfficeFileVariant variant, CancellationToken ct = default)
     {
         var userId = _currentUser.UserId;
+        return userId.HasValue ? await OpenForUserAsync(userId.Value, ownerType, attachmentId, variant, ct) : NotFound<EOfficeFileContent>();
+    }
+
+    public async Task<IReadOnlyList<EOfficeMediaTokenDto>> IssueMediaTokensAsync(string ownerType, IReadOnlyList<Guid> attachmentIds, CancellationToken ct = default)
+    {
+        var userId = _currentUser.UserId;
+        if (!userId.HasValue) return Array.Empty<EOfficeMediaTokenDto>();
+
+        var result = new List<EOfficeMediaTokenDto>();
+        var expires = DateTime.UtcNow.Add(MediaTokenLifetime);
+        foreach (var id in attachmentIds.Distinct().Take(MaxMediaTokensPerRequest))
+        {
+            var attachment = await _reader.GetAttachmentAsync(id, ct);
+            if (attachment == null || attachment.OwnerType != ownerType || !await CanViewAsync(attachment, userId.Value, ct)) continue;
+            result.Add(new EOfficeMediaTokenDto
+            {
+                AttachmentId = id,
+                Token = _mediaTokens.Issue(new EOfficeMediaGrant(userId.Value, ownerType, id), MediaTokenLifetime),
+                ExpiresAtUtc = expires,
+                PreviewStatus = attachment.PreviewStatus,
+                HasPreview = attachment.HasPreview,
+                HasPoster = attachment.HasPoster
+            });
+        }
+        return result;
+    }
+
+    public async Task<Result<EOfficeFileContent>> OpenWithMediaTokenAsync(string token, EOfficeFileVariant variant, CancellationToken ct = default)
+    {
+        var grant = string.IsNullOrWhiteSpace(token) ? null : _mediaTokens.Read(token);
+        return grant == null
+            ? NotFound<EOfficeFileContent>()
+            : await OpenForUserAsync(grant.UserId, grant.OwnerType, grant.AttachmentId, variant, ct);
+    }
+
+    private async Task<Result<EOfficeFileContent>> OpenForUserAsync(Guid userId, string ownerType, Guid attachmentId, EOfficeFileVariant variant,
+        CancellationToken ct)
+    {
         var attachment = await _reader.GetAttachmentAsync(attachmentId, ct);
         // Không phân biệt "không có" và "không được xem": người ngoài không dò được mã tệp.
-        if (!userId.HasValue || attachment == null || attachment.OwnerType != ownerType || !await CanViewAsync(attachment, userId.Value, ct))
+        if (attachment == null || attachment.OwnerType != ownerType || !await CanViewAsync(attachment, userId, ct))
             return NotFound<EOfficeFileContent>();
 
         var (documentId, contentType, fileName) = variant switch

@@ -36,6 +36,21 @@ public interface IEOfficeUploadChunkStore
     Task DeleteAsync(Guid uploadId, CancellationToken ct = default);
 }
 
+/// <summary>Quyền xem một tệp đã cấp cho một người, mang trong mã xem tệp.</summary>
+public sealed record EOfficeMediaGrant(Guid UserId, string OwnerType, Guid AttachmentId);
+
+/// <summary>
+/// Mã xem tệp ngắn hạn (hạ tầng: ASP.NET Data Protection có hạn dùng). Thẻ &lt;img&gt;/&lt;video&gt;/&lt;iframe&gt; không gửi được
+/// header Authorization, nên URL tệp mang mã này thay cho token đăng nhập — không đưa JWT vào URL.
+/// </summary>
+public interface IEOfficeMediaTokens
+{
+    string Issue(EOfficeMediaGrant grant, TimeSpan lifetime);
+
+    /// <summary><c>null</c> khi mã sai, bị sửa hoặc hết hạn.</summary>
+    EOfficeMediaGrant? Read(string token);
+}
+
 /// <summary>Đọc phiên tải và tệp đính kèm qua SP (rule 15).</summary>
 public interface IEOfficeFileReader
 {
@@ -60,6 +75,12 @@ public interface IEOfficeFileService
 
     /// <summary>Mở một bản của tệp: tệp chưa gắn chủ chỉ người tải mở được; đã gắn thì theo quyền xem chủ.</summary>
     Task<Result<EOfficeFileContent>> OpenAsync(string ownerType, Guid attachmentId, EOfficeFileVariant variant, CancellationToken ct = default);
+
+    /// <summary>Cấp mã xem cho các tệp người gọi đang được xem; tệp không được xem bị bỏ qua (không báo lỗi riêng).</summary>
+    Task<IReadOnlyList<EOfficeMediaTokenDto>> IssueMediaTokensAsync(string ownerType, IReadOnlyList<Guid> attachmentIds, CancellationToken ct = default);
+
+    /// <summary>Mở tệp bằng mã xem: mã hợp lệ VÀ người được cấp vẫn đang được xem tệp (kiểm lại mỗi lần).</summary>
+    Task<Result<EOfficeFileContent>> OpenWithMediaTokenAsync(string token, EOfficeFileVariant variant, CancellationToken ct = default);
 }
 
 /// <summary>

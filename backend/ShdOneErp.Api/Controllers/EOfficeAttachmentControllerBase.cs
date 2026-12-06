@@ -33,13 +33,20 @@ public abstract class EOfficeAttachmentControllerBase : ApiControllerBase
     protected async Task<IActionResult> CancelUploadCore(string ownerType, Guid uploadId, CancellationToken ct)
         => FromResult(await Files.CancelUploadAsync(ownerType, uploadId, ct));
 
+    /// <summary>Cấp mã xem cho các tệp người gọi đang được xem (dùng trong URL của thẻ ảnh / video / khung PDF).</summary>
+    protected async Task<IActionResult> MediaTokensCore(string ownerType, IssueEOfficeMediaTokensRequest request, CancellationToken ct)
+        => ApiOk(await Files.IssueMediaTokensAsync(ownerType, request.AttachmentIds ?? new List<Guid>(), ct));
+
     /// <summary>
     /// Trả tệp theo HTTP Range (video tua được, PDF mở dần). Mặc định xem trực tiếp (inline); <paramref name="download"/> thì tải về.
     /// Không có hoặc không được xem đều là 404, để người ngoài không dò được mã tệp.
     /// </summary>
     protected async Task<IActionResult> ContentCore(string ownerType, Guid attachmentId, EOfficeFileVariant variant, bool download, CancellationToken ct)
+        => FileResultCore(await Files.OpenAsync(ownerType, attachmentId, variant, ct), download);
+
+    /// <summary>Kết quả mở tệp → phản hồi HTTP (404 / lỗi chuẩn, hoặc tệp theo Range).</summary>
+    protected IActionResult FileResultCore(ShdOneErp.Application.Common.Models.Result<EOfficeFileContent> result, bool download)
     {
-        var result = await Files.OpenAsync(ownerType, attachmentId, variant, ct);
         if (!result.Success)
             return result.ErrorCode == "NOT_FOUND"
                 ? ApiError("NOT_FOUND", result.Message ?? "Không tìm thấy tệp.", StatusCodes.Status404NotFound)

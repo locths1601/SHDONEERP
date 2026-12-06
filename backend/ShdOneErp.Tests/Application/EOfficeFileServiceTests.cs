@@ -28,6 +28,7 @@ public sealed class EOfficeFileServiceTests : IDisposable
     private readonly Mock<IPermissionResolver> _permissions = new();
     private readonly InMemoryDocumentStorage _storage = new();
     private readonly FakeOwner _owner = new();
+    private readonly DataProtectionEOfficeMediaTokens _tokens = new(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
     private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), "eoffice-chunks-" + Guid.NewGuid().ToString("N"));
     private readonly LocalEOfficeUploadChunkStore _chunks;
     private readonly Guid _uploader = Guid.NewGuid();
@@ -66,7 +67,7 @@ public sealed class EOfficeFileServiceTests : IDisposable
     }
 
     private EOfficeFileService Service(ShdOneErpDbContext c)
-        => new(c, _currentUser.Object, _permissions.Object, _storage, _chunks, new ContextReader(c), new IEOfficeAttachmentOwner[] { _owner });
+        => new(c, _currentUser.Object, _permissions.Object, _storage, _chunks, new ContextReader(c), new IEOfficeAttachmentOwner[] { _owner }, _tokens);
 
     private static MemoryStream Bytes(int length, byte fill = 7) => new(Enumerable.Repeat(fill, length).ToArray());
 
@@ -288,6 +289,46 @@ public sealed class EOfficeFileServiceTests : IDisposable
 
         _actingUser = _viewer;
         (await svc.SyncAsync(Owner, Guid.NewGuid(), _le, new[] { b.Id })).ErrorCode.Should().Be("INVALID_ATTACHMENTS", "không phải người tải");
+    }
+
+    [Fact]
+    public async Task MediaToken_IsBoundToItsUserAndFile_AndRechecksTheViewRight()
+    {
+        await using var c = CreateContext();
+        var svc = Service(c);
+        var a = await UploadAsync(svc, "a.pdf", 50);
+        var b = await UploadAsync(svc, "b.pdf", 50);
+        var ownerId = Guid.NewGuid();
+        await svc.SyncAsync(Owner, ownerId, _le, new[] { a.Id });
+        await c.SaveChangesAsync();
+
+        _actingUser = _viewer;
+        (await svc.IssueMediaTokensAsync(Owner, new[] { a.Id, b.Id })).Should().BeEmpty("chưa được xem bài, và tệp b chưa gắn nên chỉ người tải xem");
+        _owner.Viewers.Add((_viewer, ownerId));
+        var tokens = await svc.IssueMediaTokensAsync(Owner, new[] { a.Id, b.Id, a.Id });
+        tokens.Should().ContainSingle().Which.AttachmentId.Should().Be(a.Id);
+        (await svc.IssueMediaTokensAsync("OtherOwner", new[] { a.Id })).Should().BeEmpty();
+
+        _actingUser = Guid.NewGuid(); // URL mở ở đâu cũng là quyền của người được cấp, không phải người đang đăng nhập
+        var opened = await svc.OpenWithMediaTokenAsync(tokens[0].Token, EOfficeFileVariant.Original);
+        opened.Success.Should().BeTrue();
+        opened.Data!.ContentType.Should().Be("application/pdf");
+
+        _owner.Viewers.Clear(); // bị gỡ quyền xem sau khi đã nhận mã
+        (await svc.OpenWithMediaTokenAsync(tokens[0].Token, EOfficeFileVariant.Original)).ErrorCode.Should().Be("NOT_FOUND");
+
+        (await svc.OpenWithMediaTokenAsync(tokens[0].Token[..^2] + "xx", EOfficeFileVariant.Original)).ErrorCode.Should().Be("NOT_FOUND");
+        (await svc.OpenWithMediaTokenAsync("khong-phai-ma", EOfficeFileVariant.Original)).ErrorCode.Should().Be("NOT_FOUND");
+        (await svc.OpenWithMediaTokenAsync("", EOfficeFileVariant.Original)).ErrorCode.Should().Be("NOT_FOUND");
+    }
+
+    [Fact]
+    public void MediaToken_Expires()
+    {
+        var token = _tokens.Issue(new EOfficeMediaGrant(_viewer, Owner, Guid.NewGuid()), TimeSpan.FromMilliseconds(-1));
+        _tokens.Read(token).Should().BeNull();
+        var valid = _tokens.Issue(new EOfficeMediaGrant(_viewer, Owner, Guid.NewGuid()), TimeSpan.FromMinutes(1));
+        _tokens.Read(valid)!.UserId.Should().Be(_viewer);
     }
 
     // ---------------------------------------------------------------- bản giả

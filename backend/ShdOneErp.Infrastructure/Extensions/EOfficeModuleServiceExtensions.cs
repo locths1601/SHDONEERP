@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ShdOneErp.Application.Modules.EOffice.Files;
@@ -49,6 +50,8 @@ internal sealed class EOfficeFileRegistration : IEOfficeAreaRegistration
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddDataProtection();
+        services.AddSingleton<IEOfficeMediaTokens, DataProtectionEOfficeMediaTokens>();
         services.AddSingleton<IEOfficeUploadChunkStore, LocalEOfficeUploadChunkStore>();
         services.AddScoped<IEOfficeFileReader, EOfficeFileReader>();
         services.AddScoped<EOfficeFileService>();
