@@ -148,9 +148,11 @@ export function RosterSummaryRow({ view, mode, columns, summary, state, stale, o
         className={cn(CELL, ROSTER_GRID_LINE, ROSTER_EMPLOYEE_STICKY_LEFT, 'z-30 px-1.5 text-left font-normal')}
         style={style}
         title={
-          count != null
-            ? `Dòng tổng tính trên toàn bộ ${formatNumberVi(count)} nhân viên khớp bộ lọc (không chỉ trang đang xem)`
-            : 'Dòng tổng tính trên toàn bộ nhân viên khớp bộ lọc'
+          count != null && summary?.tooLarge
+            ? `Bộ lọc đang có ${formatNumberVi(count)} nhân viên, quá ${formatNumberVi(summary.maxEmployees)} — dòng tổng chỉ tính khi lọc hẹp hơn`
+            : count != null
+              ? `Dòng tổng tính trên toàn bộ ${formatNumberVi(count)} nhân viên khớp bộ lọc (không chỉ trang đang xem)`
+              : 'Dòng tổng tính trên toàn bộ nhân viên khớp bộ lọc'
         }
       >
         <span className="flex min-w-0 items-center gap-1">

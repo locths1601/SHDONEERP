@@ -251,8 +251,9 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     expect(c).toHaveTextContent('1 công');
     expect(markersIn(c)).toHaveLength(0);
     expect(c).not.toHaveTextContent('Phép');
-    // Bảng phân ca không cần đơn → không gọi API đơn.
-    expect(getRosterRequests).not.toHaveBeenCalled();
+    // Ô của "Bảng phân ca" không vẽ đơn, nhưng đơn vẫn được tải (ngăn chi tiết ngày liệt kê đơn và cho duyệt).
+    await waitFor(() => expect(getRosterRequests).toHaveBeenCalled());
+    expect(markersIn(c)).toHaveLength(0);
     // Bấm ô vẫn mở chi tiết ngày + "Đổi ca ngày này" như hôm nay; đóng ngăn thì nút đổi ca hàng loạt ở header vẫn còn.
     fireEvent.click(c);
     expect(await screen.findByTestId('ta-day-detail')).toBeInTheDocument();
@@ -359,7 +360,9 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     // Đơn chưa về: giờ chưa trừ phép → lưới đánh dấu đang tải (mờ + aria-busy).
     await waitFor(() => expect(getRosterRequests).toHaveBeenCalledTimes(1));
     expect(table).toHaveAttribute('aria-busy', 'true');
-    expect(table.className).toMatch(/opacity-60/);
+    // Chỉ thân lưới mờ (không cả bảng — dòng tổng trong thead tự mờ theo dữ liệu của nó, không mờ chồng).
+    expect(screen.getByTestId('ta-roster-body').className).toMatch(/opacity-60/);
+    expect(table.className).not.toMatch(/opacity-/);
     resolveFirst(requests());
     await waitFor(() => expect(screen.getByTestId('ta-roster-table')).not.toHaveAttribute('aria-busy'));
     expect(cell('e1', '2026-12-01')).toHaveTextContent('4h');
@@ -378,6 +381,34 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     wrap('/ta/schedule?mode=shifts');
     const table = await screen.findByTestId('ta-roster-table');
     await waitFor(() => expect(table).not.toHaveAttribute('aria-busy'));
+    // Đơn đang tải (được gọi ở mọi chế độ) nhưng lưới "Bảng phân ca" không mờ, không có vạch tải.
+    await waitFor(() => expect(getRosterRequests).toHaveBeenCalled());
+    expect(table).not.toHaveAttribute('aria-busy');
+    expect(screen.getByTestId('ta-roster-body').className).not.toMatch(/opacity-60/);
+  });
+
+  it('refresh_reloads_roster_requests_and_summary_and_spins_while_any_loads', async () => {
+    const getRoster = vi.mocked(taScheduleService.getRoster);
+    const getRosterSummary = vi.mocked(taScheduleService.getRosterSummary);
+    wrap('/ta/schedule');
+    await screen.findByTestId('ta-roster-table');
+    await waitFor(() => expect(getRosterRequests).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(getRosterSummary).toHaveBeenCalledTimes(1));
+    const icon = screen.getByTestId('ta-roster-refresh-icon');
+    await waitFor(() => expect(icon.getAttribute('class')).not.toMatch(/animate-spin/));
+    const before = getRoster.mock.calls.length;
+
+    // Bảng về ngay, đơn còn treo → icon vẫn quay tới khi đơn về.
+    let resolveRequests: (v: TaRosterRequest[]) => void = () => {};
+    getRosterRequests.mockImplementationOnce(() => new Promise((res) => (resolveRequests = res)));
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới bảng phân ca' }));
+
+    await waitFor(() => expect(getRoster.mock.calls.length).toBeGreaterThan(before));
+    await waitFor(() => expect(getRosterRequests).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getRosterSummary).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId('ta-roster-refresh-icon').getAttribute('class')).toMatch(/animate-spin/);
+    resolveRequests(requests());
+    await waitFor(() => expect(screen.getByTestId('ta-roster-refresh-icon').getAttribute('class')).not.toMatch(/animate-spin/));
   });
 
   it('requests_error_keeps_grid_and_offers_retry', async () => {
@@ -398,11 +429,30 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     await screen.findByTestId('ta-roster-table');
     const toolbar = screen.getByRole('toolbar', { name: 'Điều khiển bảng phân ca' });
     expect(toolbar.className).not.toMatch(/flex-wrap/);
-    const scrollArea = toolbar.firstElementChild as HTMLElement;
+    const scrollArea = within(toolbar).getByTestId('ta-roster-toolbar-scroll');
     expect(scrollArea.className).toMatch(/overflow-x-auto/);
     // Chế độ đứng đầu vùng cuộn: nút chọn (màn rộng) và ô chọn (màn hẹp) đều nằm trong đó.
     expect(scrollArea.contains(modeGroup())).toBe(true);
     const select = within(scrollArea).getByRole('button', { name: 'Chế độ bảng phân ca' });
     expect(scrollArea.firstElementChild?.contains(modeGroup()) || scrollArea.firstElementChild?.contains(select)).toBe(true);
+    // Ô chọn chế độ (dưới 2xl) hẹp, nhãn ngắn.
+    expect(select.closest('.w-28')).not.toBeNull();
+    expect(select).toHaveTextContent('Tổng hợp');
+    expect(select).not.toHaveTextContent('Lịch tổng hợp');
+  });
+
+  it('search_input_precedes_legal_entity_and_org_unit_selects', async () => {
+    wrap('/ta/schedule');
+    await screen.findByTestId('ta-roster-table');
+    const scrollArea = screen.getByTestId('ta-roster-toolbar-scroll');
+    const search = within(scrollArea).getByRole('textbox', { name: 'Tìm theo mã hoặc tên nhân viên' });
+    const legalEntity = within(scrollArea).getByRole('button', { name: 'Lọc theo pháp nhân' });
+    const orgUnit = scrollArea.querySelector('#ta-roster-org-unit') ?? within(scrollArea).getByLabelText('Lọc theo đơn vị');
+    // Khi thanh hẹp, phần bị cuộn khuất là pháp nhân / đơn vị (giá trị còn ở chip), không phải ô tìm.
+    expect(search.compareDocumentPosition(legalEntity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.compareDocumentPosition(orgUnit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Kỳ xem đứng trước ô tìm.
+    const period = within(scrollArea).getByTestId('ta-roster-period');
+    expect(period.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

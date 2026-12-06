@@ -214,6 +214,10 @@ describe('Bảng phân ca — dòng tổng và cột tổng theo chế độ', (
     await waitFor(() => expect(summaryRow()).toHaveTextContent('Lọc hẹp hơn để xem tổng'));
     expect(screen.queryAllByTestId(/^ta-roster-summary-\d/)).toHaveLength(0);
     expect(screen.getAllByText('Lọc hẹp hơn để xem tổng')).toHaveLength(1);
+    // Tooltip của nhãn "Tổng" nói đúng trạng thái quá lớn, không nói "đã tính trên toàn bộ".
+    const label = within(summaryRow()).getByRole('rowheader');
+    expect(label.getAttribute('title')).toContain('quá');
+    expect(label.getAttribute('title')).not.toContain('tính trên toàn bộ');
   });
 
   it('collapse_toggle_is_remembered', async () => {

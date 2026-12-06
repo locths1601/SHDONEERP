@@ -81,7 +81,16 @@ export function RosterDayDrawer({
 
   const ordered = useMemo(() => rosterModeRequests(requests, 'overview'), [requests]);
   // Sau khi tải lại (vd. xung đột phiên bản), lần bấm tiếp theo phải dùng dòng MỚI của đơn (phiên bản dòng mới).
-  const live = dialog ? requests.find((r) => sameRequest(r, dialog.request)) ?? dialog.request : null;
+  const liveRow = dialog ? requests.find((r) => sameRequest(r, dialog.request)) ?? null : null;
+  const live = liveRow ?? dialog?.request ?? null;
+  // Dòng mới không còn duyệt được (người khác vừa xử lý, hết quyền) hoặc đã rời ngày này → khoá nút xác nhận, nói rõ lý do.
+  const blockedReason = !dialog
+    ? undefined
+    : !liveRow
+      ? 'Đơn không còn trong ngày này (đã được xử lý hoặc đổi ngày). Đóng hộp thoại để xem dữ liệu mới.'
+      : !liveRow.canDecide || !liveRow.decideRoute
+        ? 'Bạn không còn duyệt được đơn này (đơn đã được xử lý hoặc không còn chờ bạn duyệt). Đóng hộp thoại để xem trạng thái mới.'
+        : undefined;
 
   const ask = (kind: DecisionKind, request: TaRosterRequest) => {
     decider.reset();
@@ -172,6 +181,7 @@ export function RosterDayDrawer({
         onClose={() => setDialog(null)}
         isPending={decider.isPending}
         error={decider.error}
+        blockedReason={blockedReason}
         summary={
           live && (
             <>
@@ -183,9 +193,9 @@ export function RosterDayDrawer({
           )
         }
         onConfirm={async (text) => {
-          if (!dialog || !live) return;
+          if (!dialog || !liveRow || blockedReason) return;
           try {
-            await decider.decide(live, dialog.kind === 'approve', text || null);
+            await decider.decide(liveRow, dialog.kind === 'approve', text || null);
             setDialog(null);
           } catch {
             // Lỗi hiện trong hộp thoại (403, 409, đơn không còn chờ duyệt, kỳ khoá…); bảng và đơn đã được tải lại.

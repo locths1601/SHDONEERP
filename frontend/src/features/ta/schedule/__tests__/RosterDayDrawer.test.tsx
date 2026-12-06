@@ -346,6 +346,60 @@ describe('Bảng phân ca — ngăn chi tiết ngày', () => {
     expect(await within(screen.getByRole('dialog', { name: 'Duyệt đơn' })).findByText(/Đơn không còn ở trạng thái chờ duyệt/)).toBeInTheDocument();
   });
 
+  it('confirm_blocked_when_refreshed_row_can_no_longer_be_decided', async () => {
+    const approve = vi
+      .spyOn(taLeaveRequestService, 'approve')
+      .mockRejectedValueOnce(apiError(409, 'CONCURRENCY_CONFLICT', 'Đơn vừa được người khác xử lý.'));
+    wrap();
+    await openDay('e1', '2026-12-01');
+    // Người khác vừa duyệt: lần tải lại trả dòng đã duyệt, không còn duyệt được.
+    getRosterRequests.mockResolvedValue(requests({ status: 'Approved', canDecide: false, decideRoute: null }));
+
+    fireEvent.click(within(card('Leave', 'l1')).getByRole('button', { name: 'Duyệt' }));
+    const dialog = await actionDialog('Duyệt đơn');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Duyệt' }));
+
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(await within(dialog).findByTestId('ta-request-action-blocked')).toHaveTextContent('không còn duyệt được');
+    const confirm = within(dialog).getByRole('button', { name: 'Duyệt' });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(approve).toHaveBeenCalledTimes(1);
+    // Đóng được để xem trạng thái mới.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Duyệt đơn' })).toBeNull());
+    expect(card('Leave', 'l1')).toHaveTextContent('Đã duyệt');
+  });
+
+  it('confirm_blocked_when_refreshed_list_no_longer_has_the_request', async () => {
+    const approve = vi
+      .spyOn(taLeaveRequestService, 'approve')
+      .mockRejectedValueOnce(apiError(409, 'CONCURRENCY_CONFLICT', 'Đơn vừa được người khác xử lý.'));
+    wrap();
+    await openDay('e1', '2026-12-01');
+    // Đơn bị đổi sang ngày khác: không còn trong danh sách của ngày này.
+    getRosterRequests.mockResolvedValue(requests().filter((r) => r.requestId !== 'l1'));
+
+    fireEvent.click(within(card('Leave', 'l1')).getByRole('button', { name: 'Duyệt' }));
+    const dialog = await actionDialog('Duyệt đơn');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Duyệt' }));
+
+    expect(await within(dialog).findByTestId('ta-request-action-blocked')).toHaveTextContent('không còn trong ngày này');
+    expect(within(dialog).getByRole('button', { name: 'Duyệt' })).toBeDisabled();
+    expect(approve).toHaveBeenCalledTimes(1);
+  });
+
+  it('shifts_mode_drawer_lists_requests_and_decide_buttons', async () => {
+    wrap('/ta/schedule?mode=shifts');
+    // Ô "Bảng phân ca" không có dấu hiệu đơn → không đợi dấu hiệu.
+    const drawer = await openDay('e1', '2026-12-01', false);
+    const leave = await within(drawer).findByTestId('ta-roster-request-Leave-l1');
+    expect(leave).toHaveTextContent('Chờ duyệt');
+    expect(within(leave).getByRole('button', { name: 'Duyệt' })).toBeInTheDocument();
+    expect(within(leave).getByRole('button', { name: 'Từ chối' })).toBeInTheDocument();
+    expect(screen.getByTestId('ta-roster-cell-e1-2026-12-01').querySelector('[data-roster-marker]')).toBeNull();
+  });
+
   it('masked_leave_shows_Nghỉ_phép_only', async () => {
     wrap();
     await openDay('e1', '2026-12-02');

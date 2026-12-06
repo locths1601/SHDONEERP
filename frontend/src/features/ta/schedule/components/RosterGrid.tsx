@@ -633,7 +633,7 @@ export function RosterGrid({
     // `isolate`: z-index của ô dính (tiêu đề / cột nhân viên) chỉ có nghĩa trong lưới, không đè lên header ứng dụng khi cuộn trang.
     <div className="relative isolate min-h-0 min-w-0 flex-1 overflow-auto" data-testid="ta-roster-scroll">
       <table
-        className={cn('w-full table-fixed border-separate border-spacing-0 text-xs transition-opacity', TABLE_MIN_WIDTH[view], stale && 'opacity-60')}
+        className={cn('w-full table-fixed border-separate border-spacing-0 text-xs', TABLE_MIN_WIDTH[view])}
         style={{ '--roster-days': columns.length } as React.CSSProperties}
         aria-label={ariaLabel}
         aria-busy={loading || stale || undefined}
@@ -659,7 +659,9 @@ export function RosterGrid({
             <SkeletonRows view={view} columns={columns} />
           </tbody>
         ) : (
-          <tbody onClick={handleBodyClick}>
+          // Chỉ làm mờ thân lưới: dòng tổng (trong `<thead>`) tự mờ theo dữ liệu của nó — không mờ chồng hai lớp.
+          <tbody onClick={handleBodyClick} className={cn('transition-opacity', stale && 'opacity-60')} data-testid="ta-roster-body">
+
             {rows.map((row, rowIndex) => (
               <RosterRowView
                 key={row.employeeId}

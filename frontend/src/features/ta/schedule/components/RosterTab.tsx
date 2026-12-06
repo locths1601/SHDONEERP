@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarCheck, CalendarRange, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import {
   Button,
@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { orgUnitService } from '@/services/orgUnitService';
 import type { OrgUnitTreeItem } from '@/types/organization';
 import { ALL_SCOPES, dateOnly, toIsoDate, isTaForbidden, readServerSort, serverSortPatch, type ServerSortMap } from '../../shared';
+import { invalidateRosterOverlay } from '../hooks/useRosterDecide';
 import { useTaRoster, useTaRosterRequests, useTaRosterSummary } from '../hooks/useTaSchedule';
 import type { TaRosterDay, TaRosterQuery, TaRosterRequest, TaRosterRequestsQuery, TaRosterRow, TaRosterSummaryQuery } from '../types';
 import {
@@ -63,9 +64,8 @@ const ORG_UNIT_SELECT_ID = 'ta-roster-org-unit';
 
 const PERIOD_NOUN: Record<RosterView, string> = { week: 'Tuần', '2weeks': 'Kỳ 2 tuần', month: 'Tháng' };
 
-/** Chế độ xem: nút chọn (nhãn ngắn) khi đủ chỗ, ô chọn (nhãn đầy đủ) khi hẹp — cùng một giá trị. */
+/** Chế độ xem: nút chọn khi đủ chỗ, ô chọn hẹp khi thiếu chỗ — cùng nhãn ngắn (nhãn đầy đủ ở tooltip). */
 const MODE_CHOICES = ROSTER_MODE_OPTIONS.map(({ value, shortLabel }) => ({ value, label: shortLabel }));
-const MODE_SELECT_OPTIONS = ROSTER_MODE_OPTIONS.map(({ value, label }) => ({ value, label }));
 const MODE_LABEL = 'Chế độ bảng phân ca';
 const NO_REQUESTS_BY_KEY = new Map<string, TaRosterRequest[]>();
 const NO_REQUESTS: readonly TaRosterRequest[] = [];
@@ -102,6 +102,40 @@ const storeMode = (mode: RosterMode) => {
 const GRID_CARD =
   'flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs min-h-[240px] dark:border-slate-800 dark:bg-slate-900';
 const STATE_CARD = 'overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900';
+
+/**
+ * Vùng cuộn ngang của toolbar còn nội dung khuất bên phải? (để vẽ dải mờ ở mép). Đo lại khi vùng / phần tử con đổi cỡ,
+ * khi thêm bớt phần tử con (chip lọc) và khi cuộn (`update` gắn vào `onScroll`).
+ */
+function useHorizontalOverflow() {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [overflowRight, setOverflowRight] = useState(false);
+  const update = useCallback(() => {
+    if (el) setOverflowRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, [el]);
+  useEffect(() => {
+    if (!el) return;
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const resize = new ResizeObserver(update);
+    const observeAll = () => {
+      resize.disconnect();
+      resize.observe(el);
+      Array.from(el.children).forEach((child) => resize.observe(child));
+    };
+    observeAll();
+    const mutation = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => {
+      observeAll();
+      update();
+    });
+    mutation?.observe(el, { childList: true });
+    return () => {
+      resize.disconnect();
+      mutation?.disconnect();
+    };
+  }, [el, update]);
+  return { ref: setEl, update, overflowRight };
+}
 
 const findOrgUnit = (nodes: readonly OrgUnitTreeItem[], id: string): OrgUnitTreeItem | null => {
   const key = id.toLowerCase();
@@ -174,6 +208,7 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
   const {
     data: summary,
     isError: summaryFailed,
+    isFetching: summaryFetching,
     error: summaryError,
     isPlaceholderData: summaryPlaceholder,
     refetch: refetchSummary,
@@ -193,28 +228,30 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
   const gridView = isPlaceholderData ? settledView.current : view;
 
   // ---------------------------------------------------------------- Đơn của các nhân viên trên trang (roster tổng hợp)
-  // Chỉ gọi khi trang đã ổn định (không gửi id trang cũ với kỳ mới) và chế độ cần đơn — "Bảng phân ca" không cần.
+  // Chỉ gọi khi trang đã ổn định (không gửi id trang cũ với kỳ mới). Gọi ở MỌI chế độ: ô của "Bảng phân ca" không vẽ đơn,
+  // nhưng ngăn chi tiết ngày vẫn liệt kê đơn của ngày và cho Duyệt / Từ chối.
   const requestsQuery = useMemo<TaRosterRequestsQuery>(
     () => ({ employeeIds: rows.map((r) => r.employeeId), fromDate: range.from, toDate: range.to }),
     [rows, range.from, range.to]
   );
-  const usesRequests = mode !== 'shifts';
+  const gridUsesRequests = mode !== 'shifts';
   const {
     data: requestList,
     isError: requestsFailed,
+    isFetching: requestsFetching,
     isPlaceholderData: requestsPlaceholder,
     refetch: refetchRequests,
-  } = useTaRosterRequests(requestsQuery, usesRequests && !isPlaceholderData);
+  } = useTaRosterRequests(requestsQuery, !isPlaceholderData);
+  /** Đơn của trang chưa về (lần đầu) hoặc còn là danh sách của kỳ / trang trước. Làm mới nền cùng khoá thì dữ liệu vẫn đúng. */
+  const requestsPending = rows.length > 0 && !requestsFailed && (requestsPlaceholder || requestList === undefined);
   /**
-   * Đơn của trang chưa về (lần đầu) hoặc còn là danh sách của kỳ / trang trước: ô (nhất là "Giờ làm việc") đang tính sai
-   * → lưới mờ + vạch tải + aria-busy như khi bảng đang tải. Làm mới nền cùng khoá thì dữ liệu vẫn đúng, không đánh dấu.
+   * Ô vẽ đơn (mọi chế độ trừ "Bảng phân ca") đang tính trên đơn chưa về / cũ (nhất là "Giờ làm việc") → lưới mờ + vạch tải
+   * + aria-busy như khi bảng đang tải. "Bảng phân ca" không bao giờ chờ đơn.
    */
-  const requestsStale = usesRequests && rows.length > 0 && !requestsFailed && (requestsPlaceholder || requestList === undefined);
+  const requestsStale = gridUsesRequests && requestsPending;
   const gridStale = isPlaceholderData || requestsStale;
-  const requestsByKey = useMemo(
-    () => (mode === 'shifts' || !requestList ? NO_REQUESTS_BY_KEY : groupRosterRequests(requestList)),
-    [mode, requestList]
-  );
+  const requestsByKey = useMemo(() => (requestList ? groupRosterRequests(requestList) : NO_REQUESTS_BY_KEY), [requestList]);
+  const gridRequestsByKey = gridUsesRequests ? requestsByKey : NO_REQUESTS_BY_KEY;
   const requestsNotice =
     requestsFailed && mode !== 'shifts' ? (
       <span role="alert" className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-300">
@@ -310,7 +347,7 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
     () => (active ? requestsByKey.get(rosterRequestKey(active.employeeId, active.date)) ?? NO_REQUESTS : NO_REQUESTS),
     [active, requestsByKey]
   );
-  const activeRequestsState: RosterDayRequestsState = !usesRequests ? 'ready' : requestsFailed ? 'error' : requestsStale ? 'loading' : 'ready';
+  const activeRequestsState: RosterDayRequestsState = requestsFailed ? 'error' : requestsPending ? 'loading' : 'ready';
 
   const [cellInitial, setCellInitial] = useState<BulkOverrideInitial | null>(null);
   const openChangeShift = useCallback((row: TaRosterRow, day: TaRosterDay) => {
@@ -327,6 +364,12 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
     () => [{ value: ALL_SCOPES, label: 'Mọi pháp nhân' }, ...legalEntities.map((le) => ({ value: le.id, label: le.name }))],
     [legalEntities]
   );
+  // "Làm mới": bảng, đơn của trang và dòng tổng cùng lúc (ứng dụng tắt tải lại khi quay lại cửa sổ).
+  const queryClient = useQueryClient();
+  const refreshAll = () => void invalidateRosterOverlay(queryClient);
+  const refreshing = isFetching || requestsFetching || summaryFetching;
+  const toolbarScroll = useHorizontalOverflow();
+
   const gridLabel = `Bảng phân ca ${periodPhrase}`;
   const sortChange = (next: { field: string; direction: 'asc' | 'desc' }) => updateParams(serverSortPatch(next, ROSTER_SORT));
 
@@ -338,97 +381,113 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
         aria-label="Điều khiển bảng phân ca"
         className="flex h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 shadow-2xs short:h-10 dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 scrollbar-none">
-          {/* Chế độ xem đứng đầu: nút chọn từ 2xl, ô chọn dưới 2xl (một hàng toolbar — Rule 25 §5) */}
-          <div className="shrink-0" title={`Chế độ xem: ${ROSTER_MODE_OPTIONS.find((o) => o.value === mode)?.label ?? ''}`}>
-            <ChoiceButtons<RosterMode> ariaLabel={MODE_LABEL} size="sm" className="hidden 2xl:block" options={MODE_CHOICES} value={mode} onChange={changeMode} />
-            <div className="w-40 2xl:hidden">
-              <CustomSelect
-                options={MODE_SELECT_OPTIONS}
-                value={mode}
-                onChange={(next) => changeMode(resolveRosterMode(next, () => null))}
-                isClearable={false}
+        {/* `relative`: dải mờ báo "còn nội dung" neo ở mép phải vùng cuộn */}
+        <div className="relative flex min-w-0 flex-1">
+          <div
+            ref={toolbarScroll.ref}
+            onScroll={toolbarScroll.update}
+            className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 scrollbar-none"
+            data-testid="ta-roster-toolbar-scroll"
+          >
+            {/* Chế độ xem đứng đầu: nút chọn từ 2xl, ô chọn (nhãn ngắn) dưới 2xl (một hàng toolbar — Rule 25 §5) */}
+            <div className="shrink-0" title={`Chế độ xem: ${ROSTER_MODE_OPTIONS.find((o) => o.value === mode)?.label ?? ''}`}>
+              <ChoiceButtons<RosterMode> ariaLabel={MODE_LABEL} size="sm" className="hidden 2xl:block" options={MODE_CHOICES} value={mode} onChange={changeMode} />
+              <div className="w-28 2xl:hidden">
+                <CustomSelect
+                  options={MODE_CHOICES}
+                  value={mode}
+                  onChange={(next) => changeMode(resolveRosterMode(next, () => null))}
+                  isClearable={false}
+                  size="sm"
+                  ariaLabel={MODE_LABEL}
+                />
+              </div>
+            </div>
+            <ChoiceButtons<RosterView> ariaLabel="Kiểu xem bảng phân ca" size="sm" className="shrink-0" options={ROSTER_VIEW_OPTIONS} value={view} onChange={changeView} />
+            <div className="flex shrink-0 items-center gap-1">
+              <Button variant="outline" size="sm" className="w-8 px-0" aria-label={`${PERIOD_NOUN[view]} trước`} title={`${PERIOD_NOUN[view]} trước`} onClick={() => goPeriod(-1)}>
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <span
+                className="min-w-[8.5rem] whitespace-nowrap text-center text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100"
+                aria-live="polite"
+                data-testid="ta-roster-period"
+              >
+                {periodLabel}
+              </span>
+              <Button variant="outline" size="sm" className="w-8 px-0" aria-label={`${PERIOD_NOUN[view]} sau`} title={`${PERIOD_NOUN[view]} sau`} onClick={() => goPeriod(1)}>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
                 size="sm"
-                ariaLabel={MODE_LABEL}
+                className="px-2"
+                aria-label="Hôm nay"
+                title={containsToday ? 'Đang xem kỳ chứa hôm nay' : 'Về kỳ chứa hôm nay'}
+                disabled={containsToday}
+                onClick={() => updateParams({ from: null })}
+              >
+                <CalendarCheck className="h-3.5 w-3.5 lg:mr-1" />
+                <span className="hidden lg:inline">Hôm nay</span>
+              </Button>
+            </div>
+            {/* Tìm kiếm ngay sau kỳ xem: khi hẹp, phần bị cuộn khuất là pháp nhân / đơn vị (giá trị đang lọc vẫn hiện ở chip) */}
+            <div className="w-40 shrink-0 sm:w-44 xl:w-56">
+              <SearchInput
+                size="sm"
+                value={searchDraft}
+                onChange={setSearchDraft}
+                onClear={clearSearch}
+                placeholder="Tìm mã / tên nhân viên…"
+                aria-label="Tìm theo mã hoặc tên nhân viên"
               />
             </div>
+            <div className="w-36 shrink-0 xl:w-44">
+              <CustomSelect
+                options={legalEntityOptions}
+                value={legalEntityId ?? ALL_SCOPES}
+                onChange={(next) => updateParams({ le: next && next !== ALL_SCOPES ? next : null, ou: null, page: null })}
+                isClearable={false}
+                searchable={legalEntities.length > 8}
+                size="sm"
+                ariaLabel="Lọc theo pháp nhân"
+                title="Lọc theo pháp nhân"
+              />
+            </div>
+            {/* `relative`: nhãn sr-only (absolute) phải neo trong vùng cuộn ngang này, không kéo giãn trang */}
+            <div className="relative w-40 shrink-0 xl:w-52" title="Lọc theo đơn vị (gồm cả đơn vị con)">
+              <label htmlFor={ORG_UNIT_SELECT_ID} className="sr-only">
+                Lọc theo đơn vị
+              </label>
+              <OrgUnitTreeSelect
+                id={ORG_UNIT_SELECT_ID}
+                value={orgUnitId ?? null}
+                onChange={(nextId) => updateParams({ ou: nextId || null, page: null })}
+                legalEntityId={legalEntityId}
+                placeholder="Mọi đơn vị"
+                size="sm"
+                isClearable
+              />
+            </div>
+            {hasFilter && (
+              <InlineFilterChips onClearAll={clearFilters} className="min-w-[96px]">
+                {legalEntityName && <FilterChip label={`Pháp nhân: ${legalEntityName}`} onRemove={() => updateParams({ le: null, ou: null, page: null })} />}
+                {orgUnitId && <FilterChip label={`Đơn vị: ${orgUnitName ?? 'đã chọn'}`} onRemove={() => updateParams({ ou: null, page: null })} />}
+                {activeSearch && <FilterChip label={`Từ khoá: ${activeSearch}`} onRemove={clearSearch} />}
+              </InlineFilterChips>
+            )}
           </div>
-          <ChoiceButtons<RosterView> ariaLabel="Kiểu xem bảng phân ca" size="sm" className="shrink-0" options={ROSTER_VIEW_OPTIONS} value={view} onChange={changeView} />
-          <div className="flex shrink-0 items-center gap-1">
-            <Button variant="outline" size="sm" className="w-8 px-0" aria-label={`${PERIOD_NOUN[view]} trước`} title={`${PERIOD_NOUN[view]} trước`} onClick={() => goPeriod(-1)}>
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </Button>
-            <span
-              className="min-w-[8.5rem] whitespace-nowrap text-center text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100"
-              aria-live="polite"
-              data-testid="ta-roster-period"
-            >
-              {periodLabel}
-            </span>
-            <Button variant="outline" size="sm" className="w-8 px-0" aria-label={`${PERIOD_NOUN[view]} sau`} title={`${PERIOD_NOUN[view]} sau`} onClick={() => goPeriod(1)}>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="px-2"
-              aria-label="Hôm nay"
-              title={containsToday ? 'Đang xem kỳ chứa hôm nay' : 'Về kỳ chứa hôm nay'}
-              disabled={containsToday}
-              onClick={() => updateParams({ from: null })}
-            >
-              <CalendarCheck className="h-3.5 w-3.5 lg:mr-1" />
-              <span className="hidden lg:inline">Hôm nay</span>
-            </Button>
-          </div>
-          <div className="w-36 shrink-0 xl:w-44">
-            <CustomSelect
-              options={legalEntityOptions}
-              value={legalEntityId ?? ALL_SCOPES}
-              onChange={(next) => updateParams({ le: next && next !== ALL_SCOPES ? next : null, ou: null, page: null })}
-              isClearable={false}
-              searchable={legalEntities.length > 8}
-              size="sm"
-              ariaLabel="Lọc theo pháp nhân"
-              title="Lọc theo pháp nhân"
+          {toolbarScroll.overflowRight && (
+            <div
+              aria-hidden
+              data-testid="ta-roster-toolbar-fade"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent dark:from-slate-900"
             />
-          </div>
-          {/* `relative`: nhãn sr-only (absolute) phải neo trong vùng cuộn ngang này, không kéo giãn trang */}
-          <div className="relative w-40 shrink-0 xl:w-52" title="Lọc theo đơn vị (gồm cả đơn vị con)">
-            <label htmlFor={ORG_UNIT_SELECT_ID} className="sr-only">
-              Lọc theo đơn vị
-            </label>
-            <OrgUnitTreeSelect
-              id={ORG_UNIT_SELECT_ID}
-              value={orgUnitId ?? null}
-              onChange={(nextId) => updateParams({ ou: nextId || null, page: null })}
-              legalEntityId={legalEntityId}
-              placeholder="Mọi đơn vị"
-              size="sm"
-              isClearable
-            />
-          </div>
-          <div className="w-40 shrink-0 sm:w-44 xl:w-56">
-            <SearchInput
-              size="sm"
-              value={searchDraft}
-              onChange={setSearchDraft}
-              onClear={clearSearch}
-              placeholder="Tìm mã / tên nhân viên…"
-              aria-label="Tìm theo mã hoặc tên nhân viên"
-            />
-          </div>
-          {hasFilter && (
-            <InlineFilterChips onClearAll={clearFilters} className="min-w-[96px]">
-              {legalEntityName && <FilterChip label={`Pháp nhân: ${legalEntityName}`} onRemove={() => updateParams({ le: null, ou: null, page: null })} />}
-              {orgUnitId && <FilterChip label={`Đơn vị: ${orgUnitName ?? 'đã chọn'}`} onRemove={() => updateParams({ ou: null, page: null })} />}
-              {activeSearch && <FilterChip label={`Từ khoá: ${activeSearch}`} onRemove={clearSearch} />}
-            </InlineFilterChips>
           )}
         </div>
         <div className="flex shrink-0 items-center border-l border-slate-100 pl-2 dark:border-slate-800">
-          <Button variant="outline" size="sm" className="w-8 px-0" title="Làm mới bảng phân ca" aria-label="Làm mới bảng phân ca" onClick={() => refetch()}>
-            <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
+          <Button variant="outline" size="sm" className="w-8 px-0" title="Làm mới bảng phân ca" aria-label="Làm mới bảng phân ca" onClick={refreshAll}>
+            <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} data-testid="ta-roster-refresh-icon" />
           </Button>
         </div>
       </div>
@@ -477,7 +536,7 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
           <RosterGrid
             view={gridView}
             mode={mode}
-            requestsByKey={requestsByKey}
+            requestsByKey={gridRequestsByKey}
             columns={columns}
             rows={rows}
             today={today}
