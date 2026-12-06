@@ -78,4 +78,6 @@ re-issue a returned number.
 
 | 0179 | PO-3 (student dossier) | Visa Case: `Adm_VisaCases`, `Adm_VisaAttempts`, `sp_Admission_VisaCase_GetByApplicationId`, quyền `admission.visa.*` | 2026-12-06 | working tree, not committed; applied to `ShdOneErpDb` 2026-12-06 |
 
-Next free number on 2026-12-06: **0180**.
+| 0184 | Task report phase 1 | `fn_Task_ReportPeriod`, `sp_Task_Report_GetPeriod` (metrics fix), `sp_Task_Report_GetUserDetail`, index `IX_Task_Tasks_Assignee_Completed` | 2026-12-06 | merged into `main` from `claude/dazzling-gauss-8ef6b0`; 0180–0183 were already taken on `feature/ta-core` (roster), so this branch skips them; tested only on `ShdOneErp_Lane_TaskReport` |
+
+Next free number on 2026-12-06: **0185** (0180–0183 are on `feature/ta-core`).
