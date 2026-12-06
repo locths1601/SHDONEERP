@@ -80,10 +80,10 @@ re-issue a returned number.
 
 | 0180 | T40 | `sp_Ta_Schedule_Roster_GetList` takes an employee-id list (grid entry add employees) | 2026-12-06 | merged into `feature/ta-core` (`83e362b`); applied to `ShdOneErpDb` 2026-12-06; locked 2026-12-06 |
 
-| 0181 | RO1 | roster required minutes + leave minutes on current shift (`fn_Ta_RosterDayMinutes`, `fn_Ta_RosterLeaveDayMinutes`, roster SP re-issue) | 2026-12-06 | merged into `feature/ta-core` (`9b7d0c4`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…MSSQLBackupShdOneErpDb_before_RO_20261206.bak` |
+| 0181 | RO1 | roster required minutes + leave minutes on current shift (`fn_Ta_RosterDayMinutes`, `fn_Ta_RosterLeaveDayMinutes`, roster SP re-issue) | 2026-12-06 | merged into `feature/ta-core` (`9b7d0c4`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_RO_20261206.bak` |
 
-| 0182 | RO2 | `sp_Ta_Schedule_RosterRequests_GetList` | 2026-12-06 | merged into `feature/ta-core` (`ec483af`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…MSSQLBackupShdOneErpDb_before_RO_20261206.bak` |
+| 0182 | RO2 | `sp_Ta_Schedule_RosterRequests_GetList` | 2026-12-06 | merged into `feature/ta-core` (`ec483af`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_RO_20261206.bak` |
 
-| 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | merged into `feature/ta-core` (`7ade947`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…MSSQLBackupShdOneErpDb_before_RO_20261206.bak` |
+| 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | merged into `feature/ta-core` (`7ade947`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_RO_20261206.bak` |
 
 Next free number on 2026-12-06: **0184**.
