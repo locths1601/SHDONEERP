@@ -86,8 +86,8 @@ re-issue a returned number.
 
 | 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | merged into `feature/ta-core` (`7ade947`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_RO_20261206.bak` |
 
-| 0184 | Task report phase 1 | `fn_Task_ReportPeriod`, `sp_Task_Report_GetPeriod` (metrics fix), `sp_Task_Report_GetUserDetail`, index `IX_Task_Tasks_Assignee_Completed` | 2026-12-06 | merged into `main` from `claude/dazzling-gauss-8ef6b0`; 0180–0183 were already taken on `feature/ta-core` (roster), so this branch skips them; tested only on `ShdOneErp_Lane_TaskReport`. Later on 2026-12-06: `feature/ta-core` merged into `main`; not applied to `ShdOneErpDb` on that date |
+| 0184 | Task report phase 1 | `fn_Task_ReportPeriod`, `sp_Task_Report_GetPeriod` (metrics fix), `sp_Task_Report_GetUserDetail`, index `IX_Task_Tasks_Assignee_Completed` | 2026-12-06 | merged into `main` from `claude/dazzling-gauss-8ef6b0`; 0180–0183 were already taken on `feature/ta-core` (roster), so this branch skips them; tested on `ShdOneErp_Lane_TaskReport`; applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_TaskReport_20261206.bak`; locked 2026-12-06 |
 
-| 0185 | Task report phase 2 | `sp_Task_Report_GetTrend` (group totals of the last N periods, same metric definitions as 0184) | 2026-12-06 | merged into `main` from `claude/dazzling-gauss-8ef6b0`; tested only on `ShdOneErp_Lane_TaskReport`; not applied to `ShdOneErpDb` on that date |
+| 0185 | Task report phase 2 | `sp_Task_Report_GetTrend` (group totals of the last N periods, same metric definitions as 0184) | 2026-12-06 | merged into `main` from `claude/dazzling-gauss-8ef6b0`; tested on `ShdOneErp_Lane_TaskReport`; applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_TaskReport_20261206.bak`; locked 2026-12-06 |
 
 Next free number on 2026-12-06: **0186**.
