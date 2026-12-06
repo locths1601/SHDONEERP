@@ -94,7 +94,7 @@ describe('TaLogPage — tab "Log chấm công"', () => {
     // Q-LOGSRC: log HR nhập tay có nguồn riêng, hiện "HR nhập tay".
     expect(cell('source', 'l1')).toHaveTextContent('HR nhập tay');
     expect(cell('status', 'l1')).toHaveTextContent('Hiệu lực');
-    expect(cell('zone', 'l1')).not.toHaveTextContent('Ngoài vùng');
+    expect(cell('zone', 'l1')).not.toHaveTextContent('Ngoài vị trí');
 
     // Log đã hủy không biến mất: còn dòng, có trạng thái và lý do.
     expect(cell('time', 'l2')).toHaveTextContent('01/12/2026 17:30');
@@ -105,7 +105,7 @@ describe('TaLogPage — tab "Log chấm công"', () => {
     expect(cell('void', 'l2')).toHaveTextContent('Trần HR');
 
     expect(cell('source', 'l3')).toHaveTextContent('Điện thoại');
-    expect(cell('zone', 'l3')).toHaveTextContent('Ngoài vùng');
+    expect(cell('zone', 'l3')).toHaveTextContent('Ngoài vị trí');
   });
 
   it('bộ lọc, sắp xếp và cỡ trang đọc từ URL và gửi đúng tham số của API; chip đang lọc hiện cùng hàng', async () => {
@@ -122,7 +122,7 @@ describe('TaLogPage — tab "Log chấm công"', () => {
     expect(await screen.findByText('Nhân viên: Nguyễn Văn A (NV001)')).toBeInTheDocument();
     expect(screen.getByText('Nguồn: HR nhập tay')).toBeInTheDocument();
     expect(screen.getByText('Trạng thái: Đã hủy')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Chỉ hiện log ngoài vùng' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Chỉ hiện log ngoài vị trí' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('giá trị lạ trên URL (nguồn, trạng thái, cột sắp xếp) không được gửi lên API', async () => {
@@ -132,12 +132,12 @@ describe('TaLogPage — tab "Log chấm công"', () => {
     await waitFor(() => expect(listLogs).toHaveBeenCalledWith(DEFAULT_QUERY));
   });
 
-  it('bật "ngoài vùng" thì lọc log ngoài vùng và về trang 1', async () => {
+  it('bật "ngoài vị trí" thì lọc log ngoài vị trí và về trang 1', async () => {
     const listLogs = vi.spyOn(taLogService, 'listLogs').mockResolvedValue(paged([log()], 80));
     wrap('/ta/logs?tab=logs&page=2');
     await screen.findByText('01/12/2026 08:03');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chỉ hiện log ngoài vùng' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chỉ hiện log ngoài vị trí' }));
 
     await waitFor(() => expect(listLogs).toHaveBeenLastCalledWith({ ...DEFAULT_QUERY, isOutOfZone: true }));
   });
