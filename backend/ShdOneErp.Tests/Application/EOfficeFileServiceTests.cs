@@ -9,6 +9,7 @@ using ShdOneErp.Domain.Entities.Organization;
 using ShdOneErp.Domain.Enums;
 using ShdOneErp.Infrastructure.Persistence;
 using ShdOneErp.Infrastructure.Services.EOffice;
+using ShdOneErp.Tests.TestSupport;
 using Xunit;
 
 namespace ShdOneErp.Tests.Application;
@@ -25,7 +26,7 @@ public sealed class EOfficeFileServiceTests : IDisposable
 
     private readonly Mock<ICurrentUser> _currentUser = new();
     private readonly Mock<IPermissionResolver> _permissions = new();
-    private readonly FakeDocumentStorage _storage = new();
+    private readonly InMemoryDocumentStorage _storage = new();
     private readonly FakeOwner _owner = new();
     private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), "eoffice-chunks-" + Guid.NewGuid().ToString("N"));
     private readonly LocalEOfficeUploadChunkStore _chunks;
@@ -332,41 +333,5 @@ public sealed class EOfficeFileServiceTests : IDisposable
             PreviewDocumentId = a.PreviewDocumentId, PreviewContentType = a.PreviewContentType, PosterDocumentId = a.PosterDocumentId,
             SortOrder = a.SortOrder, UploadedByUserId = a.UploadedByUserId, CreatedAtUtc = a.CreatedAtUtc
         };
-    }
-
-    private sealed class FakeDocumentStorage : IDocumentStorageService
-    {
-        public Dictionary<Guid, byte[]> Files { get; } = new();
-        public Dictionary<Guid, string> DocumentTypes { get; } = new();
-
-        public Task<StoredDocumentResult> StoreDocumentAsync(Stream fileStream, string fileName, string contentType, DataClassification classification,
-            Guid legalEntityId, Guid ownerUserId, CancellationToken cancellationToken = default)
-            => StoreDocumentAsync(fileStream, fileName, contentType, classification, legalEntityId, ownerUserId, null, "ChecklistAttachment", cancellationToken);
-
-        public async Task<StoredDocumentResult> StoreDocumentAsync(Stream fileStream, string fileName, string contentType, DataClassification classification,
-            Guid legalEntityId, Guid ownerUserId, Guid? partyId, string documentType, CancellationToken cancellationToken = default)
-        {
-            using var copy = new MemoryStream();
-            await fileStream.CopyToAsync(copy, cancellationToken);
-            var id = Guid.NewGuid();
-            Files[id] = copy.ToArray();
-            DocumentTypes[id] = documentType;
-            return new StoredDocumentResult { DocumentId = id, StoragePath = id.ToString(), FileSizeBytes = copy.Length };
-        }
-
-        public Task<Stream?> GetDocumentStreamAsync(Guid documentId, Guid requesterUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult<Stream?>(null);
-
-        public Task<Stream?> GetDocumentStreamAsync(Guid documentId, Guid requesterUserId, string requiredPermissionCode, CancellationToken cancellationToken = default)
-            => Task.FromResult<Stream?>(null);
-
-        public Task<Stream?> GetDocumentStreamForModuleAsync(Guid documentId, string documentType, CancellationToken cancellationToken = default)
-            => Task.FromResult<Stream?>(Files.TryGetValue(documentId, out var bytes) && DocumentTypes[documentId] == documentType ? new MemoryStream(bytes) : null);
-
-        public Task DiscardStoredBinaryAsync(StoredDocumentResult stored, CancellationToken cancellationToken = default)
-        {
-            Files.Remove(stored.DocumentId);
-            return Task.CompletedTask;
-        }
     }
 }

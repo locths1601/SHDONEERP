@@ -54,5 +54,11 @@ internal sealed class EOfficeFileRegistration : IEOfficeAreaRegistration
         services.AddScoped<EOfficeFileService>();
         services.AddScoped<IEOfficeFileService>(sp => sp.GetRequiredService<EOfficeFileService>());
         services.AddScoped<IEOfficeAttachmentLinker>(sp => sp.GetRequiredService<EOfficeFileService>());
+
+        // EO-M2: bản xem trực tiếp (LibreOffice / FFmpeg trên máy chủ — ADR-014).
+        services.AddSingleton<IEOfficeFileConverter, ProcessEOfficeFileConverter>();
+        services.AddScoped<EOfficePreviewProcessor>();
+        if (configuration.GetValue(EOfficePreviewHostedService.EnabledKey, true))
+            services.AddHostedService<EOfficePreviewHostedService>();
     }
 }

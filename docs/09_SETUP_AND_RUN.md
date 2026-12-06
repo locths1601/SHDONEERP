@@ -66,3 +66,22 @@ Lệnh kiểm tra build sản phẩm:
 ```bash
 npm run build
 ```
+
+## 7. Xem tệp trực tiếp của Văn phòng số (LibreOffice, FFmpeg — ADR-014)
+
+Ảnh thường, PDF và MP4 xem được ngay. Word/Excel/PowerPoint, video MOV/AVI/MKV và ảnh HEIC cần máy chủ API cài:
+
+- LibreOffice (chuyển Office → PDF), ví dụ `C:\Program Files\LibreOffice\program\soffice.exe`.
+- FFmpeg bản có `libx264` (chuyển video → MP4, ảnh bìa, HEIC → JPG), ví dụ `C:\ffmpeg\bin\ffmpeg.exe`.
+
+Khai báo đường dẫn trong cấu hình của API (biến môi trường hoặc `appsettings.{Environment}.json`):
+
+```json
+"EOffice": {
+  "Conversion": { "LibreOfficePath": "C:\Program Files\LibreOffice\program\soffice.exe", "FfmpegPath": "C:\ffmpeg\bin\ffmpeg.exe" },
+  "PreviewWorker": { "Enabled": true },
+  "UploadTempPath": "D:\shd-storage\eoffice-uploads"
+}
+```
+
+Chưa cài thì tệp hiện "Không xem trực tiếp được" và vẫn tải về được; cài xong và khởi động lại API, các tệp đó tự được chuyển đổi.
