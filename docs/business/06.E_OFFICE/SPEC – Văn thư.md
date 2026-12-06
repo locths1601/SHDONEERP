@@ -1,0 +1,98 @@
+# SPEC – Văn thư (E-Office) · v0.1 dự thảo
+
+Dec 6, 2026 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` · Trường form lấy từ BRD AI §8.2
+
+## 1. Mục tiêu
+
+Số hóa sổ văn bản đến, văn bản đi và văn bản nội bộ của SHD: vào sổ, phân công, xử lý, soạn dự thảo, duyệt, cấp số,
+phát hành, nhắc hạn. Thể thức và cách đánh số theo NĐ 30/2020/NĐ-CP.
+
+## 2. Văn bản đến
+
+### 2.1 Luồng
+
+```
+Văn thư vào sổ ──► Chờ phân công ──► Lãnh đạo phân công (chủ trì, phối hợp, hạn) ──► Đang xử lý ──► Hoàn thành
+                                                                                       │
+                                                                     quá hạn mà chưa xong ──► Quá hạn (vẫn xử lý tiếp được)
+```
+
+- Người chủ trì có thể **chuyển lại** cho người phân công, kèm lý do. Văn bản quay về "Chờ phân công".
+- Người phân công có thể **đổi phân công** hoặc **gia hạn**. Mọi lần đổi đều ghi lịch sử.
+- "Cần tôi xử lý" không phải trạng thái mà là bộ lọc: văn bản mà tôi là chủ trì hoặc phối hợp, chưa Hoàn thành.
+
+### 2.2 Yêu cầu
+
+| Mã | Yêu cầu | Tiêu chí chấp nhận | Ưu tiên |
+| --- | --- | --- | --- |
+| VT-I01 | Form "Vào sổ văn bản đến": Sổ văn bản (mặc định "Sổ văn bản đến"), Số đến (tự cấp theo sổ), Ngày đến (mặc định hôm nay), Loại văn bản, Số ký hiệu, Trích yếu, Cơ quan ban hành, Người ký, Ngày ký, Hạn xử lý, Độ khẩn, Độ mật, Tệp đính kèm | Bắt buộc: Loại, Số ký hiệu, Trích yếu, Cơ quan ban hành, Ngày ký, ít nhất 1 tệp. Số đến tăng liên tục trong sổ và đánh lại từ 1 mỗi năm, không trùng khi hai người vào sổ cùng lúc | Must |
+| VT-I02 | Cảnh báo trùng: cùng Số ký hiệu + Cơ quan ban hành đã vào sổ trong năm | Hiện văn bản bị trùng và link mở; văn thư vẫn được vào sổ sau khi xác nhận lần nữa | Must |
+| VT-I03 | Phân công: Người chủ trì (1), Người phối hợp (nhiều), Hạn xử lý, Ý kiến chỉ đạo | Chủ trì và phối hợp nhận thông báo; trạng thái chuyển "Đang xử lý" | Must |
+| VT-I04 | Xử lý: người chủ trì cập nhật tiến độ, ý kiến, đính kèm kết quả; bấm Hoàn thành | Người phối hợp ghi được ý kiến nhưng không bấm Hoàn thành | Must |
+| VT-I05 | Chuyển lại, đổi phân công, gia hạn | Có lịch sử ai, lúc nào, lý do | Must |
+| VT-I06 | Sửa thông tin sổ sau khi vào sổ | Chỉ văn thư, có lịch sử giá trị trước/sau; không sửa được Số đến | Should |
+
+## 3. Văn bản đi và văn bản nội bộ
+
+### 3.1 Luồng
+
+```
+Chuyên viên tạo dự thảo ──► Người duyệt 1 ──► … ──► Người duyệt n ──► Chờ phát hành ──► Văn thư cấp số, phát hành ──► Đã phát hành
+        ▲                         │ trả lại (kèm ý kiến)
+        └─────────────────────────┘ ("Dự thảo/trả lại")
+```
+
+- Luồng duyệt dùng Workflow engine có sẵn, duyệt **tuần tự** theo thứ tự người soạn chọn.
+- Không chọn người duyệt thì dự thảo đi thẳng tới "Chờ phát hành". Hệ thống cảnh báo và bắt xác nhận thêm một lần (BRD BR-VT-07).
+- **Ký số nằm ngoài phạm vi** (BRD §5). Người ký ký giấy hoặc ký ở hệ thống khác. Văn thư tải bản đã ký lên khi phát hành (TBD theo Q11).
+
+### 3.2 Yêu cầu
+
+| Mã | Yêu cầu | Tiêu chí chấp nhận | Ưu tiên |
+| --- | --- | --- | --- |
+| VT-O01 | Form "Tạo dự thảo": Sổ (VBDI hoặc VBNB), Loại văn bản, Trích yếu, Nơi nhận (nội bộ: chọn phòng ban/người; bên ngoài: nhập tên cơ quan), Người ký, Độ khẩn, Độ mật, Nội dung hoặc tệp dự thảo, Người duyệt theo thứ tự | Lưu được ở trạng thái Dự thảo, chưa có số | Must |
+| VT-O02 | Gửi duyệt, duyệt, trả lại có ý kiến; người soạn sửa và gửi lại | Mỗi vòng giữ lại phiên bản dự thảo; hai người thao tác cùng lúc thì người sau nhận 409 | Must |
+| VT-O03 | Cảnh báo khi không chọn người duyệt | Cần xác nhận lần hai | Must |
+| VT-O04 | Cấp số: số tự tăng theo sổ, đánh lại từ 01 mỗi năm; số ký hiệu ghép theo mẫu `{số}/{mã loại}-{mã đơn vị}`, ví dụ `12/QĐ-SHD` | Không trùng, không nhảy số khi hai văn thư cấp cùng lúc; chỉ người có `eoffice.outgoing_doc.manage` | Must |
+| VT-O05 | Phát hành: đính kèm bản chính thức (đã ký), ngày ban hành; văn bản nội bộ gửi tới nơi nhận trong hệ thống | Nơi nhận nội bộ nhận thông báo và thấy văn bản. **Không gửi email ra ngoài** (rule 50) | Must |
+| VT-O06 | Thu hồi dự thảo khi chưa có người duyệt nào xử lý | Người soạn thu hồi được, trạng thái về Dự thảo | Should |
+
+## 4. Tra cứu, nhắc hạn, độ mật
+
+| Mã | Yêu cầu | Tiêu chí chấp nhận | Ưu tiên |
+| --- | --- | --- | --- |
+| VT-L01 | Danh sách văn bản đến/đi/nội bộ: lọc theo sổ, loại, trạng thái, độ khẩn, cơ quan, khoảng ngày, người xử lý; tìm theo số ký hiệu và trích yếu; ô đếm theo trạng thái | Đọc qua SP, phân trang ở server, giữ bộ lọc khi quay lại | Must |
+| VT-L02 | Xem chi tiết: thông tin, tệp (xem trực tiếp bằng EO-M3), lịch sử xử lý | – | Must |
+| VT-L03 | Nhắc hạn: trước hạn 1 ngày làm việc và khi quá hạn, gửi người chủ trì và người phân công; tự chuyển trạng thái Quá hạn | Ngày làm việc tính theo Business calendars; không nhắc văn bản đã Hoàn thành | Must |
+| VT-L04 | Xuất sổ văn bản ra Excel theo khoảng ngày | Cần `eoffice.incoming_doc.export` / `eoffice.outgoing_doc.export` | Should |
+| VT-S01 | Ai xem được văn bản: văn thư của pháp nhân, người phân công, người chủ trì, người phối hợp, người soạn, người duyệt, nơi nhận nội bộ | Người khác không thấy văn bản trong danh sách, chi tiết, tệp, ô đếm | Must |
+| VT-S02 | Văn bản có Độ mật khác "Thường": chỉ những người ở VT-S01 **và** có quyền xem mật mới xem được nội dung tệp; danh sách chỉ hiện thông tin sổ | Kiểm thử bằng nhiều vai trò: 0 rò rỉ. Quyền xem mật: TBD theo Q8 | Must |
+
+## 5. Mã quyền (đề xuất)
+
+| Mã quyền | Ai |
+| --- | --- |
+| `eoffice.incoming_doc.view` | Xem văn bản đến mình liên quan |
+| `eoffice.incoming_doc.create` / `.edit` | Văn thư vào sổ, sửa sổ |
+| `eoffice.incoming_doc.approve` | Lãnh đạo phân công, đổi phân công, gia hạn |
+| `eoffice.incoming_doc.export` | Xuất sổ |
+| `eoffice.outgoing_doc.view` / `.create` / `.edit` | Soạn và xem dự thảo |
+| `eoffice.outgoing_doc.approve` | Người được chọn duyệt |
+| `eoffice.outgoing_doc.manage` | Văn thư cấp số, phát hành |
+| `eoffice.outgoing_doc.export` | Xuất sổ |
+| `eoffice.confidential_doc.view` | Xem nội dung văn bản mật (TBD theo Q8) |
+
+## 6. Câu hỏi cần SHD xác nhận
+
+1. (Q2) Mã viết tắt đơn vị trong số ký hiệu cho từng pháp nhân.
+2. (Q4) Danh sách loại văn bản và mã loại (QĐ, TB, CV, TTr…), bộ mẫu thể thức văn bản đi.
+3. (Q5) Ai phân công văn bản đến: một lãnh đạo hay theo lĩnh vực? Có phân công nhiều cấp (Giám đốc → Trưởng phòng → Chuyên viên) không?
+4. Mỗi pháp nhân có sổ riêng hay dùng chung một sổ toàn SHD?
+5. (Q8) Ai được xem nội dung văn bản Mật / Tối mật?
+6. (Q11) Ký số có ở hệ thống nào không? Nếu không, văn thư tải bản scan đã ký lên khi phát hành?
+7. Văn bản đi gửi ra ngoài thì gửi bằng gì (bưu điện, email ngoài hệ thống)? Hệ thống chỉ cần ghi nhận "đã gửi" và ngày gửi?
+
+## 7. Ticket
+
+Ánh xạ sang PLAN §2.3: EO-02 (thiết lập sổ, loại, độ khẩn, độ mật), EO-03 (VT-I01, I02), EO-04 (VT-I03..I06),
+EO-05 (VT-O01..O03, O06), EO-06 (VT-O04, O05), EO-07 (VT-L01, L02, L04, VT-S01, S02), EO-08 (VT-L03).

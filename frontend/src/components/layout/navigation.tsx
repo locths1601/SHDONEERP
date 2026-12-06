@@ -7,6 +7,7 @@ import {
   MessageSquareQuote,
   BookUser,
   Boxes,
+  Briefcase,
   Building2,
   CalendarSearch,
   ClipboardCheck,
@@ -275,6 +276,22 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <ShieldCheck className={ic} />,
         permission: 'task.config.manage',
         keywords: 'nguoi ra soat phe duyet cau hinh',
+      },
+    ],
+  },
+  {
+    // Văn phòng số (EO-01): mỗi tab thêm mục khi ticket của lane đó có màn hình thật (không hiện tab rỗng).
+    key: 'eoffice',
+    label: 'Văn phòng số',
+    icon: <Briefcase className={ic} />,
+    accent: 'bg-sky-400',
+    items: [
+      {
+        label: 'Thiết lập Văn phòng số',
+        href: '/eoffice/settings',
+        icon: <Settings2 className={ic} />,
+        permission: 'eoffice.setting.manage',
+        keywords: 'van phong so e-office thiet lap ma viet tat don vi so ky hieu khung gio dat phong hop',
       },
     ],
   },
@@ -743,9 +760,9 @@ export const NAV_RAILS: NavRail[] = [
     key: 'workspace',
     label: 'Không gian làm việc',
     shortLabel: 'Làm việc',
-    subtitle: 'Tổng quan, việc của tôi & công việc',
+    subtitle: 'Tổng quan, việc của tôi, công việc & văn phòng số',
     icon: <LayoutDashboard className={railIc} />,
-    groupKeys: ['tasks', 'me'],
+    groupKeys: ['tasks', 'me', 'eoffice'],
     includeHome: true,
   },
   {

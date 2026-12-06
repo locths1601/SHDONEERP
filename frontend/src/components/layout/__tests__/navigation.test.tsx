@@ -110,8 +110,14 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     ]);
   });
 
-  it('phân hệ Làm việc: nhóm "Công việc" đứng trước "Của tôi"', () => {
-    expect(NAV_RAILS.find((r) => r.key === 'workspace')?.groupKeys).toEqual(['tasks', 'me']);
+  it('phân hệ Làm việc: nhóm "Công việc" đứng trước "Của tôi", "Văn phòng số" đứng cuối', () => {
+    expect(NAV_RAILS.find((r) => r.key === 'workspace')?.groupKeys).toEqual(['tasks', 'me', 'eoffice']);
+  });
+
+  it('nhóm "Văn phòng số" (EO-01): chỉ có màn đã làm, mục Thiết lập cần quyền eoffice.setting.manage', () => {
+    const eoffice = NAV_GROUPS.find((g) => g.key === 'eoffice')!;
+    expect(eoffice.label).toBe('Văn phòng số');
+    expect(eoffice.items.map((i) => [i.href, i.permission])).toEqual([['/eoffice/settings', 'eoffice.setting.manage']]);
   });
 });
 

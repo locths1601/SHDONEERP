@@ -86,4 +86,6 @@ re-issue a returned number.
 
 | 0183 | RO3 | `sp_Ta_Schedule_RosterSummary_Get` | 2026-12-06 | merged into `feature/ta-core` (`7ade947`); applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_RO_20261206.bak` |
 
-Next free number on 2026-12-06: **0184**.
+| 0184 | EO-01 (Văn phòng số) | EOffice foundation: module `EOFFICE`, quyền `eoffice.*`, feature `eoffice.settings`, `EOffice_LegalEntitySettings`, `sp_EOffice_Setting_LegalEntity_GetList` | 2026-12-06 | branch `eoffice/EO-01`; applied only to `ShdOneErp_Lane_EO01` |
+
+Next free number on 2026-12-06: **0185**.

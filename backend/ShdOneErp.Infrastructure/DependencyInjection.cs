@@ -98,6 +98,9 @@ public static class DependencyInjection
 
         // Chấm công & Nghỉ phép: mỗi khu vực TA tự đăng ký qua ITaAreaRegistration (Extensions/Ta*Registration.cs)
         services.AddTaModule(configuration);
+
+        // Văn phòng số: mỗi lane tự đăng ký qua IEOfficeAreaRegistration (Extensions/EOffice*.cs)
+        services.AddEOfficeModule(configuration);
         services.AddScoped<IHrmOrgStructureReadService, HrmOrgStructureReadService>();
         services.AddScoped<IHrmOrgStructureWriteService, ShdOneErp.Application.Modules.HrmSetup.Services.HrmOrgStructureWriteService>();
         services.AddScoped<IAssignmentCatalogResolver, ShdOneErp.Application.Modules.HrmSetup.Services.AssignmentCatalogResolver>();

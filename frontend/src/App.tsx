@@ -52,6 +52,7 @@ import { WorkloadPage } from './features/workTasks/pages/WorkloadPage';
 import { TaskReportPage } from './features/workTasks/pages/TaskReportPage';
 import { ReviewRulePage } from './features/workTasks/pages/ReviewRulePage';
 import { AssetClearancesPage, AssetRequestsPage, AssetsPage, MyAssetsPage } from './features/assets';
+import { EOfficeSettingsPage } from './features/eoffice';
 import { RequireAuth as RequireAnyPermission } from './components/common/RequireAuth';
 import { CrmChecklistTemplateListPage, CrmSlaPage, LeadDetailPage, LeadListPage, OpportunityDetailPage, OpportunityWorkspacePage, PipelineDesignerPage, PipelineListPage, ProgramAdminPage } from './features/crm';
 import { CrmTourProvider } from './features/crm/onboarding';
@@ -538,6 +539,9 @@ export const App: React.FC = () => {
             <Route path="assets" element={<RequireAuth permission="asset.item.view"><AssetsPage /></RequireAuth>} />
             <Route path="assets/requests" element={<RequireAuth permission="asset.request.view"><AssetRequestsPage /></RequireAuth>} />
             <Route path="assets/clearances" element={<RequireAuth permission="asset.clearance.manage"><AssetClearancesPage /></RequireAuth>} />
+
+            {/* EO-01: Văn phòng số — Thiết lập chung */}
+            <Route path="eoffice/settings" element={<RequireAuth permission="eoffice.setting.manage"><EOfficeSettingsPage /></RequireAuth>} />
 
             {/* SYS-REF-03: Địa lý phân cấp và lịch sử địa giới */}
             <Route

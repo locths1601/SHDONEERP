@@ -1,0 +1,43 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using ShdOneErp.Application.Modules.EOffice.Interfaces;
+using ShdOneErp.Application.Modules.EOffice.Services;
+using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
+
+namespace ShdOneErp.Infrastructure.Extensions;
+
+/// <summary>
+/// Đăng ký DI của một lane Văn phòng số (thiết lập, văn thư, lịch họp, hành chính, bảng tin…).
+/// Mỗi lane có đúng một lớp hiện thực interface này; <see cref="EOfficeModuleServiceExtensions.AddEOfficeModule"/>
+/// tự tìm thấy — lane mới không sửa file dùng chung nào.
+/// </summary>
+public interface IEOfficeAreaRegistration
+{
+    void Register(IServiceCollection services, IConfiguration configuration);
+}
+
+public static class EOfficeModuleServiceExtensions
+{
+    /// <summary>Điểm vào duy nhất của module Văn phòng số: chạy mọi <see cref="IEOfficeAreaRegistration"/> trong assembly này.</summary>
+    public static IServiceCollection AddEOfficeModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        var areas = typeof(EOfficeModuleServiceExtensions).Assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IEOfficeAreaRegistration).IsAssignableFrom(t))
+            .OrderBy(t => t.FullName, StringComparer.Ordinal);
+
+        foreach (var area in areas)
+            ((IEOfficeAreaRegistration)Activator.CreateInstance(area, nonPublic: true)!).Register(services, configuration);
+
+        return services;
+    }
+}
+
+/// <summary>Văn phòng số — Thiết lập chung (EO-01).</summary>
+internal sealed class EOfficeSettingRegistration : IEOfficeAreaRegistration
+{
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<IEOfficeSettingReadService, EOfficeSettingReadService>();
+        services.AddScoped<IEOfficeSettingWriteService, EOfficeSettingWriteService>();
+    }
+}
