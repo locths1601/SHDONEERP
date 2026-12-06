@@ -5,7 +5,6 @@ import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
 import type { TaRosterDay, TaRosterRequest, TaRosterRow, TaRosterSummary } from '../types';
-import { RequestStatusBadge } from '../../requests';
 import { formatNumberVi, excelCellTooltip, excelHeaderTooltip, formatOffsetRange } from '../../shared';
 import {
   describeRosterCell,
@@ -21,15 +20,16 @@ import {
   type RosterView,
 } from '../utils/roster';
 import {
-  ROSTER_OT_COMPENSATION_LABELS,
   describeRosterRequests,
   formatHoursShort,
   rosterDayDots,
   rosterDayHours,
   rosterDayMarkers,
   rosterModeRequests,
+  rosterCompactShiftRange,
   rosterMarker,
-  rosterOtAmount,
+  rosterOtChipLabel,
+  rosterOtIsCompOff,
   rosterPersonTotals,
   rosterRequestKey,
   ROSTER_TOTAL_MEASURE,
@@ -291,7 +291,8 @@ interface CellContentProps {
   isCompensatory: boolean;
   /**
    * Dòng phụ thay cho dòng mặc định (giờ ca / tên ngày lễ) — roster tổng hợp đặt dấu hiệu đơn vào đây để ô vẫn chỉ có
-   * một nhãn chính + một dòng phụ (Rule 25 §6); giờ ca khi đó vẫn có trong tooltip và nhãn đọc được của ô.
+   * hai dòng (cao như ô thường ở 1280×540). Ô tuần có ca khi đó đưa giờ ca gọn lên cùng dòng với chip ("HC 08–17:30"),
+   * đúng phác hoạ spec §6.4: ca + giờ trên, dấu hiệu dưới.
    */
   secondLine?: React.ReactNode;
 }
@@ -343,6 +344,24 @@ function CellContent({ day, kind, view, isCompensatory, secondLine }: CellConten
     );
   }
   const range = formatOffsetRange(day.startOffsetMinutes, day.endOffsetMinutes);
+  if (secondLine) {
+    const compactRange = rosterCompactShiftRange(day.startOffsetMinutes, day.endOffsetMinutes);
+    return (
+      <>
+        <span className="flex w-full min-w-0 items-center gap-1">
+          <ShiftChip code={day.shiftCode} className="shrink-0" title={range ? `${day.shiftCode} · ${range}` : undefined} />
+          {holidayMark}
+          {isCompensatory && <span className="shrink-0 text-2xs font-medium text-sky-700 dark:text-sky-300">Bù</span>}
+          {compactRange && (
+            <span className="min-w-0 truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300" data-testid="ta-roster-cell-range">
+              {compactRange}
+            </span>
+          )}
+        </span>
+        {secondLine}
+      </>
+    );
+  }
   return (
     <>
       <span className="flex w-full min-w-0 items-center gap-1">
@@ -353,7 +372,7 @@ function CellContent({ day, kind, view, isCompensatory, secondLine }: CellConten
           <span className="ml-auto shrink-0 pr-1.5 text-2xs tabular-nums text-slate-500 dark:text-slate-400">{formatNumberVi(day.shiftCardCount)} công</span>
         )}
       </span>
-      {secondLine ?? <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{range || '—'}</span>}
+      <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{range || '—'}</span>
     </>
   );
 }
@@ -363,42 +382,43 @@ const NO_REQUESTS: readonly TaRosterRequest[] = [];
 type ModeCellProps = CellContentProps & { requests: readonly TaRosterRequest[] };
 
 /**
- * Chế độ "Lịch tăng ca": dòng chính = ca + khung giờ / số giờ OT (nét đứt khi chờ duyệt), dòng phụ = Trả lương / Nghỉ bù +
- * trạng thái. Ô hẹp chỉ còn ca + số giờ (trạng thái theo nét, toàn văn ở tooltip). Ngày không có OT hiện như bảng phân ca.
+ * Số dấu hiệu OT tối đa trên dòng dấu hiệu của một ô: tuần 2 (khung giờ gọn), 2 tuần 2 (số giờ "2h"), tháng 1 (cột 44px
+ * chỉ đủ một "2h" + "+N"). Phần còn lại → "+N".
+ */
+const OT_VISIBLE: Record<RosterView, number> = { week: 2, '2weeks': 2, month: 1 };
+
+/**
+ * Chế độ "Lịch tăng ca" (spec §6.4): MỖI đơn OT là một dấu hiệu riêng — chỉ khung giờ gọn ("18–20", ô tuần) hoặc số giờ
+ * ("2h", ô hẹp). Hình thức bù theo MÀU (cam = trả lương, tím = nghỉ bù), trạng thái theo nét viền (liền = đã duyệt,
+ * đứt = chờ duyệt); toàn văn (giờ, hình thức bù, trạng thái) ở tooltip của dấu hiệu và nhãn đọc được của ô.
+ * Bố cục như Lịch tổng hợp: dòng 1 = ô ca (chip + giờ ca gọn ở ô tuần), dòng 2 = các dấu hiệu OT + "+N" (tooltip liệt kê đủ).
+ * Ngày không có OT hiện như phân ca.
  */
 function OtCellContent({ requests, ...base }: ModeCellProps) {
   const ots = rosterModeRequests(requests, 'ot');
   if (ots.length === 0 || base.kind === 'NotEmployed') return <CellContent {...base} />;
-  const first = ots[0];
-  const marker = rosterMarker(first);
-  const more = ots.length > 1 && <span className="shrink-0 text-[10px] font-medium leading-none text-slate-500 dark:text-slate-400">+{ots.length - 1}</span>;
-  if (base.view !== 'week') {
-    return (
-      <>
-        {base.day.shiftCode && <ShiftChip code={base.day.shiftCode} label={base.view === 'month' ? shortShiftLabel(base.day.shiftCode) : undefined} />}
-        <span className="flex max-w-full items-center gap-0.5">
-          <RosterMarkerChip marker={marker}>{formatHoursShort(first.minutes)}</RosterMarkerChip>
-          {more}
+  const wide = base.view === 'week';
+  const visible = ots.slice(0, OT_VISIBLE[base.view]);
+  const hidden = ots.length - visible.length;
+  const markers = (
+    <span className={cn('flex w-full min-w-0 items-center gap-0.5', !wide && 'justify-center')}>
+      {visible.map((r) => (
+        <RosterMarkerChip key={r.requestId} marker={rosterMarker(r)} variant={rosterOtIsCompOff(r) ? 'compOff' : 'default'}>
+          {rosterOtChipLabel(r, wide)}
+        </RosterMarkerChip>
+      ))}
+      {hidden > 0 && (
+        <span
+          className="shrink-0 text-[10px] font-medium leading-none text-slate-500 dark:text-slate-400"
+          title={ots.map((r) => rosterMarker(r).title).join('; ')}
+          data-testid="ta-roster-ot-more"
+        >
+          +{hidden}
         </span>
-      </>
-    );
-  }
-  const compensation = first.compensation ? ROSTER_OT_COMPENSATION_LABELS[first.compensation] ?? first.compensation : null;
-  return (
-    <>
-      <span className="flex w-full min-w-0 items-center gap-1">
-        {base.day.shiftCode && <ShiftChip code={base.day.shiftCode} className="shrink-0" />}
-        <RosterMarkerChip marker={marker}>{rosterOtAmount(first)}</RosterMarkerChip>
-        {more}
-      </span>
-      <span className="flex w-full min-w-0 items-center gap-1">
-        {compensation && <span className="min-w-0 truncate text-2xs text-slate-600 dark:text-slate-300">{compensation}</span>}
-        <span className="ml-auto shrink-0 pr-0.5">
-          <RequestStatusBadge status={first.status} size="sm" />
-        </span>
-      </span>
-    </>
+      )}
+    </span>
   );
+  return <CellContent {...base} secondLine={markers} />;
 }
 
 /**

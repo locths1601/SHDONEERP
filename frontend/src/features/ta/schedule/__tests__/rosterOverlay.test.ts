@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TaRosterDay, TaRosterRequest, TaRosterRow, TaRosterShiftCount, TaRosterSummaryDay } from '../types';
 import { formatRosterTotals, rosterRowTotals } from '../utils/roster';
+import { OT_COMPENSATION_LABELS } from '../../requests';
 import {
   ROSTER_MODE_OPTIONS,
   ROSTER_SUMMARY_COLLAPSED_KEY,
@@ -8,9 +9,15 @@ import {
   groupRosterRequests,
   parseRosterMode,
   resolveRosterMode,
+  rosterCompactShiftRange,
   rosterDayHours,
   rosterDayMarkers,
+  rosterMarker,
+  rosterOtChipLabel,
+  rosterOtCompensationLabel,
+  rosterOtIsCompOff,
   rosterPersonTotals,
+  rosterRequestCard,
   rosterRequestKey,
   rosterSummaryCell,
 } from '../utils/rosterOverlay';
@@ -167,6 +174,39 @@ describe('rosterOverlay — dấu hiệu trong ô', () => {
   });
 });
 
+describe('rosterOverlay — nhãn gọn chế độ Lịch tăng ca và giờ ca', () => {
+  const ot = (over: Partial<TaRosterRequest>) => req({ requestType: 'Ot', ...over });
+
+  it('hình thức bù dùng đúng nhãn chung của phân hệ đơn từ (một nguồn, không lệch ngăn chi tiết đơn)', () => {
+    expect(rosterOtCompensationLabel('Pay')).toBe(OT_COMPENSATION_LABELS.Pay);
+    expect(rosterOtCompensationLabel('CompOff')).toBe(OT_COMPENSATION_LABELS.CompOff);
+    expect(rosterOtCompensationLabel('Khác')).toBe('Khác');
+    expect(rosterOtCompensationLabel(null)).toBeNull();
+    expect(rosterMarker(ot({ minutes: 120, compensation: 'Pay' })).title).toBe(`Tăng ca · 2h · ${OT_COMPENSATION_LABELS.Pay} · Đã duyệt`);
+    expect(rosterRequestCard(ot({ minutes: 120, compensation: 'CompOff' })).detail).toBe(`2h · ${OT_COMPENSATION_LABELS.CompOff}`);
+  });
+
+  it('mỗi đơn OT: chỉ khung giờ gọn (ô tuần) hoặc số giờ (ô hẹp / đơn theo giờ); hình thức bù theo màu', () => {
+    const range = ot({ minutes: 120, compensation: 'Pay', startAt: '2026-12-01T18:00:00', endAt: '2026-12-01T20:00:00' });
+    expect(rosterOtChipLabel(range, true)).toBe('18–20');
+    expect(rosterOtChipLabel(range, false)).toBe('2h');
+    const half = ot({ minutes: 90, compensation: 'CompOff', startAt: '2026-12-01T17:30:00', endAt: '2026-12-01T19:00:00' });
+    expect(rosterOtChipLabel(half, true)).toBe('17:30–19');
+    expect(rosterOtChipLabel(half, false)).toBe('1h30');
+    expect(rosterOtChipLabel(ot({ minutes: 60, compensation: 'CompOff' }), true)).toBe('1h');
+    expect(rosterOtIsCompOff(half)).toBe(true);
+    expect(rosterOtIsCompOff(range)).toBe(false);
+    expect(rosterOtIsCompOff(ot({}))).toBe(false);
+  });
+
+  it('giờ ca gọn cho dòng ca của ô tuần có dấu hiệu', () => {
+    expect(rosterCompactShiftRange(480, 1050)).toBe('08–17:30');
+    expect(rosterCompactShiftRange(480, 1020)).toBe('08–17');
+    expect(rosterCompactShiftRange(1320, 1800)).toBe('22–06 (+1)');
+    expect(rosterCompactShiftRange(null, 1020)).toBe('');
+  });
+});
+
 describe('rosterOverlay — cột tổng mỗi người', () => {
   /**
    * 30/11 – 06/12/2026: T2–T7 có giờ chuẩn 8h (6 ngày có ca), CN là ngày lễ (vẫn có giờ chuẩn — không tính).
@@ -213,6 +253,19 @@ describe('rosterOverlay — cột tổng mỗi người', () => {
 
   it('ca & phép: ngày phép · ngày công tác đã duyệt', () => {
     expect(rosterPersonTotals('leave', personRow, byKey).text).toBe('1,5 ngày phép · 2 ngày CT');
+  });
+
+  it('ngày công tác chỉ đếm trên ngày đi làm (như MissionCount của dòng tổng)', () => {
+    // Thêm công tác đã duyệt trên ngày lễ (CN 06/12) và trên ngày đã nghỉ phép cả ngày (30/11): vẫn 2 ngày CT.
+    const extra = groupRosterRequests([
+      ...[...byKey.values()].flat(),
+      at('2026-12-06', { requestId: 'm4', requestType: 'Mission', minutes: 480 }),
+      at('2026-11-30', { requestId: 'm5', requestType: 'Mission', minutes: 480 }),
+    ]);
+    expect(rosterPersonTotals('leave', personRow, extra).text).toBe('1,5 ngày phép · 2 ngày CT');
+    // Ngày không bắt buộc (giờ chuẩn 0) cũng không đếm.
+    const offRow: TaRosterRow = { ...personRow, days: personRow.days.map((d) => ({ ...d, requiredMinutes: 0, dayType: 'Weekend' })) };
+    expect(rosterPersonTotals('leave', offRow, byKey).text).toBe('0 ngày phép · 0 ngày CT');
   });
 
   it('tăng ca: giờ OT đã duyệt · chờ duyệt; không có chờ duyệt thì bỏ phần chờ', () => {
@@ -308,6 +361,19 @@ describe('rosterOverlay — dòng tổng mỗi ngày', () => {
     const c = rosterSummaryCell('overview', sumDay({ scheduledCount: 10, onLeaveSureCount: 0, missionCount: 0, maybeAbsentCount: 0 }), shiftCounts);
     expect(c.main).toBe('10');
     expect(c.sub).toBeNull();
+    expect(c.subNarrow).toBeNull();
+  });
+
+  it('ô hẹp: chỉ ngoại lệ vắng — nghỉ chắc chắn "−N" → có thể vắng "?N"; chỉ có công tác thì không có dòng phụ', () => {
+    for (const mode of ['overview', 'leave'] as const) {
+      expect(rosterSummaryCell(mode, sumDay(), shiftCounts).subNarrow).toBe('−2');
+      expect(rosterSummaryCell(mode, sumDay({ onLeaveSureCount: 0 }), shiftCounts).subNarrow).toBe('?2');
+      expect(rosterSummaryCell(mode, sumDay({ onLeaveSureCount: 0, maybeAbsentCount: 0 }), shiftCounts).subNarrow).toBeNull();
+    }
+    // Tăng ca / giờ làm: dòng phụ hẹp như dòng phụ rộng (phần chờ duyệt).
+    expect(rosterSummaryCell('ot', sumDay(), shiftCounts).subNarrow).toBe('chờ 2h');
+    expect(rosterSummaryCell('hours', sumDay(), shiftCounts).subNarrow).toBe('có thể −8h');
+    expect(rosterSummaryCell('shifts', sumDay(), shiftCounts).subNarrow).toBeNull();
   });
 
   it('giờ làm việc: giờ kế hoạch · có thể mất', () => {

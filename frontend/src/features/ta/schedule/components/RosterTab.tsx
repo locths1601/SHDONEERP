@@ -24,13 +24,12 @@ import { useTaRoster, useTaRosterRequests, useTaRosterSummary } from '../hooks/u
 import type { TaRosterDay, TaRosterQuery, TaRosterRequest, TaRosterRequestsQuery, TaRosterRow, TaRosterSummaryQuery } from '../types';
 import {
   ROSTER_MODE_OPTIONS,
-  ROSTER_MODE_STORAGE_KEY,
-  ROSTER_SUMMARY_COLLAPSED_KEY,
   groupRosterRequests,
   resolveRosterMode,
   rosterRequestKey,
   type RosterMode,
 } from '../utils/rosterOverlay';
+import { readRosterSummaryCollapsed, readStoredRosterMode, storeRosterMode, storeRosterSummaryCollapsed } from '../utils/rosterStorage';
 import {
   ROSTER_VIEW_OPTIONS,
   buildRosterColumns,
@@ -69,30 +68,6 @@ const MODE_CHOICES = ROSTER_MODE_OPTIONS.map(({ value, shortLabel }) => ({ value
 const MODE_LABEL = 'Chế độ bảng phân ca';
 const NO_REQUESTS_BY_KEY = new Map<string, TaRosterRequest[]>();
 const NO_REQUESTS: readonly TaRosterRequest[] = [];
-
-const readStoredMode = (): string | null => window.localStorage.getItem(ROSTER_MODE_STORAGE_KEY);
-/** R9: dòng tổng mở mặc định; bộ nhớ bị chặn → mở. */
-const readSummaryCollapsed = (): boolean => {
-  try {
-    return window.localStorage.getItem(ROSTER_SUMMARY_COLLAPSED_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
-const storeSummaryCollapsed = (collapsed: boolean) => {
-  try {
-    window.localStorage.setItem(ROSTER_SUMMARY_COLLAPSED_KEY, collapsed ? '1' : '0');
-  } catch {
-    // Trình duyệt chặn bộ nhớ: vẫn thu gọn / mở trong phiên này.
-  }
-};
-const storeMode = (mode: RosterMode) => {
-  try {
-    window.localStorage.setItem(ROSTER_MODE_STORAGE_KEY, mode);
-  } catch {
-    // Trình duyệt chặn bộ nhớ: chế độ vẫn nằm trên URL, chỉ không được nhớ cho lần sau.
-  }
-};
 
 /**
  * Khung thẻ chứa lưới: cao theo viewport để hàng phân trang luôn trong tầm nhìn (phần phía trên thẻ ≈ 168px từ lg,
@@ -176,10 +151,10 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
   const pageSize = (PAGE_SIZES as readonly number[]).includes(rawSize) ? rawSize : DEFAULT_PAGE_SIZE;
   const sort = readServerSort(params, ROSTER_SORT);
   // Chế độ: URL `mode=` → lựa chọn đã nhớ (đọc một lần, giữ trong state để đổi ngay cả khi URL không đổi) → Lịch tổng hợp.
-  const [storedMode, setStoredMode] = useState<string | null>(() => resolveRosterMode(null, readStoredMode));
+  const [storedMode, setStoredMode] = useState<string | null>(() => resolveRosterMode(null, readStoredRosterMode));
   const mode = resolveRosterMode(params.get('mode'), () => storedMode);
   const changeMode = (next: RosterMode) => {
-    storeMode(next);
+    storeRosterMode(next);
     setStoredMode(next);
     updateParams({ mode: next === 'overview' ? null : next });
   };
@@ -214,9 +189,9 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
     refetch: refetchSummary,
   } = useTaRosterSummary(summaryQuery);
   const summaryState = summaryFailed ? (isTaForbidden(summaryError) ? 'forbidden' : 'error') : summary === undefined ? 'loading' : 'ready';
-  const [summaryCollapsed, setSummaryCollapsed] = useState(readSummaryCollapsed);
+  const [summaryCollapsed, setSummaryCollapsed] = useState(readRosterSummaryCollapsed);
   const toggleSummary = () => {
-    storeSummaryCollapsed(!summaryCollapsed);
+    storeRosterSummaryCollapsed(!summaryCollapsed);
     setSummaryCollapsed(!summaryCollapsed);
   };
   const rows = useMemo(() => data?.items ?? [], [data]);

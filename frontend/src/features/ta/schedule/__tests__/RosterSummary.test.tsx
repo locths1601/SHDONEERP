@@ -176,8 +176,49 @@ describe('Bảng phân ca — dòng tổng và cột tổng theo chế độ', (
 
     // Đếm cả tập lọc (30) trong khi trang chỉ có 25 dòng.
     expect(screen.getAllByTestId(/^ta-roster-row-/)).toHaveLength(25);
-    expect(row).toHaveTextContent('30 NV');
+    // QA #2: số nhân viên của tập lọc đã có ở thanh phân trang — nhãn chỉ còn "Tổng", con số nằm trong tooltip.
+    const label = within(row).getByRole('rowheader');
+    expect(label).toHaveTextContent(/^Tổng$/);
+    expect(row).not.toHaveTextContent('NV');
+    expect(label.getAttribute('title')).toContain('30 nhân viên');
     expect(summaryCell('2026-12-01').getAttribute('title')).toBe('Có ca 30 · Đi làm 27 (công tác 1 · có thể vắng 2) · Nghỉ 3');
+  });
+
+  it('narrow_views_keep_one_exception_sub_line_for_overview_and_leave', async () => {
+    // QA #5: tháng — "Đi làm" + một ngoại lệ quan trọng nhất (nghỉ chắc chắn 3 → "−3"), đủ nhóm ở tooltip.
+    const first = wrap('/ta/schedule?view=month');
+    await screen.findByTestId('ta-roster-table');
+    await waitFor(() => expect(summaryCell('2026-12-01')).toHaveTextContent('27'));
+    const sub = within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub');
+    expect(sub).toHaveTextContent(/^−3$/);
+    // Ngoại lệ đang xảy ra: không ẩn ở màn thấp / hẹp.
+    expect(sub.className).not.toMatch(/short:hidden|max-sm:hidden/);
+    // M1: ngoại lệ → tông cảnh báo.
+    expect(sub.className).toMatch(/text-amber-700/);
+    expect(summaryCell('2026-12-01').getAttribute('title')).toBe('Có ca 30 · Đi làm 27 (công tác 1 · có thể vắng 2) · Nghỉ 3');
+    // Ngày không có ngoại lệ: không có dòng phụ.
+    expect(within(summaryCell('2026-12-05')).queryByTestId('ta-roster-summary-2026-12-05-sub')).toBeNull();
+    first.unmount();
+
+    wrap('/ta/schedule?view=2weeks&mode=leave');
+    await screen.findByTestId('ta-roster-table');
+    await waitFor(() => expect(within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub')).toHaveTextContent(/^−3$/));
+  });
+
+  it('week_view_shows_full_groups_and_compact_exception_on_short_screens', async () => {
+    wrap();
+    await screen.findByTestId('ta-roster-table');
+    await waitFor(() => expect(summaryCell('2026-12-01')).toHaveTextContent('27'));
+    const full = within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub');
+    expect(full).toHaveTextContent('Nghỉ 3 · có thể vắng 2 · CT 1');
+    expect(full.className).toMatch(/short:hidden/);
+    // Màn thấp / hẹp: dòng dài ẩn, thay bằng ngoại lệ gọn (vẫn một dòng phụ).
+    const compact = within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub-narrow');
+    expect(compact).toHaveTextContent(/^−3$/);
+    expect(compact.className).toMatch(/\bhidden\b/);
+    expect(compact.className).toMatch(/short:block/);
+    expect(compact.className).toMatch(/text-amber-700/);
+    expect(full.className).not.toMatch(/text-amber-700/);
   });
 
   it('paging_does_not_refetch_summary', async () => {

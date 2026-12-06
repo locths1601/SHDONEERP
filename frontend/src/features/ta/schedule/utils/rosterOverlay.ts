@@ -1,4 +1,5 @@
 import { dateOnly, formatNumberVi } from '../../shared';
+import { OT_COMPENSATION_LABELS } from '../../requests';
 import { describeRosterTotals, formatRosterTotals, rosterRowTotals, rosterTotalCards, rosterTotalDays } from './roster';
 import type { TaRosterDay, TaRosterRequest, TaRosterRequestType, TaRosterRow, TaRosterShiftCount, TaRosterSummaryDay } from '../types';
 
@@ -112,11 +113,19 @@ const MODE_KINDS: Record<RosterMode, readonly TaRosterRequestType[]> = {
 };
 
 export const ROSTER_STATUS_LABELS: Record<TaRosterRequest['status'], string> = { Submitted: 'Chờ duyệt', Approved: 'Đã duyệt' };
-export const ROSTER_OT_COMPENSATION_LABELS: Record<string, string> = { Pay: 'Trả lương', CompOff: 'Nghỉ bù' };
+/**
+ * Nhãn hình thức bù OT: dùng ĐÚNG hằng chung của phân hệ đơn từ (`OT_COMPENSATION_LABELS`) để roster, ngăn chi tiết đơn
+ * và form đơn không bao giờ lệch chữ. Mã lạ (máy chủ thêm giá trị mới) hiện nguyên văn.
+ */
+export const rosterOtCompensationLabel = (compensation: string | null | undefined): string | null =>
+  compensation ? (OT_COMPENSATION_LABELS as Record<string, string>)[compensation] ?? compensation : null;
 const SESSION_TEXT: Record<string, string> = { AM: 'buổi sáng', PM: 'buổi chiều' };
 
 /** "HH:mm" của một DateTime ISO (giờ địa phương như máy chủ trả, không đổi múi giờ). */
 const clock = (iso: string | null): string | null => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);
+
+/** "18:00" → "18"; "18:30" → "18:30" (giờ chẵn bỏ phút để ô hẹp đọc được). */
+const compactClock = (hhmm: string): string => (hhmm.endsWith(':00') ? hhmm.slice(0, 2) : hhmm);
 
 /** "18:00–20:00" khi có giờ; ngược lại null. */
 export function rosterRequestClockRange(r: Pick<TaRosterRequest, 'startAt' | 'endAt'>): string | null {
@@ -127,6 +136,35 @@ export function rosterRequestClockRange(r: Pick<TaRosterRequest, 'startAt' | 'en
 
 /** Khung giờ hoặc số giờ của một đơn OT — dòng chính của ô ở chế độ Lịch tăng ca. */
 export const rosterOtAmount = (r: TaRosterRequest): string => rosterRequestClockRange(r) ?? formatHoursShort(r.minutes);
+
+/**
+ * Nhãn gọn của MỘT đơn OT trên ô chế độ Lịch tăng ca: chỉ khung giờ gọn ("18–20", ô tuần) hoặc số giờ ("2h", ô hẹp / đơn
+ * theo giờ). Hình thức bù hiện bằng màu dấu hiệu (`rosterOtIsCompOff`), trạng thái bằng nét viền; toàn văn ở tooltip.
+ */
+export function rosterOtChipLabel(r: TaRosterRequest, wide: boolean): string {
+  const from = clock(r.startAt);
+  const to = clock(r.endAt);
+  return wide && from && to ? `${compactClock(from)}–${compactClock(to)}` : formatHoursShort(r.minutes);
+}
+
+/** OT nghỉ bù → dấu hiệu tông riêng (OT trả lương giữ tông OT). */
+export const rosterOtIsCompOff = (r: Pick<TaRosterRequest, 'compensation'>): boolean => r.compensation === 'CompOff';
+
+/** Giờ ca gọn cho dòng chính của ô tuần khi dòng phụ dành cho dấu hiệu đơn: 480–1050 → "08–17:30"; 1320–1800 → "22–06 (+1)". */
+export function rosterCompactShiftRange(start: number | null | undefined, end: number | null | undefined): string {
+  if (start == null || end == null) return '';
+  const part = (m: number) => {
+    const total = Math.max(0, Math.trunc(m));
+    const dayOffset = Math.floor(total / 1440);
+    const inDay = total % 1440;
+    const hh = String(Math.floor(inDay / 60)).padStart(2, '0');
+    const mm = inDay % 60;
+    return { text: mm === 0 ? hh : `${hh}:${String(mm).padStart(2, '0')}`, dayOffset };
+  };
+  const a = part(start);
+  const b = part(end);
+  return `${a.text}–${b.text}${b.dayOffset > 0 ? ` (+${b.dayOffset})` : ''}`;
+}
 
 function leaveSuffix(r: TaRosterRequest): string {
   if (r.unit === 'HalfDay') return r.halfDaySession ?? '½';
@@ -171,7 +209,7 @@ export function rosterMarker(r: TaRosterRequest, withLeaveType = false): RosterM
       return { kind: 'Mission', pending, label: 'CT', title: `Công tác${range ? ` · ${range}` : ''} · ${status}` };
     }
     case 'Ot': {
-      const comp = r.compensation ? ROSTER_OT_COMPENSATION_LABELS[r.compensation] ?? r.compensation : null;
+      const comp = rosterOtCompensationLabel(r.compensation);
       return {
         kind: 'Ot',
         pending,
@@ -208,7 +246,7 @@ export function rosterRequestCard(r: TaRosterRequest): { label: string; detail: 
     case 'Mission':
       return { label: 'Công tác', detail: rosterRequestClockRange(r) ?? 'cả ngày' };
     case 'Ot': {
-      const comp = r.compensation ? ROSTER_OT_COMPENSATION_LABELS[r.compensation] ?? r.compensation : null;
+      const comp = rosterOtCompensationLabel(r.compensation);
       return { label: 'Tăng ca', detail: [rosterOtAmount(r), comp].filter(Boolean).join(' · ') };
     }
     case 'LateEarly':
@@ -289,9 +327,12 @@ function tallyPerson(row: TaRosterRow, requestsByKey: Map<string, TaRosterReques
     if (isScheduledDay(d)) {
       const ratio = Math.min(1, approvedLeaveMinutes(requests) / d.requiredMinutes);
       t.leaveDays += ratio;
-      if (ratio < 1) t.workDays++;
+      if (ratio < 1) {
+        t.workDays++;
+        // Như `MissionCount` của dòng tổng (0183: Working AND HasMission): công tác chỉ đếm trên ngày đi làm.
+        if (requests.some((r) => r.requestType === 'Mission' && r.status === 'Approved')) t.missionDays++;
+      }
     }
-    if (requests.some((r) => r.requestType === 'Mission' && r.status === 'Approved')) t.missionDays++;
     for (const r of requests) {
       if (r.requestType !== 'Ot') continue;
       if (r.status === 'Approved') t.otApproved += r.minutes;
@@ -372,12 +413,24 @@ export function rosterPersonTotals(mode: RosterMode, row: TaRosterRow, requestsB
   }
 }
 
-/** Ô dòng tổng của một ngày theo chế độ: nhãn chính + tối đa một dòng phụ (Rule 25 §6), toàn văn ở `title`. */
+/**
+ * Ô dòng tổng: `main` + tối đa một dòng phụ (Rule 25 §6), toàn văn ở `title`. `sub` = dòng phụ ô rộng (tuần);
+ * `subNarrow` = dòng phụ ô hẹp (2 tuần / tháng, màn thấp) — Tổng hợp / Ca & Phép chỉ còn MỘT ngoại lệ quan trọng nhất
+ * (cảnh báo) theo ký hiệu gọn: "−N" nghỉ chắc chắn → "?N" có thể vắng; không có ngoại lệ → không có dòng phụ.
+ */
+export interface RosterSummaryCellText {
+  main: string;
+  sub: string | null;
+  subNarrow: string | null;
+  title: string;
+}
+
+/** Ô dòng tổng của một ngày theo chế độ (xem `RosterSummaryCellText`). */
 export function rosterSummaryCell(
   mode: RosterMode,
   day: TaRosterSummaryDay,
   shiftCounts: readonly TaRosterShiftCount[]
-): { main: string; sub: string | null; title: string } {
+): RosterSummaryCellText {
   switch (mode) {
     case 'shifts': {
       const date = dateOnly(day.workDate);
@@ -387,13 +440,14 @@ export function rosterSummaryCell(
         .sort((a, b) => b.s.count - a.s.count || a.i - b.i)
         .map(({ s }) => `${s.shiftCode} ${formatNumberVi(s.count)}`);
       const main = parts.length ? parts.join(' · ') : '0';
-      return { main, sub: null, title: parts.length ? `Số người theo ca: ${main}` : 'Không ai có ca ngày này' };
+      return { main, sub: null, subNarrow: null, title: parts.length ? `Số người theo ca: ${main}` : 'Không ai có ca ngày này' };
     }
     case 'ot': {
       const pending = day.otPendingMinutes > 0 ? `chờ ${formatHoursShort(day.otPendingMinutes)}` : null;
       return {
         main: formatHoursShort(day.otApprovedMinutes),
         sub: pending,
+        subNarrow: pending,
         title: `OT đã duyệt ${formatHoursShort(day.otApprovedMinutes)} · chờ duyệt ${formatHoursShort(day.otPendingMinutes)}`,
       };
     }
@@ -402,6 +456,7 @@ export function rosterSummaryCell(
       return {
         main: formatHoursShort(day.plannedMinutes),
         sub: risk ? `có thể −${risk}` : null,
+        subNarrow: risk ? `có thể −${risk}` : null,
         title: `Giờ kế hoạch ${formatHoursShort(day.plannedMinutes)}${risk ? ` · có thể mất ${risk} nếu phép chờ duyệt được duyệt` : ''}`,
       };
     }
@@ -418,7 +473,9 @@ export function rosterSummaryCell(
         day.maybeAbsentCount > 0 ? `có thể vắng ${n(day.maybeAbsentCount)}` : null,
         day.missionCount > 0 ? `CT ${n(day.missionCount)}` : null,
       ].filter(Boolean) as string[];
-      return { main: n(day.workingCount), sub: subParts.length ? subParts.join(' · ') : null, title };
+      // Chỉ ngoại lệ (vắng) thành dòng phụ hẹp; công tác là đi làm — nằm ở tooltip, không chiếm dòng phụ.
+      const subNarrow = day.onLeaveSureCount > 0 ? `−${n(day.onLeaveSureCount)}` : day.maybeAbsentCount > 0 ? `?${n(day.maybeAbsentCount)}` : null;
+      return { main: n(day.workingCount), sub: subParts.length ? subParts.join(' · ') : null, subNarrow, title };
     }
   }
 }
