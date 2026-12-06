@@ -36,10 +36,11 @@ export const useTask = (id: string | null) =>
     enabled: Boolean(id),
   });
 
-export const useMyDay = (date: string) =>
+export const useMyDay = (date: string, enabled = true) =>
   useQuery({
     queryKey: [...TASKS_KEY, 'my-day', date],
     queryFn: () => workTaskService.getMyDay(date),
+    enabled,
   });
 
 /** Nhắc việc "Cần chú ý" — tự làm mới mỗi 2 phút để không bỏ sót. */

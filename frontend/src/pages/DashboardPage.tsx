@@ -16,8 +16,6 @@ import { vi } from 'date-fns/locale';
 import {
   AlarmClock,
   AlertOctagon,
-  AlertTriangle,
-  ArrowRight,
   BellRing,
   Briefcase,
   CalendarClock,
@@ -26,6 +24,7 @@ import {
   FileX,
   GitPullRequestArrow,
   GraduationCap,
+  Handshake,
   Hourglass,
   BadgeAlert,
   BarChart3,
@@ -56,6 +55,10 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { TodayTasksPanel } from '@/features/my-work/TodayTasksPanel';
 import { ModuleShortcuts } from './dashboard/ModuleShortcuts';
 import { greetingFor } from '@/lib/daypart';
+import { EmptyNote, InlineError, ListSkeleton, Panel, PanelLink } from './dashboard/homeUi';
+import { MyWorkPanel, PendingApprovalsPanel } from './dashboard/MyWorkPanels';
+import { CrmPanel, WorkforcePanel } from './dashboard/OperationsPanels';
+import { useHomeOverview } from '@/features/my-work/homeOverviewService';
 
 /* ================================================================== */
 /* Ngưỡng nghiệp vụ                                                    */
@@ -131,82 +134,6 @@ const countStudents = (dataQualityFilter: string) =>
 /* ================================================================== */
 /* Khối giao diện dùng chung                                           */
 /* ================================================================== */
-
-const Panel: React.FC<{
-  title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  action?: React.ReactNode;
-  className?: string;
-  bodyClassName?: string;
-  children: React.ReactNode;
-}> = ({ title, subtitle, icon, action, className, bodyClassName, children }) => (
-  <section
-    className={cn(
-      'glass-panel flex flex-col min-w-0 rounded-2xl',
-      className
-    )}
-  >
-    <header className="glass-divider flex items-center justify-between gap-2 px-3 sm:px-4 h-11 border-b">
-      <div className="flex min-w-0 items-center gap-2">
-        {icon && (
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-            {icon}
-          </span>
-        )}
-        <h2 className="truncate text-[13px] font-semibold text-foreground" title={subtitle ? `${title} · ${subtitle}` : undefined}>
-          {title}
-          {subtitle && <span className="sr-only"> · {subtitle}</span>}
-        </h2>
-      </div>
-      {action}
-    </header>
-    <div className={cn('flex-1 p-3 sm:p-4', bodyClassName)}>{children}</div>
-  </section>
-);
-
-const PanelLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
-  <Link
-    to={to}
-    className="inline-flex h-[23px] shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-foreground/80 hover:bg-primary-soft hover:text-primary"
-  >
-    {children}
-    <ArrowRight className="w-3.5 h-3.5" />
-  </Link>
-);
-
-const InlineError: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
-  <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 px-3 py-2.5 text-xs text-rose-700 dark:text-rose-300">
-    <span className="flex items-center gap-2">
-      <AlertTriangle className="w-4 h-4 shrink-0" />
-      {message}
-    </span>
-    <button type="button" onClick={onRetry} className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0">
-      <RefreshCw className="w-3.5 h-3.5" /> Thử lại
-    </button>
-  </div>
-);
-
-const ListSkeleton: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
-  <div className="space-y-3">
-    {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="flex items-center gap-3">
-        <Skeleton className="w-8 h-8 rounded-full shrink-0" />
-        <div className="flex-1 space-y-1.5">
-          <Skeleton className="h-3 w-3/4" />
-          <Skeleton className="h-2.5 w-1/2" />
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
-const EmptyNote: React.FC<{ icon?: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <div className="flex flex-col items-center justify-center text-center py-8 text-muted-foreground">
-    {icon ?? <CheckCircle2 className="w-7 h-7 text-emerald-500/70" />}
-    <p className="mt-2 text-xs text-muted-foreground">{text}</p>
-  </div>
-);
 
 /* ---------- Việc cần xử lý ---------- */
 
@@ -479,7 +406,7 @@ const QualityBar: React.FC<{ complete: number; attention: number; incomplete: nu
 /* Trang                                                               */
 /* ================================================================== */
 
-const KPI_COLS = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4'];
+const KPI_COLS = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-5', 'lg:grid-cols-6'];
 
 
 export const DashboardPage: React.FC = () => {
@@ -618,6 +545,11 @@ export const DashboardPage: React.FC = () => {
     queryFn: () => employeeService.getContracts(),
     enabled: canContracts,
   });
+
+  /* ---------------- Nhân sự & CRM (SP gộp theo phạm vi) ---------------- */
+  const overviewQ = useHomeOverview();
+  const headcount = overviewQ.data?.hr ?? null;
+  const crm = overviewQ.data?.crm ?? null;
 
   /* ---------------- Thủ tục nội bộ ---------------- */
   const workflowsQ = useQuery({
@@ -835,11 +767,11 @@ export const DashboardPage: React.FC = () => {
     .reduce((sum, a) => sum + (a.count ?? 0), 0);
 
   const refreshAll = () => queryClient.invalidateQueries({ queryKey: ['home'] });
-  const isFetching = [statsQ, funnelQ, studentTrendQ, recentStudentsQ, overdueDossiersQ, hrEventsQ, contractsQ, applicationsQ, workflowsQ].some(
+  const isFetching = [overviewQ, statsQ, funnelQ, studentTrendQ, recentStudentsQ, overdueDossiersQ, hrEventsQ, contractsQ, applicationsQ, workflowsQ].some(
     (q) => q.isFetching
   );
 
-  const nothingVisible = !canStudents && !canHrEvents && !canContracts && !canApplications && !canWorkflows;
+  const nothingVisible = !canStudents && !canHrEvents && !canContracts && !canApplications && !canWorkflows && !headcount && !crm;
 
   const milestoneItems = (funnel?.milestones ?? [])
     .slice()
@@ -854,7 +786,7 @@ export const DashboardPage: React.FC = () => {
   const topSales = (stats?.topSalesmen ?? []).slice(0, 5);
   const activeRatio = stats && stats.totalStudents > 0 ? (stats.activeCount / stats.totalStudents) * 100 : undefined;
 
-  const kpiCount = (canStudents ? 3 : 0) + (canHrEvents ? 1 : 0);
+  const kpiCount = (headcount ? 1 : 0) + (canStudents ? 3 : 0) + (crm ? 1 : 0) + (canHrEvents ? 1 : 0);
 
   return (
     <div className="w-full space-y-4 short:space-y-2.5">
@@ -921,6 +853,17 @@ export const DashboardPage: React.FC = () => {
               KPI_COLS[kpiCount]
             )}
           >
+            {headcount && (
+              <KpiCard
+                label="Tổng nhân sự"
+                value={numberVi(headcount.summary.total)}
+                hint={`${numberVi(headcount.summary.maleCount)} nam · ${numberVi(headcount.summary.femaleCount)} nữ${headcount.summary.unknownGenderCount > 0 ? ` · ${numberVi(headcount.summary.unknownGenderCount)} chưa khai` : ''}`}
+                description="Nhân sự đang làm việc, không gồm đã nghỉ"
+                icon={<Briefcase className="h-4 w-4" />}
+                tone="blue"
+                loading={overviewQ.isLoading}
+              />
+            )}
             {canStudents && (
               <>
                 <KpiCard
@@ -967,6 +910,17 @@ export const DashboardPage: React.FC = () => {
                 />
               </>
             )}
+            {crm && (
+              <KpiCard
+                label="Lead đang mở"
+                value={numberVi(crm.summary.openLeadCount)}
+                hint={crm.summary.myOpenLeadCount > 0 ? `${numberVi(crm.summary.myOpenLeadCount)} lead giao cho tôi` : undefined}
+                description="Lead chưa chuyển đổi / chưa đóng"
+                icon={<Handshake className="h-4 w-4" />}
+                tone="rose"
+                loading={overviewQ.isLoading}
+              />
+            )}
             {canHrEvents && (
               <KpiCard
                 label={`Biến động nhân sự ${HR_WINDOW_DAYS} ngày`}
@@ -1006,7 +960,35 @@ export const DashboardPage: React.FC = () => {
       {/* ---------- Lối tắt phân hệ (theo quyền) ---------- */}
       <ModuleShortcuts />
 
-      {nothingVisible && <TodayTasksPanel />}
+      {/* ---------- Công việc của tôi: ai đang chờ tôi duyệt · việc hôm nay · lối tắt cá nhân ---------- */}
+      <div className="grid grid-cols-1 items-start gap-4 short:gap-2.5 xl:grid-cols-3">
+        <div className="grid min-w-0 content-start gap-4 short:gap-2.5 xl:col-span-2">
+          <PendingApprovalsPanel />
+          <TodayTasksPanel excludeCodes={['OFFBOARDING_APPROVAL', 'HR_ACTION_APPROVAL']} hideWhenEmpty />
+        </div>
+        <MyWorkPanel />
+      </div>
+
+      {/* ---------- Tình hình hoạt động ---------- */}
+      {(headcount || crm || overviewQ.isLoading) && (
+        <h2 className="px-1 pt-1 text-sm font-semibold text-foreground short:pt-0">Tình hình hoạt động</h2>
+      )}
+      {(headcount || crm) && (
+        <div className={cn('grid grid-cols-1 gap-4 short:gap-2.5', headcount && crm && '2xl:grid-cols-2')}>
+          {headcount && (
+            <WorkforcePanel data={headcount} loading={false} error={false} onRetry={() => overviewQ.refetch()} />
+          )}
+          {crm && (
+            <CrmPanel data={crm} loading={false} error={false} onRetry={() => overviewQ.refetch()} chartHeight={isPhone ? 180 : 210} />
+          )}
+        </div>
+      )}
+      {overviewQ.isError && (
+        <InlineError message="Không tải được số liệu nhân sự và CRM." onRetry={() => overviewQ.refetch()} />
+      )}
+      {overviewQ.isLoading && (
+        <WorkforcePanel loading error={false} onRetry={() => overviewQ.refetch()} />
+      )}
 
       {nothingVisible && (
         <Panel title="Chưa có số liệu" icon={<BellRing className="w-3.5 h-3.5" />}>
@@ -1021,8 +1003,6 @@ export const DashboardPage: React.FC = () => {
       {!nothingVisible && (
         <div className="grid grid-cols-1 gap-4 short:gap-2.5 xl:grid-cols-3">
           <div className="min-w-0 space-y-4 short:space-y-2.5 xl:col-span-2">
-            {/* Việc cần làm hôm nay (việc đang chờ chính người đăng nhập — theo quyền) */}
-            <TodayTasksPanel />
             {alerts.length > 0 && (
               <Panel
                 title="Việc cần xử lý"
