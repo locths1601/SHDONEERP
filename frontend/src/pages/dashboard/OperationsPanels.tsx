@@ -68,18 +68,8 @@ export const WorkforcePanel: React.FC<{ data?: HrHeadcountOverview; loading: boo
         <p className="py-6 text-center text-xs text-muted-foreground">Chưa có nhân sự đang làm việc trong phạm vi bạn được xem.</p>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <MiniStat label="Tổng nhân sự" value={numberVi(s.total)} to="/hrm/employees" />
-            <MiniStat label="Vào làm tháng này" value={numberVi(s.joinedThisMonthCount)} />
-            <MiniStat label="Đang thử việc" value={numberVi(s.probationCount)} />
-            <MiniStat
-              label="Tuổi trung bình"
-              value={s.averageAge != null ? s.averageAge.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '—'}
-              title="Tính trên nhân sự đã khai ngày sinh"
-            />
-          </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
             <div className="min-w-0">
               <SubHeading>Giới tính</SubHeading>
               <DonutChart
@@ -106,7 +96,7 @@ export const WorkforcePanel: React.FC<{ data?: HrHeadcountOverview; loading: boo
               <SubHeading>Theo phòng ban</SubHeading>
               <HBarList items={(data.byDepartment ?? []).map((d) => ({ key: d.label, label: d.label, value: d.count }))} total={s.total} />
             </div>
-            <div className="min-w-0 md:col-span-2 xl:col-span-1">
+            <div className="min-w-0 md:col-span-2 2xl:col-span-1">
               <SubHeading title="Theo ngày sinh trong hồ sơ nhân sự">Độ tuổi</SubHeading>
               <HBarList
                 items={(data.byAgeBand ?? [])
@@ -148,8 +138,7 @@ export const CrmPanel: React.FC<{ data?: CrmOverview; loading: boolean; error: b
         <PanelSkeleton />
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <MiniStat label="Lead đang mở" value={numberVi(s.openLeadCount)} to="/crm/leads" />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <MiniStat
               label="Lead mới tháng này"
               value={numberVi(s.newLeadsThisMonth)}
