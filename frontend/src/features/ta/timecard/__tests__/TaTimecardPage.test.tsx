@@ -532,7 +532,7 @@ describe('TaTimecardPage — ngăn chi tiết ngày', () => {
     expect(within(drawer).getByRole('button', { name: 'Liên hệ nhanh với Nguyễn Văn A' })).toBeInTheDocument();
     // Trạng thái có màu ngữ nghĩa + cờ cảnh báo
     expect(await within(drawer).findByText('Thiếu giờ ra')).toBeInTheDocument();
-    expect(within(drawer).getByText('Có log ngoài vùng chấm công')).toBeInTheDocument();
+    expect(within(drawer).getByText('Có log ngoài vị trí chấm công')).toBeInTheDocument();
     expect(within(drawer).getByText('1 giá trị sửa tay')).toBeInTheDocument();
     expect(within(drawer).getByText('08:12 → ?')).toBeInTheDocument();
     // Dòng có sửa tay: hiệu lực 0,5 — bộ tính công 0,45 — lý do + người sửa
