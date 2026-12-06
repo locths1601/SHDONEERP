@@ -104,6 +104,22 @@ public class TaShiftSimulationServiceTests
         await ShouldBeInvalid(r => r.LateEarly = new TaSimLateEarly { EarlyOutMinutes = -1 }, "lateEarly.earlyOutMinutes");
     }
 
+    /// <summary>
+    /// Final review M3: phút trễ / sớm cộng với phút của quy định trong <c>Calc_Allowance</c> dưới dạng INT — số quá lớn làm tràn
+    /// (500). Trần 1440 phút / ngày, trả 400 đúng trường.
+    /// </summary>
+    [Fact]
+    public async Task LateEarly_Minutes_AreCapped_At_1440()
+    {
+        await ShouldBeValid(r => r.LateEarly = new TaSimLateEarly { LateInMinutes = 1440, EarlyOutMinutes = 1440 });
+        await ShouldBeInvalid(r => r.LateEarly = new TaSimLateEarly { LateInMinutes = 1441 }, "lateEarly.lateInMinutes");
+        await ShouldBeInvalid(r => r.LateEarly = new TaSimLateEarly { EarlyOutMinutes = 1441 }, "lateEarly.earlyOutMinutes");
+        await ShouldBeInvalid(r => r.LateEarly = new TaSimLateEarly { LateInMinutes = int.MaxValue }, "lateEarly.lateInMinutes");
+
+        var result = await Run(r => r.LateEarly = new TaSimLateEarly { LateInMinutes = 2000 });
+        result.Details!.Single(d => d.Field == "lateEarly.lateInMinutes").Message.Should().Be("Tối đa 1440 phút.");
+    }
+
     [Fact]
     public async Task Leave_HalfDay_NeedsSession_AM_PM()
     {

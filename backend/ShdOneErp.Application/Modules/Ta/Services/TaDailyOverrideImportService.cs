@@ -21,6 +21,8 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///    khác tranh chấp không lưu và được báo trong kết quả; lưu lại chính tệp đó là an toàn (ngày đã lưu được ghi đè).
 ///  - Ngày đã có đổi ca thì ghi đè và nguồn thành <see cref="TaDailyOverrideSources.Import"/>.
 ///  - Giới hạn như đổi ca hàng loạt: tối đa 200 nhân viên, các ngày nằm trong 62 ngày liên tiếp.
+///  - T39: các dòng có thể đến từ lưới trên màn hình (<see cref="PreviewRowsAsync"/> / <see cref="CommitRowsAsync"/>) thay vì
+///    từ tệp — chỉ khác bước tách dòng (<c>ReadRows</c>); kiểm tra, khóa kỳ và ghi theo lô là một.
 /// </summary>
 public class TaDailyOverrideImportService : ITaDailyOverrideImportService
 {
@@ -103,11 +105,43 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     // ------------------------------------------------------------ Xem trước / Lưu
 
     public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewAsync(IUploadedFile file, CancellationToken ct = default)
-        => AnalyzeAsync(file, ct);
+        => AnalyzeAsync(() => ReadRows(file), FileSource(file), ct);
 
     public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitAsync(IUploadedFile file, CancellationToken ct = default)
+        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(file), FileSource(file), ct), FileSource(file), ct);
+
+    // ------------------------------------------------------------ Lưới trên màn hình (T39)
+
+    public async Task<Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>> PatternsAsync(CancellationToken ct = default)
     {
-        var analysis = await AnalyzeAsync(file, ct);
+        var denied = await DenyAsync(ct);
+        if (denied != null) return Fail<IReadOnlyList<TaDailyOverrideImportPatternDto>>(denied);
+        // Cùng stored procedure với sheet "Mẫu ngày" của file mẫu (đã lọc theo quyền nhập) — rule 15.
+        return Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>.Ok(await _read.GetImportPatternsAsync(ct));
+    }
+
+    public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
+        => AnalyzeAsync(() => ReadRows(request), GridSource, ct);
+
+    public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
+        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request), GridSource, ct), GridSource, ct);
+
+    // ------------------------------------------------------------ Lưu (dùng chung cho tệp và lưới)
+
+    /// <summary>Lời nhắn khác nhau giữa nhập từ tệp và nhập bằng lưới; mọi kiểm tra và cách ghi là một.</summary>
+    private sealed record ImportSource(string FileName, string DateFormat, Func<IReadOnlyList<int>, string> HasErrors, string RetryHint);
+
+    private static ImportSource FileSource(IUploadedFile file) => new(file.FileName, "dd/MM/yyyy",
+        bad => $"Tệp còn {bad.Count} dòng lỗi (dòng {string.Join(", ", bad.Take(10))}{(bad.Count > 10 ? "…" : string.Empty)}). Không có dòng nào được lưu — hãy sửa tệp rồi tải lên lại.",
+        "Hãy xem trước lại rồi lưu lại chính tệp này.");
+
+    private static readonly ImportSource GridSource = new(string.Empty, "yyyy-MM-dd",
+        bad => $"Còn {bad.Count} ô lỗi. Không có ô nào được lưu — hãy sửa các ô lỗi rồi kiểm tra lại.",
+        "Hãy kiểm tra lại rồi lưu lần nữa.");
+
+    private async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitAnalysisAsync(
+        Result<TaDailyOverrideImportPreviewDto> analysis, ImportSource source, CancellationToken ct)
+    {
         if (!analysis.Success) return Fail<TaDailyOverrideImportCommitResultDto>(analysis);
 
         var preview = analysis.Data!;
@@ -119,12 +153,8 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         if (await TaScheduleWriteService.FirstLockedDayAsync(_periodLock, lockedDays, ct) is { } locked)
             return Fail<TaDailyOverrideImportCommitResultDto>(locked.ErrorCode!, locked.Message!);
         if (!preview.CanCommit)
-        {
-            var bad = preview.Rows.Where(r => !r.IsValid).Select(r => r.RowNumber).ToList();
-            var listed = string.Join(", ", bad.Take(10)) + (bad.Count > 10 ? "…" : string.Empty);
             return Fail<TaDailyOverrideImportCommitResultDto>("IMPORT_HAS_ERRORS",
-                $"Tệp còn {bad.Count} dòng lỗi (dòng {listed}). Không có dòng nào được lưu — hãy sửa tệp rồi tải lên lại.");
-        }
+                source.HasErrors(preview.Rows.Where(r => !r.IsValid).Select(r => r.RowNumber).ToList()));
 
         var result = new TaDailyOverrideImportCommitResultDto
         {
@@ -142,36 +172,43 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         var saved = $"Đã nhập đổi ca: thêm {result.Created}, ghi đè {result.Updated} ngày.";
         return Result<TaDailyOverrideImportCommitResultDto>.Ok(result, result.Failed == 0
             ? saved
-            : $"{saved} {TaDailyOverrideChunkWriter.DescribeNotSaved(result)} Hãy xem trước lại rồi lưu lại chính tệp này.");
+            : $"{saved} {TaDailyOverrideChunkWriter.DescribeNotSaved(result)} {source.RetryHint}");
     }
 
-    // ------------------------------------------------------------ Đọc + kiểm tra tệp (dùng chung cho xem trước và lưu)
+    // ------------------------------------------------------------ Đọc + kiểm tra (dùng chung cho tệp / lưới, xem trước / lưu)
 
-    /// <summary>Một dòng của tệp sau khi tách ô, trước khi tra cứu.</summary>
+    /// <summary>Một dòng của tệp hoặc một ô của lưới sau khi tách giá trị, trước khi tra cứu.</summary>
     private sealed record RawRow(TaDailyOverrideImportRowDto Dto, DateOnly? Date);
 
-    /// <summary>Chỉ đọc: không theo dõi và không ghi gì. Lưu thì ghi theo lô từ các dòng hợp lệ trả về ở đây.</summary>
-    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeAsync(IUploadedFile file, CancellationToken ct)
+    /// <summary>
+    /// Chỉ đọc: không theo dõi và không ghi gì. Lưu thì ghi theo lô từ các dòng hợp lệ trả về ở đây.
+    /// <paramref name="read"/> chỉ được gọi sau cổng quyền.
+    /// </summary>
+    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeAsync(Func<Result<List<RawRow>>> read, ImportSource source, CancellationToken ct)
     {
         var denied = await DenyAsync(ct);
         if (denied != null) return Fail<TaDailyOverrideImportPreviewDto>(denied);
         var userId = UserId!.Value;
 
-        var read = ReadRows(file);
+        return await AnalyzeRowsAsync(read(), source, userId, ct);
+    }
+
+    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeRowsAsync(Result<List<RawRow>> read, ImportSource source, Guid userId, CancellationToken ct)
+    {
         if (!read.Success) return Fail<TaDailyOverrideImportPreviewDto>(read);
         var rows = read.Data!;
 
         // ---- Giới hạn của cả tệp (giống đổi ca hàng loạt)
         var codes = rows.Select(r => r.Dto.EmployeeCode).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (codes.Count > MaxEmployees)
-            return Fail<TaDailyOverrideImportPreviewDto>("TOO_MANY_EMPLOYEES", $"Tệp có {codes.Count} nhân viên; mỗi lần nhập tối đa {MaxEmployees} nhân viên.");
+            return Fail<TaDailyOverrideImportPreviewDto>("TOO_MANY_EMPLOYEES", $"Có {codes.Count} nhân viên; mỗi lần nhập tối đa {MaxEmployees} nhân viên.");
 
         var dates = rows.Where(r => r.Date.HasValue).Select(r => r.Date!.Value).ToList();
         DateOnly? minDate = dates.Count > 0 ? dates.Min() : null;
         DateOnly? maxDate = dates.Count > 0 ? dates.Max() : null;
         if (minDate.HasValue && maxDate!.Value.DayNumber - minDate.Value.DayNumber + 1 > MaxDays)
             return Fail<TaDailyOverrideImportPreviewDto>("DATE_RANGE_TOO_LONG",
-                $"Các ngày trong tệp trải từ {Vi(minDate.Value)} đến {Vi(maxDate.Value)} ({maxDate.Value.DayNumber - minDate.Value.DayNumber + 1} ngày); mỗi lần nhập tối đa {MaxDays} ngày.");
+                $"Các ngày cần nhập trải từ {Vi(minDate.Value)} đến {Vi(maxDate.Value)} ({maxDate.Value.DayNumber - minDate.Value.DayNumber + 1} ngày); mỗi lần nhập tối đa {MaxDays} ngày.");
 
         // ---- Tra cứu một lần cho cả tệp
         // Mã nhân viên: tìm cả dạng viết hoa để kết quả không phụ thuộc collation của cột.
@@ -249,7 +286,7 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
             }
 
             if (dto.DateText.Length == 0) errors.Add("Thiếu ngày.");
-            else if (raw.Date == null) errors.Add($"Ngày \"{dto.DateText}\" không đúng định dạng dd/MM/yyyy.");
+            else if (raw.Date == null) errors.Add($"Ngày \"{dto.DateText}\" không đúng định dạng {source.DateFormat}.");
             else dto.WorkDate = raw.Date.Value.ToDateTime(TimeOnly.MinValue);
 
             if (dto.PatternCode.Length == 0) errors.Add("Thiếu mã mẫu ngày.");
@@ -297,7 +334,7 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         var valid = plan.Where(row => row.IsValid).ToList();
         var preview = new TaDailyOverrideImportPreviewDto
         {
-            FileName = file.FileName,
+            FileName = source.FileName,
             TotalRows = plan.Count,
             ValidRows = valid.Count,
             ErrorRows = plan.Count - valid.Count,
@@ -372,6 +409,38 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
                     Reason = reason.Length == 0 ? null : reason,
                 },
                 dateText.Length > 0 && TaImportText.TryParseDate(dateText, out var date) ? date : null));
+        }
+        return Result<List<RawRow>>.Ok(rows);
+    }
+
+    /// <summary>
+    /// Tách các ô của lưới (T39) thành dòng thô; chưa tra cứu dữ liệu. <c>RowNumber</c> = vị trí (đếm từ 0) trong
+    /// <see cref="TaDailyOverrideImportRowsRequest.Rows"/>. Ngày phải là "yyyy-MM-dd" (lưới gửi ngày ISO, không theo định dạng hiển thị).
+    /// </summary>
+    private static Result<List<RawRow>> ReadRows(TaDailyOverrideImportRowsRequest? request)
+    {
+        var input = request?.Rows ?? new List<TaDailyOverrideImportRowInput?>();
+        if (input.Count == 0) return Result<List<RawRow>>.Fail("EMPTY_ROWS", "Chưa có ô nào được sửa để nhập.");
+        if (input.Count > MaxRows)
+            return Result<List<RawRow>>.Fail("TOO_MANY_ROWS",
+                $"Tối đa {MaxRows} ô mỗi lần nhập ({MaxEmployees} nhân viên × {MaxDays} ngày).");
+
+        var rows = new List<RawRow>(input.Count);
+        for (var i = 0; i < input.Count; i++)
+        {
+            var item = input[i];
+            var dateText = item?.WorkDate?.Trim() ?? string.Empty;
+            var reason = item?.Reason?.Trim() ?? string.Empty;
+            rows.Add(new RawRow(
+                new TaDailyOverrideImportRowDto
+                {
+                    RowNumber = i,
+                    EmployeeCode = item?.EmployeeCode?.Trim() ?? string.Empty,
+                    DateText = dateText,
+                    PatternCode = (item?.PatternCode?.Trim() ?? string.Empty).ToUpperInvariant(),
+                    Reason = reason.Length == 0 ? null : reason,
+                },
+                DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null));
         }
         return Result<List<RawRow>>.Ok(rows);
     }

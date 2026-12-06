@@ -25,6 +25,8 @@ interface TaCatalogDrawerProps {
   onClose: () => void;
   catalog: TaCatalogDef;
   item: TaAnyCatalogItem | null;
+  /** Tạo mới từ một mục có sẵn ("Sao chép"): form lấy giá trị của mục này, Mã để trống, Tên thêm hậu tố. Bỏ qua khi `item` có giá trị. */
+  copyFrom?: TaAnyCatalogItem | null;
   legalEntities: LegalEntityLookupDto[];
   /** Phạm vi mặc định khi tạo mới (theo bộ lọc đang chọn); undefined = dùng chung tập đoàn. */
   defaultLegalEntityId?: string;
@@ -45,12 +47,30 @@ const PERIOD_ERROR_CODES = new Set([
   'OT_INDEX_NOT_IN_SCALE',
 ]);
 
-const buildDefaults = (catalog: TaCatalogDef, item: TaAnyCatalogItem | null, scope: string): TaFormValues => ({
-  code: item?.code ?? '',
-  name: item?.name ?? '',
-  legalEntityId: item ? item.legalEntityId ?? GROUP_WIDE_SCOPE : scope,
-  ...catalog.defaults(item),
-});
+const COPY_NAME_SUFFIX = ' (bản sao)';
+
+const buildDefaults = (
+  catalog: TaCatalogDef,
+  item: TaAnyCatalogItem | null,
+  scope: string,
+  copyFrom: TaAnyCatalogItem | null = null
+): TaFormValues => {
+  if (!item && copyFrom) {
+    // Sao chép: giữ phạm vi + các trường riêng của mục nguồn; Mã phải nhập lại, Tên gắn hậu tố để phân biệt.
+    return {
+      code: '',
+      name: `${copyFrom.name}${COPY_NAME_SUFFIX}`,
+      legalEntityId: copyFrom.legalEntityId ?? GROUP_WIDE_SCOPE,
+      ...catalog.defaults(copyFrom),
+    };
+  }
+  return {
+    code: item?.code ?? '',
+    name: item?.name ?? '',
+    legalEntityId: item ? item.legalEntityId ?? GROUP_WIDE_SCOPE : scope,
+    ...catalog.defaults(item),
+  };
+};
 
 /**
  * Ngăn kéo tạo / sửa một mục thiết lập TA: Mã + Tên + Phạm vi (bất biến sau khi tạo) và khối trường riêng của danh mục.
@@ -60,6 +80,7 @@ export const TaCatalogDrawer: React.FC<TaCatalogDrawerProps> = ({
   onClose,
   catalog,
   item,
+  copyFrom = null,
   legalEntities,
   defaultLegalEntityId,
 }) => {
@@ -87,12 +108,12 @@ export const TaCatalogDrawer: React.FC<TaCatalogDrawerProps> = ({
     if (isOpen) {
       saveMutation.reset();
       rowVersionRef.current = item?.rowVersionBase64 ?? null;
-      reset(buildDefaults(catalog, item, initialScope));
+      reset(buildDefaults(catalog, item, initialScope, copyFrom));
     }
-  }, [isOpen, item?.id, catalog.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, item?.id, copyFrom?.id, catalog.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ô đầu tiên nhập được: Mã khi tạo mới, Tên khi sửa (Mã bị khoá).
-  useDrawerInitialFocus(isOpen, `#${fieldId(catalog.key, isEditing ? 'name' : 'code')}`, item?.id);
+  useDrawerInitialFocus(isOpen, `#${fieldId(catalog.key, isEditing ? 'name' : 'code')}`, item?.id ?? copyFrom?.id);
 
   const selectedScope = (watch('legalEntityId') as string) || GROUP_WIDE_SCOPE;
   const scopeLegalEntityId = isEditing ? item?.legalEntityId ?? null : selectedScope === GROUP_WIDE_SCOPE ? null : selectedScope;
@@ -229,7 +250,7 @@ export const TaCatalogDrawer: React.FC<TaCatalogDrawerProps> = ({
           )}
         </FormSection>
 
-        <Section form={form} scopeLegalEntityId={scopeLegalEntityId} isOpen={isOpen} item={item} periodServerError={periodServerError} />
+        <Section form={form} scopeLegalEntityId={scopeLegalEntityId} isOpen={isOpen} item={item ?? copyFrom} periodServerError={periodServerError} />
       </form>
     </SideDrawer>
   );

@@ -21,6 +21,8 @@ public static class TaShiftSimulation
     public const int MaxLeaves = 3;
     public const int MaxMissions = 2;
     public const int MaxOts = 3;
+    /// <summary>Trần phút trễ / sớm của đơn giả định (một ngày).</summary>
+    public const int MaxLateEarlyMinutes = 1440;
 
     public const string InvalidInput = "TA_SIMULATION_INVALID_INPUT";
     public const string NotFound = "TA_SIMULATION_NOT_FOUND";

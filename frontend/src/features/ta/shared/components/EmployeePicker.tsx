@@ -122,17 +122,27 @@ interface EmployeeMultiSelectProps {
   legalEntityId?: string;
   max: number;
   error?: string;
+  /** Nhân viên không đưa vào danh sách chọn (vd. đã có trên lưới nhập); so khớp id không phân biệt hoa thường. */
+  excludeIds?: readonly string[];
+  /** Câu báo khi mọi nhân viên trong phạm vi đều đã bị loại bởi `excludeIds`. */
+  allExcludedText?: string;
 }
 
 const LIST_LIMIT = 300;
 
 /** Chọn nhiều nhân viên: ô tìm + danh sách đánh dấu (cuộn trong khung) + dải nhân viên đã chọn. */
-export function EmployeeMultiSelect({ id, value, onChange, legalEntityId, max, error }: EmployeeMultiSelectProps) {
+export function EmployeeMultiSelect({ id, value, onChange, legalEntityId, max, error, excludeIds, allExcludedText }: EmployeeMultiSelectProps) {
   const autoId = useId();
   const baseId = id ?? `ta-employee-multi-${autoId}`;
   const labelId = `${baseId}-label`;
   const messageId = `${baseId}-message`;
-  const { data = [], isLoading, isError, refetch } = useEmployeeLookup(legalEntityId);
+  const { data: lookup = [], isLoading, isError, refetch } = useEmployeeLookup(legalEntityId);
+  const data = useMemo(() => {
+    if (!excludeIds?.length) return lookup;
+    const skip = new Set(excludeIds.map((x) => x.toLowerCase()));
+    return lookup.filter((e) => !skip.has(e.id.toLowerCase()));
+  }, [lookup, excludeIds]);
+  const allExcluded = lookup.length > 0 && data.length === 0;
   const [search, setSearch] = useState('');
   const selected = useMemo(() => new Set(value), [value]);
   const byId = useMemo(() => new Map(data.map((e) => [e.id, e])), [data]);
@@ -220,7 +230,11 @@ export function EmployeeMultiSelect({ id, value, onChange, legalEntityId, max, e
           </div>
         ) : filtered.length === 0 ? (
           <p className="p-3 text-xs text-slate-500 dark:text-slate-400">
-            {search ? 'Không có nhân viên khớp từ khoá.' : 'Không có nhân viên đang làm việc trong phạm vi này.'}
+            {search
+              ? 'Không có nhân viên khớp từ khoá.'
+              : allExcluded
+                ? (allExcludedText ?? 'Mọi nhân viên trong phạm vi này đều đã được chọn.')
+                : 'Không có nhân viên đang làm việc trong phạm vi này.'}
           </p>
         ) : (
           filtered.map((e) => {

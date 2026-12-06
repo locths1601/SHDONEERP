@@ -141,6 +141,77 @@ Goal set by the owner on 2026-12-05: "tiếp tục hoàn thành core Công, phé
   adjustments, refusing to void one's own log, the two minor UI defects, and sample data plus an employee record
   for `dev-agent-ui`. Preview servers stopped (a running preview API also runs the TA background jobs on
   `ShdOneErpDb`).
+- 2026-12-06 — shift copy and simulation (design `docs/superpowers/specs/2026-12-05-ta-shift-copy-simulation-design.md`,
+  plan in `a756bdd`), five tasks merged into `feature/ta-core`:
+  - `aa8d2a4` (S1, `ec2cd4c`): migration 0177. Each employee-reading phase split into `sp_Ta_Timecard_Src_<Phase>`
+    (reads real data into a source temp table: `#Emp`, `#DaySrc`, `#LateEarlySrc`, `#LeaveSrc`, `#MissionSrc`,
+    `#LogSrc`, `#OtSrc`) and `sp_Ta_Timecard_Calc_<Phase>` (reads only those tables and configuration);
+    `sp_Ta_Timecard_Calculate` re-issued to call `Src_X` before `Calc_X`. Parameters and result sets unchanged.
+  - `517b348` (S2, `d9225cb`): migration 0178 `sp_Ta_Timecard_Simulate`, a second orchestrator on the same temp tables
+    and `Calc_*` phases that fills the source tables from JSON (one virtual employee, nominal day 2026-01-05) and fails
+    closed with empty result sets. `TaEngineSimulateParityTests` (15 parity cases) compute a real day and simulate the same
+    input; every computed value must match.
+  - `3602215` (S3, `89e10ef`, fix `3722d37`): `POST api/v1/ta/setup/shifts/{id}/simulate` (`ta.setup.view`); the
+    service repeats the procedure's input rules as `TA_SIMULATION_INVALID_INPUT` (400) and maps the rest to
+    `TA_SIMULATION_NOT_FOUND` (404).
+  - `0ba4b42` (S4, `bef008f`): "Sao chép" on the shifts catalog (`ta.setup.manage`), create drawer prefilled from the
+    source shift, code empty, name + " (bản sao)", saved through the create call. Frontend only.
+  - `8d3bda2` (S5, `2a2e0a3`): "Giả lập" on each shift row opens `ShiftSimulationDrawer` (punches, leave, mission,
+    approved OT, late/early request; result cards and a collapsed "Diễn giải").
+  - Browser check of `8d3bda2` (S6) on lane database `ShdOneErp_Lane_S6` with the TA sample seed, not on
+    `ShdOneErpDb`: 0177/0178 were not applied to `ShdOneErpDb` on that date (no owner go-ahead). Copy saved one shift
+    with the same four periods; the drawer computed HC full day, late 12', AM half-day unpaid leave, OT 18:00–20:00
+    and CA3 night shift with figures that follow the shift's rules (e.g. late 12' → 2' counted after LE_10); an AM
+    half-day leave with arrival 13:30 came out `MissingIn` (A11, `LOG_STD` window). No page-level horizontal scroll and
+    footer buttons reachable at the four viewports, light and dark. The lane database had no timecard days, so the
+    real-vs-simulated comparison rests on the parity tests (63/63 simulation tests passed on the lane). Defects found,
+    not fixed: the punch time field (112 px) clips "08:00"; controls in one input row have mixed heights (34 / 30 /
+    26 px); long result-card labels are truncated; the legal-entity list of a shared shift comes from the
+    `org.legal_entity.view` lookup, not from `ta.setup.view` (backend refuses with 404, so UX only). Details:
+    `.superpowers/sdd/2026-12-06-ta-shift-copy-simulation/task-6-report.md`.
+- 2026-12-06 — roster overlay on `/ta/schedule` (design `docs/superpowers/specs/2026-12-06-ta-roster-overlay-design.md`,
+  PO-approved that day; plan `docs/superpowers/plans/2026-12-06-ta-roster-overlay.md`), seven tasks merged into
+  `feature/ta-core` serially, tip `464fad1`:
+  - `9b7d0c4` (RO1, `e3fba45`): migration 0181 — `fn_Ta_RosterDayMinutes` (`requiredMinutes` = the engine's
+    `RequiredMinutes`, holidays included) and `fn_Ta_RosterLeaveDayMinutes` (leave minutes recomputed from the current
+    shift); roster SP re-issued with `requiredMinutes` per day.
+  - `ec483af` (RO2, `354bf1a`): migration 0182 `sp_Ta_Schedule_RosterRequests_GetList` — one row per (request, day),
+    Submitted / Approved only, no reason, `CanDecide` / `DecideRoute` / `DetailScope`, leave type and pay type NULL
+    without `ta.leave_request.view`.
+  - `7ade947` (RO3, `a41512d`): migration 0183 `sp_Ta_Schedule_RosterSummary_Get` over the whole filtered set, `TooLarge`
+    above 500. Its employee filter is a verbatim copy of the roster's, held by guard test
+    `EmployeeFilter_IsTheRosterFilter_Verbatim`. Measured on a lane DB, worst case (500 employees × 31 days, every one
+    with leave): cold 1.8 / 1.6 / 1.6 s, warm ~1.0–1.1 s; the cap stays 500 with ~0.2 s margin under the 2 s limit.
+  - `87c2f16` (RO4, `5476fd2`): `GET api/v1/ta/schedule/roster/requests` and `/roster/summary` (`ta.schedule.view`).
+  - `a8bdd01` (RO5, `ad25de4`): five modes on `mode=`, request markers (pending dashed, approved solid), legend per mode.
+  - `e6fd1b6` (RO6, `e493bb8`): sticky summary row in `<thead>` with collapse, per-person totals column.
+  - `464fad1` (RO7, `287427e`): day drawer replaces the cell popover — shift block with "Đổi ca ngày này", request cards
+    with "Xem đơn" / "Duyệt" / "Từ chối".
+  - Planner resolutions R1–R10 (plan, top): R1 `requiredMinutes` 0 where the engine sees no employment; R2 approved
+    leave = `MIN(required, Σ)`; R3 leave on a day without required time returned with 0 minutes; R4 decide / detail
+    flags at the request's legal entity, visibility and masking at the employee's; R5 `DetailScope='me'` whenever
+    `GetById @AsHr=0` shows the request; R6 late / early spread over days with required time, `Minutes` = late + early;
+    R7 two calls, summary not refetched on paging; R8 header shift-change buttons in every mode; R9 summary row inside
+    `<thead>`, collapse state in `shd.ta.roster.summaryCollapsed`; R10 per-person leave days = Σ `MIN(1, leave / required)`.
+  - Controller rulings: R5' skipped-until-migrated SQL tests accepted as the red state (reviewer checked they ran after
+    the migration); R6' accept R8 (cells editable only in Bảng phân ca); R7' accept R5's superset; R8' accept R2's MIN
+    (differs from the engine only on overlapping leaves the engine flags); R9' tasks strictly serial. Later: RO2's
+    BU / Branch-scoped approver may see `CanDecide` false (same assumption as every `GetById`; uses Đơn từ instead);
+    RO3 keeps the verbatim filter copy plus the guard test; RO5 keeps the leave-type name on leave-mode chips (spec
+    §6.4 outranks the brief); RO6 totals show a compact main / sub label sized to the column, full text in `title`.
+  - `docs/10_ADR.md` unchanged: no reviewer asked for an ADR.
+  - Browser check (RO8) on lane database `ShdOneErp_Lane_RO8`, not on `ShdOneErpDb` (0181–0183 not applied there on
+    that date), with the TA sample seed plus 520 test employees and requests created through the API: five modes ×
+    week / 2 weeks / month, pending and approved leave of one person dashed / solid, summary "Lọc hẹp hơn để xem tổng"
+    at 524 employees and figures on a 9-employee filter, one pending leave approved from the drawer (summary 8 → 7,
+    marker solid, totals 2 phép), detail drawer and decision dialog stacked over the day drawer, a user without
+    `ta.leave_request.view` saw "Nghỉ phép" only (API returned `leaveTypeName` NULL), a user without
+    `ta.schedule.view` got the 403 page and 403 from all three endpoints. 1440×800, 1280×540, 900×600, 375×812, light
+    and dark: no page-level horizontal scroll, summary row flush under the day header while scrolling both ways,
+    totals labels "10,5 phép", "64h35 OT" (72 px) and "31 công · lễ 1,5" (148 px) fit. Finding, not fixed: below
+    `2xl` the toolbar stays one row but its scroll area hides the search box — 207 px of the toolbar hidden at
+    1440×800 with the module panel open (3 px with it collapsed), the whole search box at 1280 and below; by
+    calculation (207 − 160 px select − 8 px gap) about 39 px of it predates RO5's mode select. The mode-switch breakpoint stays `2xl`.
 - 2026-12-05 — first integration check of the branch tip (`ebae79c`, the merges above except T20 and T24) in a clean
   worktree `.claude/worktrees/integration-check` on a fresh lane database: PASS, backend 2097 passed / 2 skipped,
   frontend 1261 passed. Until then every number had come from an implementer's own worktree.

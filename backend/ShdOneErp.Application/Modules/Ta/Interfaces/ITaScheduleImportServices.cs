@@ -17,4 +17,16 @@ public interface ITaDailyOverrideImportService
 
     /// <summary>Đọc lại và kiểm tra lại chính tệp đã xem trước rồi mới ghi — không tin danh sách dòng do trình duyệt gửi lại.</summary>
     Task<Result<TaDailyOverrideImportCommitResultDto>> CommitAsync(IUploadedFile file, CancellationToken ct = default);
+
+    /// <summary>Mẫu ngày người gọi được dùng khi nhập (cùng danh mục với sheet "Mẫu ngày" của file mẫu).</summary>
+    Task<Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>> PatternsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// T39 — như <see cref="PreviewAsync"/> nhưng các dòng đến từ lưới trên màn hình thay vì từ tệp.
+    /// <c>RowNumber</c> của mỗi dòng kết quả = vị trí (đếm từ 0) của dòng đó trong <c>rows</c> của yêu cầu.
+    /// </summary>
+    Task<Result<TaDailyOverrideImportPreviewDto>> PreviewRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default);
+
+    /// <summary>Kiểm tra lại chính các dòng của yêu cầu rồi mới ghi (không tin id do trình duyệt gửi); còn dòng lỗi thì không ghi dòng nào.</summary>
+    Task<Result<TaDailyOverrideImportCommitResultDto>> CommitRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default);
 }

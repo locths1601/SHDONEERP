@@ -5,7 +5,10 @@ import type {
   BulkUpsertTaDailyOverridesRequest,
   CreateTaScheduleAssignmentRequest,
   TaDailyOverrideQuery,
+  TaOverrideImportRowsRequest,
   TaRosterQuery,
+  TaRosterRequestsQuery,
+  TaRosterSummaryQuery,
   TaScheduleAssignmentQuery,
   UpdateTaDailyOverrideRequest,
   UpdateTaScheduleAssignmentRequest,
@@ -13,6 +16,15 @@ import type {
 import { createTaErrorToast } from '../../shared';
 import { TA_SCHEDULE_FORM_ERROR_CODES } from '../constants';
 import { describeOverrideWrite, type TaOverrideWriteNotice } from '../utils/overrideWrite';
+import {
+  GRID_ENTRY_PAGE_SIZE,
+  gridEntryIdChunks,
+  gridEntryIdsRosterQuery,
+  gridEntryRosterQuery,
+  type GridEntryFilter,
+  type GridEntryRange,
+  type GridEntryRoster,
+} from '../utils/gridEntry';
 
 export const TA_SCHEDULE_QUERY_KEY = ['ta-schedule'] as const;
 
@@ -54,6 +66,24 @@ export const useTaRoster = (q: TaRosterQuery, enabled = true) =>
   useQuery({
     queryKey: [...TA_SCHEDULE_QUERY_KEY, 'roster', q],
     queryFn: () => taScheduleService.getRoster(q),
+    placeholderData: keepPreviousData,
+    enabled: enabled && Boolean(q.fromDate && q.toDate),
+  });
+
+/** Đơn của các nhân viên trên trang roster; chỉ gọi khi có ít nhất một nhân viên. Làm mới cùng bảng (chung khoá gốc). */
+export const useTaRosterRequests = (q: TaRosterRequestsQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'roster-requests', q],
+    queryFn: () => taScheduleService.getRosterRequests(q),
+    placeholderData: keepPreviousData,
+    enabled: enabled && q.employeeIds.length > 0 && Boolean(q.fromDate && q.toDate),
+  });
+
+/** Dòng tổng theo ngày của roster (toàn bộ tập đã lọc). */
+export const useTaRosterSummary = (q: TaRosterSummaryQuery, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'roster-summary', q],
+    queryFn: () => taScheduleService.getRosterSummary(q),
     placeholderData: keepPreviousData,
     enabled: enabled && Boolean(q.fromDate && q.toDate),
   });
@@ -148,3 +178,82 @@ export const useDownloadTaOverrideImportTemplate = () =>
     mutationFn: () => taScheduleService.downloadOverrideImportTemplate(),
     onError: taErrorToast('Không tải được file mẫu.', false),
   });
+
+// ---------------------------------------------------------------- Nhập đổi ca bằng lưới (T39)
+
+/** Mẫu ngày người gọi được nhập (danh sách chọn của lưới) — đọc qua SP lọc theo quyền `ta.schedule.import`. */
+export const useTaOverrideImportPatterns = (enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'import-patterns'],
+    queryFn: () => taScheduleService.listOverrideImportPatterns(),
+    enabled,
+    staleTime: 60 * 1000,
+  });
+
+/**
+ * Dữ liệu ban đầu của lưới nhập: bảng phân ca của đúng bộ lọc đang xem, đọc lần lượt từng trang (tối đa 100 nhân viên
+ * mỗi trang) tới khi đủ `MAX_BULK_EMPLOYEES` nhân viên hoặc hết dữ liệu. `capped` = còn nhân viên không nạp được.
+ */
+export const useTaOverrideGridRoster = (filter: GridEntryFilter, maxEmployees: number, enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'grid-entry-roster', filter, maxEmployees],
+    queryFn: () => readGridRosterPages(filter, maxEmployees),
+    enabled,
+    // Lưới giữ các ô đang sửa trên dữ liệu đã nạp: không tự tải lại khi quay lại cửa sổ.
+    refetchOnWindowFocus: false,
+  });
+
+/** Đọc lần lượt từng trang bảng phân ca theo bộ lọc tới khi đủ `maxEmployees` nhân viên hoặc hết dữ liệu. */
+async function readGridRosterPages(filter: GridEntryFilter, maxEmployees: number): Promise<GridEntryRoster> {
+  const rows: GridEntryRoster['rows'] = [];
+  let totalItems = 0;
+  for (let page = 1; rows.length < maxEmployees; page++) {
+    const result = await taScheduleService.getRoster(gridEntryRosterQuery(filter, page));
+    totalItems = result.totalItems;
+    rows.push(...result.items);
+    if (result.items.length < GRID_ENTRY_PAGE_SIZE || page >= result.totalPages) break;
+  }
+  return { rows: rows.slice(0, maxEmployees), totalItems, capped: totalItems > maxEmployees };
+}
+
+/** Một lần đọc thêm bảng phân ca cho lưới nhập (T40): đúng các nhân viên này, hoặc cả một đơn vị (gồm đơn vị con). */
+export type GridEntryRosterLoad =
+  | { employeeIds: string[]; range: GridEntryRange }
+  | { orgUnitId: string; legalEntityId?: string; range: GridEntryRange; maxEmployees: number };
+
+/**
+ * Đổi khoảng ngày / thêm nhân viên trong lưới nhập (T40): đọc bảng phân ca của đúng các nhân viên cần nạp sẵn.
+ * Theo danh sách: từng nhóm `GRID_ENTRY_ID_CHUNK` id (URL không quá dài), song song. Theo đơn vị: từng trang như lúc mở lưới.
+ * Là mutation vì người dùng bấm mới đọc và kết quả được gộp vào lưới (không phải dữ liệu tự làm mới).
+ */
+export const useLoadTaGridEntryRoster = () =>
+  useMutation({
+    mutationFn: async (load: GridEntryRosterLoad): Promise<GridEntryRoster> => {
+      if ('orgUnitId' in load)
+        return readGridRosterPages(
+          { orgUnitId: load.orgUnitId, legalEntityId: load.legalEntityId, from: load.range.from, to: load.range.to },
+          load.maxEmployees
+        );
+      const pages = await Promise.all(
+        gridEntryIdChunks(load.employeeIds).map((ids) => taScheduleService.getRoster(gridEntryIdsRosterQuery(ids, load.range)))
+      );
+      const rows = pages.flatMap((p) => p.items);
+      return { rows, totalItems: rows.length, capped: false };
+    },
+  });
+
+/** Kiểm tra các ô đã sửa trên lưới (không ghi gì). Lỗi hiển thị trong ngăn kéo, không bật toast. */
+export const usePreviewTaOverrideImportRows = () =>
+  useMutation({ mutationFn: (payload: TaOverrideImportRowsRequest) => taScheduleService.previewOverrideImportRows(payload) });
+
+/** Lưu các ô đã sửa. Thành công thì làm mới bảng phân ca, danh sách đổi ca và lịch nhân viên. */
+export const useCommitTaOverrideImportRows = () => {
+  const invalidate = useInvalidateSchedule();
+  return useMutation({
+    mutationFn: (payload: TaOverrideImportRowsRequest) => taScheduleService.commitOverrideImportRows(payload),
+    onSuccess: (result) => {
+      toastOverrideWrite(describeOverrideWrite('import', result));
+      return invalidate();
+    },
+  });
+};

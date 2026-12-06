@@ -67,6 +67,26 @@ public class TaDailyOverrideImportCommitResultDto : TaDailyOverrideWriteResult
     public DateTime ToDate { get; set; }
 }
 
+/// <summary>
+/// Nhập đổi ca bằng lưới trên màn hình (T39): các ô người dùng đã sửa, mỗi ô một dòng — cùng kiểm tra và cùng cách lưu
+/// với nhập từ tệp. <see cref="TaDailyOverrideImportRowDto.RowNumber"/> của kết quả = vị trí (đếm từ 0) của dòng trong
+/// <see cref="Rows"/>, để trình duyệt gắn lỗi về đúng ô đã gửi.
+/// </summary>
+public class TaDailyOverrideImportRowsRequest
+{
+    public List<TaDailyOverrideImportRowInput?> Rows { get; set; } = new();
+}
+
+/// <summary>Một ô của lưới nhập đổi ca: nhân viên × ngày × mã mẫu ngày.</summary>
+public class TaDailyOverrideImportRowInput
+{
+    public string? EmployeeCode { get; set; }
+    /// <summary>"yyyy-MM-dd".</summary>
+    public string? WorkDate { get; set; }
+    public string? PatternCode { get; set; }
+    public string? Reason { get; set; }
+}
+
 /// <summary>Mẫu ngày người nhập được dùng (sheet "Mẫu ngày" của file mẫu) — sp_Ta_Schedule_ImportPattern_GetList.</summary>
 public class TaDailyOverrideImportPatternDto
 {
