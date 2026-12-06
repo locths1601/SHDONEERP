@@ -8,6 +8,7 @@ import {
   STATUS_LABELS,
   STATUS_VARIANT,
   TREND_LABELS,
+  TREND_REASON_LABELS,
   type TaskPriority,
   type TaskStatus,
 } from '../types';
@@ -38,12 +39,16 @@ export const RecurringMark: React.FC<{ source?: string }> = ({ source }) =>
     </span>
   ) : null;
 
-export const TrendBadge: React.FC<{ trend: string }> = ({ trend }) => {
+export const TrendBadge: React.FC<{ trend: string; reason?: string }> = ({ trend, reason }) => {
   const t = TREND_LABELS[trend] ?? { label: trend, variant: 'neutral' as const };
+  const why = reason ? TREND_REASON_LABELS[reason] : undefined;
   return (
-    <Badge size="sm" variant={t.variant} className="whitespace-nowrap">
-      {t.label}
-    </Badge>
+    <span title={why} className="relative inline-flex">
+      <Badge size="sm" variant={t.variant} className="whitespace-nowrap">
+        {t.label}
+      </Badge>
+      {why && <span className="sr-only">: {why}</span>}
+    </span>
   );
 };
 

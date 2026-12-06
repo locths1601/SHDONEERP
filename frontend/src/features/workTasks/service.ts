@@ -4,6 +4,7 @@ import type {
   MyDay,
   PagedResult,
   PeriodReport,
+  PeriodUserDetail,
   RecurrenceDetail,
   RecurrenceListItem,
   RelationEntityType,
@@ -74,4 +75,6 @@ export const workTaskService = {
     apiClient.get<WorkloadRow[]>(`${BASE}/workload`, params),
   getPeriodReport: (params: { periodType: string; anchorDate?: string; orgUnitId?: string; userId?: string }) =>
     apiClient.get<PeriodReport>(`${BASE}/reports/period`, params),
+  getPeriodUserDetail: (userId: string, params: { periodType: string; anchorDate?: string }) =>
+    apiClient.get<PeriodUserDetail>(`${BASE}/reports/period/users/${userId}`, params),
 };

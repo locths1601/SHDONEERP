@@ -6,8 +6,8 @@ import { Button } from '@/components/common/Button';
 import { Skeleton } from '@/components/common/Skeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn, formatDateOnly } from '@/lib/utils';
-import { usePeriodReport } from '../hooks';
-import { addDays, todayIso, type PeriodReport, type PeriodUserSummary } from '../types';
+import { usePeriodReport, usePeriodUserDetail } from '../hooks';
+import { addDays, todayIso, type PeriodUserSummary } from '../types';
 import { Delta, TaskStatusBadge, TrendBadge } from '../components/TaskBadges';
 import { Avatar, SegmentedControl } from '../components/TaskUi';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -31,8 +31,12 @@ const shiftAnchor = (iso: string, type: PeriodType, dir: 1 | -1) => {
 
 const rangeLabel = (from: string, to: string) => (from.slice(0, 10) === to.slice(0, 10) ? formatDateOnly(from) : `${formatDateOnly(from)} – ${formatDateOnly(to)}`);
 
-const Metric: React.FC<{ prev: number; cur: number; higherIsBetter?: boolean; suffix?: string }> = ({ prev, cur, higherIsBetter, suffix = '' }) => (
-  <div className="text-right tabular-nums leading-tight">
+const errorStatus = (e: unknown) => (e as { status?: number } | null)?.status;
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : undefined);
+const pct = (v?: number | null) => (v == null ? '—' : `${v}%`);
+
+const Metric: React.FC<{ prev: number; cur: number; higherIsBetter?: boolean; suffix?: string; title?: string }> = ({ prev, cur, higherIsBetter, suffix = '', title }) => (
+  <div className="text-right tabular-nums leading-tight" title={title}>
     <div>
       <span className="text-slate-400 text-xs">{prev}{suffix} → </span>
       <b>{cur}{suffix}</b>
@@ -41,11 +45,34 @@ const Metric: React.FC<{ prev: number; cur: number; higherIsBetter?: boolean; su
   </div>
 );
 
-/** Người × (kỳ trước, kỳ này): làm gì, tiến bộ hay gặp khó khăn. */
-const PersonPanel: React.FC<{ u: PeriodUserSummary; report: PeriodReport; copy: { prev: string; cur: string }; onOpenTask: (id: string) => void }> = ({ u, report, copy, onOpenTask }) => {
-  const acts = report.activities.filter((a) => a.userId === u.userId);
-  const tasks = report.tasks.filter((t) => t.userId === u.userId);
-  const diffs = report.difficulties.filter((d) => d.userId === u.userId);
+/** Người × (kỳ trước, kỳ này): làm gì, tiến bộ hay gặp khó khăn. Chi tiết chỉ tải khi mở dòng. */
+const PersonPanel: React.FC<{
+  u: PeriodUserSummary;
+  periodType: PeriodType;
+  anchorDate: string;
+  copy: { prev: string; cur: string };
+  onOpenTask: (id: string) => void;
+}> = ({ u, periodType, anchorDate, copy, onOpenTask }) => {
+  const { data, isLoading, isError, error, refetch } = usePeriodUserDetail(u.userId, { periodType, anchorDate });
+  if (isLoading) {
+    return (
+      <div className="glass-well glass-divider border-t px-3 py-3 grid grid-cols-1 lg:grid-cols-2 gap-4" aria-busy="true">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
+  }
+  if (isError || !data) {
+    return (
+      <div className="glass-well glass-divider border-t px-3 py-3 flex items-center gap-2 text-sm text-red-600">
+        {errorStatus(error) === 403 ? 'Bạn không có quyền xem chi tiết người này.' : errorMessage(error) || 'Không tải được chi tiết.'}
+        <Button size="xs" variant="outline" onClick={() => refetch()}>Thử lại</Button>
+      </div>
+    );
+  }
+  const acts = data.activities;
+  const tasks = data.tasks;
+  const diffs = data.difficulties;
 
   const column = (period: 'Previous' | 'Current', title: string) => {
     const a = acts.filter((x) => x.period === period);
@@ -136,6 +163,7 @@ export const TaskReportPage: React.FC = () => {
     const u = data?.users ?? [];
     const sum = (f: (x: PeriodUserSummary) => number) => u.reduce((s, x) => s + f(x), 0);
     return {
+      curNewOverdue: sum((x) => x.curNewOverdue),
       prevDone: sum((x) => x.prevDone), curDone: sum((x) => x.curDone),
       prevOverdue: sum((x) => x.prevOverdue), curOverdue: sum((x) => x.curOverdue),
       prevHours: sum((x) => Number(x.prevHours)), curHours: sum((x) => Number(x.curHours)),
@@ -179,7 +207,7 @@ export const TaskReportPage: React.FC = () => {
     >
       {isError ? (
         <div className="rounded-lg border border-red-200 dark:border-red-900 p-6 text-center space-y-2">
-          <p className="text-sm text-red-600">{(error as any)?.status === 403 ? 'Bạn không có quyền xem báo cáo.' : (error as any)?.message || 'Không tải được báo cáo.'}</p>
+          <p className="text-sm text-red-600">{errorStatus(error) === 403 ? 'Bạn không có quyền xem báo cáo.' : errorMessage(error) || 'Không tải được báo cáo.'}</p>
           <Button size="sm" variant="outline" onClick={() => refetch()}>Thử lại</Button>
         </div>
       ) : isLoading || !data ? (
@@ -193,11 +221,12 @@ export const TaskReportPage: React.FC = () => {
           <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 mb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
               { label: 'hoàn thành', prev: totals.prevDone, cur: totals.curDone, good: true, tone: 'text-emerald-600 dark:text-emerald-400', box: 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30' },
-              { label: 'quá hạn', prev: totals.prevOverdue, cur: totals.curOverdue, good: false, tone: 'text-red-600 dark:text-red-400', box: 'border-red-200 bg-red-50/60 dark:border-red-900 dark:bg-red-950/30' },
+              { label: 'quá hạn', title: `Việc quá hạn tồn cuối kỳ · mới quá hạn trong kỳ: ${totals.curNewOverdue}`, prev: totals.prevOverdue, cur: totals.curOverdue, good: false, tone: 'text-red-600 dark:text-red-400', box: 'border-red-200 bg-red-50/60 dark:border-red-900 dark:bg-red-950/30' },
               { label: 'giờ ghi nhận', prev: Math.round(totals.prevHours * 10) / 10, cur: Math.round(totals.curHours * 10) / 10, good: true, tone: 'text-sky-700 dark:text-sky-300', box: 'border-sky-200 bg-sky-50/60 dark:border-sky-900 dark:bg-sky-950/30' },
             ].map((m) => (
               <div
                 key={m.label}
+                title={'title' in m ? m.title : undefined}
                 className={cn(
                   'inline-flex items-center gap-1 h-[30px] short:h-[26px] px-2 rounded-md border shrink-0',
                   m.cur > 0 ? m.box : 'glass-tile'
@@ -214,7 +243,10 @@ export const TaskReportPage: React.FC = () => {
               <span><b className={cn('tabular-nums', totals.attention ? 'text-red-600' : 'text-slate-400')}>{totals.attention}</b> cần chú ý</span>
             </div>
             <span className="text-[11px] text-slate-500 whitespace-nowrap pl-1">
-              so với {copy.prev.toLowerCase()} ({rangeLabel(data.period.previousFrom, data.period.previousTo)}){isFetching && ' · đang cập nhật…'}
+              {data.period.isInProgress
+                ? <>tính đến {formatDateOnly(data.period.currentEffectiveTo).slice(0, 5)}, so với cùng kỳ {copy.prev.toLowerCase()} ({rangeLabel(data.period.previousFrom, data.period.previousEffectiveTo)})</>
+                : <>so với {copy.prev.toLowerCase()} ({rangeLabel(data.period.previousFrom, data.period.previousTo)})</>}
+              {isFetching && ' · đang cập nhật…'}
             </span>
           </div>
 
@@ -237,7 +269,7 @@ export const TaskReportPage: React.FC = () => {
                         <div className="text-[14px] font-medium truncate">{u.fullName}</div>
                         {u.orgUnitName && <div className="text-xs text-slate-500 truncate">{u.orgUnitName}</div>}
                       </div>
-                      <TrendBadge trend={u.trend} />
+                      <TrendBadge trend={u.trend} reason={u.trendReason} />
                       <ChevronRight className={cn('w-4 h-4 text-slate-400 transition-transform shrink-0', expanded === u.userId && 'rotate-90')} />
                     </div>
                     <div className="grid grid-cols-4 gap-2 text-center">
@@ -245,7 +277,7 @@ export const TaskReportPage: React.FC = () => {
                         { l: 'Xong', p: u.prevDone, c: u.curDone, good: true },
                         { l: 'Quá hạn', p: u.prevOverdue, c: u.curOverdue, good: false },
                         { l: 'Giờ', p: Number(u.prevHours), c: Number(u.curHours), good: true },
-                        { l: 'Vướng', p: u.prevDifficulties, c: u.curDifficulties + u.blockedNow, good: false },
+                        { l: 'Khó khăn', p: u.prevDifficulties, c: u.curDifficulties, good: false },
                       ].map((m) => (
                         <div key={m.l} className="glass-well rounded-lg py-1.5">
                           <div className="text-[15px] font-semibold tabular-nums leading-tight">{m.c}</div>
@@ -255,7 +287,7 @@ export const TaskReportPage: React.FC = () => {
                       ))}
                     </div>
                   </button>
-                  {expanded === u.userId && <PersonPanel u={u} report={data} copy={copy} onOpenTask={setDetailId} />}
+                  {expanded === u.userId && <PersonPanel u={u} periodType={periodType} anchorDate={anchorDate} copy={copy} onOpenTask={setDetailId} />}
                 </li>
               ))}
             </ul>
@@ -292,23 +324,28 @@ export const TaskReportPage: React.FC = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-1.5"><Metric prev={u.prevPlanned} cur={u.curPlanned} /></td>
+                        <td className="px-3 py-1.5">
+                          <Metric prev={u.prevPlanned} cur={u.curPlanned} title={`Hoàn thành kế hoạch: ${pct(u.prevCompletionRate)} → ${pct(u.curCompletionRate)} (${u.curPlanDone}/${u.curPlanned} việc)`} />
+                        </td>
                         <td className="px-3 py-1.5"><Metric prev={u.prevDone} cur={u.curDone} /></td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
-                          <span className="text-xs text-slate-400">{u.prevOnTimeRate ?? '—'}{u.prevOnTimeRate != null && '%'} → </span>
-                          <b>{u.curOnTimeRate ?? '—'}{u.curOnTimeRate != null && '%'}</b>
+                        <td className="px-3 py-1.5 text-right tabular-nums" title={`Trên việc xong có hạn: ${u.prevDueDone} → ${u.curDueDone} việc`}>
+                          <span className="text-xs text-slate-400">{pct(u.prevOnTimeRate)} → </span>
+                          <b>{pct(u.curOnTimeRate)}</b>
                         </td>
-                        <td className="px-3 py-1.5"><Metric prev={u.prevOverdue} cur={u.curOverdue} higherIsBetter={false} /></td>
+                        <td className="px-3 py-1.5">
+                          <Metric prev={u.prevOverdue} cur={u.curOverdue} higherIsBetter={false} title={`Tồn cuối kỳ · mới quá hạn trong kỳ: ${u.prevNewOverdue} → ${u.curNewOverdue}`} />
+                        </td>
                         <td className="px-3 py-1.5"><Metric prev={Number(u.prevHours)} cur={Number(u.curHours)} suffix="h" /></td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
-                          {u.curDifficulties + u.blockedNow > 0 ? <span className="text-red-600 font-medium">{u.curDifficulties + u.blockedNow}</span> : <span className="text-slate-400">0</span>}
+                        <td className="px-3 py-1.5 text-right tabular-nums leading-tight" title="Nhật ký có khó khăn trong kỳ">
+                          {u.curDifficulties > 0 ? <span className="text-red-600 font-medium">{u.curDifficulties}</span> : <span className="text-slate-400">0</span>}
+                          {!!u.blockedNow && <div className="text-[11px] text-red-600 whitespace-nowrap">{u.blockedNow} đang vướng</div>}
                         </td>
-                        <td className="px-3 py-1.5"><TrendBadge trend={u.trend} /></td>
+                        <td className="px-3 py-1.5"><TrendBadge trend={u.trend} reason={u.trendReason} /></td>
                       </tr>
                       {expanded === u.userId && (
                         <tr>
                           <td colSpan={8} className="p-0">
-                            <PersonPanel u={u} report={data} copy={copy} onOpenTask={setDetailId} />
+                            <PersonPanel u={u} periodType={periodType} anchorDate={anchorDate} copy={copy} onOpenTask={setDetailId} />
                           </td>
                         </tr>
                       )}

@@ -106,6 +106,14 @@ export const usePeriodReport = (params: { periodType: string; anchorDate?: strin
     placeholderData: keepPreviousData,
   });
 
+/** Chi tiết một người trong hai kỳ — chỉ tải khi dòng được mở. */
+export const usePeriodUserDetail = (userId: string | null, params: { periodType: string; anchorDate?: string }) =>
+  useQuery({
+    queryKey: [...TASKS_KEY, 'period-report', 'user', userId, params],
+    queryFn: () => workTaskService.getPeriodUserDetail(userId as string, params),
+    enabled: Boolean(userId),
+  });
+
 // ------------------------------------------------------------------ mutations
 
 const useInvalidate = () => {

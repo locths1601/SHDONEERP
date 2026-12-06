@@ -12,6 +12,7 @@ public interface IWorkTaskReadService
     Task<AttentionDto> GetAttentionAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<WorkloadRowDto>> GetWorkloadAsync(DateTime? fromDate, DateTime? toDate, Guid? orgUnitId, string? searchTerm, CancellationToken cancellationToken = default);
     Task<PeriodReportDto> GetPeriodReportAsync(string? periodType, DateTime? anchorDate, Guid? orgUnitId, Guid? userId, CancellationToken cancellationToken = default);
+    Task<PeriodUserDetailDto> GetPeriodUserDetailAsync(Guid userId, string? periodType, DateTime? anchorDate, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<RecurrenceListItemDto>> GetRecurrencesAsync(string? searchTerm, bool? isActive, Guid? assigneeUserId, CancellationToken cancellationToken = default);
     Task<RecurrenceDetailDto?> GetRecurrenceByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ReviewRuleDto>> GetReviewRulesAsync(string? searchTerm, CancellationToken cancellationToken = default);
