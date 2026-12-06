@@ -16,6 +16,8 @@ interface Props {
   isPending: boolean;
   error: unknown;
   onConfirm: (text: string) => void;
+  /** Không còn xác nhận được (vd. sau xung đột, dòng mới không còn chờ duyệt): khoá nút xác nhận và hiện lý do. */
+  blockedReason?: string;
 }
 
 const COPY: Record<RequestActionKind, { title: string; label: string; confirm: string }> = {
@@ -25,7 +27,7 @@ const COPY: Record<RequestActionKind, { title: string; label: string; confirm: s
 };
 
 /** Hộp thoại duyệt / từ chối / hủy một đơn TA: ô ý kiến (bắt buộc khi từ chối) và lỗi 403 / 409 hiện ngay trong hộp thoại. */
-export function RequestActionDialog({ kind, onClose, summary, reasonRequired, consequence, isPending, error, onConfirm }: Props) {
+export function RequestActionDialog({ kind, onClose, summary, reasonRequired, consequence, isPending, error, onConfirm, blockedReason }: Props) {
   const [text, setText] = useState('');
   const [touched, setTouched] = useState(false);
   useEffect(() => {
@@ -43,7 +45,7 @@ export function RequestActionDialog({ kind, onClose, summary, reasonRequired, co
 
   const confirm = () => {
     setTouched(true);
-    if (!missing && !tooLong) onConfirm(text.trim());
+    if (!missing && !tooLong && !blockedReason) onConfirm(text.trim());
   };
 
   return (
@@ -58,7 +60,7 @@ export function RequestActionDialog({ kind, onClose, summary, reasonRequired, co
           <Button variant="outline" onClick={onClose} disabled={isPending}>
             Đóng
           </Button>
-          <Button variant={kind === 'approve' ? 'primary' : 'danger'} isLoading={isPending} onClick={confirm}>
+          <Button variant={kind === 'approve' ? 'primary' : 'danger'} isLoading={isPending} disabled={Boolean(blockedReason)} onClick={confirm}>
             {copy.confirm}
           </Button>
         </div>
@@ -66,6 +68,11 @@ export function RequestActionDialog({ kind, onClose, summary, reasonRequired, co
     >
       <div className="space-y-3">
         <TaMutationBanner error={error} />
+        {blockedReason && (
+          <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300" data-testid="ta-request-action-blocked">
+            {blockedReason}
+          </p>
+        )}
         <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">{summary}</div>
         {consequence && <p className="text-xs text-slate-600 dark:text-slate-300">{consequence}</p>}
         <Textarea
