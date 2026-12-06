@@ -105,6 +105,12 @@ public class WorkTaskReadService : IWorkTaskReadService
             new { CurrentUserId = _currentUser.UserId, PeriodType = periodType, AnchorDate = anchorDate?.Date, OrgUnitId = orgUnitId, UserId = userId },
             cancellationToken);
 
+    public Task<IReadOnlyList<PeriodTrendPointDto>> GetPeriodTrendAsync(string? periodType, DateTime? anchorDate, Guid? orgUnitId, Guid? userId, int? periods, CancellationToken cancellationToken = default) =>
+        _sp.ExecuteStoredProcedureListAsync<PeriodTrendPointDto>(
+            "sp_Task_Report_GetTrend",
+            new { CurrentUserId = _currentUser.UserId, PeriodType = periodType, AnchorDate = anchorDate?.Date, OrgUnitId = orgUnitId, UserId = userId, Periods = periods },
+            cancellationToken);
+
     public Task<PeriodUserDetailDto> GetPeriodUserDetailAsync(Guid userId, string? periodType, DateTime? anchorDate, CancellationToken cancellationToken = default) =>
         _sp.ExecuteStoredProcedureMultipleAsync(
             "sp_Task_Report_GetUserDetail",

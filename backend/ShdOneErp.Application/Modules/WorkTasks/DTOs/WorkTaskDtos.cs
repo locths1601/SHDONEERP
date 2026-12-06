@@ -558,6 +558,26 @@ public class PeriodReportDto
     public List<PeriodUserSummaryDto> Users { get; set; } = new();
 }
 
+/// <summary>Tổng của cả nhóm trong một kỳ của chuỗi xu hướng (migration 0185). PeriodIndex 0 = kỳ mới nhất.</summary>
+public class PeriodTrendPointDto
+{
+    public int PeriodIndex { get; set; }
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    /// <summary>Ngày cuối tính chỉ số (hôm nay nếu kỳ mới nhất đang diễn ra).</summary>
+    public DateTime EffectiveTo { get; set; }
+    public int Planned { get; set; }
+    public int PlanDone { get; set; }
+    public int Done { get; set; }
+    public int DueDone { get; set; }
+    public int OnTime { get; set; }
+    public int NewOverdue { get; set; }
+    public int Overdue { get; set; }
+    public decimal Hours { get; set; }
+    public int? CompletionRate { get; set; }
+    public int? OnTimeRate { get; set; }
+}
+
 /// <summary>Chi tiết một người trong hai kỳ — tải khi mở dòng trên báo cáo.</summary>
 public class PeriodUserDetailDto
 {

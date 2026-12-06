@@ -435,9 +435,12 @@ export type PeriodTrendReason = 'NoActivity' | 'OverdueUp' | 'OnTimeDrop' | 'Sta
  * Tồn tại cuối kỳ: overdue. `blockedNow` chỉ có khi kỳ này chứa hôm nay (null với kỳ đã qua).
  */
 export interface PeriodUserSummary {
+  /** Không có từ API — chỉ để thoả ràng buộc kiểu của DataGrid (rowKey dùng userId). */
+  id?: string;
   userId: string;
   fullName: string;
   employeeCode?: string | null;
+  orgUnitId?: string | null;
   orgUnitName?: string | null;
   prevPlanned: number;
   prevPlanDone: number;
@@ -484,6 +487,24 @@ export interface PeriodReport {
     previousEffectiveTo: string;
   };
   users: PeriodUserSummary[];
+}
+
+/** Tổng của cả nhóm trong một kỳ của chuỗi xu hướng (migration 0185). periodIndex 0 = kỳ mới nhất. */
+export interface PeriodTrendPoint {
+  periodIndex: number;
+  fromDate: string;
+  toDate: string;
+  effectiveTo: string;
+  planned: number;
+  planDone: number;
+  done: number;
+  dueDone: number;
+  onTime: number;
+  newOverdue: number;
+  overdue: number;
+  hours: number;
+  completionRate?: number | null;
+  onTimeRate?: number | null;
 }
 
 /** Chi tiết một người trong hai kỳ — tải khi mở dòng. */

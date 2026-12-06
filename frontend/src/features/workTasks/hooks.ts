@@ -99,10 +99,18 @@ export const useWorkload = (params: { from?: string; to?: string; searchTerm?: s
     placeholderData: keepPreviousData,
   });
 
-export const usePeriodReport = (params: { periodType: string; anchorDate?: string; userId?: string }) =>
+export const usePeriodReport = (params: { periodType: string; anchorDate?: string; orgUnitId?: string; userId?: string }) =>
   useQuery({
     queryKey: [...TASKS_KEY, 'period-report', params],
     queryFn: () => workTaskService.getPeriodReport(params),
+    placeholderData: keepPreviousData,
+  });
+
+/** Chuỗi xu hướng của cả nhóm qua N kỳ gần nhất (tab Tổng quan). */
+export const usePeriodTrend = (params: { periodType: string; anchorDate?: string; orgUnitId?: string; userId?: string; periods?: number }) =>
+  useQuery({
+    queryKey: [...TASKS_KEY, 'period-report', 'trend', params],
+    queryFn: () => workTaskService.getPeriodTrend(params),
     placeholderData: keepPreviousData,
   });
 

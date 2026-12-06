@@ -239,6 +239,11 @@ public class WorkTasksController : ApiControllerBase
     public async Task<IActionResult> GetPeriodReport([FromQuery] string? periodType, [FromQuery] DateTime? anchorDate, [FromQuery] Guid? orgUnitId, [FromQuery] Guid? userId, CancellationToken ct) =>
         ApiOk(await _read.GetPeriodReportAsync(periodType, anchorDate, orgUnitId, userId, ct));
 
+    [HttpGet("reports/trend")]
+    [Authorize(Policy = "Permission:task.report.view")]
+    public async Task<IActionResult> GetPeriodTrend([FromQuery] string? periodType, [FromQuery] DateTime? anchorDate, [FromQuery] Guid? orgUnitId, [FromQuery] Guid? userId, [FromQuery] int? periods, CancellationToken ct) =>
+        ApiOk(await _read.GetPeriodTrendAsync(periodType, anchorDate, orgUnitId, userId, periods, ct));
+
     [HttpGet("reports/period/users/{userId:guid}")]
     [Authorize(Policy = "Permission:task.report.view")]
     public async Task<IActionResult> GetPeriodUserDetail(Guid userId, [FromQuery] string? periodType, [FromQuery] DateTime? anchorDate, CancellationToken ct) =>

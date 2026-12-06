@@ -24,8 +24,8 @@ public class TaskReportPeriodSqlIntegrationTests
         public TaskReportFactAttribute()
         {
             Skip = TestDatabase.SkipReason(
-                "SELECT COUNT(1) FROM sys.procedures WHERE name = 'sp_Task_Report_GetUserDetail'",
-                "DB chưa chạy migration 0184 (sp_Task_Report_GetUserDetail).");
+                "SELECT CASE WHEN COUNT(1) = 2 THEN 1 ELSE 0 END FROM sys.procedures WHERE name IN ('sp_Task_Report_GetUserDetail', 'sp_Task_Report_GetTrend')",
+                "DB chưa chạy migration 0184/0185 (sp_Task_Report_GetUserDetail, sp_Task_Report_GetTrend).");
         }
     }
 
@@ -201,6 +201,53 @@ public class TaskReportPeriodSqlIntegrationTests
         outside.Acts.Should().BeEmpty("người xem không quản lý chủ việc");
         outside.Tasks.Should().BeEmpty();
         outside.Diffs.Should().BeEmpty();
+    }
+
+    [TaskReportFact]
+    public async Task Trend_SumsEachPeriod_WithSameMetricDefinitions_AndScope()
+    {
+        await using var context = NewContext();
+        await using var tx = await context.Database.BeginTransactionAsync();
+        var f = new Fixture
+        {
+            Conn = context.Database.GetDbConnection(),
+            Tx = context.Database.CurrentTransaction!.GetDbTransaction(),
+            Tag = $"RT{Guid.NewGuid():N}"[..14],
+        };
+
+        var owner = new User(f.Tag + "o", f.Tag + "o@test.local", string.Empty, "Thử xu hướng " + f.Tag);
+        var stranger = new User(f.Tag + "s", f.Tag + "s@test.local", string.Empty, "Thử người ngoài " + f.Tag);
+        context.Users.AddRange(owner, stranger);
+        await context.SaveChangesAsync();
+
+        await f.Task(owner.Id, new DateTime(2030, 2, 1), new DateTime(2030, 2, 5));                                       // quá hạn tồn ở mọi kỳ
+        await f.Task(owner.Id, new DateTime(2030, 3, 4), new DateTime(2030, 3, 5), "Done", new DateTime(2030, 3, 5));     // tuần trước, đúng hạn
+        var late = await f.Task(owner.Id, new DateTime(2030, 3, 11), new DateTime(2030, 3, 11), "Done", new DateTime(2030, 3, 12)); // tuần này, trễ
+        await f.Task(owner.Id, new DateTime(2030, 3, 15), new DateTime(2030, 3, 15));                                     // sau hôm nay
+        await f.Log(late, owner.Id, new DateTime(2030, 3, 12));
+
+        async Task<List<dynamic>> Trend(Guid viewer) =>
+            (await f.Conn.QueryAsync("dbo.sp_Task_Report_GetTrend",
+                new { CurrentUserId = viewer, PeriodType = "Week", UserId = owner.Id, Periods = 3, AsOfDate = AsOf },
+                f.Tx, commandType: CommandType.StoredProcedure)).ToList();
+
+        var points = await Trend(owner.Id);
+        points.Select(p => (int)p.PeriodIndex).Should().Equal(2, 1, 0);
+        var cur = points[2];
+        var prev = points[1];
+        ((DateTime)cur.FromDate).Should().Be(new DateTime(2030, 3, 11));
+        ((DateTime)cur.EffectiveTo).Should().Be(new DateTime(2030, 3, 13), "kỳ đang diễn ra tính tới hôm nay");
+        ((DateTime)prev.EffectiveTo).Should().Be(new DateTime(2030, 3, 10), "kỳ cũ tính trọn kỳ");
+        ((int)cur.Planned).Should().Be(1);
+        ((int)cur.Done).Should().Be(1);
+        ((int?)cur.OnTimeRate).Should().Be(0);
+        ((int)cur.NewOverdue).Should().Be(1);
+        ((decimal)cur.Hours).Should().Be(2m);
+        ((int?)prev.OnTimeRate).Should().Be(100);
+        points.Select(p => (int)p.Overdue).Should().Equal(1, 1, 1);
+
+        var outside = await Trend(stranger.Id);
+        outside.Select(p => (int)p.Done + (int)p.Overdue + (int)p.Planned).Should().AllBeEquivalentTo(0, "người ngoài phạm vi không thấy số liệu");
     }
 
     private sealed record Row(IDictionary<string, object> Values)
