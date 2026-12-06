@@ -36,7 +36,8 @@ public class EOfficeSettingWriteService : IEOfficeSettingWriteService
         if (!await _context.LegalEntities.AnyAsync(x => x.Id == legalEntityId, ct))
             return Result.Fail("LEGAL_ENTITY_NOT_FOUND", "Pháp nhân không tồn tại.");
 
-        var values = new EOfficeLegalEntitySettingValues(request.UnitAbbreviation, request.RoomBookingStartMinutes, request.RoomBookingEndMinutes);
+        var values = new EOfficeLegalEntitySettingValues(request.UnitAbbreviation, request.RoomBookingStartMinutes, request.RoomBookingEndMinutes,
+            request.NewsfeedRequireApproval, request.NewsfeedAllowComments, request.NewsfeedApproverSelfPublish);
         var existing = await _context.EOfficeLegalEntitySettings.FirstOrDefaultAsync(x => x.LegalEntityId == legalEntityId, ct);
         if (existing == null)
         {

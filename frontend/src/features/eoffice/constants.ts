@@ -1,10 +1,16 @@
 /** Mã quyền Văn phòng số dùng ở frontend (seed ở migration 20261206_0184). */
 export const EOFFICE_PERMISSIONS = {
   settingManage: 'eoffice.setting.manage',
+  newsfeedView: 'eoffice.newsfeed_post.view',
+  newsfeedCreate: 'eoffice.newsfeed_post.create',
+  newsfeedApprove: 'eoffice.newsfeed_post.approve',
+  newsfeedManage: 'eoffice.newsfeed_post.manage',
 } as const;
 
 export const EOFFICE_ROUTES = {
   settings: '/eoffice/settings',
+  newsfeed: '/eoffice/newsfeed',
+  newsfeedReview: '/eoffice/newsfeed/review',
 } as const;
 
 export const DEFAULT_ROOM_BOOKING_START_MINUTES = 7 * 60;

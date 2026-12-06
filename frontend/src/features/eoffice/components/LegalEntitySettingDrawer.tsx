@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useIsFetching } from '@tanstack/react-query';
-import { Button, Input, SideDrawer, TimePicker } from '@/components/common';
+import { Button, Input, SideDrawer, Switch, TimePicker } from '@/components/common';
 import { MutationErrorBanner } from '@/components/common/QueryState';
 import { FORM_GRID, FORM_SECTION } from '@/lib/controlSize';
 import {
@@ -24,12 +24,18 @@ interface FormValues {
   unitAbbreviation: string;
   bookingStart: string;
   bookingEnd: string;
+  newsfeedRequireApproval: boolean;
+  newsfeedAllowComments: boolean;
+  newsfeedApproverSelfPublish: boolean;
 }
 
 const buildDefaults = (x: EOfficeLegalEntitySetting | null): FormValues => ({
   unitAbbreviation: x?.unitAbbreviation ?? '',
   bookingStart: minutesToTime(x?.roomBookingStartMinutes ?? DEFAULT_ROOM_BOOKING_START_MINUTES),
   bookingEnd: minutesToTime(Math.min(x?.roomBookingEndMinutes ?? DEFAULT_ROOM_BOOKING_END_MINUTES, 23 * 60 + 59)),
+  newsfeedRequireApproval: x?.newsfeedRequireApproval ?? true,
+  newsfeedAllowComments: x?.newsfeedAllowComments ?? true,
+  newsfeedApproverSelfPublish: x?.newsfeedApproverSelfPublish ?? true,
 });
 
 /** Cài đặt chung Văn phòng số của một pháp nhân (lần lưu đầu tạo bản ghi). */
@@ -38,7 +44,7 @@ export const LegalEntitySettingDrawer: React.FC<Props> = ({ isOpen, onClose, set
   const isListFetching = useIsFetching({ queryKey: EOFFICE_SETTING_KEYS.all }) > 0;
   // Giữ rowVersion lúc mở form; chỉ nạp lại khi người dùng bấm "Tải lại mới nhất" sau xung đột.
   const rowVersionRef = useRef<string | null>(null);
-  const { control, register, handleSubmit, reset, setError, clearErrors, formState } = useForm<FormValues>({
+  const { control, register, handleSubmit, reset, setError, clearErrors, formState, watch } = useForm<FormValues>({
     defaultValues: buildDefaults(setting),
   });
 
@@ -73,6 +79,9 @@ export const LegalEntitySettingDrawer: React.FC<Props> = ({ isOpen, onClose, set
           unitAbbreviation: abbreviation || null,
           roomBookingStartMinutes: start,
           roomBookingEndMinutes: end,
+          newsfeedRequireApproval: v.newsfeedRequireApproval,
+          newsfeedAllowComments: v.newsfeedAllowComments,
+          newsfeedApproverSelfPublish: v.newsfeedApproverSelfPublish,
           rowVersionBase64: rowVersionRef.current,
         },
       });
@@ -150,6 +159,31 @@ export const LegalEntitySettingDrawer: React.FC<Props> = ({ isOpen, onClose, set
               />
             ))}
           </div>
+        </section>
+
+        <section className={FORM_SECTION} aria-label="Bảng tin">
+          {([
+            ['newsfeedRequireApproval', 'Bài đăng cần duyệt', 'Tắt: bài gửi lên được đăng ngay, không qua người duyệt.'],
+            ['newsfeedApproverSelfPublish', 'Người duyệt tự đăng không cần duyệt', 'Bài của người có quyền duyệt tại pháp nhân này được đăng ngay.'],
+            ['newsfeedAllowComments', 'Cho phép bình luận', 'Tắt: mọi bài của pháp nhân đều không bình luận được.'],
+          ] as const).map(([name, label, hint]) => (
+            <Controller
+              key={name}
+              name={name}
+              control={control}
+              render={({ field }) => (
+                <label className="flex cursor-pointer items-center justify-between gap-3" title={hint}>
+                  <span className="text-[13px] text-slate-700 dark:text-slate-200">{label}</span>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-label={label}
+                    disabled={name === 'newsfeedApproverSelfPublish' && !watch('newsfeedRequireApproval')}
+                  />
+                </label>
+              )}
+            />
+          ))}
         </section>
       </form>
     </SideDrawer>

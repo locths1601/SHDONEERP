@@ -4,7 +4,8 @@ using ShdOneErp.Domain.Common;
 namespace ShdOneErp.Domain.Entities.EOffice;
 
 /// <summary>Giá trị cài đặt chung Văn phòng số của một pháp nhân (SPEC – Nền tảng, Thiết lập, Tổng quan §2).</summary>
-public sealed record EOfficeLegalEntitySettingValues(string? UnitAbbreviation, int RoomBookingStartMinutes, int RoomBookingEndMinutes);
+public sealed record EOfficeLegalEntitySettingValues(string? UnitAbbreviation, int RoomBookingStartMinutes, int RoomBookingEndMinutes,
+    bool NewsfeedRequireApproval = true, bool NewsfeedAllowComments = true, bool NewsfeedApproverSelfPublish = true);
 
 /// <summary>
 /// Cài đặt chung Văn phòng số theo pháp nhân (EO-01): mã viết tắt đơn vị dùng trong số ký hiệu văn bản
@@ -23,6 +24,12 @@ public class EOfficeLegalEntitySetting : BaseEntity
     public string? UnitAbbreviation { get; private set; }
     public int RoomBookingStartMinutes { get; private set; } = DefaultRoomBookingStartMinutes;
     public int RoomBookingEndMinutes { get; private set; } = DefaultRoomBookingEndMinutes;
+    /// <summary>Bảng tin: bài phải được duyệt trước khi hiện (SPEC – Bảng tin §2). Tắt thì bài gửi đi là đăng ngay.</summary>
+    public bool NewsfeedRequireApproval { get; private set; } = true;
+    /// <summary>Bảng tin: cho phép bình luận trên toàn Bảng tin của pháp nhân (BT-S03).</summary>
+    public bool NewsfeedAllowComments { get; private set; } = true;
+    /// <summary>Bảng tin: người có quyền duyệt tự đăng thì bài lên luôn (TBD SPEC §2 — mặc định bật).</summary>
+    public bool NewsfeedApproverSelfPublish { get; private set; } = true;
     public Guid? CreatedByUserId { get; private set; }
     public Guid? UpdatedByUserId { get; private set; }
 
@@ -66,5 +73,8 @@ public class EOfficeLegalEntitySetting : BaseEntity
         UnitAbbreviation = abbreviation;
         RoomBookingStartMinutes = v.RoomBookingStartMinutes;
         RoomBookingEndMinutes = v.RoomBookingEndMinutes;
+        NewsfeedRequireApproval = v.NewsfeedRequireApproval;
+        NewsfeedAllowComments = v.NewsfeedAllowComments;
+        NewsfeedApproverSelfPublish = v.NewsfeedApproverSelfPublish;
     }
 }

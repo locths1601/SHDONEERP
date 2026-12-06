@@ -117,7 +117,14 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
   it('nhóm "Văn phòng số" (EO-01): chỉ có màn đã làm, mục Thiết lập cần quyền eoffice.setting.manage', () => {
     const eoffice = NAV_GROUPS.find((g) => g.key === 'eoffice')!;
     expect(eoffice.label).toBe('Văn phòng số');
-    expect(eoffice.items.map((i) => [i.href, i.permission])).toEqual([['/eoffice/settings', 'eoffice.setting.manage']]);
+    expect(eoffice.items.map((i) => [i.href, i.permission])).toEqual([
+      ['/eoffice/newsfeed', 'eoffice.newsfeed_post.view'],
+      ['/eoffice/newsfeed/review', null],
+      ['/eoffice/settings', 'eoffice.setting.manage'],
+    ]);
+    const review = eoffice.items.find((i) => i.href === '/eoffice/newsfeed/review')!;
+    expect(review.anyPermissions).toEqual(['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage']);
+    expect(canSeeNavItem(review, false, () => false)).toBe(false);
   });
 });
 

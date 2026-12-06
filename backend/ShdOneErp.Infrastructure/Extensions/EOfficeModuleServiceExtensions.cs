@@ -65,3 +65,28 @@ internal sealed class EOfficeFileRegistration : IEOfficeAreaRegistration
             services.AddHostedService<EOfficePreviewHostedService>();
     }
 }
+
+/// <summary>Văn phòng số — Bảng tin (EO-19..EO-25): service, đọc qua SP, chủ tệp đính kèm, thông báo qua outbox.</summary>
+internal sealed class EOfficeNewsfeedRegistration : IEOfficeAreaRegistration
+{
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Newsfeed.INewsfeedReader, NewsfeedReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Newsfeed.INewsfeedService, ShdOneErp.Application.Modules.EOffice.Newsfeed.NewsfeedService>();
+        services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Newsfeed.NewsfeedPostAttachmentOwner>();
+        services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Newsfeed.NewsfeedCommentAttachmentOwner>();
+
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Newsfeed.NewsfeedNotificationHandler>();
+        AddHandler<ShdOneErp.Domain.Events.NewsfeedPostSubmittedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.NewsfeedPostReviewedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.NewsfeedPostPublishedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.NewsfeedCommentAddedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.NewsfeedPostRemovedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.NewsfeedContentReportedEvent>(services);
+    }
+
+    private static void AddHandler<TEvent>(IServiceCollection services) where TEvent : ShdOneErp.Domain.Common.IDomainEvent
+        => services.AddScoped<ShdOneErp.Application.Common.Events.IEventHandler<TEvent>>(sp =>
+            (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
+            sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Newsfeed.NewsfeedNotificationHandler>());
+}

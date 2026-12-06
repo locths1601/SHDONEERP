@@ -12,6 +12,11 @@ public static class EOfficePermissions
 
     public const string SettingManage = "eoffice.setting.manage";
 
+    public const string NewsfeedView = "eoffice.newsfeed_post.view";
+    public const string NewsfeedCreate = "eoffice.newsfeed_post.create";
+    public const string NewsfeedApprove = "eoffice.newsfeed_post.approve";
+    public const string NewsfeedManage = "eoffice.newsfeed_post.manage";
+
     /// <summary>
     /// Fail-closed: chưa đăng nhập → không có quyền. Có <paramref name="legalEntityId"/> → cần quyền tại pháp nhân đó;
     /// <c>null</c> → cần quyền ở phạm vi toàn hệ thống (Global).

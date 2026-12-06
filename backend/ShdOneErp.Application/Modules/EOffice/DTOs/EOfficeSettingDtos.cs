@@ -14,6 +14,9 @@ public class EOfficeLegalEntitySettingDto
     public string? UnitAbbreviation { get; set; }
     public int RoomBookingStartMinutes { get; set; }
     public int RoomBookingEndMinutes { get; set; }
+    public bool NewsfeedRequireApproval { get; set; } = true;
+    public bool NewsfeedAllowComments { get; set; } = true;
+    public bool NewsfeedApproverSelfPublish { get; set; } = true;
     public DateTime? UpdatedAtUtc { get; set; }
     public byte[]? RowVersion { get; set; }
     public string? RowVersionBase64 => RowVersion != null ? Convert.ToBase64String(RowVersion) : null;
@@ -25,5 +28,8 @@ public class SaveEOfficeLegalEntitySettingRequest
     public string? UnitAbbreviation { get; set; }
     public int RoomBookingStartMinutes { get; set; } = 7 * 60;
     public int RoomBookingEndMinutes { get; set; } = 20 * 60;
+    public bool NewsfeedRequireApproval { get; set; } = true;
+    public bool NewsfeedAllowComments { get; set; } = true;
+    public bool NewsfeedApproverSelfPublish { get; set; } = true;
     public string? RowVersionBase64 { get; set; }
 }

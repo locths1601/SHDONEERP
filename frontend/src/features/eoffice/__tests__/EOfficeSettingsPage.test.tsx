@@ -22,6 +22,9 @@ const row = (over: Partial<EOfficeLegalEntitySetting> = {}): EOfficeLegalEntityS
   unitAbbreviation: null,
   roomBookingStartMinutes: 420,
   roomBookingEndMinutes: 1200,
+  newsfeedRequireApproval: true,
+  newsfeedAllowComments: true,
+  newsfeedApproverSelfPublish: true,
   updatedAtUtc: null,
   rowVersionBase64: null,
   ...over,
@@ -70,6 +73,9 @@ describe('EOfficeSettingsPage', () => {
         unitAbbreviation: 'SHD',
         roomBookingStartMinutes: 420,
         roomBookingEndMinutes: 1200,
+        newsfeedRequireApproval: true,
+        newsfeedAllowComments: true,
+        newsfeedApproverSelfPublish: true,
         rowVersionBase64: null,
       })
     );

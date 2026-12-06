@@ -11,6 +11,7 @@ import {
   Building2,
   CalendarSearch,
   ClipboardCheck,
+  Megaphone,
   ListChecks,
   Database,
   FileSignature,
@@ -286,6 +287,21 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: <Briefcase className={ic} />,
     accent: 'bg-sky-400',
     items: [
+      {
+        label: 'Bảng tin',
+        href: '/eoffice/newsfeed',
+        icon: <Megaphone className={ic} />,
+        permission: 'eoffice.newsfeed_post.view',
+        keywords: 'bang tin tin noi bo thong bao tin tuc su kien vinh danh dang bai newsfeed',
+      },
+      {
+        label: 'Duyệt Bảng tin',
+        href: '/eoffice/newsfeed/review',
+        icon: <ShieldCheck className={ic} />,
+        permission: null,
+        anyPermissions: ['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage'],
+        keywords: 'duyet bai bang tin tra lai tu choi bao cao vi pham go bai',
+      },
       {
         label: 'Thiết lập Văn phòng số',
         href: '/eoffice/settings',

@@ -90,4 +90,6 @@ re-issue a returned number.
 
 | 0185 | EO-M1 (Văn phòng số) | tệp đính kèm dùng chung: `EOffice_UploadSessions`, `EOffice_Attachments`, `sp_EOffice_UploadSession_GetById`, `sp_EOffice_Attachment_GetById`, `sp_EOffice_Attachment_GetByOwner` | 2026-12-06 | branch `eoffice/EO-M1`; applied only to `ShdOneErp_Lane_EO01` |
 
-Next free number on 2026-12-06: **0186**.
+| 0186 | EO-19..25 (Bảng tin) | Bảng tin: cột cài đặt `Newsfeed*` trên `EOffice_LegalEntitySettings`, bảng `EOffice_Newsfeed*` (danh mục, bài, đối tượng, phiên bản, cảm xúc, bình luận, lượt xem, xác nhận đã đọc, báo cáo), hàm `fn_EOffice_Newsfeed_InAudience` / `fn_EOffice_Newsfeed_Access`, SP `sp_EOffice_Newsfeed_*`, feature `eoffice.newsfeed` / `eoffice.newsfeed.review`, sự kiện `NTF-EO-NF-01..09` | 2026-12-06 | branch `eoffice/newsfeed`; applied only to `ShdOneErp_Lane_EO01` |
+
+Next free number on 2026-12-06: **0187**.

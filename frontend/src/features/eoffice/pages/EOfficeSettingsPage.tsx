@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Building2, Edit2, RefreshCw } from 'lucide-react';
-import { Button, Can, PageContainer, SearchInput } from '@/components/common';
+import { Button, Can, PageContainer, SearchInput, Tabs } from '@/components/common';
 import { DataGrid, type Column } from '@/components/common/DataGrid';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { LegalEntitySettingDrawer } from '../components/LegalEntitySettingDrawer';
@@ -8,6 +9,7 @@ import { EOFFICE_PERMISSIONS } from '../constants';
 import { useEOfficeLegalEntitySettings } from '../hooks/useEOfficeSettings';
 import type { EOfficeLegalEntitySetting } from '../types';
 import { minutesToTime } from '../utils/time';
+import { NewsfeedCategoriesPanel } from '../newsfeed/components/NewsfeedCategoriesPanel';
 
 const norm = (s: string | null | undefined) =>
   (s ?? '')
@@ -24,6 +26,8 @@ const cellText = 'text-xs text-slate-700 dark:text-slate-200';
 /** Thiết lập Văn phòng số (EO-01): một dòng / pháp nhân được quản lý; pháp nhân chưa cài đặt hiện giá trị mặc định. */
 export const EOfficeSettingsPage: React.FC = () => {
   const { data = [], isLoading, isFetching, isError, error, refetch } = useEOfficeLegalEntitySettings();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'newsfeed-categories' ? 'newsfeed-categories' : 'legal-entities';
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -88,6 +92,21 @@ export const EOfficeSettingsPage: React.FC = () => {
       ),
     },
     {
+      key: 'newsfeed',
+      header: 'Bảng tin',
+      width: '150px',
+      accessorFn: (r) => (r.newsfeedRequireApproval ? 'Cần duyệt' : 'Đăng ngay'),
+      render: (r) => (
+        <span
+          title={`${r.newsfeedRequireApproval ? 'Bài cần duyệt' : 'Bài đăng ngay, không duyệt'}${r.newsfeedRequireApproval && r.newsfeedApproverSelfPublish ? '; người duyệt tự đăng' : ''}; ${r.newsfeedAllowComments ? 'cho bình luận' : 'tắt bình luận'}`}
+          className="inline-flex items-center gap-1"
+        >
+          <StatusBadge status={r.newsfeedRequireApproval ? 'Review' : 'Direct'} label={r.newsfeedRequireApproval ? 'Cần duyệt' : 'Đăng ngay'} tone={r.newsfeedRequireApproval ? 'info' : 'warning'} size="sm" />
+          {!r.newsfeedAllowComments && <span className="text-2xs text-slate-500">Tắt bình luận</span>}
+        </span>
+      ),
+    },
+    {
       key: 'actions',
       header: '',
       width: '56px',
@@ -114,9 +133,21 @@ export const EOfficeSettingsPage: React.FC = () => {
     <PageContainer
       compact
       title="Thiết lập Văn phòng số"
-      subtitle="Cài đặt chung theo pháp nhân: mã viết tắt đơn vị trong số ký hiệu văn bản, khung giờ đặt phòng họp"
+      subtitle="Cài đặt chung theo pháp nhân (mã viết tắt đơn vị, khung giờ đặt phòng họp, duyệt và bình luận Bảng tin) và danh mục Bảng tin"
       breadcrumbs={[{ label: 'Văn phòng số' }, { label: 'Thiết lập' }]}
+      actions={
+        <Tabs
+          size="sm"
+          activeTab={tab}
+          onChange={(id) => setParams(id === 'newsfeed-categories' ? { tab: id } : {}, { replace: true })}
+          tabs={[
+            { id: 'legal-entities', label: 'Theo pháp nhân', shortLabel: 'Pháp nhân' },
+            { id: 'newsfeed-categories', label: 'Danh mục Bảng tin', shortLabel: 'Danh mục' },
+          ]}
+        />
+      }
     >
+      {tab === 'newsfeed-categories' ? <NewsfeedCategoriesPanel /> : (
       <DataGrid
         columns={columns}
         data={rows}
@@ -167,6 +198,7 @@ export const EOfficeSettingsPage: React.FC = () => {
           ) : undefined
         }
       />
+      )}
       <LegalEntitySettingDrawer isOpen={Boolean(editingId)} onClose={() => setEditingId(null)} setting={editing} />
     </PageContainer>
   );
