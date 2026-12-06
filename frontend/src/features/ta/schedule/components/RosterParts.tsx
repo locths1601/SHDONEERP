@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { asTaApiError } from '../../shared';
+import { OT_COMPENSATION_LABELS } from '../../requests';
 import { shiftColor, shortShiftLabel, type RosterLegendShift } from '../utils/roster';
 import { ROSTER_KIND_LABELS, type RosterMode } from '../utils/rosterOverlay';
 import type { TaRosterRequestType } from '../types';
@@ -12,10 +13,10 @@ export const ROSTER_HATCH =
   'bg-[image:repeating-linear-gradient(135deg,transparent_0,transparent_4px,rgb(148_163_184_/_0.3)_4px,rgb(148_163_184_/_0.3)_5px)]';
 
 /** Chip mã ca, màu ổn định theo mã (bảng màu ở `utils/roster.ts`). */
-export function ShiftChip({ code, label, className }: { code: string; label?: string; className?: string }) {
+export function ShiftChip({ code, label, className, title }: { code: string; label?: string; className?: string; title?: string }) {
   return (
     <span
-      title={label && label !== code ? code : undefined}
+      title={title ?? (label && label !== code ? code : undefined)}
       className={cn(
         'inline-flex h-[18px] min-w-0 max-w-full items-center rounded border px-1 font-mono text-2xs font-semibold leading-none',
         shiftColor(code).chip,
@@ -119,8 +120,9 @@ function legendMarks(mode: RosterMode): LegendMark[] {
       return [
         ...LEGEND_MARKS,
         ...STATUS_MARKS('Ot'),
-        { key: 'ot-pay', label: 'Trả tiền', swatch: <span className="font-medium text-slate-700 dark:text-slate-200">Tiền</span> },
-        { key: 'ot-compoff', label: 'Nghỉ bù', swatch: <span className="font-medium text-slate-700 dark:text-slate-200">Bù</span> },
+        // Hình thức bù bằng màu dấu hiệu (nhãn chung với phân hệ đơn từ — `OT_COMPENSATION_LABELS`).
+        { key: 'ot-pay', label: OT_COMPENSATION_LABELS.Pay, swatch: <RosterMarkerSwatch kind="Ot" pending={false} label="2h" /> },
+        { key: 'ot-compoff', label: OT_COMPENSATION_LABELS.CompOff, swatch: <RosterMarkerSwatch kind="Ot" pending={false} label="2h" variant="compOff" /> },
       ];
     case 'hours':
       return HOURS_MARKS;

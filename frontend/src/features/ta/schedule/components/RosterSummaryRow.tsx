@@ -46,7 +46,9 @@ function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; vie
   const muted = main === '0' || main === '0h';
   const warning = subIsWarning(mode);
   const SUB = 'block truncate text-[10px] leading-tight';
-  const SUB_TONE = warning ? 'font-medium text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400';
+  /** Dòng phụ hẹp ("−3", "?2", "chờ 2h", "có thể −8h") luôn là ngoại lệ → tông cảnh báo; dòng nhóm đầy đủ của ô tuần tông xám. */
+  const WARN_TONE = 'font-medium text-amber-700 dark:text-amber-300';
+  const SUB_TONE = warning ? WARN_TONE : 'text-slate-500 dark:text-slate-400';
   return (
     <td className={base} style={{ top }} data-testid={testId} title={title} aria-label={title}>
       <span
@@ -60,8 +62,8 @@ function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; vie
       </span>
       {/*
         Một dòng phụ dữ liệu (Rule 25 §6). Tăng ca / giờ làm: phần chờ duyệt, mọi kiểu xem. Tổng hợp / phép: ô tuần đủ chỗ hiện
-        đủ nhóm ("Nghỉ 3 · có thể vắng 2 · CT 1"); ô hẹp và màn thấp / hẹp chỉ còn ngoại lệ quan trọng nhất ("−3") — đây là
-        ngoại lệ đang xảy ra nên KHÔNG ẩn ở `short:` (dòng tổng của tăng ca / giờ làm vốn đã cao hai dòng ở 1280×540).
+        đủ nhóm ("Nghỉ 3 · có thể vắng 2 · CT 1"); ô hẹp và màn thấp / hẹp chỉ còn ngoại lệ vắng quan trọng nhất ("−3" / "?2",
+        tông cảnh báo) — ngoại lệ đang xảy ra nên KHÔNG ẩn ở `short:` (Rule 25 §6); không có vắng thì không có dòng phụ.
       */}
       {view === 'week' && !warning ? (
         <>
@@ -71,14 +73,14 @@ function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; vie
             </span>
           )}
           {subNarrow && (
-            <span className={cn(SUB, SUB_TONE, 'hidden short:block max-sm:block')} data-testid={`${testId}-sub-narrow`}>
+            <span className={cn(SUB, WARN_TONE, 'hidden short:block max-sm:block')} data-testid={`${testId}-sub-narrow`}>
               {subNarrow}
             </span>
           )}
         </>
       ) : (
         (view === 'week' ? sub : subNarrow) && (
-          <span className={cn(SUB, SUB_TONE)} data-testid={`${testId}-sub`}>
+          <span className={cn(SUB, view === 'week' ? SUB_TONE : WARN_TONE)} data-testid={`${testId}-sub`}>
             {view === 'week' ? sub : subNarrow}
           </span>
         )

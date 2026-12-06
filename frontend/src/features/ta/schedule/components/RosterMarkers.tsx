@@ -22,6 +22,13 @@ const CHIP_FILL: Record<TaRosterRequestType, string> = {
   Ot: 'bg-orange-50 dark:bg-orange-950/50',
   LateEarly: 'bg-teal-50 dark:bg-teal-950/50',
 };
+/**
+ * Chế độ Lịch tăng ca: OT nghỉ bù có tông riêng (xanh lục bảo), OT trả lương giữ tông OT (cam). Lục bảo không trùng màu nào
+ * trên lưới ở chế độ này (ô làm bù xanh da trời, lễ hồng, chưa gán hổ phách); trạng thái vẫn ở nét liền / nét đứt.
+ */
+export type RosterMarkerVariant = 'default' | 'compOff';
+const COMP_OFF_TONE = 'border-emerald-500 text-emerald-700 dark:border-emerald-400 dark:text-emerald-200';
+const COMP_OFF_FILL = 'bg-emerald-50 dark:bg-emerald-950/50';
 const DOT_TONE: Record<TaRosterRequestType, string> = {
   Leave: 'border-blue-500 dark:border-blue-400',
   Mission: 'border-violet-500 dark:border-violet-400',
@@ -35,18 +42,30 @@ const DOT_FILL: Record<TaRosterRequestType, string> = {
   LateEarly: 'bg-teal-500 dark:bg-teal-400',
 };
 
-/** Nhãn ngắn có viền — `children` thay chữ khi cần (vd. số giờ OT ở chế độ Lịch tăng ca). */
-export function RosterMarkerChip({ marker, className, children }: { marker: RosterMarker; className?: string; children?: React.ReactNode }) {
+/** Nhãn ngắn có viền — `children` thay chữ khi cần (vd. số giờ OT ở chế độ Lịch tăng ca); `variant` = tông OT nghỉ bù. */
+export function RosterMarkerChip({
+  marker,
+  className,
+  children,
+  variant = 'default',
+}: {
+  marker: RosterMarker;
+  className?: string;
+  children?: React.ReactNode;
+  variant?: RosterMarkerVariant;
+}) {
+  const compOff = variant === 'compOff';
   return (
     <span
       data-roster-marker=""
       data-kind={marker.kind}
       data-pending={marker.pending ? 'true' : 'false'}
+      data-variant={variant}
       title={marker.title}
       className={cn(
         'inline-flex h-4 min-w-0 max-w-full shrink items-center rounded-sm border px-1 text-[10px] font-medium leading-none',
-        CHIP_TONE[marker.kind],
-        marker.pending ? 'border-dashed bg-transparent' : cn('border-solid', CHIP_FILL[marker.kind]),
+        compOff ? COMP_OFF_TONE : CHIP_TONE[marker.kind],
+        marker.pending ? 'border-dashed bg-transparent' : cn('border-solid', compOff ? COMP_OFF_FILL : CHIP_FILL[marker.kind]),
         className
       )}
     >
@@ -87,14 +106,26 @@ export function RosterMarkerRow({ markers, overflow, compact }: { markers: Roste
 }
 
 /** Mẫu nét liền / nét đứt cho chú giải. */
-export function RosterMarkerSwatch({ kind, pending, label }: { kind: TaRosterRequestType; pending: boolean; label: string }) {
+export function RosterMarkerSwatch({
+  kind,
+  pending,
+  label,
+  variant = 'default',
+}: {
+  kind: TaRosterRequestType;
+  pending: boolean;
+  label: string;
+  variant?: RosterMarkerVariant;
+}) {
+  const compOff = variant === 'compOff';
   return (
     <span
       aria-hidden
+      data-variant={variant}
       className={cn(
         'inline-flex h-3.5 items-center rounded-sm border px-1 text-[10px] font-medium leading-none',
-        CHIP_TONE[kind],
-        pending ? 'border-dashed bg-transparent' : cn('border-solid', CHIP_FILL[kind])
+        compOff ? COMP_OFF_TONE : CHIP_TONE[kind],
+        pending ? 'border-dashed bg-transparent' : cn('border-solid', compOff ? COMP_OFF_FILL : CHIP_FILL[kind])
       )}
     >
       {label}

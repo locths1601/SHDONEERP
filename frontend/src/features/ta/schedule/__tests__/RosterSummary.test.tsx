@@ -193,6 +193,8 @@ describe('Bảng phân ca — dòng tổng và cột tổng theo chế độ', (
     expect(sub).toHaveTextContent(/^−3$/);
     // Ngoại lệ đang xảy ra: không ẩn ở màn thấp / hẹp.
     expect(sub.className).not.toMatch(/short:hidden|max-sm:hidden/);
+    // M1: ngoại lệ → tông cảnh báo.
+    expect(sub.className).toMatch(/text-amber-700/);
     expect(summaryCell('2026-12-01').getAttribute('title')).toBe('Có ca 30 · Đi làm 27 (công tác 1 · có thể vắng 2) · Nghỉ 3');
     // Ngày không có ngoại lệ: không có dòng phụ.
     expect(within(summaryCell('2026-12-05')).queryByTestId('ta-roster-summary-2026-12-05-sub')).toBeNull();
@@ -215,6 +217,8 @@ describe('Bảng phân ca — dòng tổng và cột tổng theo chế độ', (
     expect(compact).toHaveTextContent(/^−3$/);
     expect(compact.className).toMatch(/\bhidden\b/);
     expect(compact.className).toMatch(/short:block/);
+    expect(compact.className).toMatch(/text-amber-700/);
+    expect(full.className).not.toMatch(/text-amber-700/);
   });
 
   it('paging_does_not_refetch_summary', async () => {
