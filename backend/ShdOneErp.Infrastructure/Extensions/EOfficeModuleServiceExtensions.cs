@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ShdOneErp.Application.Modules.EOffice.Files;
 using ShdOneErp.Application.Modules.EOffice.Interfaces;
 using ShdOneErp.Application.Modules.EOffice.Services;
 using ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
+using ShdOneErp.Infrastructure.Services.EOffice;
 
 namespace ShdOneErp.Infrastructure.Extensions;
 
@@ -39,5 +41,18 @@ internal sealed class EOfficeSettingRegistration : IEOfficeAreaRegistration
     {
         services.AddScoped<IEOfficeSettingReadService, EOfficeSettingReadService>();
         services.AddScoped<IEOfficeSettingWriteService, EOfficeSettingWriteService>();
+    }
+}
+
+/// <summary>Văn phòng số — nền tảng tệp đính kèm dùng chung (EO-M1). Mỗi lane đăng ký <see cref="IEOfficeAttachmentOwner"/> của mình.</summary>
+internal sealed class EOfficeFileRegistration : IEOfficeAreaRegistration
+{
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IEOfficeUploadChunkStore, LocalEOfficeUploadChunkStore>();
+        services.AddScoped<IEOfficeFileReader, EOfficeFileReader>();
+        services.AddScoped<EOfficeFileService>();
+        services.AddScoped<IEOfficeFileService>(sp => sp.GetRequiredService<EOfficeFileService>());
+        services.AddScoped<IEOfficeAttachmentLinker>(sp => sp.GetRequiredService<EOfficeFileService>());
     }
 }

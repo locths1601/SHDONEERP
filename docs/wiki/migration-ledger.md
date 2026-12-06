@@ -88,4 +88,6 @@ re-issue a returned number.
 
 | 0184 | EO-01 (Văn phòng số) | EOffice foundation: module `EOFFICE`, quyền `eoffice.*`, feature `eoffice.settings`, `EOffice_LegalEntitySettings`, `sp_EOffice_Setting_LegalEntity_GetList` | 2026-12-06 | branch `eoffice/EO-01`; applied only to `ShdOneErp_Lane_EO01` |
 
-Next free number on 2026-12-06: **0185**.
+| 0185 | EO-M1 (Văn phòng số) | tệp đính kèm dùng chung: `EOffice_UploadSessions`, `EOffice_Attachments`, `sp_EOffice_UploadSession_GetById`, `sp_EOffice_Attachment_GetById`, `sp_EOffice_Attachment_GetByOwner` | 2026-12-06 | branch `eoffice/EO-M1`; applied only to `ShdOneErp_Lane_EO01` |
+
+Next free number on 2026-12-06: **0186**.
