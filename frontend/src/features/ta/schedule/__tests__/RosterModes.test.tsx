@@ -89,7 +89,7 @@ const req = (over: Partial<TaRosterRequest>): TaRosterRequest => ({
 
 /**
  * 01/12 (A): phép chiều đã duyệt + công tác + OT 2h chờ duyệt (nghỉ bù) + trễ → 3 dấu hiệu + "+1".
- * 02/12 (A): phép theo giờ 2h chờ duyệt. 04/12 (A): OT 18:00–20:00 đã duyệt (trả lương).
+ * 02/12 (A): phép theo giờ 2h chờ duyệt. 04/12 (A): OT 18:00–20:00 đã duyệt (trả tiền).
  */
 const requests = (): TaRosterRequest[] => [
   req({ requestId: 'l1', unit: 'HalfDay', halfDaySession: 'PM', minutes: 240, leaveTypeName: 'Phép năm', startAt: '2026-12-01T13:00:00', endAt: '2026-12-01T17:00:00' }),
@@ -159,6 +159,12 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     expect(c).toHaveTextContent('HC');
     expect(markersIn(c).map((m) => m.textContent)).toEqual(['Phép PM', 'CT', 'OT 2h']);
     expect(c).toHaveTextContent('+1');
+    // QA #6: giờ ca không bị dấu hiệu thay mất — giờ gọn nằm cùng dòng với chip ca, dấu hiệu ở dòng dưới (ô vẫn 2 dòng).
+    const range = within(c).getByTestId('ta-roster-cell-range');
+    expect(range).toHaveTextContent(/^08–17:30$/);
+    expect(range.parentElement).toHaveTextContent('HC');
+    expect(range.parentElement!.querySelector('[data-roster-marker]')).toBeNull();
+    expect(markersIn(c)[0].parentElement).not.toBe(range.parentElement);
     // Tên loại phép chỉ trong tooltip; nhãn đọc được của ô có đủ các đơn.
     expect(c).not.toHaveTextContent('Phép năm');
     expect(markersIn(c)[0].getAttribute('title')).toContain('Phép năm');
@@ -283,20 +289,55 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     expect(markersIn(cell('e1', '2026-12-04'))).toHaveLength(0);
   });
 
-  it('ot_mode_shows_hours_compensation_status', async () => {
+  /** 04/12 có ba đơn OT: 18–20 trả tiền (đã duyệt, sẵn có) + 1h nghỉ bù (chờ duyệt) + 06:00–07:30 trả tiền (đã duyệt). */
+  const threeOts = () => [
+    ...requests(),
+    req({ requestId: 'o3', requestType: 'Ot', workDate: '2026-12-04T00:00:00', status: 'Submitted', minutes: 60, mode: 'ByHour', compensation: 'CompOff' }),
+    req({ requestId: 'o4', requestType: 'Ot', workDate: '2026-12-04T00:00:00', minutes: 90, mode: 'TimeRange', compensation: 'Pay', startAt: '2026-12-04T06:00:00', endAt: '2026-12-04T07:30:00' }),
+  ];
+
+  it('ot_mode_shows_each_request_with_compensation_and_status_by_border', async () => {
+    getRosterRequests.mockResolvedValue(threeOts());
     wrap('/ta/schedule?mode=ot');
     await screen.findByTestId('ta-roster-table');
     const pending = cell('e1', '2026-12-01');
     await waitFor(() => expect(markersIn(pending)).toHaveLength(1));
-    expect(pending).toHaveTextContent('2h');
-    expect(pending).toHaveTextContent('Nghỉ bù');
-    expect(pending).toHaveTextContent('Chờ duyệt');
+    expect(markersIn(pending)[0]).toHaveTextContent(/^2h Bù$/);
+    expect(markersIn(pending)[0]).toHaveAttribute('data-pending', 'true');
+    // QA #1: không còn badge trạng thái lặp lại nét viền; trạng thái ở tooltip / nhãn đọc được.
+    expect(pending).not.toHaveTextContent('Chờ duyệt');
+    expect(markersIn(pending)[0].getAttribute('title')).toContain('Chờ duyệt');
+    expect(markersIn(pending)[0].getAttribute('title')).toContain('Nghỉ bù');
+    expect(pending.getAttribute('aria-label')).toContain('Chờ duyệt');
     expect(pending).not.toHaveTextContent('Phép');
-    const approved = cell('e1', '2026-12-04');
-    expect(approved).toHaveTextContent('18:00–20:00');
-    expect(approved).toHaveTextContent('Trả lương');
-    expect(approved).toHaveTextContent('Đã duyệt');
-    expect(markersIn(approved)[0]).toHaveAttribute('data-pending', 'false');
+    // Một đơn: dòng dưới còn giờ ca gọn.
+    expect(pending).toHaveTextContent('08–17:30');
+
+    // QA #4: mỗi đơn một dấu hiệu — ô tuần vẽ được hai, đơn thứ ba thành "+1" (tooltip liệt kê đủ).
+    const many = cell('e1', '2026-12-04');
+    expect(markersIn(many).map((m) => m.textContent)).toEqual(['18–20 Tiền', '1h Bù']);
+    expect(markersIn(many).map((m) => m.dataset.pending)).toEqual(['false', 'true']);
+    const more = within(many).getByTestId('ta-roster-ot-more');
+    expect(more).toHaveTextContent('+1');
+    expect(more.getAttribute('title')).toContain('06:00–07:30');
+    expect(more.getAttribute('title')).toContain('18:00–20:00');
+    expect(many).not.toHaveTextContent('Đã duyệt');
+    expect(many.getAttribute('aria-label')).toContain('Trả tiền');
+    expect(many.getAttribute('aria-label')).not.toContain('Trả lương');
+  });
+
+  it('ot_mode_month_cells_show_hours_and_short_compensation_per_request', async () => {
+    const dates = rosterDates('2026-12-01', '2026-12-31');
+    vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(paged([{ ...rows()[0], days: dates.map((d) => day(d)) }]));
+    getRosterRequests.mockResolvedValue(threeOts());
+    wrap('/ta/schedule?mode=ot&view=month');
+    await screen.findByTestId('ta-roster-table');
+    const many = cell('e1', '2026-12-04');
+    await waitFor(() => expect(markersIn(many)).toHaveLength(1));
+    // Ô hẹp: số giờ + mã bù cho từng đơn; không đủ chỗ thì "+N" (toàn văn ở tooltip).
+    expect(markersIn(many)[0]).toHaveTextContent(/^2h Tiền$/);
+    expect(within(many).getByTestId('ta-roster-ot-more')).toHaveTextContent('+2');
+    expect(markersIn(cell('e1', '2026-12-01'))[0]).toHaveTextContent(/^2h Bù$/);
   });
 
   it('hours_mode_shows_planned_and_at_risk', async () => {
@@ -334,10 +375,22 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     fireEvent.click(within(modeGroup()).getByRole('radio', { name: 'Tăng ca' }));
     await waitFor(() => expect(legend()).toHaveTextContent('Nghỉ bù'));
     expect(legend()).not.toHaveTextContent('Công tác');
+    // Mã gọn trên ô ("Tiền" / "Bù") được giải nghĩa; "Trả lương" đổi thành "Trả tiền".
+    expect(legend()).toHaveTextContent('Tiền');
+    expect(legend()).toHaveTextContent('Trả tiền');
+    expect(legend()).not.toHaveTextContent('Trả lương');
 
     fireEvent.click(within(modeGroup()).getByRole('radio', { name: 'Giờ làm' }));
     await waitFor(() => expect(legend()).toHaveTextContent('Giờ kế hoạch'));
-    expect(legend()).toHaveTextContent('có thể −');
+    expect(legend()).toHaveTextContent('Có thể mất');
+    // QA #3: câu giải thích chỉ ở tooltip, không thành chữ trên chú giải.
+    expect(legend()).not.toHaveTextContent('phép đã duyệt');
+    expect(legend()).not.toHaveTextContent('nếu phép chờ duyệt');
+    const planned = legend().querySelector('[data-legend-mark="planned"]')!;
+    const risk = legend().querySelector('[data-legend-mark="risk"]')!;
+    expect(planned.getAttribute('title')).toContain('trừ phép đã duyệt');
+    expect(risk.getAttribute('title')).toContain('nếu phép chờ duyệt được duyệt');
+    expect(legend().getAttribute('title')).toContain('nếu phép chờ duyệt được duyệt');
   });
 
   it('requests_query_uses_page_employee_ids_and_range', async () => {

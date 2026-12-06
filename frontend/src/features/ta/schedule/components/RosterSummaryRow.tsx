@@ -29,7 +29,7 @@ interface Props {
 const CELL = 'sticky z-20 border-b-2 border-r bg-slate-50 px-1 py-0.5 align-middle dark:bg-slate-850';
 const MESSAGE = 'px-2 text-left text-2xs';
 
-/** Ô tổng hợp / phép: dòng phụ không phải cảnh báo → ẩn ở màn thấp / hẹp (Rule 25 §6); tăng ca / giờ làm: dòng phụ là phần chờ duyệt. */
+/** Tăng ca / giờ làm: dòng phụ là phần chờ duyệt (cảnh báo, tô hổ phách); tổng hợp / phép: dòng phụ là các nhóm ngoại lệ. */
 const subIsWarning = (mode: RosterMode) => mode === 'ot' || mode === 'hours';
 
 function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; view: RosterView; col: RosterColumn; day: TaRosterSummaryDay | undefined; summary: TaRosterSummary; top: number }) {
@@ -42,9 +42,11 @@ function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; vie
       </td>
     );
   }
-  const { main, sub, title } = rosterSummaryCell(mode, day, summary.shiftCounts);
+  const { main, sub, subNarrow, title } = rosterSummaryCell(mode, day, summary.shiftCounts);
   const muted = main === '0' || main === '0h';
-  const showSub = sub && (subIsWarning(mode) || view === 'week');
+  const warning = subIsWarning(mode);
+  const SUB = 'block truncate text-[10px] leading-tight';
+  const SUB_TONE = warning ? 'font-medium text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400';
   return (
     <td className={base} style={{ top }} data-testid={testId} title={title} aria-label={title}>
       <span
@@ -56,15 +58,30 @@ function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; vie
       >
         {main}
       </span>
-      {showSub && (
-        <span
-          className={cn(
-            'block truncate text-[10px] leading-tight',
-            subIsWarning(mode) ? 'font-medium text-amber-700 dark:text-amber-300' : 'text-slate-500 short:hidden max-sm:hidden dark:text-slate-400'
+      {/*
+        Một dòng phụ dữ liệu (Rule 25 §6). Tăng ca / giờ làm: phần chờ duyệt, mọi kiểu xem. Tổng hợp / phép: ô tuần đủ chỗ hiện
+        đủ nhóm ("Nghỉ 3 · có thể vắng 2 · CT 1"); ô hẹp và màn thấp / hẹp chỉ còn ngoại lệ quan trọng nhất ("−3") — đây là
+        ngoại lệ đang xảy ra nên KHÔNG ẩn ở `short:` (dòng tổng của tăng ca / giờ làm vốn đã cao hai dòng ở 1280×540).
+      */}
+      {view === 'week' && !warning ? (
+        <>
+          {sub && (
+            <span className={cn(SUB, SUB_TONE, 'short:hidden max-sm:hidden')} data-testid={`${testId}-sub`}>
+              {sub}
+            </span>
           )}
-        >
-          {sub}
-        </span>
+          {subNarrow && (
+            <span className={cn(SUB, SUB_TONE, 'hidden short:block max-sm:block')} data-testid={`${testId}-sub-narrow`}>
+              {subNarrow}
+            </span>
+          )}
+        </>
+      ) : (
+        (view === 'week' ? sub : subNarrow) && (
+          <span className={cn(SUB, SUB_TONE)} data-testid={`${testId}-sub`}>
+            {view === 'week' ? sub : subNarrow}
+          </span>
+        )
       )}
     </td>
   );
@@ -159,9 +176,8 @@ export function RosterSummaryRow({ view, mode, columns, summary, state, stale, o
           <Button variant="ghost" size="xs" className="w-6 shrink-0 px-0" aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} onClick={onToggle}>
             <Chevron className="h-3.5 w-3.5" aria-hidden />
           </Button>
-          <span className="truncate text-2xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            Tổng{count != null && <span className="font-medium normal-case tracking-normal"> · {formatNumberVi(count)} NV</span>}
-          </span>
+          {/* Số nhân viên của cả tập lọc đã có ở thanh phân trang — chỉ để trong tooltip (Rule 25 §6: không lặp tổng). */}
+          <span className="truncate text-2xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Tổng</span>
         </span>
       </th>
       {body}

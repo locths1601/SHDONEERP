@@ -77,6 +77,8 @@ interface LegendMark {
   swatch?: React.ReactNode;
   /** Ẩn chữ, chỉ còn mẫu (chữ vẫn có trong tooltip của chú giải). */
   swatchOnly?: boolean;
+  /** Câu giải thích — chỉ ở tooltip của ký hiệu và của chú giải, không thành chữ trên màn hình (Rule 25 §6). */
+  hint?: string;
 }
 
 const kindMark = (kind: TaRosterRequestType): LegendMark => ({
@@ -90,8 +92,18 @@ const STATUS_MARKS = (kind: TaRosterRequestType): LegendMark[] => [
   { key: 'pending', label: 'Chờ duyệt', swatch: <RosterMarkerSwatch kind={kind} pending label={ROSTER_KIND_LABELS[kind]} /> },
 ];
 const HOURS_MARKS: LegendMark[] = [
-  { key: 'planned', label: 'Giờ kế hoạch (giờ chuẩn − phép đã duyệt)', swatch: <span className="font-semibold text-slate-700 dark:text-slate-200">8h</span> },
-  { key: 'risk', label: 'có thể −: mất nếu phép chờ duyệt được duyệt', swatch: <span className="font-medium text-amber-700 dark:text-amber-300">−2h</span> },
+  {
+    key: 'planned',
+    label: 'Giờ kế hoạch',
+    hint: 'Giờ chuẩn của ca trừ phép đã duyệt',
+    swatch: <span className="font-semibold text-slate-700 dark:text-slate-200">8h</span>,
+  },
+  {
+    key: 'risk',
+    label: 'Có thể mất',
+    hint: 'Số giờ mất đi nếu phép chờ duyệt được duyệt',
+    swatch: <span className="font-medium text-amber-700 dark:text-amber-300">−2h</span>,
+  },
   { key: 'holiday', label: 'Ngày lễ', swatch: <span className="font-semibold text-rose-600 dark:text-rose-300">Lễ</span> },
   { key: 'zero', label: 'Không phải ngày làm', swatch: <span className="text-slate-400 dark:text-slate-500">0h</span> },
 ];
@@ -107,7 +119,8 @@ function legendMarks(mode: RosterMode): LegendMark[] {
       return [
         ...LEGEND_MARKS,
         ...STATUS_MARKS('Ot'),
-        { key: 'ot-comp', label: 'Trả lương / Nghỉ bù' },
+        { key: 'ot-pay', label: 'Trả tiền', swatch: <span className="font-medium text-slate-700 dark:text-slate-200">Tiền</span> },
+        { key: 'ot-compoff', label: 'Nghỉ bù', swatch: <span className="font-medium text-slate-700 dark:text-slate-200">Bù</span> },
       ];
     case 'hours':
       return HOURS_MARKS;
@@ -137,7 +150,7 @@ export function RosterLegend({
   const shownShifts = mode === 'hours' ? [] : shifts;
   const title = [
     shownShifts.length ? `Ca: ${shownShifts.map((s) => s.text).join('; ')}` : null,
-    `Ký hiệu: ${marks.map((m) => m.label).join(', ')}`,
+    `Ký hiệu: ${marks.map((m) => (m.hint ? `${m.label} (${m.hint})` : m.label)).join(', ')}`,
     'Bấm một ô để xem chi tiết',
   ]
     .filter(Boolean)
@@ -166,7 +179,7 @@ export function RosterLegend({
       ))}
       {shownShifts.length > 0 && <span className="h-3 w-px shrink-0 bg-slate-200 dark:bg-slate-700" aria-hidden />}
       {marks.map((m) => (
-        <span key={m.key} className="inline-flex shrink-0 items-center gap-1">
+        <span key={m.key} className="inline-flex shrink-0 items-center gap-1" title={m.hint ? `${m.label}: ${m.hint}` : undefined} data-legend-mark={m.key}>
           {m.swatch && (
             <span aria-hidden className="inline-flex items-center">
               {m.swatch}
