@@ -23,12 +23,13 @@ const CHIP_FILL: Record<TaRosterRequestType, string> = {
   LateEarly: 'bg-teal-50 dark:bg-teal-950/50',
 };
 /**
- * Chế độ Lịch tăng ca: OT nghỉ bù có tông riêng (xanh lục bảo), OT trả lương giữ tông OT (cam). Lục bảo không trùng màu nào
- * trên lưới ở chế độ này (ô làm bù xanh da trời, lễ hồng, chưa gán hổ phách); trạng thái vẫn ở nét liền / nét đứt.
+ * Chế độ Lịch tăng ca: OT nghỉ bù tông tím (cùng họ `purple` mà cột hình thức bù của màn Đơn OT dùng — `otColumns.tsx`),
+ * OT trả lương giữ tông OT (cam): đổi sang xanh dương (`info` bên Đơn OT) sẽ trùng màu dấu hiệu Phép của Lịch tổng hợp.
+ * Chế độ này không vẽ công tác nên tím không lẫn với dấu hiệu Công tác; trạng thái vẫn ở nét liền / nét đứt.
  */
 export type RosterMarkerVariant = 'default' | 'compOff';
-const COMP_OFF_TONE = 'border-emerald-500 text-emerald-700 dark:border-emerald-400 dark:text-emerald-200';
-const COMP_OFF_FILL = 'bg-emerald-50 dark:bg-emerald-950/50';
+const COMP_OFF_TONE = 'border-purple-400 text-purple-700 dark:border-purple-500 dark:text-purple-200';
+const COMP_OFF_FILL = 'bg-purple-50 dark:bg-purple-950/50';
 const DOT_TONE: Record<TaRosterRequestType, string> = {
   Leave: 'border-blue-500 dark:border-blue-400',
   Mission: 'border-violet-500 dark:border-violet-400',

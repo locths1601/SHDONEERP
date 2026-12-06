@@ -306,7 +306,8 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     // Chip chỉ có số giờ; nghỉ bù = tông riêng; chờ duyệt = nét đứt.
     expect(markersIn(pending)[0]).toHaveTextContent(/^2h$/);
     expect(markersIn(pending)[0]).toHaveAttribute('data-variant', 'compOff');
-    expect(markersIn(pending)[0].className).toMatch(/emerald/);
+    expect(markersIn(pending)[0].className).toMatch(/purple/);
+    expect(markersIn(pending)[0].className).not.toMatch(/orange/);
     expect(markersIn(pending)[0]).toHaveAttribute('data-pending', 'true');
     expect(markersIn(pending)[0].className).toMatch(/border-dashed/);
     // QA #1: không còn badge trạng thái lặp lại nét viền; toàn văn ở tooltip / nhãn đọc được.
@@ -397,10 +398,10 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     fireEvent.click(within(modeGroup()).getByRole('radio', { name: 'Tăng ca' }));
     await waitFor(() => expect(legend()).toHaveTextContent('Nghỉ bù'));
     expect(legend()).not.toHaveTextContent('Công tác');
-    // Hình thức bù bằng màu: mẫu tông OT = trả lương, mẫu lục bảo = nghỉ bù; nhãn chung với phân hệ đơn từ.
+    // Hình thức bù bằng màu: mẫu tông OT (cam) = trả lương, mẫu tím = nghỉ bù; nhãn chung với phân hệ đơn từ.
     expect(legend()).toHaveTextContent(OT_COMPENSATION_LABELS.Pay);
     expect(legend()).toHaveTextContent(OT_COMPENSATION_LABELS.CompOff);
-    expect(legend().querySelector('[data-legend-mark="ot-compoff"] [data-variant="compOff"]')).not.toBeNull();
+    expect(legend().querySelector('[data-legend-mark="ot-compoff"] [data-variant="compOff"]')?.className).toMatch(/purple/);
     expect(legend().querySelector('[data-legend-mark="ot-pay"] [data-variant="default"]')).not.toBeNull();
 
     fireEvent.click(within(modeGroup()).getByRole('radio', { name: 'Giờ làm' }));

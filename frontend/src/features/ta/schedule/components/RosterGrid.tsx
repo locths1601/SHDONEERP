@@ -389,7 +389,7 @@ const OT_VISIBLE: Record<RosterView, number> = { week: 2, '2weeks': 2, month: 1 
 
 /**
  * Chế độ "Lịch tăng ca" (spec §6.4): MỖI đơn OT là một dấu hiệu riêng — chỉ khung giờ gọn ("18–20", ô tuần) hoặc số giờ
- * ("2h", ô hẹp). Hình thức bù theo MÀU (cam = trả lương, lục bảo = nghỉ bù), trạng thái theo nét viền (liền = đã duyệt,
+ * ("2h", ô hẹp). Hình thức bù theo MÀU (cam = trả lương, tím = nghỉ bù), trạng thái theo nét viền (liền = đã duyệt,
  * đứt = chờ duyệt); toàn văn (giờ, hình thức bù, trạng thái) ở tooltip của dấu hiệu và nhãn đọc được của ô.
  * Bố cục như Lịch tổng hợp: dòng 1 = ô ca (chip + giờ ca gọn ở ô tuần), dòng 2 = các dấu hiệu OT + "+N" (tooltip liệt kê đủ).
  * Ngày không có OT hiện như phân ca.
