@@ -27,7 +27,7 @@
 
 1. **Overnight shift + punches after midnight** (e.g. shift 22:00–06:00, out at 06:10 next day) — times are minutes from 00:00 of the work date, > 1440 = next day; expect the same result as a real night-shift employee. Test in Task 2 parity set.
 2. **Only one punch** (in without out, or out without in) — expect missing-log status and `CardCountIfMissingLog` behaviour, same as real. Test in Task 2.
-3. **Leave type scoped to another legal entity, or inactive shift** — leave type of another legal entity → 400; inactive shift → still simulates. Tests in Task 3.
+3. **Leave type scoped to another legal entity, or inactive shift** — a leave type not usable in the chosen legal entity (another legal entity, inactive, or unit not allowed) → 404 `TA_SIMULATION_NOT_FOUND`, as Task 3's interface says; in the UI the leave-type list is filtered by scope and a legal-entity change clears an out-of-scope leave row, so the form shows "Chọn loại nghỉ." instead of sending it (corrected after the final review, which found this line said 400); inactive shift → still simulates. Tests in Task 3.
 4. **Overlapping inputs** (leave and mission on the same hours, two OT ranges overlapping) — expect the engine's overlap flags/notes, never a crash. Test in Task 2.
 5. **Shift with `IsAttendanceExempt`** — punches ignored, full hours; result equals a real exempt-shift employee. Test in Task 2.
 

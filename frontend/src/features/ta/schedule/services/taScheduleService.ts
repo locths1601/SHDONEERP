@@ -8,10 +8,16 @@ import type {
   TaDailyOverride,
   TaDailyOverrideQuery,
   TaOverrideImportCommitResult,
+  TaOverrideImportPattern,
   TaOverrideImportPreview,
+  TaOverrideImportRowsRequest,
   TaResolvedScheduleDay,
   TaRosterQuery,
+  TaRosterRequest,
+  TaRosterRequestsQuery,
   TaRosterRow,
+  TaRosterSummary,
+  TaRosterSummaryQuery,
   TaScheduleAssignment,
   TaScheduleAssignmentQuery,
   UpdateTaDailyOverrideRequest,
@@ -21,6 +27,13 @@ import { OVERRIDE_IMPORT_TEMPLATE_NAME } from '../constants';
 
 const BASE_URL = '/ta/schedule';
 const IMPORT_URL = `${BASE_URL}/daily-overrides/import`;
+
+const employeeIdsQuery = (ids: readonly string[] | undefined): string => {
+  if (!ids?.length) return '';
+  const params = new URLSearchParams();
+  for (const id of ids) params.append('employeeIds', id);
+  return `?${params.toString()}`;
+};
 
 const fileForm = (file: File): FormData => {
   const form = new FormData();
@@ -64,10 +77,32 @@ export const taScheduleService = {
   /** Lưu chính tệp đã xem trước; máy chủ kiểm tra lại và chỉ ghi khi cả tệp hợp lệ. */
   commitOverrideImport: (file: File) => apiClient.upload<TaOverrideImportCommitResult>(`${IMPORT_URL}/commit`, fileForm(file)),
 
+  // ---------------------------------------------------------------- Nhập đổi ca bằng lưới (T39, quyền ta.schedule.import)
+  /** Mẫu ngày người gọi được dùng khi nhập (danh sách chọn của lưới). */
+  listOverrideImportPatterns: () => apiClient.get<TaOverrideImportPattern[]>(`${IMPORT_URL}/patterns`),
+
+  /** Kiểm tra các ô đã sửa — không ghi gì. `rowNumber` của kết quả = vị trí trong `rows`. */
+  previewOverrideImportRows: (payload: TaOverrideImportRowsRequest) =>
+    apiClient.post<TaOverrideImportPreview>(`${IMPORT_URL}/rows/preview`, payload),
+
+  /** Lưu các ô đã sửa; máy chủ kiểm tra lại và chỉ ghi khi mọi ô hợp lệ. */
+  commitOverrideImportRows: (payload: TaOverrideImportRowsRequest) =>
+    apiClient.post<TaOverrideImportCommitResult>(`${IMPORT_URL}/rows/commit`, payload),
+
   // ---------------------------------------------------------------- Lịch đã resolve
   getResolved: (employeeId: string, fromDate: string, toDate: string) =>
     apiClient.get<TaResolvedScheduleDay[]>(`${BASE_URL}/resolved`, { employeeId, fromDate, toDate }),
 
   // ---------------------------------------------------------------- Bảng phân ca (nhân viên × ngày)
-  getRoster: (q: TaRosterQuery) => apiClient.get<PagedData<TaRosterRow>>(`${BASE_URL}/roster`, { ...q }),
+  /** `employeeIds` đi thành nhiều tham số lặp lại (`?employeeIds=a&employeeIds=b`) — ASP.NET gắn vào `List<Guid>`. */
+  getRoster: ({ employeeIds, ...q }: TaRosterQuery) =>
+    apiClient.get<PagedData<TaRosterRow>>(`${BASE_URL}/roster${employeeIdsQuery(employeeIds)}`, { ...q }),
+
+  /** Đơn nghỉ / công tác / OT / trễ-sớm (Submitted | Approved) của các nhân viên trên trang, một dòng / (đơn, ngày). */
+  getRosterRequests: ({ employeeIds, ...q }: TaRosterRequestsQuery) =>
+    apiClient.get<TaRosterRequest[]>(`${BASE_URL}/roster/requests${employeeIdsQuery(employeeIds)}`, { ...q }),
+
+  /** Dòng tổng theo ngày cho toàn bộ tập đã lọc (cùng bộ lọc với `getRoster`). */
+  getRosterSummary: ({ employeeIds, ...q }: TaRosterSummaryQuery) =>
+    apiClient.get<TaRosterSummary>(`${BASE_URL}/roster/summary${employeeIdsQuery(employeeIds)}`, { ...q }),
 };

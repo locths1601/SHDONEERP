@@ -286,8 +286,13 @@ describe('TaSchedulePage', () => {
 
     useAuthStore.setState({ isAuthenticated: true, user: { isAdmin: false, permissions: ['ta.schedule.view', 'ta.schedule.import'], roles: [] } as any });
     wrap('/ta/schedule?tab=overrides');
+    vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(paged([]));
+    vi.spyOn(taScheduleService, 'listOverrideImportPatterns').mockResolvedValue([]);
     fireEvent.click(await screen.findByRole('button', { name: 'Nhập đổi ca từ Excel' }));
     expect(screen.queryByRole('button', { name: 'Đổi ca hàng loạt' })).toBeNull();
+    // T39: ngăn kéo mở ở tab lưới; tab tải tệp vẫn còn.
+    expect(await screen.findByRole('radio', { name: 'Nhập trên lưới' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'Tải tệp Excel' }));
     expect(await screen.findByText('Chưa chọn tệp')).toBeInTheDocument();
   });
 
