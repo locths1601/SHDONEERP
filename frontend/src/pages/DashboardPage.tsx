@@ -5,7 +5,6 @@ import {
   endOfMonth,
   endOfYear,
   format,
-  formatDistanceToNow,
   startOfMonth,
   startOfYear,
   subDays,
@@ -14,10 +13,7 @@ import {
 } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import {
-  AlarmClock,
   AlertOctagon,
-  AlertTriangle,
-  ArrowRight,
   BellRing,
   Briefcase,
   CalendarClock,
@@ -26,12 +22,12 @@ import {
   FileX,
   GitPullRequestArrow,
   GraduationCap,
+  Handshake,
   Hourglass,
   BadgeAlert,
   BarChart3,
   ChevronRight,
   Plane,
-  Trophy,
   TrendingUp,
   RefreshCw,
   UserPlus,
@@ -46,16 +42,17 @@ import { Skeleton } from '../components/common/Skeleton';
 import { LineChart, PeriodToggle, type ChartPeriod } from '../components/common/LineChart';
 import { cn, parseUtcDate } from '../lib/utils';
 import { studentDirectoryService } from '../features/studentDirectory/services/studentDirectoryService';
-import type { StudentDirectoryListItem } from '../features/studentDirectory/types/studentDirectory';
 import { studentChecklistService } from '../features/studentChecklist/service';
 import { studentWorkspaceService } from '../features/studentWorkspace/services/studentWorkspaceService';
 import { daysUntil } from '../features/studentWorkspace/utils/dossierInsights';
 import { employeeService } from '../services/employeeService';
 import { workflowService } from '../services/workflowService';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { TodayTasksPanel } from '@/features/my-work/TodayTasksPanel';
-import { ModuleShortcuts } from './dashboard/ModuleShortcuts';
 import { greetingFor } from '@/lib/daypart';
+import { EmptyNote, InlineError, ListSkeleton, Panel, PanelLink } from './dashboard/homeUi';
+import { MyWorkPanel, PendingApprovalsPanel } from './dashboard/MyWorkPanels';
+import { CrmPanel, WorkforcePanel } from './dashboard/OperationsPanels';
+import { useHomeOverview } from '@/features/my-work/homeOverviewService';
 
 /* ================================================================== */
 /* Ngưỡng nghiệp vụ                                                    */
@@ -71,13 +68,10 @@ const CONTRACT_EXPIRING_DAYS = 30;
 const APPLICATION_STUCK_DAYS = 30;
 /** Thủ tục (workflow) chờ duyệt quá N ngày => nghẽn. */
 const WORKFLOW_STUCK_DAYS = 3;
+/** Số nhắc nhở hiện sẵn ở làn phải; phần còn lại mở bằng "Xem thêm". */
+const ALERT_PREVIEW = 5;
 
 const OPEN_APPLICATION_STATUSES = ['Draft', 'Submitted', 'UnderReview'];
-const APPLICATION_STATUS_LABEL: Record<string, string> = {
-  Draft: 'Bản nháp',
-  Submitted: 'Đã nộp',
-  UnderReview: 'Đang thẩm định',
-};
 
 /* ================================================================== */
 /* Helpers                                                             */
@@ -85,21 +79,11 @@ const APPLICATION_STATUS_LABEL: Record<string, string> = {
 
 const numberVi = (n: number | null | undefined) => (n ?? 0).toLocaleString('vi-VN');
 
-const relative = (d: Date | null) => (d ? formatDistanceToNow(d, { addSuffix: true, locale: vi }) : '—');
 
 const ageInDays = (value?: string | null) => {
   const d = parseUtcDate(value);
   return d ? Math.floor((Date.now() - d.getTime()) / 86_400_000) : 0;
 };
-
-const initials = (name?: string | null) =>
-  (name || '?')
-    .trim()
-    .split(/\s+/)
-    .slice(-2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
 
 /** Các kỳ thống kê: 12 tháng gần nhất hoặc 5 năm gần nhất (kỳ cuối = kỳ hiện tại). */
 interface PeriodBucket {
@@ -132,82 +116,6 @@ const countStudents = (dataQualityFilter: string) =>
 /* Khối giao diện dùng chung                                           */
 /* ================================================================== */
 
-const Panel: React.FC<{
-  title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  action?: React.ReactNode;
-  className?: string;
-  bodyClassName?: string;
-  children: React.ReactNode;
-}> = ({ title, subtitle, icon, action, className, bodyClassName, children }) => (
-  <section
-    className={cn(
-      'glass-panel flex flex-col min-w-0 rounded-2xl',
-      className
-    )}
-  >
-    <header className="glass-divider flex items-center justify-between gap-2 px-3 sm:px-4 h-11 border-b">
-      <div className="flex min-w-0 items-center gap-2">
-        {icon && (
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-            {icon}
-          </span>
-        )}
-        <h2 className="truncate text-[13px] font-semibold text-foreground" title={subtitle ? `${title} · ${subtitle}` : undefined}>
-          {title}
-          {subtitle && <span className="sr-only"> · {subtitle}</span>}
-        </h2>
-      </div>
-      {action}
-    </header>
-    <div className={cn('flex-1 p-3 sm:p-4', bodyClassName)}>{children}</div>
-  </section>
-);
-
-const PanelLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
-  <Link
-    to={to}
-    className="inline-flex h-[23px] shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-foreground/80 hover:bg-primary-soft hover:text-primary"
-  >
-    {children}
-    <ArrowRight className="w-3.5 h-3.5" />
-  </Link>
-);
-
-const InlineError: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
-  <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 px-3 py-2.5 text-xs text-rose-700 dark:text-rose-300">
-    <span className="flex items-center gap-2">
-      <AlertTriangle className="w-4 h-4 shrink-0" />
-      {message}
-    </span>
-    <button type="button" onClick={onRetry} className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0">
-      <RefreshCw className="w-3.5 h-3.5" /> Thử lại
-    </button>
-  </div>
-);
-
-const ListSkeleton: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
-  <div className="space-y-3">
-    {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="flex items-center gap-3">
-        <Skeleton className="w-8 h-8 rounded-full shrink-0" />
-        <div className="flex-1 space-y-1.5">
-          <Skeleton className="h-3 w-3/4" />
-          <Skeleton className="h-2.5 w-1/2" />
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
-const EmptyNote: React.FC<{ icon?: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <div className="flex flex-col items-center justify-center text-center py-8 text-muted-foreground">
-    {icon ?? <CheckCircle2 className="w-7 h-7 text-emerald-500/70" />}
-    <p className="mt-2 text-xs text-muted-foreground">{text}</p>
-  </div>
-);
-
 /* ---------- Việc cần xử lý ---------- */
 
 type Severity = 'critical' | 'warning' | 'info';
@@ -224,6 +132,8 @@ interface AlertDef {
   to?: string;
   /** Hiển thị "N+" khi số liệu bị cắt bởi giới hạn trang. */
   capped?: boolean;
+  /** Một dòng dữ liệu tóm tắt tồn đọng (vd. "Lâu nhất 12 ngày") — chỉ khi đang có việc. */
+  detail?: string;
 }
 
 const SEVERITY_STYLE: Record<Severity, { icon: string; count: string; label: string }> = {
@@ -255,6 +165,9 @@ const AlertRow: React.FC<{ alert: AlertDef }> = ({ alert }) => {
           {alert.label}
           <span className="sr-only"> — {alert.hint}</span>
         </span>
+        {alert.detail && (alert.count ?? 0) > 0 && (
+          <span className="block truncate text-[11px] text-muted-foreground">{alert.detail}</span>
+        )}
       </span>
       {alert.loading ? (
         <Skeleton className="h-5 w-8 rounded-full" />
@@ -269,7 +182,7 @@ const AlertRow: React.FC<{ alert: AlertDef }> = ({ alert }) => {
       {alert.to && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />}
     </>
   );
-  const cls = 'glass-row group relative -mb-px flex items-center gap-3 border-b px-2 py-2';
+  const cls = 'glass-row group relative -mb-px flex min-h-11 items-center gap-2.5 border-b px-2 py-1.5';
   return alert.to ? (
     <Link to={alert.to} className={cls}>
       {body}
@@ -479,7 +392,7 @@ const QualityBar: React.FC<{ complete: number; attention: number; incomplete: nu
 /* Trang                                                               */
 /* ================================================================== */
 
-const KPI_COLS = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4'];
+const KPI_COLS = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-5', 'lg:grid-cols-6'];
 
 
 export const DashboardPage: React.FC = () => {
@@ -491,7 +404,6 @@ export const DashboardPage: React.FC = () => {
 
   const canStudents = can('student.directory.view');
   const canStudentCreate = can('student.directory.manage');
-  const canDossierDetail = can('party.profile.view');
   const canApplications = can('admission.application.view');
   const canHrEvents = can('hrm.employment.view');
   const canContracts = can('hrm.contract.view');
@@ -517,6 +429,7 @@ export const DashboardPage: React.FC = () => {
   const [studentPeriod, setStudentPeriod] = useState<ChartPeriod>('month');
   const [hrPeriod, setHrPeriod] = useState<ChartPeriod>('month');
   const [showAllMilestones, setShowAllMilestones] = useState(false);
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
   /** Kỳ đang mở chi tiết (bấm điểm trên biểu đồ). */
   const [studentDrill, setStudentDrill] = useState<number | null>(null);
   const [hrDrill, setHrDrill] = useState<number | null>(null);
@@ -619,6 +532,11 @@ export const DashboardPage: React.FC = () => {
     enabled: canContracts,
   });
 
+  /* ---------------- Nhân sự & CRM (SP gộp theo phạm vi) ---------------- */
+  const overviewQ = useHomeOverview();
+  const headcount = overviewQ.data?.hr ?? null;
+  const crm = overviewQ.data?.crm ?? null;
+
   /* ---------------- Thủ tục nội bộ ---------------- */
   const workflowsQ = useQuery({
     queryKey: ['home', 'workflows-pending'],
@@ -653,21 +571,6 @@ export const DashboardPage: React.FC = () => {
     };
   }, [contractsQ.data]);
 
-  const hr = useMemo(() => {
-    const all = [...(hrEventsQ.data ?? [])].sort(
-      (a, b) => (parseUtcDate(b.createdAtUtc)?.getTime() ?? 0) - (parseUtcDate(a.createdAtUtc)?.getTime() ?? 0)
-    );
-    const windowStart = subDays(now, HR_WINDOW_DAYS).getTime();
-    const inWindow = all.filter((e) => new Date(e.effectiveDate).getTime() >= windowStart);
-    const countOf = (...codes: string[]) => inWindow.filter((e) => codes.includes(e.eventCode)).length;
-    return {
-      total: inWindow.length,
-      hired: countOf(...HR_METRIC_CODES.hired),
-      terminated: countOf(...HR_METRIC_CODES.terminated),
-      transferred: countOf(...HR_METRIC_CODES.transferred),
-    };
-  }, [hrEventsQ.data, now]);
-
   const hrTrend = useMemo(() => {
     const events = hrEventsQ.data ?? [];
     const countIn = (b: PeriodBucket, codes: string[]) =>
@@ -687,6 +590,11 @@ export const DashboardPage: React.FC = () => {
   const dq = stats?.dataQuality;
   const funnel = funnelQ.data;
 
+  const oldestOverdueDays = (() => {
+    const due = parseUtcDate(overdueDossiersQ.data?.items?.[0]?.dossierNextDueDate);
+    return due ? Math.max(0, Math.floor((Date.now() - due.getTime()) / 86_400_000)) : 0;
+  })();
+
   /* ---------------- Danh sách cảnh báo ---------------- */
   const alerts: AlertDef[] = [];
   const ic = 'w-4 h-4';
@@ -702,6 +610,7 @@ export const DashboardPage: React.FC = () => {
         loading: overdueDossiersQ.isLoading,
         error: overdueDossiersQ.isError,
         to: '/students?dataQualityFilter=DossierOverdue&sortBy=DossierNextDueDate&sortOrder=ASC',
+        detail: oldestOverdueDays > 0 ? `Trễ lâu nhất ${oldestOverdueDays} ngày` : undefined,
       },
       {
         key: 'due-soon',
@@ -806,6 +715,7 @@ export const DashboardPage: React.FC = () => {
       severity: 'warning',
       count: stuckApplications.length,
       capped: (applicationsQ.data?.totalItems ?? 0) > 100 && stuckApplications.length === 100,
+      detail: stuckApplications.length > 0 ? `Lâu nhất ${Math.max(...stuckApplications.map((a) => a.age))} ngày` : undefined,
       loading: applicationsQ.isLoading,
       error: applicationsQ.isError,
     });
@@ -819,6 +729,7 @@ export const DashboardPage: React.FC = () => {
       severity: 'warning',
       count: stuckWorkflows.length,
       capped: (workflowsQ.data?.totalItems ?? 0) > 100,
+      detail: stuckWorkflows[0] ? `${stuckWorkflows[0].workflowName || 'Thủ tục'} · chờ ${stuckWorkflows[0].age} ngày` : undefined,
       loading: workflowsQ.isLoading,
       error: workflowsQ.isError,
     });
@@ -828,18 +739,17 @@ export const DashboardPage: React.FC = () => {
   const sevRank: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
   const isOk = (a: AlertDef) => !a.loading && !a.error && (a.count ?? 0) === 0;
   const activeAlerts = alerts.filter((a) => !isOk(a)).sort((a, b) => sevRank[a.severity] - sevRank[b.severity]);
-  const okAlerts = alerts.filter(isOk);
   const openAlertCount = alerts.filter((a) => !a.loading && (a.count ?? 0) > 0).length;
   const criticalTotal = alerts
     .filter((a) => a.severity === 'critical' && !a.loading)
     .reduce((sum, a) => sum + (a.count ?? 0), 0);
 
   const refreshAll = () => queryClient.invalidateQueries({ queryKey: ['home'] });
-  const isFetching = [statsQ, funnelQ, studentTrendQ, recentStudentsQ, overdueDossiersQ, hrEventsQ, contractsQ, applicationsQ, workflowsQ].some(
+  const isFetching = [overviewQ, statsQ, funnelQ, studentTrendQ, recentStudentsQ, overdueDossiersQ, hrEventsQ, contractsQ, applicationsQ, workflowsQ].some(
     (q) => q.isFetching
   );
 
-  const nothingVisible = !canStudents && !canHrEvents && !canContracts && !canApplications && !canWorkflows;
+  const nothingVisible = !canStudents && !canHrEvents && !canContracts && !canApplications && !canWorkflows && !headcount && !crm;
 
   const milestoneItems = (funnel?.milestones ?? [])
     .slice()
@@ -851,10 +761,9 @@ export const DashboardPage: React.FC = () => {
       to: m.itemId ? `/students?dossierMilestoneItemId=${m.itemId}` : undefined,
     }));
   const milestoneTotal = milestoneItems.reduce((s, m) => s + m.value, 0);
-  const topSales = (stats?.topSalesmen ?? []).slice(0, 5);
   const activeRatio = stats && stats.totalStudents > 0 ? (stats.activeCount / stats.totalStudents) * 100 : undefined;
 
-  const kpiCount = (canStudents ? 3 : 0) + (canHrEvents ? 1 : 0);
+  const kpiCount = (headcount ? 1 : 0) + (canStudents ? 3 : 0) + (crm ? 1 : 0);
 
   return (
     <div className="w-full space-y-4 short:space-y-2.5">
@@ -921,6 +830,17 @@ export const DashboardPage: React.FC = () => {
               KPI_COLS[kpiCount]
             )}
           >
+            {headcount && (
+              <KpiCard
+                label="Tổng nhân sự"
+                value={numberVi(headcount.summary.total)}
+                hint={`${numberVi(headcount.summary.maleCount)} nam · ${numberVi(headcount.summary.femaleCount)} nữ${headcount.summary.unknownGenderCount > 0 ? ` · ${numberVi(headcount.summary.unknownGenderCount)} chưa khai` : ''}`}
+                description="Nhân sự đang làm việc, không gồm đã nghỉ"
+                icon={<Briefcase className="h-4 w-4" />}
+                tone="blue"
+                loading={overviewQ.isLoading}
+              />
+            )}
             {canStudents && (
               <>
                 <KpiCard
@@ -967,46 +887,21 @@ export const DashboardPage: React.FC = () => {
                 />
               </>
             )}
-            {canHrEvents && (
+            {crm && (
               <KpiCard
-                label={`Biến động nhân sự ${HR_WINDOW_DAYS} ngày`}
-                value={numberVi(hr.total)}
-                hint={
-                  hr.hired > 0 || hr.terminated > 0 || hr.transferred > 0 ? (
-                    <span>
-                      {[
-                        hr.hired > 0 && (
-                          <span key="h" className="text-emerald-600 dark:text-emerald-400">+{numberVi(hr.hired)} tuyển</span>
-                        ),
-                        hr.terminated > 0 && (
-                          <span key="t" className="text-rose-600 dark:text-rose-400">−{numberVi(hr.terminated)} nghỉ</span>
-                        ),
-                        hr.transferred > 0 && <span key="x">{numberVi(hr.transferred)} điều chuyển</span>,
-                      ]
-                        .filter(Boolean)
-                        .map((part, i) => (
-                          <React.Fragment key={i}>
-                            {i > 0 && ' · '}
-                            {part}
-                          </React.Fragment>
-                        ))}
-                    </span>
-                  ) : undefined
-                }
-                icon={<Users className="h-4 w-4" />}
-                tone="amber"
-                loading={hrEventsQ.isLoading}
-                onClick={() => setKpiDrill('hr')}
+                label="Lead đang mở"
+                value={numberVi(crm.summary.openLeadCount)}
+                hint={crm.summary.myOpenLeadCount > 0 ? `${numberVi(crm.summary.myOpenLeadCount)} lead giao cho tôi` : undefined}
+                description="Lead chưa chuyển đổi / chưa đóng"
+                icon={<Handshake className="h-4 w-4" />}
+                tone="rose"
+                loading={overviewQ.isLoading}
               />
             )}
           </div>
         )}
       </section>
 
-      {/* ---------- Lối tắt phân hệ (theo quyền) ---------- */}
-      <ModuleShortcuts />
-
-      {nothingVisible && <TodayTasksPanel />}
 
       {nothingVisible && (
         <Panel title="Chưa có số liệu" icon={<BellRing className="w-3.5 h-3.5" />}>
@@ -1017,286 +912,214 @@ export const DashboardPage: React.FC = () => {
         </Panel>
       )}
 
-      {/* ---------- Việc cần xử lý & hồ sơ nghẽn | hồ sơ gần đây & tư vấn ---------- */}
-      {!nothingVisible && (
-        <div className="grid grid-cols-1 gap-4 short:gap-2.5 xl:grid-cols-3">
-          <div className="min-w-0 space-y-4 short:space-y-2.5 xl:col-span-2">
-            {/* Việc cần làm hôm nay (việc đang chờ chính người đăng nhập — theo quyền) */}
-            <TodayTasksPanel />
-            {alerts.length > 0 && (
-              <Panel
-                title="Việc cần xử lý"
-                subtitle="Sắp theo mức độ ưu tiên"
-                icon={<BellRing className="w-3.5 h-3.5" />}
-                bodyClassName="p-3 sm:p-4"
-                action={
-                  activeAlerts.length > 0 ? (
-                    <span className="glass-tile rounded-full px-2 py-0.5 text-[11px] font-semibold text-foreground/80">
-                      {activeAlerts.length} nhóm
-                    </span>
-                  ) : undefined
-                }
-              >
-                {activeAlerts.length > 0 ? (
-                  <div className="-mx-2 grid grid-cols-1 gap-x-4 overflow-hidden md:grid-cols-2 [&>*:last-child]:border-b-0">
-                    {activeAlerts.map((a) => (
+      {/* ---------- Hai làn: số liệu & biểu đồ (chính) | việc của tôi & nhắc nhở (phải) ---------- */}
+      <div className="grid grid-cols-1 items-start gap-4 short:gap-2.5 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
+        {/* Làn phải: đứng trước trong DOM để trên màn hẹp việc chờ duyệt lên đầu */}
+        <aside aria-label="Việc của tôi và nhắc nhở" className="grid min-w-0 content-start gap-4 short:gap-2.5 xl:col-start-2 xl:row-start-1">
+          <PendingApprovalsPanel />
+          <TodayTasksPanel
+            excludeCodes={['OFFBOARDING_APPROVAL', 'HR_ACTION_APPROVAL']}
+            hideWhenEmpty
+            className="sm:[&_ul]:grid-cols-1"
+          />
+          {alerts.length > 0 && (
+            <Panel
+              title="Nhắc nhở"
+              icon={<BellRing className="w-3.5 h-3.5" />}
+              bodyClassName="px-2 py-1.5"
+              action={
+                activeAlerts.length > 0 ? (
+                  <span className="glass-tile rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground/80">
+                    {activeAlerts.length}
+                  </span>
+                ) : undefined
+              }
+            >
+              {activeAlerts.length > 0 ? (
+                <>
+                  <div className="overflow-hidden [&>*:last-child]:border-b-0">
+                    {(showAllAlerts ? activeAlerts : activeAlerts.slice(0, ALERT_PREVIEW)).map((a) => (
                       <AlertRow key={a.key} alert={a} />
                     ))}
                   </div>
-                ) : (
-                  <EmptyNote text="Không có việc nào cần xử lý — mọi chỉ số đang ổn." />
-                )}
-                {okAlerts.length > 0 && (
-                  <div className="glass-divider mt-3 flex flex-wrap items-center gap-1.5 border-t pt-3">
-                    <span className="mr-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Đang ổn:
-                    </span>
-                    {okAlerts.map((a) => (
-                      <span
-                        key={a.key}
-                        className="glass-tile rounded-full px-2 py-0.5 text-[11px] text-foreground/80"
-                      >
-                        {a.label}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </Panel>
-            )}
+                  {activeAlerts.length > ALERT_PREVIEW && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllAlerts((v) => !v)}
+                      className="mt-1 inline-flex h-[23px] items-center px-2 text-xs font-medium text-foreground/80 hover:text-primary hover:underline"
+                    >
+                      {showAllAlerts ? 'Thu gọn' : `Xem thêm ${activeAlerts.length - ALERT_PREVIEW} nhắc nhở`}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p className="flex items-center gap-1.5 px-2 py-2 text-xs text-muted-foreground">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Không có gì cần nhắc.
+                </p>
+              )}
+            </Panel>
+          )}
+          <MyWorkPanel />
+        </aside>
 
-            {(canStudents || canApplications || canWorkflows) && (
-              <Panel
-                title="Thủ tục & hồ sơ nghẽn"
-                subtitle="Tồn đọng lâu nhất cần gỡ trước"
-                icon={<AlarmClock className="w-3.5 h-3.5" />}
-              >
-                <BottleneckBoard
-                  canStudents={canStudents}
-                  canDossierDetail={canDossierDetail}
-                  overdue={overdueDossiersQ}
-                  canApplications={canApplications}
-                  applications={stuckApplications}
-                  applicationsQ={applicationsQ}
-                  canWorkflows={canWorkflows}
-                  workflows={stuckWorkflows}
-                  workflowsQ={workflowsQ}
-                />
-              </Panel>
-            )}
-          </div>
-
-          <div className="grid min-w-0 grid-cols-1 content-start gap-4 short:gap-2.5 md:grid-cols-2 xl:grid-cols-1">
-            {canStudents && (
-              <Panel
-                title="Hồ sơ cập nhật gần đây"
-                subtitle={`${RECENT_DAYS} ngày`}
-                icon={<GraduationCap className="w-3.5 h-3.5" />}
-                action={<PanelLink to="/students?sortBy=UpdatedAtUtc&sortOrder=DESC">Tất cả</PanelLink>}
-                bodyClassName="px-4 py-2"
-              >
-                {recentStudentsQ.isLoading ? (
-                  <ListSkeleton />
-                ) : recentStudentsQ.isError ? (
-                  <InlineError message="Không tải được biến động học viên." onRetry={() => recentStudentsQ.refetch()} />
-                ) : !recentStudentsQ.data?.items?.length ? (
-                  <EmptyNote icon={<GraduationCap className="w-7 h-7" />} text={`Không có hồ sơ nào thay đổi trong ${RECENT_DAYS} ngày.`} />
-                ) : (
-                  <StudentChangeList items={recentStudentsQ.data.items} />
-                )}
-              </Panel>
-            )}
-
-            {canStudents && topSales.length > 0 && (
-              <Panel title="Tư vấn phụ trách nhiều nhất" icon={<Trophy className="w-3.5 h-3.5" />} bodyClassName="px-4 py-3">
-                <ul className="space-y-2.5">
-                  {topSales.map((s) => (
-                    <li key={s.employeeId}>
-                      <Link
-                        to={`/students?salesOwnerEmployeeId=${s.employeeId}`}
-                        className="group flex items-center gap-2.5"
-                      >
-                        <span
-                          className={cn(
-                            'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
-                            s.rank === 1
-                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-200'
-                              : 'bg-foreground/5 text-muted-foreground'
-                          )}
-                        >
-                          {s.rank}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-2">
-                            <span className="truncate text-xs font-medium text-foreground group-hover:text-primary">
-                              {s.fullName}
-                            </span>
-                            <span
-                              className="shrink-0 text-xs font-semibold tabular-nums text-foreground/90"
-                              title={`${Math.round(s.sharePercentage)}%`}
-                            >
-                              {numberVi(s.studentCount)}
-                            </span>
-                          </span>
-                          <span className="mt-1 block h-1 overflow-hidden rounded-full bg-foreground/10">
-                            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, s.sharePercentage)}%` }} />
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            )}
-
-          </div>
-        </div>
-      )}
-
+        {/* Làn chính: số liệu & biểu đồ */}
+        <div className="grid min-w-0 content-start gap-4 short:gap-2.5 xl:col-start-1 xl:row-start-1">
+          {overviewQ.isError && (
+            <InlineError message="Không tải được số liệu nhân sự và CRM." onRetry={() => overviewQ.refetch()} />
+          )}
+          {overviewQ.isLoading && <WorkforcePanel loading error={false} onRetry={() => overviewQ.refetch()} />}
+          {headcount && <WorkforcePanel data={headcount} loading={false} error={false} onRetry={() => overviewQ.refetch()} />}
+          {crm && (
+            <CrmPanel data={crm} loading={false} error={false} onRetry={() => overviewQ.refetch()} chartHeight={isPhone ? 180 : 210} />
+          )}
       {/* ---------- Biểu đồ biến động ---------- */}
-      {(canStudents || canHrEvents) && (
-        <div className={cn('grid grid-cols-1 gap-4 short:gap-2.5', canStudents && canHrEvents && 'lg:grid-cols-2')}>
-          {canStudents && (
-            <Panel
-              title="Biến động học viên"
-              icon={<TrendingUp className="w-3.5 h-3.5" />}
-              action={<PeriodToggle value={studentPeriod} onChange={setStudentPeriod} />}
-              bodyClassName="px-3 pt-3 pb-2 sm:px-4"
-            >
-              {studentTrendQ.isError ? (
-                <InlineError message="Không tải được biến động học viên." onRetry={() => studentTrendQ.refetch()} />
-              ) : (
-                <LineChart
-                  height={isPhone ? 190 : 230}
-                  labels={studentBuckets.map((b) => b.label)}
-                  tooltipLabels={studentBuckets.map((b) => b.fullLabel)}
-                  loading={studentTrendQ.isLoading}
-                  series={[
-                    {
-                      key: 'total',
-                      label: 'Tổng học viên cuối kỳ',
-                      color: '#14b8a6',
-                      values: studentTrendQ.data?.cumulative ?? [],
-                      area: true,
-                      showValues: true,
-                    },
-                    {
-                      key: 'new',
-                      label: 'Học viên mới trong kỳ',
-                      color: '#6366f1',
-                      values: studentTrendQ.data?.created ?? [],
-                      axis: 'right',
-                      dashed: true,
-                    },
-                  ]}
-                  yDomain={{ left: 'auto', right: 'zero' }}
-                  onPointClick={setStudentDrill}
-                />
-              )}
-            </Panel>
-          )}
-          {canHrEvents && (
-            <Panel
-              title="Biến động nhân sự"
-              icon={<Users className="w-3.5 h-3.5" />}
-              action={<PeriodToggle value={hrPeriod} onChange={setHrPeriod} />}
-              bodyClassName="px-3 pt-3 pb-1 sm:px-4"
-            >
-              {hrEventsQ.isError ? (
-                <InlineError message="Không tải được biến động nhân sự." onRetry={() => hrEventsQ.refetch()} />
-              ) : (
-                <LineChart
-                  height={isPhone ? 190 : 230}
-                  labels={hrBuckets.map((b) => b.label)}
-                  tooltipLabels={hrBuckets.map((b) => b.fullLabel)}
-                  loading={hrEventsQ.isLoading}
-                  series={[
-                    { key: 'hired', label: 'Tuyển mới', color: '#10b981', values: hrTrend.hired, area: true, showValues: true },
-                    { key: 'terminated', label: 'Thôi việc', color: '#f43f5e', values: hrTrend.terminated },
-                    { key: 'transferred', label: 'Điều chuyển', color: '#f59e0b', values: hrTrend.transferred, dashed: true },
-                  ]}
-                  onPointClick={setHrDrill}
-                />
-              )}
-              <div className="flex justify-end">
-                <PanelLink to="/hrm/events">Sổ cái biến động</PanelLink>
-              </div>
-            </Panel>
-          )}
-        </div>
-      )}
-
-      {/* ---------- Tiến độ hồ sơ học viên ---------- */}
-      {canStudents && (
-        <Panel
-          title="Tiến độ hồ sơ học viên"
-          subtitle="Phân bổ theo mốc"
-          icon={<BarChart3 className="w-3.5 h-3.5" />}
-          action={<PanelLink to="/students">Danh sách</PanelLink>}
-        >
-          {funnelQ.isLoading || statsQ.isLoading ? (
-            <ListSkeleton rows={4} />
-          ) : funnelQ.isError ? (
-            <InlineError message="Không tải được tiến độ hồ sơ." onRetry={() => funnelQ.refetch()} />
-          ) : (
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-              <div className="min-w-0 lg:col-span-3">
-                <h3 className="mb-2 text-xs font-semibold text-foreground/80">Mốc hồ sơ</h3>
-                {milestoneItems.length > 0 ? (
-                  <>
-                    <BarList
-                      items={showAllMilestones ? milestoneItems : milestoneItems.filter((m) => m.value > 0)}
-                      total={milestoneTotal}
+          {(canStudents || canHrEvents) && (
+            <div className={cn('grid grid-cols-1 gap-4 short:gap-2.5', canStudents && canHrEvents && '2xl:grid-cols-2')}>
+              {canStudents && (
+                <Panel
+                  title="Biến động học viên"
+                  icon={<TrendingUp className="w-3.5 h-3.5" />}
+                  action={<PeriodToggle value={studentPeriod} onChange={setStudentPeriod} />}
+                  bodyClassName="px-3 pt-3 pb-2 sm:px-4"
+                >
+                  {studentTrendQ.isError ? (
+                    <InlineError message="Không tải được biến động học viên." onRetry={() => studentTrendQ.refetch()} />
+                  ) : (
+                    <LineChart
+                      height={isPhone ? 190 : 230}
+                      labels={studentBuckets.map((b) => b.label)}
+                      tooltipLabels={studentBuckets.map((b) => b.fullLabel)}
+                      loading={studentTrendQ.isLoading}
+                      series={[
+                        {
+                          key: 'total',
+                          label: 'Tổng học viên cuối kỳ',
+                          color: '#14b8a6',
+                          values: studentTrendQ.data?.cumulative ?? [],
+                          area: true,
+                          showValues: true,
+                        },
+                        {
+                          key: 'new',
+                          label: 'Học viên mới trong kỳ',
+                          color: '#6366f1',
+                          values: studentTrendQ.data?.created ?? [],
+                          axis: 'right',
+                          dashed: true,
+                        },
+                      ]}
+                      yDomain={{ left: 'auto', right: 'zero' }}
+                      onPointClick={setStudentDrill}
                     />
-                    {milestoneItems.some((m) => m.value === 0) && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllMilestones((v) => !v)}
-                        className="mt-1 inline-flex h-[23px] items-center text-xs font-medium text-foreground/80 underline-offset-2 hover:text-primary hover:underline"
-                      >
-                        {showAllMilestones
-                          ? 'Ẩn các mốc chưa có học viên'
-                          : `Hiện cả ${milestoneItems.filter((m) => m.value === 0).length} mốc chưa có học viên`}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-xs text-muted-foreground">Chưa cấu hình mốc hồ sơ.</p>
-                )}
-              </div>
-              <div className="min-w-0 space-y-4 glass-divider lg:col-span-2 lg:border-l lg:pl-5">
-                {dq && (
-                  <div>
-                    <h3 className="mb-2 text-xs font-semibold text-foreground/80">Chất lượng dữ liệu</h3>
-                    <QualityBar
-                      complete={dq.completeCount}
-                      attention={dq.needsAttentionCount}
-                      incomplete={dq.incompleteCount}
+                  )}
+                </Panel>
+              )}
+              {canHrEvents && (
+                <Panel
+                  title="Biến động nhân sự"
+                  icon={<Users className="w-3.5 h-3.5" />}
+                  action={<PeriodToggle value={hrPeriod} onChange={setHrPeriod} />}
+                  bodyClassName="px-3 pt-3 pb-1 sm:px-4"
+                >
+                  {hrEventsQ.isError ? (
+                    <InlineError message="Không tải được biến động nhân sự." onRetry={() => hrEventsQ.refetch()} />
+                  ) : (
+                    <LineChart
+                      height={isPhone ? 190 : 230}
+                      labels={hrBuckets.map((b) => b.label)}
+                      tooltipLabels={hrBuckets.map((b) => b.fullLabel)}
+                      loading={hrEventsQ.isLoading}
+                      series={[
+                        { key: 'hired', label: 'Tuyển mới', color: '#10b981', values: hrTrend.hired, area: true, showValues: true },
+                        { key: 'terminated', label: 'Thôi việc', color: '#f43f5e', values: hrTrend.terminated },
+                        { key: 'transferred', label: 'Điều chuyển', color: '#f59e0b', values: hrTrend.transferred, dashed: true },
+                      ]}
+                      onPointClick={setHrDrill}
                     />
+                  )}
+                  <div className="flex justify-end">
+                    <PanelLink to="/hrm/events">Sổ cái biến động</PanelLink>
                   </div>
-                )}
-                {funnel && (
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { label: 'Chưa áp checklist', value: funnel.summary.noChecklistCount, to: '/students?dataQualityFilter=DossierNoChecklist' },
-                      { label: 'Chưa có cán bộ xử lý', value: funnel.summary.noProcessingStaffCount, to: '/students?hasProcessingStaff=false' },
-                    ].map((x) => (
-                      <Link
-                        key={x.label}
-                        to={x.to}
-                        className="glass-tile rounded-lg px-2.5 py-2"
-                      >
-                        <p className="truncate text-[11px] text-muted-foreground">{x.label}</p>
-                        <p className="text-base font-semibold tabular-nums text-foreground">{numberVi(x.value)}</p>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+                </Panel>
+              )}
             </div>
           )}
-        </Panel>
-      )}
 
+      {/* ---------- Tiến độ hồ sơ học viên ---------- */}
+          {canStudents && (
+            <Panel
+              title="Tiến độ hồ sơ học viên"
+              subtitle="Phân bổ theo mốc"
+              icon={<BarChart3 className="w-3.5 h-3.5" />}
+              action={<PanelLink to="/students">Danh sách</PanelLink>}
+            >
+              {funnelQ.isLoading || statsQ.isLoading ? (
+                <ListSkeleton rows={4} />
+              ) : funnelQ.isError ? (
+                <InlineError message="Không tải được tiến độ hồ sơ." onRetry={() => funnelQ.refetch()} />
+              ) : (
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+                  <div className="min-w-0 lg:col-span-3">
+                    <h3 className="mb-2 text-xs font-semibold text-foreground/80">Mốc hồ sơ</h3>
+                    {milestoneItems.length > 0 ? (
+                      <>
+                        <BarList
+                          items={showAllMilestones ? milestoneItems : milestoneItems.filter((m) => m.value > 0)}
+                          total={milestoneTotal}
+                        />
+                        {milestoneItems.some((m) => m.value === 0) && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllMilestones((v) => !v)}
+                            className="mt-1 inline-flex h-[23px] items-center text-xs font-medium text-foreground/80 underline-offset-2 hover:text-primary hover:underline"
+                          >
+                            {showAllMilestones
+                              ? 'Ẩn các mốc chưa có học viên'
+                              : `Hiện cả ${milestoneItems.filter((m) => m.value === 0).length} mốc chưa có học viên`}
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Chưa cấu hình mốc hồ sơ.</p>
+                    )}
+                  </div>
+                  <div className="min-w-0 space-y-4 glass-divider lg:col-span-2 lg:border-l lg:pl-5">
+                    {dq && (
+                      <div>
+                        <h3 className="mb-2 text-xs font-semibold text-foreground/80">Chất lượng dữ liệu</h3>
+                        <QualityBar
+                          complete={dq.completeCount}
+                          attention={dq.needsAttentionCount}
+                          incomplete={dq.incompleteCount}
+                        />
+                      </div>
+                    )}
+                    {funnel && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { label: 'Chưa áp checklist', value: funnel.summary.noChecklistCount, to: '/students?dataQualityFilter=DossierNoChecklist' },
+                          { label: 'Chưa có cán bộ xử lý', value: funnel.summary.noProcessingStaffCount, to: '/students?hasProcessingStaff=false' },
+                        ].map((x) => (
+                          <Link
+                            key={x.label}
+                            to={x.to}
+                            className="glass-tile rounded-lg px-2.5 py-2"
+                          >
+                            <p className="truncate text-[11px] text-muted-foreground">{x.label}</p>
+                            <p className="text-base font-semibold tabular-nums text-foreground">{numberVi(x.value)}</p>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </Panel>
+          )}
+
+
+        </div>
+      </div>
 
       {canStudents && studentDrill !== null && (
         <StudentTrendDrawer
@@ -1327,221 +1150,6 @@ export const DashboardPage: React.FC = () => {
           index={hrDrill}
           events={hrEventsQ.data ?? []}
         />
-      )}
-    </div>
-  );
-};
-
-/* ================================================================== */
-/* Danh sách                                                           */
-/* ================================================================== */
-
-const StudentChangeList: React.FC<{ items: StudentDirectoryListItem[] }> = ({ items }) => (
-  <ul className="divide-y divide-[color:var(--glass-divider,hsl(var(--border)))]">
-    {items.map((s) => {
-      const created = parseUtcDate(s.createdAtUtc);
-      const updated = parseUtcDate(s.updatedAtUtc) ?? created;
-      const isNew = !!created && !!updated && Math.abs(updated.getTime() - created.getTime()) < 60_000;
-      const stage = s.dossierMilestoneName || s.trainingStatusName;
-      return (
-        <li key={s.partyId}>
-          <Link
-            to={`/students/${s.partyId}`}
-            className="flex items-center gap-3 py-2 -mx-2 px-2 rounded-md hover:bg-foreground/[0.04]"
-          >
-            <div className="w-8 h-8 rounded-full bg-primary-soft text-[11px] font-semibold text-primary flex items-center justify-center shrink-0">
-              {initials(s.fullName)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-foreground truncate" title={`${s.fullName} · ${s.code}`}>
-                {s.fullName} <span className="hidden text-muted-foreground font-normal 2xl:inline">· {s.code}</span>
-              </p>
-              <p
-                className="text-[11px] text-muted-foreground truncate"
-                title={[updated ? format(updated, 'dd/MM/yyyy HH:mm') : null, s.updatedByName, stage].filter(Boolean).join(' · ')}
-              >
-                {relative(updated)}
-                {s.updatedByName ? ` · ${s.updatedByName}` : ''}
-                {stage ? ` · ${stage}` : ''}
-              </p>
-            </div>
-            {isNew && (
-              <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                Mới tạo
-              </span>
-            )}
-          </Link>
-        </li>
-      );
-    })}
-  </ul>
-);
-
-/* ---------- Bảng việc nghẽn ---------- */
-
-type QState = { isLoading: boolean; isError: boolean; refetch: () => unknown };
-
-const AgeBadge: React.FC<{ days: number; late?: boolean }> = ({ days, late }) => (
-  <span
-    className={cn(
-      'px-1.5 py-0.5 rounded text-[10.5px] font-semibold tabular-nums whitespace-nowrap shrink-0',
-      late || days >= 14
-        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-    )}
-  >
-    {late ? `Trễ ${days} ngày` : `${days} ngày`}
-  </span>
-);
-
-const BottleneckGroup: React.FC<{
-  title: string;
-  total?: number;
-  link?: { to: string; label: string };
-  q: QState;
-  empty: string;
-  children: React.ReactNode;
-  hasItems: boolean;
-}> = ({ title, total, link, q, empty, children, hasItems }) => (
-  <div>
-    <div className="flex items-center justify-between gap-2 mb-1.5">
-      <p className="text-xs font-semibold text-foreground/80">
-        {title}
-        {total !== undefined && total > 0 && (
-          <span className="ml-1.5 rounded-full bg-foreground/5 px-1.5 py-px text-[10px] text-foreground/75 ">
-            {numberVi(total)}
-          </span>
-        )}
-      </p>
-      {link && hasItems && <PanelLink to={link.to}>{link.label}</PanelLink>}
-    </div>
-    {q.isLoading ? (
-      <ListSkeleton rows={2} />
-    ) : q.isError ? (
-      <InlineError message="Không tải được dữ liệu." onRetry={() => q.refetch()} />
-    ) : hasItems ? (
-      <ul className="space-y-1">{children}</ul>
-    ) : (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground py-1">
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {empty}
-      </p>
-    )}
-  </div>
-);
-
-const rowCls = 'flex items-center gap-2.5 rounded-md px-2 py-1.5 -mx-2';
-
-const BottleneckBoard: React.FC<{
-  canStudents: boolean;
-  canDossierDetail: boolean;
-  overdue: QState & { data?: { items: StudentDirectoryListItem[]; totalItems: number } };
-  canApplications: boolean;
-  applications: Array<{ id: string; applicationCode: string; studentName: string; studentPartyId: string; status: string; programName: string; totalChecklistItems: number; verifiedChecklistItems: number; age: number }>;
-  applicationsQ: QState;
-  canWorkflows: boolean;
-  workflows: Array<{ id: string; workflowName: string; currentStateName?: string | null; currentState: string; requesterName?: string | null; assignedGroupName?: string | null; assignedUserName?: string | null; age: number }>;
-  workflowsQ: QState;
-}> = (p) => {
-  const overdueItems = p.overdue.data?.items ?? [];
-  return (
-    <div className="space-y-4">
-      {p.canStudents && (
-        <BottleneckGroup
-          title="Hồ sơ học viên quá hạn"
-          total={p.overdue.data?.totalItems}
-          link={{ to: '/students?dataQualityFilter=DossierOverdue&sortBy=DossierNextDueDate&sortOrder=ASC', label: 'Xem hết' }}
-          q={p.overdue}
-          hasItems={overdueItems.length > 0}
-          empty="Không có hồ sơ quá hạn."
-        >
-          {overdueItems.map((s) => {
-            const late = Math.abs(Math.min(0, daysUntil(s.dossierNextDueDate ?? undefined) ?? 0));
-            return (
-              <li key={s.partyId}>
-                <Link to={`/students/${s.partyId}`} className={cn(rowCls, 'hover:bg-foreground/[0.04]')}>
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-foreground truncate">{s.fullName}</p>
-                    <p
-                      className="text-[11px] text-muted-foreground truncate"
-                      title={s.dossierOverdueItemsCsv ?? undefined}
-                    >
-                      {numberVi(s.dossierOverdueItems)} mục quá hạn
-                      {s.dossierCurrentStage ? ` · ${s.dossierCurrentStage}` : ''}
-                      {s.processingStaffFullName ? ` · ${s.processingStaffFullName}` : ''}
-                    </p>
-                  </div>
-                  {late > 0 && <AgeBadge days={late} late />}
-                </Link>
-              </li>
-            );
-          })}
-        </BottleneckGroup>
-      )}
-
-      {p.canApplications && (
-        <BottleneckGroup
-          title={`Hồ sơ tuyển sinh tồn đọng > ${APPLICATION_STUCK_DAYS} ngày`}
-          total={p.applications.length}
-          q={p.applicationsQ}
-          hasItems={p.applications.length > 0}
-          empty="Không có hồ sơ tuyển sinh tồn đọng."
-        >
-          {p.applications.slice(0, 5).map((a) => {
-            const content = (
-              <>
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-foreground truncate">
-                    {a.studentName} <span className="text-muted-foreground font-normal">· {a.applicationCode}</span>
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    <StatusBadge status={a.status} label={APPLICATION_STATUS_LABEL[a.status] ?? a.status} size="sm" className="mr-1 align-middle" />
-                    Giấy tờ {a.verifiedChecklistItems}/{a.totalChecklistItems}
-                    {a.programName ? ` · ${a.programName}` : ''}
-                  </p>
-                </div>
-                <AgeBadge days={a.age} />
-              </>
-            );
-            return (
-              <li key={a.id}>
-                {p.canDossierDetail ? (
-                  <Link to={`/student-dossier/${a.studentPartyId}`} className={cn(rowCls, 'hover:bg-foreground/[0.04]')}>
-                    {content}
-                  </Link>
-                ) : (
-                  <div className={rowCls}>{content}</div>
-                )}
-              </li>
-            );
-          })}
-        </BottleneckGroup>
-      )}
-
-      {p.canWorkflows && (
-        <BottleneckGroup
-          title={`Thủ tục chờ duyệt > ${WORKFLOW_STUCK_DAYS} ngày`}
-          total={p.workflows.length}
-          q={p.workflowsQ}
-          hasItems={p.workflows.length > 0}
-          empty="Không có thủ tục nào bị treo."
-        >
-          {p.workflows.slice(0, 5).map((w) => (
-            <li key={w.id} className={rowCls}>
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-foreground truncate">{w.workflowName}</p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  Bước: {w.currentStateName || w.currentState}
-                  {w.assignedUserName || w.assignedGroupName ? ` · Chờ ${w.assignedUserName || w.assignedGroupName}` : ''}
-                  {w.requesterName ? ` · Đề nghị: ${w.requesterName}` : ''}
-                </p>
-              </div>
-              <AgeBadge days={w.age} />
-            </li>
-          ))}
-        </BottleneckGroup>
       )}
     </div>
   );

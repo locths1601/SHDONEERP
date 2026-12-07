@@ -295,6 +295,8 @@ public static class DependencyInjection
         services.AddSingleton<ShdOneErp.Application.Common.Email.IEmailDeliveryInfo, ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices.EmailDeliveryInfo>();
         services.AddScoped<ShdOneErp.Application.Common.Email.IEmailAdminService, ShdOneErp.Application.Common.Email.EmailAdminService>();
         services.AddScoped<ShdOneErp.Application.Modules.MyWork.ITodayTasksService, ShdOneErp.Application.Modules.MyWork.TodayTasksService>();
+        services.AddScoped<ShdOneErp.Application.Modules.MyWork.IHomeOverviewReadService, HomeOverviewReadService>();
+        services.AddScoped<ShdOneErp.Application.Modules.MyWork.IHomeOverviewService, ShdOneErp.Application.Modules.MyWork.HomeOverviewService>();
         if (configuration.GetValue("Email:DispatchEnabled", true))
             services.AddHostedService<ShdOneErp.Infrastructure.Services.Email.EmailDispatchHostedService>();
 
