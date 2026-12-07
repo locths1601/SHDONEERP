@@ -1,6 +1,7 @@
 import { dateOnly, formatNumberVi } from '../../shared';
 import { OT_COMPENSATION_LABELS } from '../../requests';
 import { describeRosterTotals, formatRosterTotals, rosterRowTotals, rosterTotalCards, rosterTotalDays } from './roster';
+import type { RosterCellKind } from './roster';
 import type { TaRosterDay, TaRosterRequest, TaRosterRequestType, TaRosterRow, TaRosterShiftCount, TaRosterSummaryDay } from '../types';
 
 /**
@@ -310,6 +311,42 @@ export function rosterDayDots(requests: readonly TaRosterRequest[], mode: Roster
 export const describeRosterRequests = (requests: readonly TaRosterRequest[], mode: RosterMode): string[] =>
   rosterModeRequests(requests, mode).map((r) => rosterMarker(r, mode === 'leave').title);
 
+export interface RosterLeaveCellTooltip {
+  /** Tooltip kiểu Excel: "C1: Thứ 3, 08/12/2026" ⏎ "Giá trị: …" ⏎ ngày lễ / ngày nghỉ ⏎ đơn ⏎ gợi ý. */
+  title: string;
+  /** Nhãn đọc được: nhân viên · ngày · phép của ngày. */
+  label: string;
+}
+
+/**
+ * §9 (QA 07/12/2026): ô của tab "Nghỉ phép" không nói về ca — tooltip và nhãn đọc được chỉ nói phép của ngày, loại ngày
+ * (lễ / nghỉ — phép không tính vào các ngày đó) và việc bấm sẽ làm gì.
+ */
+export function rosterLeaveCellTooltip(input: {
+  address: string;
+  /** "Thứ 3, 08/12/2026". */
+  dateTitle: string;
+  person: string;
+  day: Pick<TaRosterDay, 'holidayName'>;
+  kind: RosterCellKind;
+  requests: readonly TaRosterRequest[];
+  /** Người xem được gán phép: ô trống (có quá trình công tác) bấm vào là mở ngăn "Gán phép". */
+  canAssign: boolean;
+}): RosterLeaveCellTooltip {
+  const { address, dateTitle, person, day, kind, requests, canAssign } = input;
+  const leaves = describeRosterRequests(requests, 'leave');
+  const value =
+    kind === 'NotEmployed' ? 'Chưa có hợp đồng trong ngày này' : leaves.length === 0 ? 'Không có phép' : leaves.length === 1 ? leaves[0] : `${leaves.length} đơn nghỉ`;
+  const dayLine =
+    kind === 'Holiday' ? `Ngày lễ${day.holidayName ? `: ${day.holidayName}` : ''} (không tính phép)` : kind === 'Off' ? 'Ngày nghỉ theo lịch (không tính phép)' : null;
+  const detail = leaves.length > 1 ? leaves : [];
+  const hint = canAssign && kind !== 'NotEmployed' && leaves.length === 0 ? 'Bấm để gán phép' : 'Bấm để xem chi tiết';
+  return {
+    title: [`${address}: ${dateTitle}`, `Giá trị: ${value}`, dayLine, ...detail, hint].filter(Boolean).join('\n'),
+    label: [person, dateTitle, value, dayLine, ...detail].filter(Boolean).join(' · '),
+  };
+}
+
 // ------------------------------------------------------------------ Cột tổng mỗi người & dòng tổng mỗi ngày
 
 /** Dòng tổng thu gọn hay mở (R9: mặc định mở). */
@@ -386,6 +423,8 @@ export interface RosterPersonTotals {
   main: string;
   sub: string | null;
   subNarrow: string | null;
+  /** Nhãn chính là 0 và không có dòng phụ: làm mờ số, không thêm chữ (Rule 25 §6). */
+  empty?: boolean;
 }
 
 /** Cột tổng mỗi người theo chế độ (spec §6.4). */
@@ -417,21 +456,27 @@ export function rosterPersonTotals(mode: RosterMode, row: TaRosterRow, requestsB
     case 'leave': {
       // §9: chỉ phép — đã duyệt là nhãn chính, chờ duyệt là dòng phụ (chỉ khi có); không còn ngày công tác.
       const pending = t.pendingLeaveDays > 0 ? n(t.pendingLeaveDays) : null;
-      return parts(
-        `${leave} ngày phép${pending ? ` · chờ duyệt ${pending} ngày` : ''}`,
-        ROSTER_TOTAL_MEASURE.leave.join(' · '),
-        `${leave} phép`,
-        pending ? `chờ ${pending}` : null
-      );
+      return {
+        ...parts(
+          `${leave} ngày phép${pending ? ` · chờ duyệt ${pending} ngày` : ''}`,
+          ROSTER_TOTAL_MEASURE.leave.join(' · '),
+          `${leave} phép`,
+          pending ? `chờ ${pending}` : null
+        ),
+        empty: t.leaveDays === 0 && !pending,
+      };
     }
     case 'ot': {
       const pending = t.otPending > 0 ? `chờ ${formatHoursShort(t.otPending)}` : null;
-      return parts(
-        `${formatHoursShort(t.otApproved)} OT${pending ? ` · ${pending}` : ''}`,
-        ROSTER_TOTAL_MEASURE.ot.join(' · '),
-        `${formatHoursShort(t.otApproved)} OT`,
-        pending
-      );
+      return {
+        ...parts(
+          `${formatHoursShort(t.otApproved)} OT${pending ? ` · ${pending}` : ''}`,
+          ROSTER_TOTAL_MEASURE.ot.join(' · '),
+          `${formatHoursShort(t.otApproved)} OT`,
+          pending
+        ),
+        empty: t.otApproved === 0 && !pending,
+      };
     }
     case 'hours':
     default:

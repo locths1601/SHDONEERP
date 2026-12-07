@@ -336,4 +336,75 @@ describe('Bảng phân ca — gán phép nhanh ở chế độ Nghỉ phép (§9
     expect(create.mock.calls[0][0]).toMatchObject({ employeeId: 'e2', submit: true });
     expect(create.mock.calls[0][0]).not.toHaveProperty('approveNow');
   });
+
+  // ---- QA 07/12/2026 (Rule 30: tái hiện trước khi sửa) ----
+
+  it('drag_that_returns_to_the_start_cell_is_a_click', async () => {
+    wrap();
+    await ready();
+    // Ô 01/12 của A có phép: kéo sang 02/12 rồi quay về 01/12 và thả = bấm ô → ngăn chi tiết ngày, không phải "Gán phép".
+    fireEvent.mouseDown(cell('e1', '2026-12-01'), { button: 0 });
+    fireEvent.mouseOver(cell('e1', '2026-12-02'));
+    fireEvent.mouseOver(cell('e1', '2026-12-01'));
+    fireEvent.mouseUp(cell('e1', '2026-12-01'));
+    fireEvent.click(cell('e1', '2026-12-01'));
+    await screen.findByTestId('ta-roster-day-drawer');
+    expect(screen.queryByRole('dialog', { name: /Gán phép/ })).toBeNull();
+  });
+
+  it('drag_never_starts_on_or_extends_into_days_without_employment', async () => {
+    // B vào làm từ 02/12: 30/11 và 01/12 chưa có quá trình công tác.
+    const b = row('e2', 'NV002', 'Trần Thị B');
+    b.days = WEEK.map((d) => (d < '2026-12-02' ? day(d, { hasEmployment: false, source: 'None' }) : day(d)));
+    getRoster.mockResolvedValue(paged([row('e1', 'NV001', 'Nguyễn Văn A'), b]));
+    wrap();
+    await ready();
+    await waitFor(() => expect(cell('e2', '2026-11-30')).toHaveAttribute('data-kind', 'NotEmployed'));
+
+    fireEvent.mouseDown(cell('e2', '2026-11-30'), { button: 0 });
+    fireEvent.mouseOver(cell('e2', '2026-12-02'));
+    expect(cell('e2', '2026-12-02')).not.toHaveAttribute('data-selected');
+    fireEvent.mouseUp(cell('e2', '2026-12-02'));
+    expect(screen.queryByRole('dialog', { name: /Gán phép/ })).toBeNull();
+
+    fireEvent.mouseDown(cell('e2', '2026-12-03'), { button: 0 });
+    fireEvent.mouseOver(cell('e2', '2026-12-02'));
+    fireEvent.mouseOver(cell('e2', '2026-12-01'));
+    fireEvent.mouseOver(cell('e2', '2026-11-30'));
+    expect(cell('e2', '2026-12-01')).not.toHaveAttribute('data-selected');
+    expect(cell('e2', '2026-12-02')).toHaveAttribute('data-selected', 'true');
+    fireEvent.mouseUp(cell('e2', '2026-11-30'));
+    const drawer = await assignDrawer();
+    expect(dateValue(drawer, 'from')).toBe('02/12/2026');
+    expect(dateValue(drawer, 'to')).toBe('03/12/2026');
+  });
+
+  it('leave_mode_cell_tooltip_and_label_speak_of_leave_not_shift', async () => {
+    wrap();
+    await ready();
+    const empty = cell('e2', '2026-12-02');
+    expect(empty.title).toContain('Giá trị: Không có phép');
+    expect(empty.title).toContain('Bấm để gán phép');
+    expect(empty.title).not.toContain('HC');
+    expect(empty.title).not.toContain('Nguồn lịch');
+    expect(empty.getAttribute('aria-label')).not.toContain('Hành chính');
+    const withLeave = cell('e1', '2026-12-01');
+    expect(withLeave.title).toContain('Phép năm');
+    expect(withLeave.title).toContain('Bấm để xem chi tiết');
+    expect(withLeave.getAttribute('aria-label')).toContain('Phép năm');
+    expect(cell('e2', '2026-12-05').title).toContain('Ngày nghỉ theo lịch (không tính phép)');
+  });
+
+  it('zero_leave_total_is_dimmed_and_legend_keeps_status_labels', async () => {
+    wrap();
+    await ready();
+    expect(screen.getByTestId('ta-roster-total-main-e2')).toHaveAttribute('data-empty', 'true');
+    expect(screen.getByTestId('ta-roster-total-main-e1')).not.toHaveAttribute('data-empty');
+    // Hai ký hiệu "Đã duyệt" / "Chờ duyệt" cùng chữ, chỉ khác nét viền: nhãn không được ẩn ở màn thấp.
+    for (const key of ['approved', 'pending']) {
+      const mark = document.querySelector(`[data-legend-mark="${key}"]`) as HTMLElement;
+      const label = within(mark).getByText(key === 'approved' ? 'Đã duyệt' : 'Chờ duyệt');
+      expect(label.className).not.toContain('short:hidden');
+    }
+  });
 });

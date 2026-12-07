@@ -109,6 +109,9 @@ const HOURS_MARKS: LegendMark[] = [
   { key: 'zero', label: 'Không phải ngày làm', swatch: <span className="text-slate-400 dark:text-slate-500">0h</span> },
 ];
 
+/** Ký hiệu trạng thái đơn: chỉ khác nhau ở nét viền, nên nhãn chữ luôn hiện. */
+const LABELLED_STATUS_KEYS: ReadonlySet<string> = new Set(['approved', 'pending']);
+
 /** Ký hiệu của chú giải theo chế độ: ô ca như hôm nay + dấu hiệu đơn (nét liền / nét đứt) của chế độ đó. */
 function legendMarks(mode: RosterMode): LegendMark[] {
   switch (mode) {
@@ -192,11 +195,12 @@ export function RosterLegend({
               {m.swatch}
             </span>
           )}
-          {m.key !== 'off' && !m.swatchOnly && <span className="short:hidden">{m.label}</span>}
+          {/* "Đã duyệt" / "Chờ duyệt" có ký hiệu cùng chữ (khác nét viền) — bỏ nhãn thì hai ký hiệu đọc như nhau, nên giữ ở màn thấp. */}
+          {m.key !== 'off' && !m.swatchOnly && <span className={LABELLED_STATUS_KEYS.has(m.key) ? undefined : 'short:hidden'}>{m.label}</span>}
           {m.swatchOnly && <span className="sr-only">{m.label}</span>}
         </span>
       ))}
-      <span className="shrink-0 text-slate-400 short:hidden dark:text-slate-500">· {hint}</span>
+      <span className="shrink-0 text-slate-400 short:hidden max-sm:hidden dark:text-slate-500">· {hint}</span>
     </div>
   );
 }

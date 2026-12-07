@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Paperclip, X } from 'lucide-react';
 import { Button, ChoiceButtons, DatePicker, Select, SideDrawer, Textarea, TimePicker } from '@/components/common';
 import type { SelectOption } from '@/components/common';
-import { FIELD_ERROR, FIELD_HELP, FIELD_LABEL } from '@/lib/controlSize';
+import { CONTROL_HEIGHT, FIELD_ERROR, FIELD_HELP, FIELD_LABEL } from '@/lib/controlSize';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { useAuthStore } from '@/stores/authStore';
 import { EmployeeSelect, FormSection, InlineError, TaMutationBanner, formGrid, formatNumberVi, selectValue, toIsoDate, useDrawerInitialFocus } from '../../shared';
@@ -189,8 +189,9 @@ export const LeaveRequestFormDrawer: React.FC<Props> = ({ isOpen, onClose, scope
           {locked ? (
             <div>
               <span className={FIELD_LABEL}>Nhân viên</span>
-              <div className="flex h-[30px] min-w-0 items-center" data-testid="ta-leave-form-locked-employee">
-                <EmployeeNameTag employeeId={locked.employeeId} name={locked.name} code={locked.code} nameClassName="text-sm" />
+              {/* Cao bằng ô nhập cỡ md đứng cạnh (Rule 20 §4) — chỉ hiển thị, không phải ô chọn. */}
+              <div className={`flex min-w-0 items-center ${CONTROL_HEIGHT.md}`} data-testid="ta-leave-form-locked-employee">
+                <EmployeeNameTag employeeId={locked.employeeId} name={locked.name} code={locked.code} />
               </div>
             </div>
           ) : scope === 'hr' && (

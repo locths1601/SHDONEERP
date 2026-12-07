@@ -243,3 +243,17 @@ Khi `approveNow`: lập + gửi như hôm nay, lưu; rồi duyệt bằng đúng
 `ta.leave_request.approve` theo pháp nhân của đơn, chủ đơn không tự duyệt, kỳ khoá, đơn nhiều cấp chỉ qua một cấp).
 Duyệt không được thì **không** huỷ đơn: trả 201 với `status = "Submitted"` và `approveNowFailedReason` = thông báo lỗi
 của bước duyệt. Kết quả có thêm `approveNowFailedReason: string | null`. Đường tự phục vụ (`/me`) không có trường này.
+
+### 9.1 Sửa sau QA theo `.claude/rules` (07/12/2026, trên `main` `fc22e8f`)
+
+- Tooltip và nhãn đọc được của ô ở tab "Nghỉ phép" chỉ nói phép của ngày (`rosterLeaveCellTooltip`): "Không có phép" /
+  tên đơn, ngày lễ / ngày nghỉ "(không tính phép)", gợi ý "Bấm để gán phép" (ô trống, có quyền) hoặc "Bấm để xem chi tiết".
+  Không còn mã ca, giờ ca, nguồn lịch.
+- Cột tổng: 0 ngày phép và không có đơn chờ → làm mờ số (Rule 25 §6). Chế độ Tăng ca dùng cùng quy tắc.
+- Chú giải: nhãn "Đã duyệt" / "Chờ duyệt" luôn hiện (hai ký hiệu cùng chữ "Phép", chỉ khác nét viền). Dòng gợi ý ẩn
+  ở màn thấp và dưới `sm` (vẫn ở tooltip của chú giải).
+- Kéo chọn: không bắt đầu từ, và không kéo rộng vào, ngày chưa có quá trình công tác; kéo đi rồi quay về ô ban đầu là
+  bấm ô.
+- Ngăn "Gán phép": ô nhân viên bị khoá cao theo `CONTROL_HEIGHT.md` (Rule 20 §4), bỏ cỡ chữ tự đặt.
+- Chưa làm (ghi lại để quyết sau): chọn khoảng ngày bằng bàn phím (Shift + mũi tên) — bàn phím hiện gán một ngày
+  bằng Enter/Space rồi sửa "Đến ngày" trong ngăn; kéo chọn trên màn cảm ứng — chạm gán một ngày.
