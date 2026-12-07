@@ -23,10 +23,15 @@ namespace ShdOneErp.Application.Modules.Ta.Services;
 ///  - Giới hạn như đổi ca hàng loạt: tối đa 200 nhân viên, các ngày nằm trong 62 ngày liên tiếp.
 ///  - T39: các dòng có thể đến từ lưới trên màn hình (<see cref="PreviewRowsAsync"/> / <see cref="CommitRowsAsync"/>) thay vì
 ///    từ tệp — chỉ khác bước tách dòng (<c>ReadRows</c>); kiểm tra, khóa kỳ và ghi theo lô là một.
+///  - Kênh sửa (sửa ca trực tiếp trên Bảng phân ca — <see cref="GridPatternsAsync"/> / <see cref="PreviewGridAsync"/> /
+///    <see cref="CommitGridAsync"/>): cùng các dòng của lưới, nhưng quyền là <c>ta.schedule.edit</c> (cổng chung và theo
+///    pháp nhân của từng nhân viên) và đổi ca được ghi với nguồn <see cref="TaDailyOverrideSources.Manual"/>.
+///    Không kênh nào chấp nhận quyền của kênh kia (rule 40).
 /// </summary>
 public class TaDailyOverrideImportService : ITaDailyOverrideImportService
 {
     public const string ImportPermission = "ta.schedule.import";
+    public const string EditPermission = "ta.schedule.edit";
     public const int MaxEmployees = TaScheduleWriteService.MaxBulkEmployees;
     public const int MaxDays = TaScheduleWriteService.MaxBulkDays;
     public const int MaxRows = MaxEmployees * MaxDays;
@@ -65,7 +70,7 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
 
     public async Task<Result<DownloadedFile>> TemplateAsync(CancellationToken ct = default)
     {
-        var denied = await DenyAsync(ct);
+        var denied = await DenyAsync(ImportChannel, ct);
         if (denied != null) return Fail<DownloadedFile>(denied);
 
         // Danh mục mẫu ngày người gọi được dùng — đọc qua stored procedure (rule 15), đã lọc theo quyền nhập.
@@ -105,26 +110,54 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     // ------------------------------------------------------------ Xem trước / Lưu
 
     public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewAsync(IUploadedFile file, CancellationToken ct = default)
-        => AnalyzeAsync(() => ReadRows(file), FileSource(file), ct);
+        => AnalyzeAsync(() => ReadRows(file), FileSource(file), ImportChannel, ct);
 
     public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitAsync(IUploadedFile file, CancellationToken ct = default)
-        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(file), FileSource(file), ct), FileSource(file), ct);
+        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(file), FileSource(file), ImportChannel, ct), FileSource(file), ImportChannel, ct);
 
     // ------------------------------------------------------------ Lưới trên màn hình (T39)
 
     public async Task<Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>> PatternsAsync(CancellationToken ct = default)
     {
-        var denied = await DenyAsync(ct);
+        var denied = await DenyAsync(ImportChannel, ct);
         if (denied != null) return Fail<IReadOnlyList<TaDailyOverrideImportPatternDto>>(denied);
         // Cùng stored procedure với sheet "Mẫu ngày" của file mẫu (đã lọc theo quyền nhập) — rule 15.
         return Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>.Ok(await _read.GetImportPatternsAsync(ct));
     }
 
     public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
-        => AnalyzeAsync(() => ReadRows(request), GridSource, ct);
+        => AnalyzeAsync(() => ReadRows(request), GridSource, ImportChannel, ct);
 
     public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
-        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request), GridSource, ct), GridSource, ct);
+        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request), GridSource, ImportChannel, ct), GridSource, ImportChannel, ct);
+
+    // ------------------------------------------------------------ Kênh sửa: lưới của Bảng phân ca (ta.schedule.edit)
+
+    public async Task<Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>> GridPatternsAsync(CancellationToken ct = default)
+    {
+        var denied = await DenyAsync(EditChannel, ct);
+        if (denied != null) return Fail<IReadOnlyList<TaDailyOverrideImportPatternDto>>(denied);
+        // SP riêng lọc theo ta.schedule.edit (migration 20261207_0190) — rule 15 / rule 40.
+        return Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>.Ok(await _read.GetGridPatternsAsync(ct));
+    }
+
+    public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewGridAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
+        => AnalyzeAsync(() => ReadRows(request), GridSource, EditChannel, ct);
+
+    public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitGridAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
+        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request), GridSource, EditChannel, ct), GridSource, EditChannel, ct);
+
+    // ------------------------------------------------------------ Kênh: quyền yêu cầu + nguồn ghi (nhập ≠ sửa, rule 40)
+
+    /// <summary>
+    /// Quyền mà kênh đòi hỏi (cổng chung và theo pháp nhân của từng nhân viên), nguồn ghi vào đổi ca và lời nhắn.
+    /// Kiểm tra dòng, khóa kỳ và ghi theo lô là một cho cả hai kênh.
+    /// </summary>
+    private sealed record Channel(string Permission, string WriteSource, string ScopePhrase, string SavedPrefix);
+
+    private static readonly Channel ImportChannel = new(ImportPermission, TaDailyOverrideSources.Import, "nhập đổi ca", "Đã nhập đổi ca");
+
+    private static readonly Channel EditChannel = new(EditPermission, TaDailyOverrideSources.Manual, "sửa đổi ca", "Đã lưu đổi ca");
 
     // ------------------------------------------------------------ Lưu (dùng chung cho tệp và lưới)
 
@@ -140,7 +173,7 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         "Hãy kiểm tra lại rồi lưu lần nữa.");
 
     private async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitAnalysisAsync(
-        Result<TaDailyOverrideImportPreviewDto> analysis, ImportSource source, CancellationToken ct)
+        Result<TaDailyOverrideImportPreviewDto> analysis, ImportSource source, Channel channel, CancellationToken ct)
     {
         if (!analysis.Success) return Fail<TaDailyOverrideImportCommitResultDto>(analysis);
 
@@ -163,13 +196,13 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         // Ghi theo lô, theo thứ tự nhân viên xuất hiện trong tệp; "thêm" hay "ghi đè" được xác định lại lúc ghi từng lô.
         var days = rows.Select(row => new TaDailyOverrideDay(row.EmployeeId!.Value, row.LegalEntityId!.Value,
             DateOnly.FromDateTime(row.WorkDate!.Value), row.DailyPatternId!.Value, row.Reason)).ToList();
-        await new TaDailyOverrideChunkWriter(_context).WriteAsync(days, TaDailyOverrideSources.Import, UserId, result, ct);
+        await new TaDailyOverrideChunkWriter(_context).WriteAsync(days, channel.WriteSource, UserId, result, ct);
 
         if (result.Chunks.All(chunk => !chunk.Saved))
             // Người khác vừa đổi ca cho cùng nhân viên / ngày (unique EmployeeId + WorkDate) ở mọi lô.
             return Fail<TaDailyOverrideImportCommitResultDto>(TaDailyOverrideChunkWriter.ConflictCode,
                 "Có ngày vừa được người khác đổi ca. Không có dòng nào được lưu — vui lòng xem trước lại rồi lưu.");
-        var saved = $"Đã nhập đổi ca: thêm {result.Created}, ghi đè {result.Updated} ngày.";
+        var saved = $"{channel.SavedPrefix}: thêm {result.Created}, ghi đè {result.Updated} ngày.";
         return Result<TaDailyOverrideImportCommitResultDto>.Ok(result, result.Failed == 0
             ? saved
             : $"{saved} {TaDailyOverrideChunkWriter.DescribeNotSaved(result)} {source.RetryHint}");
@@ -184,16 +217,16 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     /// Chỉ đọc: không theo dõi và không ghi gì. Lưu thì ghi theo lô từ các dòng hợp lệ trả về ở đây.
     /// <paramref name="read"/> chỉ được gọi sau cổng quyền.
     /// </summary>
-    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeAsync(Func<Result<List<RawRow>>> read, ImportSource source, CancellationToken ct)
+    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeAsync(Func<Result<List<RawRow>>> read, ImportSource source, Channel channel, CancellationToken ct)
     {
-        var denied = await DenyAsync(ct);
+        var denied = await DenyAsync(channel, ct);
         if (denied != null) return Fail<TaDailyOverrideImportPreviewDto>(denied);
         var userId = UserId!.Value;
 
-        return await AnalyzeRowsAsync(read(), source, userId, ct);
+        return await AnalyzeRowsAsync(read(), source, channel, userId, ct);
     }
 
-    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeRowsAsync(Result<List<RawRow>> read, ImportSource source, Guid userId, CancellationToken ct)
+    private async Task<Result<TaDailyOverrideImportPreviewDto>> AnalyzeRowsAsync(Result<List<RawRow>> read, ImportSource source, Channel channel, Guid userId, CancellationToken ct)
     {
         if (!read.Success) return Fail<TaDailyOverrideImportPreviewDto>(read);
         var rows = read.Data!;
@@ -217,10 +250,10 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
             .Where(e => lookupCodes.Contains(e.EmployeeCode) && !e.IsDeleted)
             .Select(e => new EmployeeRef(e.Id, e.EmployeeCode, e.LegalEntityId, e.PartyId)).ToListAsync(ct);
 
-        // Phạm vi: chỉ nhân viên của pháp nhân mà người gọi có quyền nhập mới được coi là "tìm thấy".
+        // Phạm vi: chỉ nhân viên của pháp nhân mà người gọi có quyền của kênh (nhập / sửa) mới được coi là "tìm thấy".
         var allowedLegalEntities = new HashSet<Guid>();
         foreach (var le in found.Select(e => e.LegalEntityId).Distinct())
-            if (await _permissions.HasPermissionAsync(userId, ImportPermission, le, cancellationToken: ct))
+            if (await _permissions.HasPermissionAsync(userId, channel.Permission, le, cancellationToken: ct))
                 allowedLegalEntities.Add(le);
         var employees = found.Where(e => allowedLegalEntities.Contains(e.LegalEntityId))
             .GroupBy(e => e.Code, StringComparer.OrdinalIgnoreCase)
@@ -274,7 +307,7 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
             {
                 employee = Match(employees, dto.EmployeeCode);
                 if (employee == null)
-                    errors.Add($"Không tìm thấy nhân viên {dto.EmployeeCode} trong phạm vi bạn được nhập đổi ca.");
+                    errors.Add($"Không tìm thấy nhân viên {dto.EmployeeCode} trong phạm vi bạn được {channel.ScopePhrase}.");
             }
             if (employee != null)
             {
@@ -447,14 +480,15 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
 
     // ------------------------------------------------------------ Helpers
 
-    /// <summary>Cổng fail-closed của service: chưa đăng nhập hoặc không có quyền nhập ở bất kỳ pháp nhân nào → từ chối.</summary>
-    private async Task<Result?> DenyAsync(CancellationToken ct)
+    /// <summary>Cổng fail-closed của service: chưa đăng nhập hoặc không có quyền của kênh ở bất kỳ pháp nhân nào → từ chối.</summary>
+    private async Task<Result?> DenyAsync(Channel channel, CancellationToken ct)
     {
         if (UserId is not { } userId) return Result.Fail("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
-        // Rule 40: .import là quyền độc lập — có ta.schedule.edit mà không có ta.schedule.import thì không được nhập.
-        return await _permissions.HasAnyScopePermissionAsync(userId, ImportPermission, ct)
+        // Rule 40: .import là quyền độc lập — có ta.schedule.edit mà không có ta.schedule.import thì không được nhập,
+        // và có ta.schedule.import mà không có ta.schedule.edit thì không được sửa trên lưới.
+        return await _permissions.HasAnyScopePermissionAsync(userId, channel.Permission, ct)
             ? null
-            : Result.Fail("FORBIDDEN", $"Bạn không có quyền {ImportPermission}.");
+            : Result.Fail("FORBIDDEN", $"Bạn không có quyền {channel.Permission}.");
     }
 
     private static string Vi(DateOnly date) => date.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);

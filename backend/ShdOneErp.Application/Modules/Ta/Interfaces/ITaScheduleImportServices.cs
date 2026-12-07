@@ -29,4 +29,16 @@ public interface ITaDailyOverrideImportService
 
     /// <summary>Kiểm tra lại chính các dòng của yêu cầu rồi mới ghi (không tin id do trình duyệt gửi); còn dòng lỗi thì không ghi dòng nào.</summary>
     Task<Result<TaDailyOverrideImportCommitResultDto>> CommitRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default);
+
+    // ---- Kênh sửa: sửa ca trực tiếp trên lưới của Bảng phân ca. Quyền ta.schedule.edit theo pháp nhân của nhân viên,
+    //      KHÔNG phải ta.schedule.import (rule 40) — cùng bộ kiểm tra và cách ghi với các dòng của lưới nhập ở trên.
+
+    /// <summary>Mẫu ngày người gọi được dùng khi sửa đổi ca (lọc theo ta.schedule.edit).</summary>
+    Task<Result<IReadOnlyList<TaDailyOverrideImportPatternDto>>> GridPatternsAsync(CancellationToken ct = default);
+
+    /// <summary>Như <see cref="PreviewRowsAsync"/> nhưng dưới quyền ta.schedule.edit. Không ghi gì.</summary>
+    Task<Result<TaDailyOverrideImportPreviewDto>> PreviewGridAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default);
+
+    /// <summary>Như <see cref="CommitRowsAsync"/> nhưng dưới quyền ta.schedule.edit; đổi ca được ghi với nguồn "Manual".</summary>
+    Task<Result<TaDailyOverrideImportCommitResultDto>> CommitGridAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default);
 }

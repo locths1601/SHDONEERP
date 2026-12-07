@@ -601,6 +601,110 @@ public class TaDailyOverrideImportTests
         result.Data.Should().BeSameAs(catalogue);
     }
 
+    // ------------------------------------------------------------------ Kênh sửa trên lưới (Bảng phân ca): ta.schedule.edit, không phải .import
+
+    [Fact]
+    public async Task PreviewGrid_requires_edit_permission_not_import()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        AddEmployee(c, _le, "NV001");
+        await c.SaveChangesAsync();
+        Grant(EditPermission, false);
+        Grant(ImportPermission, true);
+
+        var patterns = await Import(c).GridPatternsAsync();
+        var preview = await Import(c).PreviewGridAsync(Cells(("NV001", "2026-12-07", "HC")));
+        var commit = await Import(c).CommitGridAsync(Cells(("NV001", "2026-12-07", "HC")));
+
+        preview.Success.Should().BeFalse();
+        preview.ErrorCode.Should().Be("FORBIDDEN");
+        preview.Message.Should().Contain(EditPermission);
+        commit.ErrorCode.Should().Be("FORBIDDEN");
+        patterns.ErrorCode.Should().Be("FORBIDDEN");
+        (await c.TaDailyOverrides.CountAsync()).Should().Be(0);
+        _read.Verify(r => r.GetGridPatternsAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task PreviewRows_still_requires_import_not_edit()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        AddEmployee(c, _le, "NV001");
+        await c.SaveChangesAsync();
+        Grant(ImportPermission, false);
+        Grant(EditPermission, true);
+
+        var preview = await Import(c).PreviewRowsAsync(Cells(("NV001", "2026-12-07", "HC")));
+
+        preview.Success.Should().BeFalse();
+        preview.ErrorCode.Should().Be("FORBIDDEN");
+        preview.Message.Should().Contain(ImportPermission);
+    }
+
+    [Fact]
+    public async Task CommitGrid_with_edit_writes_like_rows_commit()
+    {
+        await using var c = CreateContext();
+        var hc = AddPattern(c, null, "HC");
+        var dem = AddPattern(c, _le, "DEM");
+        var emp = AddEmployee(c, _le, "NV001");
+        c.TaDailyOverrides.Add(new TaDailyOverride(emp.Id, _le, new DateOnly(2026, 12, 8), hc.Id, TaDailyOverrideSources.Import, null, _userId));
+        await c.SaveChangesAsync();
+        Grant(ImportPermission, false);
+        Grant(EditPermission, true);
+
+        var result = await Import(c).CommitGridAsync(Cells(("NV001", "2026-12-07", "HC"), ("NV001", "2026-12-08", "DEM")));
+
+        result.Success.Should().BeTrue(result.Message);
+        result.Data!.Created.Should().Be(1);
+        result.Data.Updated.Should().Be(1);
+        result.Data.Failed.Should().Be(0);
+        var stored = await c.TaDailyOverrides.AsNoTracking().OrderBy(o => o.WorkDate).ToListAsync();
+        stored.Should().HaveCount(2).And.OnlyContain(o => o.EmployeeId == emp.Id);
+        stored.Select(o => o.DailyPatternId).Should().Equal(hc.Id, dem.Id);
+        // Sửa trên lưới là sửa tay, không phải nhập Excel.
+        stored.Should().OnlyContain(o => o.Source == TaDailyOverrideSources.Manual);
+    }
+
+    [Fact]
+    public async Task PreviewGrid_employee_of_legal_entity_without_edit_is_not_found()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        AddEmployee(c, _le, "NV001");
+        AddEmployee(c, _otherLe, "NV002");
+        await c.SaveChangesAsync();
+        GrantAt(EditPermission, _otherLe, false); // tại pháp nhân kia chỉ có ta.schedule.import (mặc định có)
+
+        var preview = (await Import(c).PreviewGridAsync(Cells(("NV001", "2026-12-07", "HC"), ("NV002", "2026-12-07", "HC")))).Data!;
+        var commit = await Import(c).CommitGridAsync(Cells(("NV001", "2026-12-07", "HC"), ("NV002", "2026-12-07", "HC")));
+
+        preview.Rows[0].IsValid.Should().BeTrue();
+        preview.Rows[1].Errors.Should().ContainSingle().Which.Should().Contain("Không tìm thấy nhân viên NV002");
+        preview.Rows[1].EmployeeId.Should().BeNull();
+        preview.CanCommit.Should().BeFalse();
+        commit.ErrorCode.Should().Be("IMPORT_HAS_ERRORS");
+        (await c.TaDailyOverrides.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GridPatterns_AreTheEditCatalogue_NotTheImportOne()
+    {
+        await using var c = CreateContext();
+        var catalogue = new List<TaDailyOverrideImportPatternDto> { new() { Code = "HC", Name = "Hành chính" } };
+        _read.Setup(r => r.GetGridPatternsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(catalogue);
+        Grant(ImportPermission, false);
+        Grant(EditPermission, true);
+
+        var result = await Import(c).GridPatternsAsync();
+
+        result.Success.Should().BeTrue();
+        result.Data.Should().BeSameAs(catalogue);
+        _read.Verify(r => r.GetImportPatternsAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     // ------------------------------------------------------------------ File mẫu
 
     [Fact]

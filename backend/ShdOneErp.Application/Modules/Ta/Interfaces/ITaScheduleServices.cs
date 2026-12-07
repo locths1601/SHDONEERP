@@ -15,6 +15,8 @@ public interface ITaScheduleReadService
     Task<TaRosterSummaryDto> GetRosterSummaryAsync(TaRosterSummaryQuery q, CancellationToken ct = default);
     /// <summary>Mẫu ngày đang dùng mà người gọi được nhập đổi ca (quyền ta.schedule.import theo pháp nhân) — cho file mẫu.</summary>
     Task<IReadOnlyList<TaDailyOverrideImportPatternDto>> GetImportPatternsAsync(CancellationToken ct = default);
+    /// <summary>Mẫu ngày đang dùng mà người gọi được sửa đổi ca (quyền ta.schedule.edit theo pháp nhân) — cho lưới sửa của Bảng phân ca.</summary>
+    Task<IReadOnlyList<TaDailyOverrideImportPatternDto>> GetGridPatternsAsync(CancellationToken ct = default);
 }
 
 /// <summary>Ghi gán lịch / đổi ca theo ngày. Quyền ta.schedule.edit theo pháp nhân của đối tượng.</summary>

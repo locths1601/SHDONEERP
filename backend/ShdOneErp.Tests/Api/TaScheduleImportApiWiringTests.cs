@@ -20,6 +20,7 @@ namespace ShdOneErp.Tests.Api;
 public class TaScheduleImportApiWiringTests
 {
     private const string ImportPolicy = "Permission:ta.schedule.import";
+    private const string EditPolicy = "Permission:ta.schedule.edit";
 
     private static IEnumerable<MethodInfo> Actions() => typeof(TaScheduleController)
         .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -47,6 +48,33 @@ public class TaScheduleImportApiWiringTests
         PolicyOf(action).Should().Be(ImportPolicy);
     }
 
+    [Theory]
+    [InlineData("GET daily-overrides/grid/patterns")]
+    [InlineData("POST daily-overrides/grid/preview")]
+    [InlineData("POST daily-overrides/grid/commit")]
+    public void GridEditEndpoint_RequiresTheEditPermission_NotTheImportOne(string route)
+    {
+        var action = Actions().Should().ContainSingle(a => RouteOf(a) == route).Subject;
+
+        // Sửa trên lưới của Bảng phân ca là sửa (rule 40): ta.schedule.edit, không phải ta.schedule.import.
+        PolicyOf(action).Should().Be(EditPolicy);
+    }
+
+    [Fact]
+    public void NoGridEditEndpoint_UsesTheImportPolicy_AndThePostsKeepTheImportSizeLimit()
+    {
+        var grid = Actions().Where(a => RouteOf(a).Contains("daily-overrides/grid/")).ToList();
+
+        grid.Select(RouteOf).Should().BeEquivalentTo(
+            "GET daily-overrides/grid/patterns", "POST daily-overrides/grid/preview", "POST daily-overrides/grid/commit");
+        grid.Should().OnlyContain(a => PolicyOf(a) != ImportPolicy);
+        var rowsLimit = Actions().Single(a => RouteOf(a) == "POST daily-overrides/import/rows/preview")
+            .GetCustomAttribute<Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute>();
+        rowsLimit.Should().NotBeNull();
+        foreach (var post in grid.Where(a => RouteOf(a).StartsWith("POST ")))
+            post.GetCustomAttribute<Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute>().Should().NotBeNull(RouteOf(post));
+    }
+
     [Fact]
     public void OnlyTheImportEndpoints_UseTheImportPolicy_AndEveryScheduleEndpointDeclaresOne()
     {
@@ -57,7 +85,8 @@ public class TaScheduleImportApiWiringTests
             "GET daily-overrides/import/patterns", "POST daily-overrides/import/rows/preview", "POST daily-overrides/import/rows/commit");
         byPolicy.Select(g => g.Key).Should().BeEquivalentTo(ImportPolicy, "Permission:ta.schedule.view", "Permission:ta.schedule.edit");
         // Đổi ca bằng tay / hàng loạt vẫn là quyền sửa — quyền nhập không mở được chúng.
-        byPolicy["Permission:ta.schedule.edit"].Should().Contain("POST daily-overrides/bulk");
+        byPolicy[EditPolicy].Should().Contain("POST daily-overrides/bulk");
+        byPolicy[EditPolicy].Should().Contain(new[] { "GET daily-overrides/grid/patterns", "POST daily-overrides/grid/preview", "POST daily-overrides/grid/commit" });
     }
 
     [Fact]

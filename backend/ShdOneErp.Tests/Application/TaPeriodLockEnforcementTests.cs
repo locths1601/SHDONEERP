@@ -64,6 +64,7 @@ public class TaPeriodLockEnforcementTests
         ["TaLogsController.ImportPreview"] = "Xem trước không ghi gì; dòng thuộc kỳ đã khóa hiện kết quả PeriodLocked (test riêng bên dưới).",
         ["TaScheduleController.ImportPreview"] = "Xem trước không ghi gì; ngày thuộc kỳ đã khóa là dòng lỗi (test riêng bên dưới).",
         ["TaScheduleController.ImportRowsPreview"] = "Xem trước không ghi gì; ngày thuộc kỳ đã khóa là ô lỗi (cùng kiểm tra với ImportPreview).",
+        ["TaScheduleController.GridPreview"] = "Xem trước không ghi gì; ngày thuộc kỳ đã khóa là ô lỗi (cùng kiểm tra với ImportRowsPreview, chỉ khác quyền).",
         ["TaPeriodsController.Create"] = "Tạo kỳ mới; chồng lên kỳ đã có bị chặn ở T30.",
         ["TaPeriodsController.Transition"] = "Chính là thao tác khóa / mở lại kỳ.",
         ["TaLeaveRequestsController.UploadAttachment"] = "Tệp được tải lên trước khi lập đơn, chưa gắn ngày nào.",
@@ -135,6 +136,7 @@ public class TaPeriodLockEnforcementTests
         ["TaScheduleController.DeleteDailyOverride"] = OtherLane,
         ["TaScheduleController.ImportCommit"] = OtherLane,
         ["TaScheduleController.ImportRowsCommit"] = OtherLane,
+        ["TaScheduleController.GridCommit"] = OtherLane,
         ["TaCompOffLedgerController.Adjust"] = OtherLane,
         ["MyTaRequestsController.CancelMyLeaveRequest"] = SelfCancelReason,
         ["MyTaRequestsController.CancelMyMissionRequest"] = SelfCancelReason,
@@ -472,6 +474,11 @@ public class TaPeriodLockEnforcementTests
             {
                 await w.LockAsync();
                 return await w.OverrideImport().CommitRowsAsync(w.OverrideRows(LockWorld.Day));
+            },
+            ["TaScheduleController.GridCommit"] = async w =>
+            {
+                await w.LockAsync();
+                return await w.OverrideImport().CommitGridAsync(w.OverrideRows(LockWorld.Day));
             },
 
             // ---- Bảng công
