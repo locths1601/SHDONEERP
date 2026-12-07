@@ -49,6 +49,8 @@ import { BulkOverrideDrawer, type BulkOverrideInitial } from './BulkOverrideDraw
 import { RosterGrid, type RosterActiveCell, type RosterSortKey } from './RosterGrid';
 import { RosterForbidden, RosterLegend } from './RosterParts';
 import { RosterDayDrawer, type RosterDayRequestsState } from './RosterDayDrawer';
+import { RosterInlineEdit } from './RosterInlineEdit';
+import { gridEntryScopeFromParams } from '../utils/gridEntry';
 import { useViewportFitHeight } from '@/hooks/useViewportFitHeight';
 
 /** Nút sắp xếp ở cột nhân viên → cột sắp xếp phía server (GET /ta/schedule/roster). */
@@ -70,6 +72,7 @@ const MODE_CHOICES = ROSTER_MODE_OPTIONS.map(({ value, shortLabel }) => ({ value
 const MODE_LABEL = 'Chế độ bảng phân ca';
 const NO_REQUESTS_BY_KEY = new Map<string, TaRosterRequest[]>();
 const NO_REQUESTS: readonly TaRosterRequest[] = [];
+const LOCKED_WHILE_EDITING = 'Đang sửa trên lưới — Thoát để đổi bộ lọc';
 
 /**
  * Khung thẻ chứa lưới: cao theo viewport để hàng phân trang luôn trong tầm nhìn (phần phía trên thẻ ≈ 168px từ lg,
@@ -126,11 +129,18 @@ const findOrgUnit = (nodes: readonly OrgUnitTreeItem[], id: string): OrgUnitTree
 
 interface Props {
   params: URLSearchParams;
-  updateParams: (patch: Record<string, string | null>) => void;
+  /** `onApplied` chạy sau khi URL thật sự đổi — trang có thể hỏi trước (đang sửa trên lưới còn ô chưa lưu). */
+  updateParams: (patch: Record<string, string | null>, onApplied?: () => void) => void;
   legalEntities: LegalEntityLookupDto[];
   /** "Đổi ca hàng loạt" ở header trang (không điền sẵn). */
   bulkOpen: boolean;
   onBulkClose: () => void;
+  /** Đang "Sửa trên lưới" (chế độ Phân ca): vùng lưới là lưới sửa, toolbar chỉ còn chế độ + kỳ. */
+  editing: boolean;
+  /** `false` = Thoát (trang hỏi lại khi còn ô chưa lưu) hoặc lưu xong. */
+  onEditingChange: (editing: boolean) => void;
+  /** Còn ô đã sửa chưa lưu và bao nhiêu ô (câu hỏi xác nhận nêu đúng số ô). */
+  onEditDirtyChange: (dirty: boolean, changedCount: number) => void;
 }
 
 /**
@@ -138,7 +148,16 @@ interface Props {
  * Trạng thái nằm trên URL: `mode` (chế độ xem, nhớ thêm ở localStorage), `view` (week | 2weeks | month), `from` (ngày mốc), `le`, `ou`, `q`,
  * `page`, `size`, `sort`, `dir`.
  */
-export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities, bulkOpen, onBulkClose }) => {
+export const RosterTab: React.FC<Props> = ({
+  params,
+  updateParams,
+  legalEntities,
+  bulkOpen,
+  onBulkClose,
+  editing,
+  onEditingChange,
+  onEditDirtyChange,
+}) => {
   // Rule 25 mục 4: chiều cao khung bảng đo theo chỗ còn lại của màn hình, không đoán hằng số.
   const viewportFit = useViewportFitHeight({ minHeight: 240 });
   const today = toIsoDate(new Date());
@@ -155,11 +174,12 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
   // Chế độ: URL `mode=` → lựa chọn đã nhớ (đọc một lần, giữ trong state để đổi ngay cả khi URL không đổi) → Lịch tổng hợp.
   const [storedMode, setStoredMode] = useState<string | null>(() => resolveRosterMode(null, readStoredRosterMode));
   const mode = resolveRosterMode(params.get('mode'), () => storedMode);
-  const changeMode = (next: RosterMode) => {
-    storeRosterMode(next);
-    setStoredMode(next);
-    updateParams({ mode: next === 'overview' ? null : next });
-  };
+  // Nhớ lựa chọn chỉ khi URL thật sự đổi (đang sửa trên lưới mà người dùng chọn "Tiếp tục sửa" thì giữ nguyên).
+  const changeMode = (next: RosterMode) =>
+    updateParams({ mode: next === 'overview' ? null : next }, () => {
+      storeRosterMode(next);
+      setStoredMode(next);
+    });
 
   const query = useMemo<TaRosterQuery>(
     () => ({
@@ -369,6 +389,9 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
   const toolbarScroll = useHorizontalOverflow();
 
   const gridLabel = `Bảng phân ca ${periodPhrase}`;
+  // Lưới sửa: đúng bộ lọc + kỳ đang xem (tối đa MAX_BULK_EMPLOYEES nhân viên). Đổi kỳ / bộ lọc (đã qua xác nhận) → nạp lại từ đầu.
+  const editScope = useMemo(() => gridEntryScopeFromParams(params, today), [params, today]);
+  const editScopeKey = JSON.stringify(editScope.filter);
   const sortChange = (next: { field: string; direction: 'asc' | 'desc' }) => updateParams(serverSortPatch(next, ROSTER_SORT));
 
   return (
@@ -438,6 +461,8 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
                 onClear={clearSearch}
                 placeholder="Tìm mã / tên nhân viên…"
                 aria-label="Tìm theo mã hoặc tên nhân viên"
+                disabled={editing}
+                title={editing ? LOCKED_WHILE_EDITING : undefined}
               />
             </div>
             <div className="w-36 shrink-0 xl:w-44">
@@ -449,11 +474,12 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
                 searchable={legalEntities.length > 8}
                 size="sm"
                 ariaLabel="Lọc theo pháp nhân"
-                title="Lọc theo pháp nhân"
+                title={editing ? LOCKED_WHILE_EDITING : 'Lọc theo pháp nhân'}
+                disabled={editing}
               />
             </div>
             {/* `relative`: nhãn sr-only (absolute) phải neo trong vùng cuộn ngang này, không kéo giãn trang */}
-            <div className="relative w-40 shrink-0 xl:w-52" title="Lọc theo đơn vị (gồm cả đơn vị con)">
+            <div className="relative w-40 shrink-0 xl:w-52" title={editing ? LOCKED_WHILE_EDITING : 'Lọc theo đơn vị (gồm cả đơn vị con)'}>
               <label htmlFor={ORG_UNIT_SELECT_ID} className="sr-only">
                 Lọc theo đơn vị
               </label>
@@ -465,13 +491,17 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
                 placeholder="Mọi đơn vị"
                 size="sm"
                 isClearable
+                disabled={editing}
               />
             </div>
+            {/* Đang sửa: chip chỉ để đọc (bộ lọc bị khoá). */}
             {hasFilter && (
-              <InlineFilterChips onClearAll={clearFilters} className="min-w-[96px]">
-                {legalEntityName && <FilterChip label={`Pháp nhân: ${legalEntityName}`} onRemove={() => updateParams({ le: null, ou: null, page: null })} />}
-                {orgUnitId && <FilterChip label={`Đơn vị: ${orgUnitName ?? 'đã chọn'}`} onRemove={() => updateParams({ ou: null, page: null })} />}
-                {activeSearch && <FilterChip label={`Từ khoá: ${activeSearch}`} onRemove={clearSearch} />}
+              <InlineFilterChips onClearAll={editing ? undefined : clearFilters} className="min-w-[96px]">
+                {legalEntityName && (
+                  <FilterChip label={`Pháp nhân: ${legalEntityName}`} onRemove={editing ? undefined : () => updateParams({ le: null, ou: null, page: null })} />
+                )}
+                {orgUnitId && <FilterChip label={`Đơn vị: ${orgUnitName ?? 'đã chọn'}`} onRemove={editing ? undefined : () => updateParams({ ou: null, page: null })} />}
+                {activeSearch && <FilterChip label={`Từ khoá: ${activeSearch}`} onRemove={editing ? undefined : clearSearch} />}
               </InlineFilterChips>
             )}
           </div>
@@ -484,13 +514,29 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
           )}
         </div>
         <div className="flex shrink-0 items-center border-l border-slate-100 pl-2 dark:border-slate-800">
-          <Button variant="outline" size="sm" className="w-8 px-0" title="Làm mới bảng phân ca" aria-label="Làm mới bảng phân ca" onClick={refreshAll}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-8 px-0"
+            title={editing ? LOCKED_WHILE_EDITING : 'Làm mới bảng phân ca'}
+            aria-label="Làm mới bảng phân ca"
+            onClick={refreshAll}
+            disabled={editing}
+          >
             <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} data-testid="ta-roster-refresh-icon" />
           </Button>
         </div>
       </div>
 
-      {isError ? (
+      {editing ? (
+        <RosterInlineEdit
+          key={editScopeKey}
+          scope={editScope}
+          onDirtyChange={onEditDirtyChange}
+          onExit={() => onEditingChange(false)}
+          onSaved={() => onEditingChange(false)}
+        />
+      ) : isError ? (
         <div className={STATE_CARD}>
           {isTaForbidden(error) ? <RosterForbidden error={error} /> : <QueryErrorState error={error} onRetry={() => refetch()} title="Không tải được bảng phân ca" />}
         </div>

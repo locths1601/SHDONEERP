@@ -18,8 +18,8 @@ và quay lại được bảng ban đầu (chủ sản phẩm, 07/12/2026).
 
 1. Ở chế độ "Phân ca", người có quyền `ta.schedule.edit` thấy nút **"Sửa trên lưới"** ở cụm thao tác của header
    (cạnh "Nhập từ Excel" / "Đổi ca hàng loạt" — giữ quy tắc 2 hàng, Rule 25 §4).
-2. Bấm nút: vùng lưới của tab đổi sang lưới nhập, **cùng khoảng ngày và cùng các nhân viên đang thấy** (trang hiện tại,
-   bộ lọc hiện tại). Không mở ngăn kéo, không đổi trang.
+2. Bấm nút: vùng lưới của tab đổi sang lưới nhập, **cùng khoảng ngày và cùng bộ lọc đang xem** (mọi trang
+   của bộ lọc, tối đa 200 nhân viên — xem §Màn hình). Không mở ngăn kéo, không đổi trang.
 3. Trong chế độ sửa:
    - Sửa như Excel: gõ / chọn mã mẫu ngày, dán khối từ Excel, kéo điền.
    - **Ctrl+Z / Ctrl+Y** hoàn tác / làm lại từng bước (có sẵn ở `BaseDataGrid`).
@@ -62,8 +62,9 @@ pháp nhân của từng nhân viên (fail-closed), thay vì `ta.schedule.import
 ### Màn hình
 
 - `RosterTab` giữ trạng thái `editing`. Khi `editing`, vùng lưới vẽ `OverrideGridEntry` (đã tách khỏi ngăn kéo) với
-  scope dựng từ khoảng ngày + danh sách nhân viên của trang đang xem; nút chân của nó vẽ vào thanh dính ở đáy lưới
-  thay cho `footerSlot` của ngăn kéo.
+  scope = **bộ lọc + khoảng ngày** của Bảng phân ca (`gridEntryScopeFromParams`, như lưới nhập), tối đa
+  `MAX_BULK_EMPLOYEES` (200) nhân viên — không giới hạn ở trang đang xem (ruling khi lập kế hoạch, 07/12/2026); nút
+  chân của nó vẽ vào thanh dính ở đáy lưới thay cho `footerSlot` của ngăn kéo.
 - Thanh công cụ của lưới khi sửa: giữ bộ chọn chế độ / kỳ nhưng đổi kỳ hay chế độ đi qua bước xác nhận ở mục tiêu 5.
 - Ngăn "Nhập từ Excel" giữ cả hai tab như hôm nay cho người chỉ có quyền nhập (lựa chọn của em — có thể gỡ tab lưới
   sau nếu chủ sản phẩm muốn).

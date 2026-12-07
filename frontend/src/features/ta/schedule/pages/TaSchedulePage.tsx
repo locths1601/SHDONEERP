@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarPlus, FileSpreadsheet, Info, Repeat } from 'lucide-react';
-import { Button, Can, PageContainer, Tabs } from '@/components/common';
+import { CalendarPlus, FileSpreadsheet, Info, PencilLine, Repeat } from 'lucide-react';
+import { Button, Can, ConfirmDialog, PageContainer, Tabs } from '@/components/common';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
 import { AssignmentsTab } from '../components/AssignmentsTab';
 import { OverrideImportDrawer } from '../components/OverrideImportDrawer';
@@ -11,9 +11,14 @@ import { RosterTab } from '../components/RosterTab';
 import { ResolvedScheduleView } from '../components/ResolvedScheduleView';
 import { TA_SCHEDULE_EDIT_PERMISSION, TA_SCHEDULE_IMPORT_PERMISSION } from '../constants';
 import { gridEntryScopeFromParams } from '../utils/gridEntry';
+import { resolveRosterMode } from '../utils/rosterOverlay';
+import { readStoredRosterMode } from '../utils/rosterStorage';
 import { toIsoDate } from '../../shared';
 
 type ScheduleTab = 'roster' | 'assignments' | 'overrides' | 'calendar';
+
+/** Tham số URL đổi phạm vi của lưới sửa (chế độ, kỳ, bộ lọc, trang): đang còn ô chưa lưu thì hỏi trước khi đổi. */
+const EDIT_SCOPE_PARAMS = ['mode', 'view', 'from', 'le', 'ou', 'q', 'page'];
 
 /** Tab mở mặc định của /ta/schedule — HR vào màn này chủ yếu để xem bảng phân ca. */
 const DEFAULT_TAB: ScheduleTab = 'roster';
@@ -56,12 +61,73 @@ export const TaSchedulePage: React.FC = () => {
   const activeTab = (TAB_ITEMS.some((t) => t.id === rawTab) ? rawTab : DEFAULT_TAB) as ScheduleTab;
   const tabDef = TAB_ITEMS.find((t) => t.id === activeTab)!;
 
-  const updateParams = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(searchParams);
-    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
-    setSearchParams(next, { replace: true });
+  // ---------------------------------------------------------------- Sửa ca trực tiếp trên Bảng phân ca (chế độ Phân ca)
+  const [editing, setEditing] = useState(false);
+  const [editCount, setEditCount] = useState(0);
+  /** Đọc đồng bộ trong cùng sự kiện (lưu xong: lưới báo 0 ô rồi mới thoát). */
+  const editCountRef = useRef(0);
+  /** Việc đang chờ xác nhận bỏ các ô đã sửa: Thoát, đổi kỳ / bộ lọc / chế độ, đổi tab trang. */
+  const [pendingLeave, setPendingLeave] = useState<{ run: () => void } | null>(null);
+  const rosterMode = resolveRosterMode(searchParams.get('mode'), readStoredRosterMode);
+  const editActive = editing && activeTab === 'roster' && rosterMode === 'shifts';
+
+  const setEditDirty = useCallback((_dirty: boolean, changedCount: number) => {
+    editCountRef.current = changedCount;
+    setEditCount(changedCount);
+  }, []);
+  const stopEditing = useCallback(() => {
+    editCountRef.current = 0;
+    setEditCount(0);
+    setEditing(false);
+  }, []);
+  /** Còn ô chưa lưu thì hỏi trước (ConfirmDialog); không thì làm ngay. */
+  const guardEdit = (run: () => void) => {
+    if (editing && editCountRef.current > 0) setPendingLeave({ run });
+    else run();
   };
-  const changeTab = (tab: string) => setSearchParams(new URLSearchParams(tab === DEFAULT_TAB ? {} : { tab }), { replace: true });
+
+  // Rời chế độ Phân ca / tab Bảng phân ca (đã qua xác nhận) → hết chế độ sửa.
+  useEffect(() => {
+    if (editing && !editActive) stopEditing();
+  }, [editing, editActive, stopEditing]);
+
+  // Tải lại / đóng tab trình duyệt khi còn ô chưa lưu → hộp thoại beforeunload của trình duyệt.
+  useEffect(() => {
+    if (!editActive || editCount === 0) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [editActive, editCount]);
+
+  /** `onApplied`: chạy sau khi URL thật sự đổi (không chạy nếu người dùng chọn "Tiếp tục sửa"). */
+  const updateParams = (patch: Record<string, string | null>, onApplied?: () => void) => {
+    const apply = () => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+          return next;
+        },
+        { replace: true }
+      );
+      onApplied?.();
+    };
+    const changesEditScope = Object.entries(patch).some(([k, v]) => EDIT_SCOPE_PARAMS.includes(k) && (searchParams.get(k) || null) !== (v || null));
+    if (changesEditScope) guardEdit(apply);
+    else apply();
+  };
+  const changeTab = (tab: string) =>
+    guardEdit(() => setSearchParams(new URLSearchParams(tab === DEFAULT_TAB ? {} : { tab }), { replace: true }));
+
+  const changeEditing = (next: boolean) => {
+    if (!next) return guardEdit(stopEditing);
+    // Ghi rõ `mode=shifts` lên URL: đổi chế độ trong lúc sửa luôn là một thay đổi URL (đi qua xác nhận).
+    updateParams({ mode: 'shifts' });
+    setEditing(true);
+  };
 
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -123,12 +189,30 @@ export const TaSchedulePage: React.FC = () => {
               </Button>
             </Can>
           )}
+          {/* Sửa ca trên lưới là quyền sửa (ta.schedule.edit), độc lập với quyền nhập — Rule 40. */}
+          {activeTab === 'roster' && rosterMode === 'shifts' && !editing && (
+            <Can permission={TA_SCHEDULE_EDIT_PERMISSION}>
+              <Button variant="outline" onClick={() => changeEditing(true)} className="shrink-0" title="Sửa ca trực tiếp trên lưới" aria-label="Sửa ca trực tiếp trên lưới">
+                <PencilLine className="h-4 w-4 xl:mr-1.5" />
+                <span className="hidden xl:inline">Sửa trên lưới</span>
+              </Button>
+            </Can>
+          )}
           {primaryAction && <Can permission={TA_SCHEDULE_EDIT_PERMISSION}>{primaryAction}</Can>}
         </>
       }
     >
       {activeTab === 'roster' && (
-        <RosterTab params={searchParams} updateParams={updateParams} legalEntities={legalEntities} bulkOpen={bulkOpen} onBulkClose={() => setBulkOpen(false)} />
+        <RosterTab
+          params={searchParams}
+          updateParams={updateParams}
+          legalEntities={legalEntities}
+          bulkOpen={bulkOpen}
+          onBulkClose={() => setBulkOpen(false)}
+          editing={editActive}
+          onEditingChange={changeEditing}
+          onEditDirtyChange={setEditDirty}
+        />
       )}
       {activeTab === 'assignments' && (
         <AssignmentsTab
@@ -153,6 +237,21 @@ export const TaSchedulePage: React.FC = () => {
       {activeTab === 'calendar' && <ResolvedScheduleView params={searchParams} updateParams={updateParams} />}
 
       <OverrideImportDrawer isOpen={importOpen} onClose={() => setImportOpen(false)} scope={importScope} />
+      <ConfirmDialog
+        isOpen={pendingLeave !== null}
+        onClose={() => setPendingLeave(null)}
+        title="Bỏ các ô đã sửa?"
+        message={`Còn ${editCount} ô đã sửa nhưng chưa lưu. Tiếp tục sẽ bỏ các thay đổi này.`}
+        confirmLabel="Bỏ thay đổi"
+        cancelLabel="Tiếp tục sửa"
+        variant="danger"
+        onConfirm={() => {
+          const action = pendingLeave;
+          setPendingLeave(null);
+          // Số ô về 0 khi lưới sửa thoát / nạp lại theo kỳ mới (không đặt ở đây để câu hỏi không nháy "0 ô" lúc đóng).
+          action?.run();
+        }}
+      />
     </PageContainer>
   );
 };
