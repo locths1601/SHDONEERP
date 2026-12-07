@@ -126,10 +126,10 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     }
 
     public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
-        => AnalyzeAsync(() => ReadRows(request), GridSource, ImportChannel, ct);
+        => AnalyzeAsync(() => ReadRows(request, ImportChannel), GridSource, ImportChannel, ct);
 
     public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitRowsAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
-        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request), GridSource, ImportChannel, ct), GridSource, ImportChannel, ct);
+        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request, ImportChannel), GridSource, ImportChannel, ct), GridSource, ImportChannel, ct);
 
     // ------------------------------------------------------------ Kênh sửa: lưới của Bảng phân ca (ta.schedule.edit)
 
@@ -142,10 +142,10 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     }
 
     public Task<Result<TaDailyOverrideImportPreviewDto>> PreviewGridAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
-        => AnalyzeAsync(() => ReadRows(request), GridSource, EditChannel, ct);
+        => AnalyzeAsync(() => ReadRows(request, EditChannel), GridSource, EditChannel, ct);
 
     public async Task<Result<TaDailyOverrideImportCommitResultDto>> CommitGridAsync(TaDailyOverrideImportRowsRequest request, CancellationToken ct = default)
-        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request), GridSource, EditChannel, ct), GridSource, EditChannel, ct);
+        => await CommitAnalysisAsync(await AnalyzeAsync(() => ReadRows(request, EditChannel), GridSource, EditChannel, ct), GridSource, EditChannel, ct);
 
     // ------------------------------------------------------------ Kênh: quyền yêu cầu + nguồn ghi (nhập ≠ sửa, rule 40)
 
@@ -153,11 +153,12 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     /// Quyền mà kênh đòi hỏi (cổng chung và theo pháp nhân của từng nhân viên), nguồn ghi vào đổi ca và lời nhắn.
     /// Kiểm tra dòng, khóa kỳ và ghi theo lô là một cho cả hai kênh.
     /// </summary>
-    private sealed record Channel(string Permission, string WriteSource, string ScopePhrase, string SavedPrefix);
+    /// <param name="Verb">Động từ trong lời nhắn giới hạn: "nhập" (tệp / ngăn nhập) hay "sửa" (sửa trên Bảng phân ca).</param>
+    private sealed record Channel(string Permission, string WriteSource, string ScopePhrase, string SavedPrefix, string Verb);
 
-    private static readonly Channel ImportChannel = new(ImportPermission, TaDailyOverrideSources.Import, "nhập đổi ca", "Đã nhập đổi ca");
+    private static readonly Channel ImportChannel = new(ImportPermission, TaDailyOverrideSources.Import, "nhập đổi ca", "Đã nhập đổi ca", "nhập");
 
-    private static readonly Channel EditChannel = new(EditPermission, TaDailyOverrideSources.Manual, "sửa đổi ca", "Đã lưu đổi ca");
+    private static readonly Channel EditChannel = new(EditPermission, TaDailyOverrideSources.Manual, "sửa đổi ca", "Đã lưu đổi ca", "sửa");
 
     // ------------------------------------------------------------ Lưu (dùng chung cho tệp và lưới)
 
@@ -234,14 +235,14 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
         // ---- Giới hạn của cả tệp (giống đổi ca hàng loạt)
         var codes = rows.Select(r => r.Dto.EmployeeCode).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (codes.Count > MaxEmployees)
-            return Fail<TaDailyOverrideImportPreviewDto>("TOO_MANY_EMPLOYEES", $"Có {codes.Count} nhân viên; mỗi lần nhập tối đa {MaxEmployees} nhân viên.");
+            return Fail<TaDailyOverrideImportPreviewDto>("TOO_MANY_EMPLOYEES", $"Có {codes.Count} nhân viên; mỗi lần {channel.Verb} tối đa {MaxEmployees} nhân viên.");
 
         var dates = rows.Where(r => r.Date.HasValue).Select(r => r.Date!.Value).ToList();
         DateOnly? minDate = dates.Count > 0 ? dates.Min() : null;
         DateOnly? maxDate = dates.Count > 0 ? dates.Max() : null;
         if (minDate.HasValue && maxDate!.Value.DayNumber - minDate.Value.DayNumber + 1 > MaxDays)
             return Fail<TaDailyOverrideImportPreviewDto>("DATE_RANGE_TOO_LONG",
-                $"Các ngày cần nhập trải từ {Vi(minDate.Value)} đến {Vi(maxDate.Value)} ({maxDate.Value.DayNumber - minDate.Value.DayNumber + 1} ngày); mỗi lần nhập tối đa {MaxDays} ngày.");
+                $"Các ngày cần {channel.Verb} trải từ {Vi(minDate.Value)} đến {Vi(maxDate.Value)} ({maxDate.Value.DayNumber - minDate.Value.DayNumber + 1} ngày); mỗi lần {channel.Verb} tối đa {MaxDays} ngày.");
 
         // ---- Tra cứu một lần cho cả tệp
         // Mã nhân viên: tìm cả dạng viết hoa để kết quả không phụ thuộc collation của cột.
@@ -450,13 +451,13 @@ public class TaDailyOverrideImportService : ITaDailyOverrideImportService
     /// Tách các ô của lưới (T39) thành dòng thô; chưa tra cứu dữ liệu. <c>RowNumber</c> = vị trí (đếm từ 0) trong
     /// <see cref="TaDailyOverrideImportRowsRequest.Rows"/>. Ngày phải là "yyyy-MM-dd" (lưới gửi ngày ISO, không theo định dạng hiển thị).
     /// </summary>
-    private static Result<List<RawRow>> ReadRows(TaDailyOverrideImportRowsRequest? request)
+    private static Result<List<RawRow>> ReadRows(TaDailyOverrideImportRowsRequest? request, Channel channel)
     {
         var input = request?.Rows ?? new List<TaDailyOverrideImportRowInput?>();
-        if (input.Count == 0) return Result<List<RawRow>>.Fail("EMPTY_ROWS", "Chưa có ô nào được sửa để nhập.");
+        if (input.Count == 0) return Result<List<RawRow>>.Fail("EMPTY_ROWS", channel == EditChannel ? "Chưa có ô nào được sửa để lưu." : "Chưa có ô nào được sửa để nhập.");
         if (input.Count > MaxRows)
             return Result<List<RawRow>>.Fail("TOO_MANY_ROWS",
-                $"Tối đa {MaxRows} ô mỗi lần nhập ({MaxEmployees} nhân viên × {MaxDays} ngày).");
+                $"Tối đa {MaxRows} ô mỗi lần {channel.Verb} ({MaxEmployees} nhân viên × {MaxDays} ngày).");
 
         var rows = new List<RawRow>(input.Count);
         for (var i = 0; i < input.Count; i++)

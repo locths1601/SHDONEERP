@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ClipboardCheck, Loader2, RotateCcw, UserMinus, Users } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, Filter, Loader2, RotateCcw, UserMinus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, ConfirmDialog, EmptyState, QueryErrorState, StatusBadge, TableSkeleton } from '@/components/common';
 import { BaseDataGrid, type CellChange, type DataGridColumn } from '@/components/common/datagrid/index';
@@ -70,6 +70,10 @@ interface Props {
   onCancel: () => void;
   /** Lưu xong mọi ô (`savedCount` = số ô đã lưu): ngăn kéo đóng, Bảng phân ca thoát chế độ sửa. */
   onSaved: (savedCount: number) => void;
+  /** Đang lưu (`commit` chưa xong): nơi nhúng không được bỏ / nạp lại lưới (đổi kỳ, đổi tab, rời trang) cho tới khi xong. */
+  onSavingChange?: (saving: boolean) => void;
+  /** Kênh `edit`: bộ lọc của Bảng phân ca đang áp cho lưới (chỉ đọc, hiện ở tooltip) — vd "Pháp nhân: SHD · Từ khoá: an". */
+  scopeNote?: string;
 }
 
 /** Bản kiểm tra gần nhất: đúng các ô đã gửi (thứ tự = `rowNumber`) và chữ ký của tập ô lúc gửi. */
@@ -112,6 +116,8 @@ export const OverrideGridEntry: React.FC<Props> = ({
   onChangedCountChange,
   onCancel,
   onSaved,
+  onSavingChange,
+  scopeNote,
 }) => {
   const { filter } = scope;
   const roster = useTaOverrideGridRoster(filter, MAX_BULK_EMPLOYEES);
@@ -151,6 +157,7 @@ export const OverrideGridEntry: React.FC<Props> = ({
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => onChangedCountChange?.(changedCount), [changedCount, onChangedCountChange]);
+  useEffect(() => onSavingChange?.(commit.isPending), [commit.isPending, onSavingChange]);
 
   // Bản kiểm tra chỉ còn hiệu lực khi các ô đã sửa y như lúc gửi; sửa thêm thì phải kiểm tra lại.
   const current = checked && checked.signature === signature ? checked : null;
@@ -428,6 +435,24 @@ export const OverrideGridEntry: React.FC<Props> = ({
   }, [dateColumns, dayWidth, optionsByLegalEntity, base, edits, errorByKey]);
 
   // ---------------------------------------------------------------- Chân ngăn kéo
+  const isEdit = channel === 'edit';
+  const GRID_HINT = 'Sửa ô trên lưới (gõ, chọn, dán từ Excel, kéo điền; Ctrl+Z / Ctrl+Y hoàn tác / làm lại) rồi bấm Kiểm tra.';
+  const changedCounter = (
+    <span
+      data-testid="ta-override-grid-changed"
+      title={GRID_HINT}
+      className={cn('shrink-0 text-xs tabular-nums', dirty ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500')}
+    >
+      {changedCount} ô đã sửa
+    </span>
+  );
+  const undoAllButton = (
+    <Button variant="outline" size="sm" className="shrink-0" onClick={undoAll} disabled={!dirty || busy} title="Hoàn tác tất cả — về mẫu ngày đã nạp" aria-label="Hoàn tác tất cả">
+      <RotateCcw className="h-3.5 w-3.5 lg:mr-1.5" />
+      <span className="hidden lg:inline">Hoàn tác tất cả</span>
+    </Button>
+  );
+
   const summary = current ? (
     <span data-testid="ta-override-grid-summary" className="flex min-w-0 items-center gap-1.5 overflow-x-auto scrollbar-none" aria-live="polite">
       <StatusBadge status="Create" label={`Thêm mới ${current.result.toCreate}`} tone="success" size="sm" />
@@ -440,13 +465,22 @@ export const OverrideGridEntry: React.FC<Props> = ({
         ? 'Đã sửa thêm sau lần kiểm tra — bấm Kiểm tra lại trước khi lưu.'
         : dirty
           ? 'Bấm Kiểm tra để xem trước các ô đã sửa.'
-          : 'Sửa ô trên lưới (gõ, chọn, dán từ Excel, kéo điền) rồi bấm Kiểm tra.'}
+          : GRID_HINT}
     </span>
+  );
+  // Kênh sửa (chân một hàng dưới Bảng phân ca): số ô · Hoàn tác tất cả, rồi trạng thái kiểm tra; hướng dẫn tĩnh ở tooltip
+  // (Rule 25 §6). Chưa sửa ô nào thì không có dòng chữ nào ngoài bộ đếm.
+  const editSummary = (
+    <div className="flex min-w-0 items-center gap-2">
+      {changedCounter}
+      {undoAllButton}
+      {(current || dirty) && summary}
+    </div>
   );
 
   const footer = (
     <div className="flex w-full min-w-0 items-center justify-between gap-3">
-      {summary}
+      {isEdit ? editSummary : summary}
       <div className="flex shrink-0 items-center gap-3">
         <Button variant="outline" onClick={onCancel} disabled={commit.isPending}>
           {channel === 'edit' ? 'Thoát' : 'Hủy'}
@@ -486,7 +520,7 @@ export const OverrideGridEntry: React.FC<Props> = ({
       <span
         data-testid="ta-override-grid-members"
         className={cn('inline-flex shrink-0 items-center gap-1', full ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300')}
-        title={full ? `Lưới đã đủ ${MAX_BULK_EMPLOYEES} nhân viên (trần một lần nhập)` : `Số nhân viên trên lưới (tối đa ${MAX_BULK_EMPLOYEES})`}
+        title={full ? `Lưới đã đủ ${MAX_BULK_EMPLOYEES} nhân viên (trần một lần ${isEdit ? 'sửa' : 'nhập'})` : `Số nhân viên trên lưới (tối đa ${MAX_BULK_EMPLOYEES})`}
       >
         <Users className="h-3.5 w-3.5" aria-hidden />
         <span className="tabular-nums">{full ? `${members.length}/${MAX_BULK_EMPLOYEES}` : members.length}</span>
@@ -494,7 +528,11 @@ export const OverrideGridEntry: React.FC<Props> = ({
       {capped && (
         <span
           className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-400"
-          title={`Bộ lọc có ${roster.data?.totalItems} nhân viên; mỗi lần nhập tối đa ${MAX_BULK_EMPLOYEES} — thu hẹp bộ lọc ở tab Bảng phân ca để nhập phần còn lại.`}
+          title={
+            isEdit
+              ? `Bộ lọc có ${roster.data?.totalItems} nhân viên; mỗi lần sửa tối đa ${MAX_BULK_EMPLOYEES} — thoát rồi thu hẹp bộ lọc của Bảng phân ca để sửa phần còn lại.`
+              : `Bộ lọc có ${roster.data?.totalItems} nhân viên; mỗi lần nhập tối đa ${MAX_BULK_EMPLOYEES} — thu hẹp bộ lọc ở tab Bảng phân ca để nhập phần còn lại.`
+          }
         >
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
           Chỉ nạp {MAX_BULK_EMPLOYEES}/{roster.data?.totalItems} nhân viên
@@ -506,12 +544,13 @@ export const OverrideGridEntry: React.FC<Props> = ({
           Đang nạp lịch…
         </span>
       )}
-      <span
-        data-testid="ta-override-grid-changed"
-        className={cn('shrink-0 tabular-nums', dirty ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500')}
-      >
-        {changedCount} ô đã sửa
-      </span>
+      {scopeNote && (
+        <span className="inline-flex shrink-0 items-center gap-1 text-slate-500 dark:text-slate-400" title={`Bộ lọc của Bảng phân ca: ${scopeNote}`} aria-label={`Bộ lọc: ${scopeNote}`}>
+          <Filter className="h-3.5 w-3.5" aria-hidden />
+          <span className="hidden max-w-[16rem] truncate xl:inline">{scopeNote}</span>
+        </span>
+      )}
+      {!isEdit && changedCounter}
     </div>
   );
 
@@ -532,10 +571,7 @@ export const OverrideGridEntry: React.FC<Props> = ({
         </Button>
       )}
       {addControl}
-      <Button variant="outline" size="sm" className="shrink-0" onClick={undoAll} disabled={!dirty || busy} title="Hoàn tác tất cả — về mẫu ngày đã nạp" aria-label="Hoàn tác tất cả">
-        <RotateCcw className="h-3.5 w-3.5 lg:mr-1.5" />
-        <span className="hidden lg:inline">Hoàn tác tất cả</span>
-      </Button>
+      {!isEdit && undoAllButton}
     </div>
   );
 
@@ -591,7 +627,7 @@ export const OverrideGridEntry: React.FC<Props> = ({
         <QueryErrorState
           compact
           error={loadError}
-          title="Không tải được bảng phân ca để nhập"
+          title={isEdit ? 'Không tải được bảng phân ca để sửa' : 'Không tải được bảng phân ca để nhập'}
           onRetry={() => {
             if (roster.error) void roster.refetch();
             if (patterns.error) void patterns.refetch();
@@ -600,9 +636,9 @@ export const OverrideGridEntry: React.FC<Props> = ({
       ) : members.length === 0 ? (
         <EmptyState
           icon={<Users className="h-6 w-6" />}
-          title="Không có nhân viên nào để nhập"
+          title={isEdit ? 'Không có nhân viên nào để sửa' : 'Không có nhân viên nào để nhập'}
           description={
-            channel === 'edit'
+            isEdit
               ? `Lưới chưa có nhân viên nào (${periodLabel}). Thêm nhân viên ngay tại đây, hoặc thoát rồi đổi pháp nhân, đơn vị, từ khoá của Bảng phân ca.`
               : `Lưới chưa có nhân viên nào (${periodLabel}). Thêm nhân viên ngay tại đây, hoặc đổi pháp nhân, đơn vị, từ khoá ở tab Bảng phân ca rồi mở lại ngăn này.`
           }

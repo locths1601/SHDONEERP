@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { CalendarPlus, FileSpreadsheet, Info, PencilLine, Repeat } from 'lucide-react';
 import { Button, Can, ConfirmDialog, PageContainer, Tabs } from '@/components/common';
 import { legalEntityService } from '@/features/organization/services/legalEntityService';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { AssignmentsTab } from '../components/AssignmentsTab';
 import { OverrideImportDrawer } from '../components/OverrideImportDrawer';
 import { OverridesTab } from '../components/OverridesTab';
@@ -57,6 +59,7 @@ const TAB_ITEMS: { id: ScheduleTab; label: string; shortLabel: string; descripti
  */
 export const TaSchedulePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const rawTab = searchParams.get('tab');
   const activeTab = (TAB_ITEMS.some((t) => t.id === rawTab) ? rawTab : DEFAULT_TAB) as ScheduleTab;
   const tabDef = TAB_ITEMS.find((t) => t.id === activeTab)!;
@@ -66,6 +69,9 @@ export const TaSchedulePage: React.FC = () => {
   const [editCount, setEditCount] = useState(0);
   /** Đọc đồng bộ trong cùng sự kiện (lưu xong: lưới báo 0 ô rồi mới thoát). */
   const editCountRef = useRef(0);
+  /** Lưới sửa đang lưu: chưa được bỏ / nạp lại lưới (đổi tab, đổi kỳ, rời trang) — các ô có thể đang được ghi. */
+  const editSavingRef = useRef(false);
+  const [editSaving, setEditSaving] = useState(false);
   /** Việc đang chờ xác nhận bỏ các ô đã sửa: Thoát, đổi kỳ / bộ lọc / chế độ, đổi tab trang. */
   const [pendingLeave, setPendingLeave] = useState<{ run: () => void } | null>(null);
   const rosterMode = resolveRosterMode(searchParams.get('mode'), readStoredRosterMode);
@@ -75,14 +81,20 @@ export const TaSchedulePage: React.FC = () => {
     editCountRef.current = changedCount;
     setEditCount(changedCount);
   }, []);
+  const setEditSavingFlag = useCallback((saving: boolean) => {
+    editSavingRef.current = saving;
+    setEditSaving(saving);
+  }, []);
   const stopEditing = useCallback(() => {
     editCountRef.current = 0;
     setEditCount(0);
+    setEditSavingFlag(false);
     setEditing(false);
-  }, []);
-  /** Còn ô chưa lưu thì hỏi trước (ConfirmDialog); không thì làm ngay. */
+  }, [setEditSavingFlag]);
+  /** Đang lưu thì đợi (không bỏ lưới giữa chừng); còn ô chưa lưu thì hỏi trước (ConfirmDialog); không thì làm ngay. */
   const guardEdit = (run: () => void) => {
-    if (editing && editCountRef.current > 0) setPendingLeave({ run });
+    if (editing && editSavingRef.current) toast.info('Đang lưu các ô đã sửa — đợi lưu xong rồi chuyển.');
+    else if (editing && editCountRef.current > 0) setPendingLeave({ run });
     else run();
   };
 
@@ -91,16 +103,9 @@ export const TaSchedulePage: React.FC = () => {
     if (editing && !editActive) stopEditing();
   }, [editing, editActive, stopEditing]);
 
-  // Tải lại / đóng tab trình duyệt khi còn ô chưa lưu → hộp thoại beforeunload của trình duyệt.
-  useEffect(() => {
-    if (!editActive || editCount === 0) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [editActive, editCount]);
+  // Còn ô chưa lưu (hoặc đang lưu): tải lại / đóng tab → hộp thoại của trình duyệt; bấm menu / breadcrumb trong ứng dụng →
+  // cùng câu hỏi "Bỏ các ô đã sửa?" như Thoát (spec mục tiêu 5).
+  useUnsavedChangesGuard(editActive && (editCount > 0 || editSaving), (href) => guardEdit(() => navigate(href)));
 
   /** `onApplied`: chạy sau khi URL thật sự đổi (không chạy nếu người dùng chọn "Tiếp tục sửa"). */
   const updateParams = (patch: Record<string, string | null>, onApplied?: () => void) => {
@@ -181,7 +186,8 @@ export const TaSchedulePage: React.FC = () => {
             />
           </div>
           {/* Nhập Excel là quyền riêng (ta.schedule.import), không đi kèm quyền sửa — Rule 40. */}
-          {(activeTab === 'roster' || activeTab === 'overrides') && (
+          {/* Đang sửa trên lưới: ẩn — lưu từ ngăn khác sẽ nạp lại lịch dưới các ô đang sửa. */}
+          {(activeTab === 'roster' || activeTab === 'overrides') && !editActive && (
             <Can permission={TA_SCHEDULE_IMPORT_PERMISSION}>
               <Button variant="outline" onClick={() => setImportOpen(true)} className="shrink-0" title="Nhập đổi ca từ Excel" aria-label="Nhập đổi ca từ Excel">
                 <FileSpreadsheet className="h-4 w-4 xl:mr-1.5" />
@@ -198,7 +204,7 @@ export const TaSchedulePage: React.FC = () => {
               </Button>
             </Can>
           )}
-          {primaryAction && <Can permission={TA_SCHEDULE_EDIT_PERMISSION}>{primaryAction}</Can>}
+          {primaryAction && !editActive && <Can permission={TA_SCHEDULE_EDIT_PERMISSION}>{primaryAction}</Can>}
         </>
       }
     >
@@ -212,6 +218,8 @@ export const TaSchedulePage: React.FC = () => {
           editing={editActive}
           onEditingChange={changeEditing}
           onEditDirtyChange={setEditDirty}
+          onEditSavingChange={setEditSavingFlag}
+          onEditSaved={stopEditing}
         />
       )}
       {activeTab === 'assignments' && (

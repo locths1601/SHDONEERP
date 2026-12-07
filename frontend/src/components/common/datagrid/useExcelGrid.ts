@@ -31,6 +31,18 @@ interface UseExcelGridProps<T = any> extends ExcelGridOptions<T> {
   containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
+/** Tiêu điểm đang "lạc" (body / không còn trong trang) → trả về khung lưới; ngay và sau khi trình sửa bị gỡ. */
+function restoreGridFocus(containerRef?: React.RefObject<HTMLDivElement | null>) {
+  const refocus = () => {
+    const container = containerRef?.current;
+    const active = document.activeElement;
+    if (!container || !container.isConnected) return;
+    if (!active || active === document.body || !active.isConnected) container.focus({ preventScroll: true });
+  };
+  refocus();
+  if (typeof window !== 'undefined') window.setTimeout(refocus, 0);
+}
+
 export function useExcelGrid<T = any>({
   data,
   activeColumns,
@@ -368,6 +380,12 @@ export function useExcelGrid<T = any>({
         nextCoord = { rowIndex, colIndex: colIndex - 1 };
       }
 
+      if (!nextCoord) {
+        // Ô chọn (dropdown) đóng rồi biến mất cùng trình sửa: tiêu điểm rơi về body nên Ctrl+Z / phím mũi tên không tới
+        // lưới. Trả tiêu điểm về lưới — chỉ khi nó đang "lạc" (body), không giành tiêu điểm của ô nhập ngoài lưới.
+        restoreGridFocus(containerRef);
+      }
+
       if (nextCoord) {
         setActiveCell(nextCoord);
         setSelectionRange({
@@ -409,7 +427,8 @@ export function useExcelGrid<T = any>({
     latestEditorValueRef.current = undefined;
     setEditingInitialValue(undefined);
     setEditingCell(null);
-  }, []);
+    restoreGridFocus(containerRef);
+  }, [containerRef]);
 
   // Single cell replace for Find & Replace
   const handleReplaceCell = useCallback(

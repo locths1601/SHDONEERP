@@ -66,6 +66,13 @@ pháp nhân của từng nhân viên (fail-closed), thay vì `ta.schedule.import
   `MAX_BULK_EMPLOYEES` (200) nhân viên — không giới hạn ở trang đang xem (ruling khi lập kế hoạch, 07/12/2026); nút
   chân của nó vẽ vào thanh dính ở đáy lưới thay cho `footerSlot` của ngăn kéo.
 - Thanh công cụ của lưới khi sửa: giữ bộ chọn chế độ / kỳ nhưng đổi kỳ hay chế độ đi qua bước xác nhận ở mục tiêu 5.
+  **Đã đổi khi QA (08/12/2026):** giữ cả thanh công cụ của Bảng phân ca lẫn thanh của lưới sửa thành 3 hàng trên lưới
+  (phạm quy tắc 2 hàng) và hai bộ chọn kỳ lệch nhau. Khi sửa, thanh của Bảng phân ca **ẩn**; thanh của lưới sửa là hàng 2
+  duy nhất (khoảng ngày — đổi kỳ ngay tại đó, hỏi khi làm rơi ô đã sửa —, số nhân viên, bộ lọc đang áp ở tooltip, thêm /
+  bỏ nhân viên). Đổi chế độ xem: Thoát trước. "Nhập từ Excel" / "Đổi ca hàng loạt" ẩn khi sửa (lưu từ đó nạp lại lịch dưới
+  các ô đang sửa). Chân: `N ô đã sửa · Hoàn tác tất cả · trạng thái kiểm tra … Thoát · Kiểm tra · Lưu`; hướng dẫn tĩnh ở
+  tooltip của bộ đếm. Đang lưu: không đổi tab / rời trang (toast "đợi lưu xong"); menu / breadcrumb trong ứng dụng khi còn
+  ô chưa lưu → cùng hộp "Bỏ các ô đã sửa?".
 - Ngăn "Nhập từ Excel" giữ cả hai tab như hôm nay cho người chỉ có quyền nhập (lựa chọn của em — có thể gỡ tab lưới
   sau nếu chủ sản phẩm muốn).
 - Chiều cao lưới sửa đo bằng `useViewportFitHeight` / `fitViewport` (Rule 25 §4); kiểm 4 viewport và nền tối.

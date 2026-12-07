@@ -627,6 +627,26 @@ public class TaDailyOverrideImportTests
     }
 
     [Fact]
+    public async Task Grid_limit_messages_say_edit_not_import()
+    {
+        await using var c = CreateContext();
+        AddPattern(c, null, "HC");
+        for (var i = 1; i <= 201; i++) AddEmployee(c, _le, $"NV{i:000}");
+        await c.SaveChangesAsync();
+
+        var empty = await Import(c).PreviewGridAsync(new TaDailyOverrideImportRowsRequest());
+        var tooManyEmployees = await Import(c).PreviewGridAsync(Cells(Enumerable.Range(1, 201).Select(i => ((string?)$"NV{i:000}", (string?)"2026-12-07", (string?)"HC")).ToArray()));
+        var tooLong = await Import(c).PreviewGridAsync(Cells(("NV001", "2026-12-01", "HC"), ("NV001", "2027-02-01", "HC")));
+        var importEmpty = await Import(c).PreviewRowsAsync(new TaDailyOverrideImportRowsRequest());
+
+        empty.ErrorCode.Should().Be("EMPTY_ROWS");
+        empty.Message.Should().Be("Chưa có ô nào được sửa để lưu.");
+        tooManyEmployees.Message.Should().Contain("mỗi lần sửa tối đa").And.NotContain("nhập");
+        tooLong.Message.Should().Contain("Các ngày cần sửa").And.NotContain("nhập");
+        importEmpty.Message.Should().Be("Chưa có ô nào được sửa để nhập.");
+    }
+
+    [Fact]
     public async Task PreviewRows_still_requires_import_not_edit()
     {
         await using var c = CreateContext();

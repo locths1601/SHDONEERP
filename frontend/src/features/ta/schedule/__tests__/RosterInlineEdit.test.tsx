@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { toast } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/stores/authStore';
@@ -96,7 +96,19 @@ const wrap = (url = '/ta/schedule?mode=shifts') => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <MemoryRouter initialEntries={[url]}>
-          <TaSchedulePage />
+          <Routes>
+            <Route
+              path="/ta/schedule"
+              element={
+                <>
+                  {/* Một mục menu của ứng dụng (link nội bộ) để thử rời trang khi còn ô chưa lưu. */}
+                  <a href="/home">Trang chủ</a>
+                  <TaSchedulePage />
+                </>
+              }
+            />
+            <Route path="/home" element={<div>Đã tới trang chủ</div>} />
+          </Routes>
         </MemoryRouter>
       </TooltipProvider>
     </QueryClientProvider>
@@ -194,9 +206,18 @@ describe('Bảng phân ca — sửa ca trực tiếp trên lưới', () => {
     expect(screen.queryByTestId('ta-roster-table')).toBeNull();
     expect(gridPatterns).toHaveBeenCalled();
     expect(importPatterns).not.toHaveBeenCalled();
-    // Đang sửa: nút đã ẩn; ô tìm kiếm của Bảng phân ca bị khoá.
+    // Đang sửa: nút đã ẩn; thanh công cụ của Bảng phân ca nhường chỗ cho thanh công cụ của lưới sửa (quy tắc 2 hàng);
+    // "Nhập từ Excel" / "Đổi ca hàng loạt" ẩn (lưu từ đó sẽ nạp lại lịch dưới các ô đang sửa).
     expect(editButton()).toBeNull();
-    expect(screen.getByRole('textbox', { name: 'Tìm theo mã hoặc tên nhân viên' })).toBeDisabled();
+    expect(screen.queryByRole('toolbar', { name: 'Điều khiển bảng phân ca' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nhập đổi ca từ Excel' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Đổi ca hàng loạt' })).toBeNull();
+    // Chân một hàng: bộ đếm + Hoàn tác tất cả + Thoát / Kiểm tra / Lưu; không có dòng hướng dẫn tĩnh (ở tooltip).
+    const counter = screen.getByTestId('ta-override-grid-changed');
+    expect(counter).toHaveTextContent('0 ô đã sửa');
+    expect(counter).toHaveAttribute('title', expect.stringContaining('Ctrl+Z'));
+    expect(screen.getByRole('button', { name: 'Hoàn tác tất cả' })).toBeDisabled();
+    expect(screen.queryByText(/Sửa ô trên lưới \(gõ/)).toBeNull();
   });
 
   it('exit_with_unsaved_cells_asks_and_keeps_cells_on_cancel', async () => {
@@ -232,45 +253,56 @@ describe('Bảng phân ca — sửa ca trực tiếp trên lưới', () => {
     expect(screen.queryByText('Bỏ các ô đã sửa?')).toBeNull();
   });
 
-  it('changing_period_while_dirty_asks_first', async () => {
+  it('leaving_via_in_app_link_while_dirty_asks_first', async () => {
     wrap();
     await enterEditAndChangeOneCell();
-    const period = screen.getByTestId('ta-roster-period').textContent;
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tuần sau' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Trang chủ' }));
     expect(await screen.findByText('Bỏ các ô đã sửa?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục sửa' }));
-
     await waitFor(() => expect(screen.queryByText('Bỏ các ô đã sửa?')).toBeNull());
-    expect(screen.getByTestId('ta-roster-period').textContent).toBe(period);
     expect(gridCell('e1', D)).toHaveAttribute('data-changed', 'true');
 
-    // Xác nhận: sang tuần sau, lưới sửa nạp lại theo kỳ mới (ô đã sửa bị bỏ).
-    fireEvent.click(screen.getByRole('button', { name: 'Tuần sau' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Trang chủ' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Bỏ thay đổi' }));
-    await waitFor(() => expect(screen.getByTestId('ta-roster-period').textContent).not.toBe(period));
-    expect(screen.getByTestId('ta-roster-inline-edit')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('ta-override-grid-changed')).toHaveTextContent('0 ô đã sửa'));
+    expect(await screen.findByText('Đã tới trang chủ')).toBeInTheDocument();
   });
 
-  it('changing_mode_while_dirty_asks_first_and_confirm_leaves_edit', async () => {
+  it('undo_all_in_footer_returns_grid_to_loaded_table', async () => {
     wrap();
     await enterEditAndChangeOneCell();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Tổng hợp' }));
-    expect(await screen.findByText('Bỏ các ô đã sửa?')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục sửa' }));
-    await waitFor(() => expect(screen.queryByText('Bỏ các ô đã sửa?')).toBeNull());
-    expect(screen.getByRole('radio', { name: 'Phân ca' })).toBeChecked();
-    expect(gridCell('e1', D)).toHaveAttribute('data-changed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Hoàn tác tất cả' }));
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Tổng hợp' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Bỏ thay đổi' }));
+    await waitFor(() => expect(screen.getByTestId('ta-override-grid-changed')).toHaveTextContent('0 ô đã sửa'));
+    expect(gridCell('e1', D)).toHaveTextContent('D_HC');
+    expect(gridCell('e1', D)).not.toHaveAttribute('data-changed');
+    // Không còn ô chưa lưu: Thoát đi ngay.
+    fireEvent.click(screen.getByRole('button', { name: 'Thoát' }));
     expect(await screen.findByTestId('ta-roster-table')).toBeInTheDocument();
-    expect(screen.queryByTestId('ta-roster-inline-edit')).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Tổng hợp' })).toBeChecked();
-    // Nút chỉ có ở chế độ Phân ca.
-    expect(editButton()).toBeNull();
+  });
+
+  it('page_tab_change_waits_while_saving', async () => {
+    const info = vi.spyOn(toast, 'info');
+    vi.spyOn(taScheduleService, 'previewOverrideGrid').mockResolvedValue(cleanPreview());
+    let finish: (v: Awaited<ReturnType<typeof taScheduleService.commitOverrideGrid>>) => void = () => {};
+    vi.spyOn(taScheduleService, 'commitOverrideGrid').mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    wrap();
+    await enterEditAndChangeOneCell();
+    fireEvent.click(screen.getByRole('button', { name: /Kiểm tra/ }));
+    const save = screen.getByRole('button', { name: /^Lưu/ });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Thoát' })).toBeDisabled());
+
+    // Đang ghi: không hỏi "bỏ" (các ô đang được lưu), không đổi tab — đợi lưu xong.
+    fireEvent.click(screen.getByRole('tab', { name: /Gán lịch/ }));
+    expect(info).toHaveBeenCalledWith('Đang lưu các ô đã sửa — đợi lưu xong rồi chuyển.');
+    expect(screen.queryByText('Bỏ các ô đã sửa?')).toBeNull();
+    expect(screen.getByTestId('ta-roster-inline-edit')).toBeInTheDocument();
+
+    finish({ created: 1, updated: 0, failed: 0, chunks: [], employeeCount: 1, fromDate: D, toDate: D });
+    expect(await screen.findByTestId('ta-roster-table')).toBeInTheDocument();
   });
 
   it('changing_page_tab_while_dirty_asks_first', async () => {
