@@ -40,15 +40,16 @@ public class TaLeaveRequestService : ITaLeaveRequestService
     // ------------------------------------------------------------------ Lập đơn
 
     public Task<Result<TaLeaveRequestResultDto>> CreateMineAsync(CreateMyTaLeaveRequestRequest r, CancellationToken ct = default)
-        => CreateAsync(r, TaRequestActor.Self, null, ct);
+        => CreateAsync(r, TaRequestActor.Self, null, false, ct);
 
     public Task<Result<TaLeaveRequestResultDto>> CreateForEmployeeAsync(CreateTaLeaveRequestRequest r, CancellationToken ct = default)
-        => CreateAsync(r, TaRequestActor.Hr, r.EmployeeId, ct);
+        => CreateAsync(r, TaRequestActor.Hr, r.EmployeeId, r.ApproveNow, ct);
 
-    private async Task<Result<TaLeaveRequestResultDto>> CreateAsync(CreateMyTaLeaveRequestRequest r, TaRequestActor actor, Guid? employeeId, CancellationToken ct)
+    private async Task<Result<TaLeaveRequestResultDto>> CreateAsync(CreateMyTaLeaveRequestRequest r, TaRequestActor actor, Guid? employeeId, bool approveNow, CancellationToken ct)
     {
         var owner = await _kernel.ResolveOwnerAsync(Type, actor, employeeId, ct);
         if (!owner.Success) return Fail(owner);
+        if (approveNow && !r.Submit) return Fail("APPROVE_NOW_REQUIRES_SUBMIT", "Muốn duyệt luôn thì đơn phải được gửi duyệt (không lưu nháp).");
 
         var spec = ParseSpec(r);
         if (!spec.Success) return Fail(spec);
@@ -84,8 +85,27 @@ public class TaLeaveRequestService : ITaLeaveRequestService
         _context.TaLeaveRequests.Add(request);
         var saved = await _kernel.SaveAsync(ct);
         if (!saved.Success) return Fail(saved);
+        if (approveNow) return await ApproveRightAfterCreateAsync(request, approverUserId, ct);
         return Result<TaLeaveRequestResultDto>.Ok(ToResult(request, approverUserId),
             r.Submit ? SubmittedMessage(approverUserId) : "Đã lưu đơn nghỉ ở dạng nháp. Đơn chưa được gửi duyệt.");
+    }
+
+    /// <summary>
+    /// Gán phép nhanh: đơn đã lập + gửi + lưu; duyệt bằng đúng <see cref="ApproveAsync"/> (quyền duyệt theo pháp nhân, không tự duyệt, kỳ khóa, nhiều cấp
+    /// do kernel kiểm). Duyệt không được thì KHÔNG hủy đơn: trả thành công với trạng thái đã gửi kèm lý do.
+    /// </summary>
+    private async Task<Result<TaLeaveRequestResultDto>> ApproveRightAfterCreateAsync(TaLeaveRequest request, Guid? approverUserId, CancellationToken ct)
+    {
+        var decision = new TaRequestDecisionRequest { RowVersionBase64 = Convert.ToBase64String(request.RowVersion) };
+        var approved = await ApproveAsync(request.Id, decision, ct);
+        var dto = ToResult(request, approverUserId);
+        if (!approved.Success)
+        {
+            dto.ApproveNowFailedReason = approved.Message;
+            return Result<TaLeaveRequestResultDto>.Ok(dto, $"Đã lập và gửi đơn nghỉ nhưng chưa duyệt được: {approved.Message}");
+        }
+        return Result<TaLeaveRequestResultDto>.Ok(dto,
+            request.Status == TaRequestStatuses.Approved ? "Đã gán phép và duyệt đơn nghỉ." : "Đã gửi đơn nghỉ; đơn đã qua một cấp duyệt và đang chờ cấp tiếp theo.");
     }
 
     // ------------------------------------------------------------------ Gửi duyệt đơn nháp

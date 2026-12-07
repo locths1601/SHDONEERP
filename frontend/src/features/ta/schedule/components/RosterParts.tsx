@@ -115,7 +115,8 @@ function legendMarks(mode: RosterMode): LegendMark[] {
     case 'overview':
       return [...LEGEND_MARKS, ...(['Leave', 'Mission', 'Ot', 'LateEarly'] as const).map(kindMark), ...STATUS_MARKS('Leave')];
     case 'leave':
-      return [...LEGEND_MARKS, kindMark('Leave'), kindMark('Mission'), ...STATUS_MARKS('Leave')];
+      // §9: chỉ dấu phép (nét liền / nét đứt) — ô không hiện ca nên không có ký hiệu ca / đổi ca.
+      return STATUS_MARKS('Leave');
     case 'ot':
       return [
         ...LEGEND_MARKS,
@@ -133,7 +134,7 @@ function legendMarks(mode: RosterMode): LegendMark[] {
 
 /**
  * Chú giải một dòng: chip các ca có trên trang (mã — tên — giờ) + ký hiệu ô của chế độ đang xem. Tràn thì cuộn ngang;
- * màn thấp chỉ còn chip / ký hiệu, toàn văn nằm ở tooltip. Chế độ "Giờ làm việc" không hiện ca nên không có chip ca.
+ * màn thấp chỉ còn chip / ký hiệu, toàn văn nằm ở tooltip. Chế độ "Giờ làm việc" và "Nghỉ phép" không hiện ca nên không có chip ca.
  * `compactLabels`: kiểu xem Tháng — chip hiện nhãn rút gọn như trong ô, kèm mã đầy đủ bên cạnh để đối chiếu.
  * `notice`: cảnh báo đang xảy ra (vd. không tải được đơn) — đứng đầu dòng.
  */
@@ -142,18 +143,22 @@ export function RosterLegend({
   mode,
   compactLabels = false,
   notice,
+  hint = 'Bấm một ô để xem chi tiết',
 }: {
   shifts: RosterLegendShift[];
   mode: RosterMode;
   compactLabels?: boolean;
   notice?: React.ReactNode;
+  /** Gợi ý thao tác cuối chú giải (vd. chế độ Nghỉ phép có quyền tạo đơn: bấm / kéo để gán phép). */
+  hint?: string;
 }) {
   const marks = legendMarks(mode);
-  const shownShifts = mode === 'hours' ? [] : shifts;
+  // Giờ làm việc và Nghỉ phép (§9) không hiện ca trên ô → không có chip ca.
+  const shownShifts = mode === 'hours' || mode === 'leave' ? [] : shifts;
   const title = [
     shownShifts.length ? `Ca: ${shownShifts.map((s) => s.text).join('; ')}` : null,
     `Ký hiệu: ${marks.map((m) => (m.hint ? `${m.label} (${m.hint})` : m.label)).join(', ')}`,
-    'Bấm một ô để xem chi tiết',
+    hint,
   ]
     .filter(Boolean)
     .join('. ');
@@ -191,7 +196,7 @@ export function RosterLegend({
           {m.swatchOnly && <span className="sr-only">{m.label}</span>}
         </span>
       ))}
-      <span className="shrink-0 text-slate-400 short:hidden dark:text-slate-500">· Bấm một ô để xem chi tiết</span>
+      <span className="shrink-0 text-slate-400 short:hidden dark:text-slate-500">· {hint}</span>
     </div>
   );
 }

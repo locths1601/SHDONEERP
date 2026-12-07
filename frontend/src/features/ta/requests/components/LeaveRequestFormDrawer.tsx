@@ -3,10 +3,19 @@ import { Paperclip, X } from 'lucide-react';
 import { Button, ChoiceButtons, DatePicker, Select, SideDrawer, Textarea, TimePicker } from '@/components/common';
 import type { SelectOption } from '@/components/common';
 import { FIELD_ERROR, FIELD_HELP, FIELD_LABEL } from '@/lib/controlSize';
+import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
+import { useAuthStore } from '@/stores/authStore';
 import { EmployeeSelect, FormSection, InlineError, TaMutationBanner, formGrid, formatNumberVi, selectValue, toIsoDate, useDrawerInitialFocus } from '../../shared';
-import { ATTACHMENT_ACCEPT, HALF_DAY_SESSION_LABELS, LEAVE_UNIT_LABELS, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from '../constants';
+import {
+  ATTACHMENT_ACCEPT,
+  HALF_DAY_SESSION_LABELS,
+  LEAVE_UNIT_LABELS,
+  MAX_ATTACHMENTS,
+  MAX_ATTACHMENT_BYTES,
+  TA_LEAVE_REQUEST_APPROVE_PERMISSION,
+} from '../constants';
 import { useCreateLeaveRequest, useLeaveTypeOptions, useUploadRequestAttachment } from '../hooks/useTaRequests';
-import type { TaHalfDaySession, TaLeaveUnit, TaRequestAttachment, TaRequestScope } from '../types';
+import type { TaHalfDaySession, TaLeaveRequestResult, TaLeaveUnit, TaRequestAttachment, TaRequestScope } from '../types';
 import { allowedLeaveUnits, buildLeavePayload, validateLeaveForm, type LeaveFormErrors, type LeaveFormValues } from '../utils/leave';
 
 interface Props {
@@ -14,17 +23,46 @@ interface Props {
   onClose: () => void;
   /** 'me' = nhân viên tự lập (không có ô chọn nhân viên); 'hr' = HR lập thay. */
   scope: TaRequestScope;
+  /** Khoảng ngày điền sẵn khi mở ("yyyy-MM-dd"; vẫn sửa được). Không truyền = hôm nay. */
+  initialRange?: { fromDate: string; toDate: string } | null;
+  /** Chỉ `scope = 'hr'`: nhân viên cố định — hiện `EmployeeNameTag` thay ô chọn nhân viên, không đổi được. */
+  lockedEmployee?: { employeeId: string; name: string; code: string } | null;
+  /**
+   * Gán phép nhanh từ bảng phân ca (spec roster overlay §9, chỉ `scope = 'hr'`): tiêu đề "Gán phép", không có "Lưu nháp"
+   * (nháp không hiện trên roster); nút chính "Gán phép" = lập + gửi + duyệt luôn (`approveNow`) khi có `ta.leave_request.approve`,
+   * không có quyền duyệt thì "Gửi duyệt" như đơn HR lập thay.
+   */
+  quickAssign?: boolean;
+  /** Gọi khi lưu thành công (trước khi đóng) — vd. bảng phân ca tải lại. */
+  onSaved?: (result: TaLeaveRequestResult) => void;
 }
 
 const id = (k: string) => `ta-leave-form-${k}`;
 
-const emptyValues = (): LeaveFormValues => {
+const emptyValues = (prefill: { employeeId?: string; fromDate?: string; toDate?: string } = {}): LeaveFormValues => {
   const today = toIsoDate(new Date());
-  return { employeeId: '', leaveTypeId: '', unit: 'Day', fromDate: today, toDate: today, halfDaySession: 'AM', startTime: '', endTime: '', reason: '' };
+  return {
+    employeeId: prefill.employeeId ?? '',
+    leaveTypeId: '',
+    unit: 'Day',
+    fromDate: prefill.fromDate ?? today,
+    toDate: prefill.toDate ?? prefill.fromDate ?? today,
+    halfDaySession: 'AM',
+    startTime: '',
+    endTime: '',
+    reason: '',
+  };
 };
 
-/** Lập đơn nghỉ: cả ngày (khoảng ngày), nửa ngày (buổi) hoặc theo giờ. Lưu nháp hoặc gửi duyệt ngay. */
-export const LeaveRequestFormDrawer: React.FC<Props> = ({ isOpen, onClose, scope }) => {
+/**
+ * Lập đơn nghỉ: cả ngày (khoảng ngày), nửa ngày (buổi) hoặc theo giờ. Lưu nháp hoặc gửi duyệt ngay.
+ * Từ bảng phân ca (§9): `lockedEmployee` + `initialRange` + `quickAssign` → ngăn "Gán phép" (xem `Props`).
+ */
+export const LeaveRequestFormDrawer: React.FC<Props> = ({ isOpen, onClose, scope, initialRange, lockedEmployee, quickAssign = false, onSaved }) => {
+  const locked = scope === 'hr' ? lockedEmployee ?? null : null;
+  const assign = scope === 'hr' && quickAssign;
+  const canApprove = useAuthStore((st) => st.hasPermission(TA_LEAVE_REQUEST_APPROVE_PERMISSION));
+  const approveNow = assign && canApprove;
   const [values, setValues] = useState<LeaveFormValues>(emptyValues);
   const [attachments, setAttachments] = useState<TaRequestAttachment[]>([]);
   const [errors, setErrors] = useState<LeaveFormErrors>({});
@@ -40,19 +78,21 @@ export const LeaveRequestFormDrawer: React.FC<Props> = ({ isOpen, onClose, scope
   const leaveType = options.find((t) => t.id === values.leaveTypeId);
   const units = allowedLeaveUnits(leaveType);
 
+  // Mở lại với nhân viên / khoảng ngày khác (bảng phân ca) cũng điền lại từ đầu.
+  const prefillKey = `${locked?.employeeId ?? ''}|${initialRange?.fromDate ?? ''}|${initialRange?.toDate ?? ''}`;
   useEffect(() => {
     if (isOpen) {
       create.reset();
       upload.reset();
-      setValues(emptyValues());
+      setValues(emptyValues({ employeeId: locked?.employeeId, fromDate: initialRange?.fromDate, toDate: initialRange?.toDate }));
       setAttachments([]);
       setErrors({});
       setFileError(null);
       setDirty(false);
     }
-  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, prefillKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useDrawerInitialFocus(isOpen, `#${id(scope === 'hr' ? 'employee' : 'leaveType')}`);
+  useDrawerInitialFocus(isOpen, `#${id(scope === 'hr' && !locked ? 'employee' : 'leaveType')}`);
 
   const set = (patch: Partial<LeaveFormValues>) => {
     setValues((v) => ({ ...v, ...patch }));
@@ -97,7 +137,10 @@ export const LeaveRequestFormDrawer: React.FC<Props> = ({ isOpen, onClose, scope
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     try {
-      await create.mutateAsync(buildLeavePayload(values, { scope, attachmentIds: attachments.map((a) => a.documentId), submit }));
+      const result = await create.mutateAsync(
+        buildLeavePayload(values, { scope, attachmentIds: attachments.map((a) => a.documentId), submit, approveNow: submit && approveNow })
+      );
+      onSaved?.(result);
       onClose();
     } catch {
       // 403 / 409 / lỗi nghiệp vụ (chồng lấn, ngoài giờ làm…): hiển thị ở banner trong form.
@@ -112,18 +155,26 @@ export const LeaveRequestFormDrawer: React.FC<Props> = ({ isOpen, onClose, scope
       isOpen={isOpen}
       onClose={onClose}
       isDirty={dirty}
-      title={scope === 'hr' ? 'Lập đơn nghỉ thay nhân viên' : 'Tạo đơn nghỉ'}
+      title={assign ? 'Gán phép' : scope === 'hr' ? 'Lập đơn nghỉ thay nhân viên' : 'Tạo đơn nghỉ'}
       subtitle="Số phút nghỉ được tính theo ca của từng ngày; ngày nghỉ tuần và ngày lễ không tính."
       footer={
         <div className="flex w-full items-center justify-end gap-3">
           <Button variant="outline" onClick={onClose} disabled={busy}>
             Hủy
           </Button>
-          <Button variant="outline" onClick={() => save(false)} disabled={busy || noProfile}>
-            Lưu nháp
-          </Button>
-          <Button onClick={() => save(true)} isLoading={create.isPending} disabled={upload.isPending || noProfile}>
-            Gửi duyệt
+          {/* Gán phép nhanh: nháp không hiện trên bảng phân ca → không cho lưu nháp. */}
+          {!assign && (
+            <Button variant="outline" onClick={() => save(false)} disabled={busy || noProfile}>
+              Lưu nháp
+            </Button>
+          )}
+          <Button
+            onClick={() => save(true)}
+            isLoading={create.isPending}
+            disabled={upload.isPending || noProfile}
+            title={approveNow ? 'Lập đơn, gửi và duyệt luôn' : undefined}
+          >
+            {approveNow ? 'Gán phép' : 'Gửi duyệt'}
           </Button>
         </div>
       }
@@ -135,7 +186,14 @@ export const LeaveRequestFormDrawer: React.FC<Props> = ({ isOpen, onClose, scope
         )}
 
         <FormSection title="Loại nghỉ">
-          {scope === 'hr' && (
+          {locked ? (
+            <div>
+              <span className={FIELD_LABEL}>Nhân viên</span>
+              <div className="flex h-[30px] min-w-0 items-center" data-testid="ta-leave-form-locked-employee">
+                <EmployeeNameTag employeeId={locked.employeeId} name={locked.name} code={locked.code} nameClassName="text-sm" />
+              </div>
+            </div>
+          ) : scope === 'hr' && (
             <EmployeeSelect
               id={id('employee')}
               label="Nhân viên"

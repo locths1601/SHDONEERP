@@ -163,10 +163,14 @@ public class CreateMyTaLeaveRequestRequest
 public class CreateTaLeaveRequestRequest : CreateMyTaLeaveRequestRequest
 {
     public Guid EmployeeId { get; set; }
+    /// <summary>Lập + gửi + duyệt luôn trong một lần gọi (cần Submit = true). Duyệt không được thì đơn vẫn ở trạng thái đã gửi.</summary>
+    public bool ApproveNow { get; set; }
 }
 
 public class TaLeaveRequestResultDto
 {
+    /// <summary>Chỉ khi ApproveNow bị từ chối: lý do bước duyệt không thực hiện được (đơn vẫn được lập và gửi duyệt).</summary>
+    public string? ApproveNowFailedReason { get; set; }
     public Guid Id { get; set; }
     public string Status { get; set; } = string.Empty;
     public int TotalMinutes { get; set; }

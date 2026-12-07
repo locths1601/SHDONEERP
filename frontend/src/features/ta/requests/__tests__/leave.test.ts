@@ -125,4 +125,14 @@ describe('đơn nghỉ — form lập đơn', () => {
       halfDaySession: null,
     });
   });
+
+  it('gán phép nhanh (roster §9): chỉ đường HR gửi approveNow, và chỉ khi được yêu cầu', () => {
+    const hr = buildLeavePayload(form({ employeeId: 'e9' }), { scope: 'hr', attachmentIds: [], submit: true, approveNow: true });
+    expect(hr).toMatchObject({ employeeId: 'e9', submit: true, approveNow: true });
+    // Không yêu cầu → nội dung gửi đi như cũ (không có trường approveNow).
+    expect(buildLeavePayload(form({ employeeId: 'e9' }), { scope: 'hr', attachmentIds: [], submit: true })).not.toHaveProperty('approveNow');
+    // Tự phục vụ không có trường này; lưu nháp không bao giờ duyệt luôn.
+    expect(buildLeavePayload(form(), { scope: 'me', attachmentIds: [], submit: true, approveNow: true })).not.toHaveProperty('approveNow');
+    expect(buildLeavePayload(form({ employeeId: 'e9' }), { scope: 'hr', attachmentIds: [], submit: false, approveNow: true })).not.toHaveProperty('approveNow');
+  });
 });

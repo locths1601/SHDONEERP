@@ -484,6 +484,86 @@ public class TaRequestsLeaveServiceTests
         (await Instance(request)).AssignedUserId.Should().Be(_managerUser.Id);
     }
 
+    private CreateTaLeaveRequestRequest ApproveNowPayload(Guid employeeId, bool approveNow = true, bool submit = true) => new()
+    {
+        EmployeeId = employeeId, LeaveTypeId = _annual.Id, FromDate = Mon.ToDateTime(TimeOnly.MinValue), ToDate = Mon.ToDateTime(TimeOnly.MinValue),
+        Unit = "Day", Submit = submit, ApproveNow = approveNow
+    };
+
+    [Fact]
+    public async Task CreateForEmployee_ApproveNow_WithTheApprovePermission_CreatesSubmitsAndApproves()
+    {
+        Grant(_hrUser, Create, _le);
+        Grant(_hrUser, Approve, _le);
+        SignIn(_hrUser);
+
+        var result = await Service().CreateForEmployeeAsync(ApproveNowPayload(_employee.Id));
+
+        result.Success.Should().BeTrue(result.Message);
+        result.Data!.Status.Should().Be("Approved");
+        result.Data.ApproveNowFailedReason.Should().BeNull();
+        result.Message.Should().Contain("duyệt");
+        var request = await Load(result.Data.Id);
+        request.Status.Should().Be("Approved");
+        request.DecidedByUserId.Should().Be(_hrUser.Id);
+    }
+
+    [Fact]
+    public async Task CreateForEmployee_ApproveNow_WithoutTheApprovePermission_KeepsTheRequestSubmitted_WithAReason()
+    {
+        Grant(_hrUser, Create, _le);
+        SignIn(_hrUser);
+
+        var result = await Service().CreateForEmployeeAsync(ApproveNowPayload(_employee.Id));
+
+        result.Success.Should().BeTrue(result.Message);
+        result.Data!.Status.Should().Be("Submitted");
+        result.Data.ApproveNowFailedReason.Should().NotBeNullOrWhiteSpace();
+        (await Load(result.Data.Id)).Status.Should().Be("Submitted");
+    }
+
+    [Fact]
+    public async Task CreateForEmployee_ApproveNow_ForTheHrUsersOwnEmployee_IsSelfApproval_AndStaysSubmitted()
+    {
+        var hrEmployee = AddEmployee("HR001", _le, _hrUser.Id, _manager.Id);
+        Grant(_hrUser, Create, _le);
+        Grant(_hrUser, Approve, _le);
+        SignIn(_hrUser);
+
+        var result = await Service().CreateForEmployeeAsync(ApproveNowPayload(hrEmployee.Id));
+
+        result.Success.Should().BeTrue(result.Message);
+        result.Data!.Status.Should().Be("Submitted");
+        result.Data.ApproveNowFailedReason.Should().Contain("tự duyệt");
+    }
+
+    [Fact]
+    public async Task CreateForEmployee_ApproveNow_WithoutSubmit_Fails_AndSavesNothing()
+    {
+        Grant(_hrUser, Create, _le);
+        Grant(_hrUser, Approve, _le);
+        SignIn(_hrUser);
+
+        var result = await Service().CreateForEmployeeAsync(ApproveNowPayload(_employee.Id, submit: false));
+
+        result.ErrorCode.Should().Be("APPROVE_NOW_REQUIRES_SUBMIT");
+        _c.TaLeaveRequests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task CreateForEmployee_WithoutApproveNow_DoesNotApprove_EvenWithTheApprovePermission()
+    {
+        Grant(_hrUser, Create, _le);
+        Grant(_hrUser, Approve, _le);
+        SignIn(_hrUser);
+
+        var result = await Service().CreateForEmployeeAsync(ApproveNowPayload(_employee.Id, approveNow: false));
+
+        result.Success.Should().BeTrue(result.Message);
+        result.Data!.Status.Should().Be("Submitted");
+        result.Data.ApproveNowFailedReason.Should().BeNull();
+    }
+
     [Fact]
     public async Task ViewOrCreatePermission_DoesNotAllowDeciding()
     {

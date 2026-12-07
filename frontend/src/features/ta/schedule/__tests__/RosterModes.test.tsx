@@ -187,7 +187,7 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     window.localStorage.setItem(ROSTER_MODE_STORAGE_KEY, 'leave');
     wrap('/ta/schedule');
     await screen.findByTestId('ta-roster-table');
-    expect(within(modeGroup()).getByRole('radio', { name: 'Ca & Phép' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(modeGroup()).getByRole('radio', { name: 'Nghỉ phép' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('choosing_a_mode_writes_url_and_storage', async () => {
@@ -277,17 +277,48 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     expect(screen.getByRole('button', { name: 'Nhập đổi ca từ Excel' })).toBeInTheDocument();
   });
 
-  it('leave_mode_has_no_ot', async () => {
+  it('leave_mode_shows_only_leave', async () => {
+    // §9: tab "Nghỉ phép" — không ca, không giờ ca, không công tác / OT / trễ sớm; chỉ đơn nghỉ.
     wrap('/ta/schedule?mode=leave');
     await screen.findByTestId('ta-roster-table');
+    expect(within(modeGroup()).getByRole('radio', { name: 'Nghỉ phép' })).toHaveAttribute('aria-checked', 'true');
     const c = cell('e1', '2026-12-01');
-    await waitFor(() => expect(markersIn(c)).toHaveLength(2));
-    expect(markersIn(c).map((m) => m.dataset.kind)).toEqual(['Leave', 'Mission']);
-    // Chế độ phép hiện loại phép (người xem được phép xem) + buổi.
-    expect(markersIn(c)[0]).toHaveTextContent('Phép năm PM');
+    await waitFor(() => expect(markersIn(c)).toHaveLength(1));
+    expect(markersIn(c)[0].dataset.kind).toBe('Leave');
+    // Loại phép (người xem được xem) + buổi; đã duyệt nét liền.
+    expect(markersIn(c)[0]).toHaveTextContent('Phép năm');
+    expect(c).toHaveTextContent('Buổi chiều');
+    expect(markersIn(c)[0]).toHaveAttribute('data-pending', 'false');
+    expect(c).not.toHaveTextContent('HC');
+    expect(within(c).queryByTestId('ta-roster-cell-range')).toBeNull();
+    expect(c).not.toHaveTextContent('08');
+    expect(c).not.toHaveTextContent('CT');
     expect(c).not.toHaveTextContent('OT');
+    expect(c).not.toHaveTextContent('Trễ');
     expect(c).not.toHaveTextContent('+1');
-    expect(markersIn(cell('e1', '2026-12-04'))).toHaveLength(0);
+    // Phép theo giờ chờ duyệt: nét đứt, số giờ + khung giờ; loại bị che → "Nghỉ phép".
+    const pending = cell('e1', '2026-12-02');
+    expect(markersIn(pending)[0]).toHaveAttribute('data-pending', 'true');
+    expect(markersIn(pending)[0]).toHaveTextContent('Nghỉ phép');
+    expect(pending).toHaveTextContent('2h · 08:00–10:00');
+    // Ô không có phép để trống (kể cả ô chỉ có OT); ngày lễ / cuối tuần giữ nền, không chữ.
+    expect(cell('e1', '2026-12-04').textContent).toBe('');
+    expect(cell('e2', '2026-12-01').textContent).toBe('');
+    expect(cell('e1', '2026-12-03').textContent).toBe('');
+    expect(cell('e1', '2026-12-03')).toHaveAttribute('data-kind', 'Holiday');
+    expect(cell('e1', '2026-12-06').textContent).toBe('');
+  });
+
+  it('leave_mode_narrow_cells_show_compact_leave_only', async () => {
+    const dates = rosterDates('2026-12-01', '2026-12-31');
+    vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue(paged([{ ...rows()[0], days: dates.map((d) => day(d)) }]));
+    wrap('/ta/schedule?mode=leave&view=month');
+    await screen.findByTestId('ta-roster-table');
+    const c = cell('e1', '2026-12-01');
+    await waitFor(() => expect(markersIn(c)).toHaveLength(1));
+    expect(markersIn(c)[0]).toHaveTextContent(/^PM$/);
+    expect(c).not.toHaveTextContent('HC');
+    expect(cell('e1', '2026-12-04').textContent).toBe('');
   });
 
   /** 04/12 có ba đơn OT: 18–20 trả lương (đã duyệt, sẵn có) + 1h nghỉ bù (chờ duyệt) + 06:00–07:30 trả lương (đã duyệt). */
@@ -403,6 +434,16 @@ describe('Bảng phân ca — chế độ xem và dấu hiệu đơn', () => {
     expect(legend()).toHaveTextContent(OT_COMPENSATION_LABELS.CompOff);
     expect(legend().querySelector('[data-legend-mark="ot-compoff"] [data-variant="compOff"]')?.className).toMatch(/purple/);
     expect(legend().querySelector('[data-legend-mark="ot-pay"] [data-variant="default"]')).not.toBeNull();
+
+    // §9: Nghỉ phép — chỉ dấu phép (nét liền / nét đứt), không danh sách ca, không công tác.
+    fireEvent.click(within(modeGroup()).getByRole('radio', { name: 'Nghỉ phép' }));
+    await waitFor(() => expect(legend()).toHaveAttribute('data-mode', 'leave'));
+    expect(legend()).toHaveTextContent('Đã duyệt');
+    expect(legend()).toHaveTextContent('Chờ duyệt');
+    expect(legend()).not.toHaveTextContent('Công tác');
+    expect(legend()).not.toHaveTextContent('Hành chính');
+    expect(legend().querySelector('[data-legend-mark="off"]')).toBeNull();
+    expect(legend().querySelector('[data-legend-mark="override"]')).toBeNull();
 
     fireEvent.click(within(modeGroup()).getByRole('radio', { name: 'Giờ làm' }));
     await waitFor(() => expect(legend()).toHaveTextContent('Giờ kế hoạch'));

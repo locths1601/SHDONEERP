@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Eye, Repeat, XCircle } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Eye, Repeat, XCircle } from 'lucide-react';
 import { Button, Can, SideDrawer, Skeleton } from '@/components/common';
 import { SheetTitle } from '@/components/ui/sheet';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
@@ -34,6 +34,11 @@ export interface RosterDayDrawerProps {
   today: string;
   onClose: () => void;
   onChangeShift: (row: TaRosterRow, day: TaRosterDay) => void;
+  /**
+   * Gán phép nhanh cho ngày này (spec §9 — chế độ Nghỉ phép, người có `ta.leave_request.create`): nút "Gán phép" ở khối Đơn.
+   * Không truyền = không có nút (như hôm nay).
+   */
+  onAssignLeave?: (row: TaRosterRow, day: TaRosterDay) => void;
 }
 
 type DecisionKind = 'approve' | 'reject';
@@ -62,6 +67,7 @@ export function RosterDayDrawer({
   today,
   onClose,
   onChangeShift,
+  onAssignLeave,
 }: RosterDayDrawerProps) {
   const queryClient = useQueryClient();
   const decider = useRosterDecide();
@@ -158,14 +164,29 @@ export function RosterDayDrawer({
             </p>
           </section>
         ) : (
-          ordered.length > 0 && (
+          (ordered.length > 0 || onAssignLeave) && (
             <section aria-label="Đơn trong ngày" className="space-y-2">
-              <h3 className={BLOCK_TITLE}>Đơn</h3>
-              <ul className="space-y-2">
-                {ordered.map((req) => (
-                  <RequestCard key={`${req.requestType}-${req.requestId}`} request={req} onAsk={ask} onView={setDetail} />
-                ))}
-              </ul>
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <h3 className={BLOCK_TITLE}>Đơn</h3>
+                {onAssignLeave && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!d.hasEmployment}
+                    title={d.hasEmployment ? 'Lập đơn nghỉ cho nhân viên trong ngày này' : 'Nhân viên không có quá trình công tác trong ngày này'}
+                    onClick={() => onAssignLeave(r, d)}
+                  >
+                    <CalendarPlus className="mr-1 h-3.5 w-3.5" /> Gán phép
+                  </Button>
+                )}
+              </div>
+              {ordered.length > 0 && (
+                <ul className="space-y-2">
+                  {ordered.map((req) => (
+                    <RequestCard key={`${req.requestType}-${req.requestId}`} request={req} onAsk={ask} onView={setDetail} />
+                  ))}
+                </ul>
+              )}
             </section>
           )
         )}

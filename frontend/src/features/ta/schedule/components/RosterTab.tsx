@@ -17,6 +17,8 @@ import {
 import type { LegalEntityLookupDto } from '@/features/organization/types';
 import { cn } from '@/lib/utils';
 import { orgUnitService } from '@/services/orgUnitService';
+import { useAuthStore } from '@/stores/authStore';
+import { LeaveRequestFormDrawer, TA_LEAVE_REQUEST_CREATE_PERMISSION } from '../../requests';
 import type { OrgUnitTreeItem } from '@/types/organization';
 import { ALL_SCOPES, dateOnly, toIsoDate, isTaForbidden, readServerSort, serverSortPatch, type ServerSortMap } from '../../shared';
 import { invalidateRosterOverlay } from '../hooks/useRosterDecide';
@@ -312,6 +314,27 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
     setActive({ employeeId, date });
   }, []);
   const closeDayDrawer = useCallback(() => setActive(null), []);
+
+  // ---------------------------------------------------------------- Gán phép nhanh (spec §9: chế độ Nghỉ phép + quyền tạo đơn nghỉ)
+  const canCreateLeave = useAuthStore((st) => st.hasPermission(TA_LEAVE_REQUEST_CREATE_PERMISSION));
+  const assignEnabled = mode === 'leave' && canCreateLeave;
+  const [assign, setAssign] = useState<{ row: TaRosterRow; fromDate: string; toDate: string } | null>(null);
+  // Giữ ô vừa gán để nội dung ngăn không đổi (nhân viên khoá) trong lúc hiệu ứng đóng.
+  const shownAssign = useRef(assign);
+  if (assign) shownAssign.current = assign;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const openAssign = useCallback((employeeId: string, fromDate: string, toDate: string) => {
+    const target = rowsRef.current.find((r) => r.employeeId === employeeId);
+    if (!target) return;
+    setActive(null);
+    setAssign({ row: target, fromDate, toDate });
+  }, []);
+  const assignFromDay = useCallback((row: TaRosterRow, day: TaRosterDay) => {
+    const date = dateOnly(day.workDate);
+    setActive(null);
+    setAssign({ row, fromDate: date, toDate: date });
+  }, []);
   const activeRow = useMemo(() => (active ? rows.find((r) => r.employeeId === active.employeeId) ?? null : null), [active, rows]);
   const activeDay = useMemo(
     () => (active && activeRow ? activeRow.days.find((d) => dateOnly(d.workDate) === active.date) ?? null : null),
@@ -506,7 +529,13 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
               <Skeleton className="h-[18px] w-56 max-w-[40%]" />
             </div>
           ) : (
-            <RosterLegend shifts={legendShifts} mode={mode} compactLabels={view === 'month'} notice={requestsNotice} />
+            <RosterLegend
+              shifts={legendShifts}
+              mode={mode}
+              compactLabels={view === 'month'}
+              notice={requestsNotice}
+              hint={assignEnabled ? 'Bấm ô trống hoặc kéo qua nhiều ngày để gán phép' : undefined}
+            />
           )}
           <RosterGrid
             view={gridView}
@@ -519,6 +548,8 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
             stale={gridStale}
             active={active}
             onCellClick={handleCellClick}
+            assignEnabled={assignEnabled}
+            onAssign={openAssign}
             sort={sort}
             onSortChange={sortChange}
             ariaLabel={gridLabel}
@@ -553,6 +584,21 @@ export const RosterTab: React.FC<Props> = ({ params, updateParams, legalEntities
         today={today}
         onClose={closeDayDrawer}
         onChangeShift={openChangeShift}
+        onAssignLeave={assignEnabled ? assignFromDay : undefined}
+      />
+      <LeaveRequestFormDrawer
+        scope="hr"
+        quickAssign
+        isOpen={Boolean(assign)}
+        onClose={() => setAssign(null)}
+        lockedEmployee={
+          shownAssign.current
+            ? { employeeId: shownAssign.current.row.employeeId, name: shownAssign.current.row.employeeName, code: shownAssign.current.row.employeeCode }
+            : null
+        }
+        initialRange={shownAssign.current ? { fromDate: shownAssign.current.fromDate, toDate: shownAssign.current.toDate } : null}
+        // Ô hiện phép ngay: tải lại bảng, đơn của trang và dòng tổng (khu vực đơn từ do hook lập đơn tự làm mới).
+        onSaved={() => void invalidateRosterOverlay(queryClient)}
       />
       <BulkOverrideDrawer
         isOpen={bulkOpen || Boolean(cellInitial)}

@@ -200,9 +200,35 @@ describe('Bảng phân ca — dòng tổng và cột tổng theo chế độ', (
     expect(within(summaryCell('2026-12-05')).queryByTestId('ta-roster-summary-2026-12-05-sub')).toBeNull();
     first.unmount();
 
+    // §9: Nghỉ phép — nhãn chính là số nghỉ chắc chắn, dòng phụ là số chờ duyệt (cảnh báo); không còn Có ca / Đi làm.
     wrap('/ta/schedule?view=2weeks&mode=leave');
     await screen.findByTestId('ta-roster-table');
-    await waitFor(() => expect(within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub')).toHaveTextContent(/^−3$/));
+    await waitFor(() => expect(within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub')).toHaveTextContent(/^chờ 2$/));
+    expect(summaryCell('2026-12-01').firstElementChild).toHaveTextContent(/^3$/);
+    expect(within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub').className).toMatch(/text-amber-700/);
+    expect(summaryCell('2026-12-01').getAttribute('title')).toBe('Nghỉ 3 · Chờ duyệt (có thể vắng) 2');
+  });
+
+  it('leave_mode_week_summary_and_total_column_are_leave_only', async () => {
+    vi.mocked(taScheduleService.getRosterRequests).mockResolvedValue([
+      req({ requestId: 'l1', unit: 'Day', minutes: 480 }),
+      req({ requestId: 'l2', workDate: '2026-12-02T00:00:00', unit: 'HalfDay', halfDaySession: 'AM', status: 'Submitted', minutes: 240 }),
+      req({ requestId: 'm1', requestType: 'Mission', workDate: '2026-12-03T00:00:00', minutes: 480 }),
+    ]);
+    wrap('/ta/schedule?mode=leave');
+    await screen.findByTestId('ta-roster-table');
+    await waitFor(() => expect(summaryCell('2026-12-01').firstElementChild).toHaveTextContent(/^3$/));
+    const sub = within(summaryCell('2026-12-01')).getByTestId('ta-roster-summary-2026-12-01-sub');
+    expect(sub).toHaveTextContent(/^chờ 2$/);
+    expect(summaryCell('2026-12-01')).not.toHaveTextContent(/CT|27/);
+    // Ngày không ai nghỉ: "0" làm mờ, không dòng phụ.
+    expect(summaryCell('2026-12-05')).toHaveTextContent(/^0$/);
+    // Cột tổng: ngày phép đã duyệt + chờ duyệt; bỏ ngày công tác.
+    const total = screen.getByTestId('ta-roster-total-e1');
+    await waitFor(() => expect(total).toHaveAttribute('aria-label', '1 ngày phép · chờ duyệt 0,5 ngày'));
+    expect(screen.getByTestId('ta-roster-total-main-e1')).toHaveTextContent(/^1 phép$/);
+    expect(screen.getByTestId('ta-roster-total-sub-e1')).toHaveTextContent(/^chờ 0,5$/);
+    expect(total).not.toHaveTextContent('CT');
   });
 
   it('week_view_shows_full_groups_and_compact_exception_on_short_screens', async () => {

@@ -29,8 +29,8 @@ interface Props {
 const CELL = 'sticky z-20 border-b-2 border-r bg-slate-50 px-1 py-0.5 align-middle dark:bg-slate-850';
 const MESSAGE = 'px-2 text-left text-2xs';
 
-/** Tăng ca / giờ làm: dòng phụ là phần chờ duyệt (cảnh báo, tô hổ phách); tổng hợp / phép: dòng phụ là các nhóm ngoại lệ. */
-const subIsWarning = (mode: RosterMode) => mode === 'ot' || mode === 'hours';
+/** Tăng ca / giờ làm / nghỉ phép: dòng phụ là phần chờ duyệt (cảnh báo, tô hổ phách); tổng hợp: dòng phụ là các nhóm ngoại lệ. */
+const subIsWarning = (mode: RosterMode) => mode === 'ot' || mode === 'hours' || mode === 'leave';
 
 function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; view: RosterView; col: RosterColumn; day: TaRosterSummaryDay | undefined; summary: TaRosterSummary; top: number }) {
   const testId = `ta-roster-summary-${col.date}`;
@@ -61,7 +61,7 @@ function DayCell({ mode, view, col, day, summary, top }: { mode: RosterMode; vie
         {main}
       </span>
       {/*
-        Một dòng phụ dữ liệu (Rule 25 §6). Tăng ca / giờ làm: phần chờ duyệt, mọi kiểu xem. Tổng hợp / phép: ô tuần đủ chỗ hiện
+        Một dòng phụ dữ liệu (Rule 25 §6). Tăng ca / giờ làm / nghỉ phép: phần chờ duyệt, mọi kiểu xem. Tổng hợp: ô tuần đủ chỗ hiện
         đủ nhóm ("Nghỉ 3 · có thể vắng 2 · CT 1"); ô hẹp và màn thấp / hẹp chỉ còn ngoại lệ vắng quan trọng nhất ("−3" / "?2",
         tông cảnh báo) — ngoại lệ đang xảy ra nên KHÔNG ẩn ở `short:` (Rule 25 §6); không có vắng thì không có dòng phụ.
       */}

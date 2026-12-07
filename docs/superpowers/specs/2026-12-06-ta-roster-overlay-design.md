@@ -209,3 +209,37 @@ Phác hoạ ô ở chế độ Lịch tổng hợp (tuần):
 - SP chi tiết 5 loại đơn: thêm điều kiện "đã duyệt cấp trước" vào `CanDecide` cho khớp `DecideAsync` (builder check 06/12/2026).
 - Định biên + tô ngày thiếu người.
 - Phần 4: Bảng công.
+
+## 9. Sửa sau phản hồi chủ sản phẩm (07/12/2026): tab "Nghỉ phép" + gán phép nhanh
+
+Chủ sản phẩm (07/12/2026): chế độ "Ca & Phép & Công tác" sai yêu cầu. Bấm sang tab nghỉ phép thì **chỉ hiện thông tin
+phép**, không hiện ca; và cho HR **gán phép ngay trên màn này**. Ba lựa chọn đã chốt trong hội thoại: duyệt luôn khi HR có
+quyền duyệt; chỉ phép (bỏ công tác khỏi tab này, công tác vẫn ở Lịch tổng hợp); chọn ngày bằng bấm một ô hoặc kéo nhiều ô.
+Mục này thay dòng "Ca & Phép & Công tác" ở bảng §6.4 và câu "bảo đảm không có API ghi mới" ở §6.5.
+
+**Chế độ `leave`** — nhãn "Nghỉ phép", nhãn ngắn "Nghỉ phép" (giá trị URL `mode=leave` giữ nguyên để link cũ còn chạy).
+
+| | Nội dung |
+|---|---|
+| Ô | Không ca, không giờ ca, không công tác / OT / trễ sớm. Chỉ đơn nghỉ: loại phép (nếu được xem, §6.3) + cả ngày / buổi / giờ; đã duyệt nét liền, chờ duyệt nét đứt. Ô không có phép để trống. Ngày nghỉ / lễ giữ nền tô như các chế độ khác (nền, không chữ). |
+| Dòng tổng mỗi ngày | Nghỉ (chắc chắn) · Chờ duyệt (có thể vắng); không còn Có ca / Đi làm / Công tác |
+| Cột tổng mỗi người | ngày phép (đã duyệt + chờ duyệt như hôm nay); bỏ ngày công tác |
+| Chú giải | Chỉ dấu phép (nét liền / nét đứt); không danh sách ca |
+
+**Gán phép nhanh** (chỉ ở chế độ `leave`, chỉ người có `ta.leave_request.create`):
+- Bấm một ô trống → mở ngăn "Gán phép" với nhân viên + ngày đó điền sẵn. Kéo chuột qua nhiều ô **cùng một dòng** → khoảng
+  ngày (từ ngày nhỏ đến ngày lớn); thả chuột mở ngăn. Kéo sang dòng khác không đổi dòng đang chọn. Esc huỷ kéo.
+- Bấm ô đã có phép → ngăn chi tiết ngày như cũ (thẻ đơn, Xem đơn, Duyệt / Từ chối), có thêm nút "Gán phép" cho ngày đó.
+- Không có quyền tạo đơn → bấm ô mở ngăn chi tiết như cũ, không kéo chọn.
+- Ngăn "Gán phép" = `LeaveRequestFormDrawer` scope `hr`, nhân viên khoá (hiện `EmployeeNameTag`, không đổi được), ngày điền
+  sẵn và vẫn sửa được. Không có nút "Lưu nháp" (nháp không hiện trên roster). Nút chính:
+  - có `ta.leave_request.approve` → **"Gán phép"** = lập + gửi + duyệt luôn (`approveNow: true`);
+  - không có → **"Gửi duyệt"** (như đơn HR lập thay hôm nay).
+- Xong: toast theo kết quả, làm mới roster + đơn + dòng tổng; ô hiện phép ngay.
+
+**API** (không thêm endpoint): `POST /api/v1/ta/leave-requests` (HR, policy `ta.leave_request.create`) nhận thêm
+`approveNow: bool` (mặc định false). `approveNow = true` mà `submit = false` → 400 `APPROVE_NOW_REQUIRES_SUBMIT`.
+Khi `approveNow`: lập + gửi như hôm nay, lưu; rồi duyệt bằng đúng `ApproveAsync` của đơn (kernel `DecideAsync` kiểm quyền
+`ta.leave_request.approve` theo pháp nhân của đơn, chủ đơn không tự duyệt, kỳ khoá, đơn nhiều cấp chỉ qua một cấp).
+Duyệt không được thì **không** huỷ đơn: trả 201 với `status = "Submitted"` và `approveNowFailedReason` = thông báo lỗi
+của bước duyệt. Kết quả có thêm `approveNowFailedReason: string | null`. Đường tự phục vụ (`/me`) không có trường này.

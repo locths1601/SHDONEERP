@@ -13,7 +13,8 @@ export type RosterMode = 'overview' | 'shifts' | 'leave' | 'ot' | 'hours';
 export const ROSTER_MODE_OPTIONS: { value: RosterMode; label: string; shortLabel: string }[] = [
   { value: 'overview', label: 'Lịch tổng hợp', shortLabel: 'Tổng hợp' },
   { value: 'shifts', label: 'Bảng phân ca', shortLabel: 'Phân ca' },
-  { value: 'leave', label: 'Ca & Phép & Công tác', shortLabel: 'Ca & Phép' },
+  // §9 (07/12/2026): tab chỉ có thông tin phép; giá trị URL `mode=leave` giữ nguyên để link cũ còn chạy.
+  { value: 'leave', label: 'Nghỉ phép', shortLabel: 'Nghỉ phép' },
   { value: 'ot', label: 'Lịch tăng ca', shortLabel: 'Tăng ca' },
   { value: 'hours', label: 'Giờ làm việc', shortLabel: 'Giờ làm' },
 ];
@@ -103,11 +104,11 @@ export interface RosterMarker {
 export const ROSTER_MARKER_ORDER: readonly TaRosterRequestType[] = ['Leave', 'Mission', 'Ot', 'LateEarly'];
 export const ROSTER_MAX_MARKERS = 3;
 
-/** Loại đơn hiện trong từng chế độ ('shifts' và 'hours' không vẽ dấu hiệu). */
+/** Loại đơn hiện trong từng chế độ ('shifts' và 'hours' không vẽ dấu hiệu; 'leave' chỉ đơn nghỉ — §9). */
 const MODE_KINDS: Record<RosterMode, readonly TaRosterRequestType[]> = {
   overview: ROSTER_MARKER_ORDER,
   shifts: [],
-  leave: ['Leave', 'Mission'],
+  leave: ['Leave'],
   ot: ['Ot'],
   hours: [],
 };
@@ -181,6 +182,27 @@ function leaveDetail(r: TaRosterRequest): string {
   return 'cả ngày';
 }
 
+/**
+ * Chữ của một đơn nghỉ trên ô chế độ "Nghỉ phép" (§9), gọn dần theo bề rộng ô:
+ * `head` = loại phép (bị che → "Nghỉ phép", §6.3) — nhãn chính ô tuần; `detail` = cả ngày / buổi / giờ — dòng phụ ô tuần;
+ * `short` = nhãn ô 2 tuần (76px); `tiny` = nhãn ô tháng (44px). Toàn văn ở tooltip (`rosterMarker(r, true).title`).
+ */
+export function rosterLeaveCellText(r: TaRosterRequest): { head: string; detail: string; short: string; tiny: string } {
+  const head = r.leaveTypeName ?? 'Nghỉ phép';
+  if (r.unit === 'HalfDay') {
+    const session = r.halfDaySession;
+    if (session === 'AM') return { head, detail: 'Buổi sáng', short: 'Sáng', tiny: 'AM' };
+    if (session === 'PM') return { head, detail: 'Buổi chiều', short: 'Chiều', tiny: 'PM' };
+    return { head, detail: 'Nửa ngày', short: '½ ngày', tiny: '½' };
+  }
+  if (r.unit === 'Hour') {
+    const hours = formatHoursShort(r.minutes);
+    const range = rosterRequestClockRange(r);
+    return { head, detail: range ? `${hours} · ${range}` : hours, short: hours, tiny: hours };
+  }
+  return { head, detail: 'Cả ngày', short: 'Cả ngày', tiny: 'Phép' };
+}
+
 function lateEarlyText(r: TaRosterRequest): { label: string; detail: string } {
   const late = r.lateInMinutes ?? 0;
   const early = r.earlyOutMinutes ?? 0;
@@ -189,7 +211,7 @@ function lateEarlyText(r: TaRosterRequest): { label: string; detail: string } {
   return { label, detail: parts.join(' · ') || 'Vào trễ / ra sớm' };
 }
 
-/** Một dấu hiệu cho một đơn. `withLeaveType`: chế độ Ca & Phép hiện tên loại phép (nếu người xem được xem) ngay trên nhãn. */
+/** Một dấu hiệu cho một đơn. `withLeaveType`: chế độ Nghỉ phép hiện tên loại phép (nếu người xem được xem) ngay trên nhãn. */
 export function rosterMarker(r: TaRosterRequest, withLeaveType = false): RosterMarker {
   const pending = r.status !== 'Approved';
   const status = ROSTER_STATUS_LABELS[r.status] ?? r.status;
@@ -297,7 +319,7 @@ export const ROSTER_SUMMARY_COLLAPSED_KEY = 'shd.ta.roster.summaryCollapsed';
 export const ROSTER_TOTAL_MEASURE: Record<RosterMode, string[]> = {
   overview: ['Số ngày làm · số ngày nghỉ phép đã duyệt trong khoảng đang xem', 'Nghỉ nửa ngày / theo giờ vẫn tính là ngày làm; ngày phép tính phần lẻ (nửa ngày = 0,5)'],
   shifts: ['Số ngày có ca và tổng công chuẩn trong khoảng đang xem', 'Ngày lễ có ca vẫn tính công (công lễ)'],
-  leave: ['Số ngày nghỉ phép · số ngày công tác đã duyệt trong khoảng đang xem', 'Ngày phép tính phần lẻ (nửa ngày = 0,5)'],
+  leave: ['Số ngày nghỉ phép đã duyệt · số ngày phép chờ duyệt trong khoảng đang xem', 'Ngày phép tính phần lẻ (nửa ngày = 0,5)'],
   ot: ['Giờ OT đã duyệt · giờ OT chờ duyệt trong khoảng đang xem'],
   hours: ['Tổng giờ kế hoạch cả kỳ (giờ chuẩn trừ phép đã duyệt)', 'Công tác không trừ, OT không cộng; ngày lễ 0 giờ'],
 };
@@ -307,12 +329,16 @@ const isScheduledDay = (d: TaRosterDay): boolean => d.dayType !== 'Holiday' && (
 
 const approvedLeaveMinutes = (requests: readonly TaRosterRequest[]): number =>
   requests.reduce((sum, r) => (r.requestType === 'Leave' && r.status === 'Approved' ? sum + r.minutes : sum), 0);
+const pendingLeaveMinutes = (requests: readonly TaRosterRequest[]): number =>
+  requests.reduce((sum, r) => (r.requestType === 'Leave' && r.status === 'Submitted' ? sum + r.minutes : sum), 0);
 
 interface PersonTally {
   /** Ngày có ca mà phép đã duyệt không phủ hết giờ chuẩn (nghỉ một phần vẫn là đi làm — như `WorkingCount`). */
   workDays: number;
   /** R10: Σ MIN(1, phút phép đã duyệt / giờ chuẩn) trên các ngày có ca. */
   leaveDays: number;
+  /** §9: phần ngày còn lại (sau phép đã duyệt) mà phép chờ duyệt phủ — Σ MIN(1 − đã duyệt, phút chờ / giờ chuẩn). */
+  pendingLeaveDays: number;
   missionDays: number;
   otApproved: number;
   otPending: number;
@@ -321,12 +347,13 @@ interface PersonTally {
 }
 
 function tallyPerson(row: TaRosterRow, requestsByKey: Map<string, TaRosterRequest[]>): PersonTally {
-  const t: PersonTally = { workDays: 0, leaveDays: 0, missionDays: 0, otApproved: 0, otPending: 0, planned: 0, atRisk: 0 };
+  const t: PersonTally = { workDays: 0, leaveDays: 0, pendingLeaveDays: 0, missionDays: 0, otApproved: 0, otPending: 0, planned: 0, atRisk: 0 };
   for (const d of row.days) {
     const requests = requestsByKey.get(rosterRequestKey(row.employeeId, d.workDate)) ?? [];
     if (isScheduledDay(d)) {
       const ratio = Math.min(1, approvedLeaveMinutes(requests) / d.requiredMinutes);
       t.leaveDays += ratio;
+      t.pendingLeaveDays += Math.min(1 - ratio, pendingLeaveMinutes(requests) / d.requiredMinutes);
       if (ratio < 1) {
         t.workDays++;
         // Như `MissionCount` của dòng tổng (0183: Working AND HasMission): công tác chỉ đếm trên ngày đi làm.
@@ -343,6 +370,7 @@ function tallyPerson(row: TaRosterRow, requestsByKey: Map<string, TaRosterReques
     t.atRisk += hours.atRiskMinutes;
   }
   t.leaveDays = Math.round(t.leaveDays * 100) / 100;
+  t.pendingLeaveDays = Math.round(t.pendingLeaveDays * 100) / 100;
   return t;
 }
 
@@ -386,13 +414,16 @@ export function rosterPersonTotals(mode: RosterMode, row: TaRosterRow, requestsB
         `${n(t.workDays)} làm`,
         t.leaveDays > 0 ? `${leave} phép` : null
       );
-    case 'leave':
+    case 'leave': {
+      // §9: chỉ phép — đã duyệt là nhãn chính, chờ duyệt là dòng phụ (chỉ khi có); không còn ngày công tác.
+      const pending = t.pendingLeaveDays > 0 ? n(t.pendingLeaveDays) : null;
       return parts(
-        `${leave} ngày phép · ${n(t.missionDays)} ngày CT`,
+        `${leave} ngày phép${pending ? ` · chờ duyệt ${pending} ngày` : ''}`,
         ROSTER_TOTAL_MEASURE.leave.join(' · '),
         `${leave} phép`,
-        t.missionDays > 0 ? `${n(t.missionDays)} CT` : null
+        pending ? `chờ ${pending}` : null
       );
+    }
     case 'ot': {
       const pending = t.otPending > 0 ? `chờ ${formatHoursShort(t.otPending)}` : null;
       return parts(
@@ -415,7 +446,7 @@ export function rosterPersonTotals(mode: RosterMode, row: TaRosterRow, requestsB
 
 /**
  * Ô dòng tổng: `main` + tối đa một dòng phụ (Rule 25 §6), toàn văn ở `title`. `sub` = dòng phụ ô rộng (tuần);
- * `subNarrow` = dòng phụ ô hẹp (2 tuần / tháng, màn thấp) — Tổng hợp / Ca & Phép chỉ còn MỘT ngoại lệ quan trọng nhất
+ * `subNarrow` = dòng phụ ô hẹp (2 tuần / tháng, màn thấp) — Tổng hợp chỉ còn MỘT ngoại lệ quan trọng nhất
  * (cảnh báo) theo ký hiệu gọn: "−N" nghỉ chắc chắn → "?N" có thể vắng; không có ngoại lệ → không có dòng phụ.
  */
 export interface RosterSummaryCellText {
@@ -460,8 +491,18 @@ export function rosterSummaryCell(
         title: `Giờ kế hoạch ${formatHoursShort(day.plannedMinutes)}${risk ? ` · có thể mất ${risk} nếu phép chờ duyệt được duyệt` : ''}`,
       };
     }
+    case 'leave': {
+      // §9: chỉ phép — Nghỉ (chắc chắn) là nhãn chính, Chờ duyệt (có thể vắng) là dòng phụ cảnh báo; không Có ca / Đi làm / Công tác.
+      const n = formatNumberVi;
+      const pending = day.maybeAbsentCount > 0 ? `chờ ${n(day.maybeAbsentCount)}` : null;
+      return {
+        main: n(day.onLeaveSureCount),
+        sub: pending,
+        subNarrow: pending,
+        title: `Nghỉ ${n(day.onLeaveSureCount)} · Chờ duyệt (có thể vắng) ${n(day.maybeAbsentCount)}`,
+      };
+    }
     case 'overview':
-    case 'leave':
     default: {
       const n = formatNumberVi;
       const inner = [day.missionCount > 0 ? `công tác ${n(day.missionCount)}` : null, day.maybeAbsentCount > 0 ? `có thể vắng ${n(day.maybeAbsentCount)}` : null].filter(

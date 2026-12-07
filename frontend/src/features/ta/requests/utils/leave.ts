@@ -98,7 +98,7 @@ export function validateLeaveForm(
 
 export function buildLeavePayload(
   v: LeaveFormValues,
-  ctx: { scope: TaRequestScope; attachmentIds: string[]; submit: boolean }
+  ctx: { scope: TaRequestScope; attachmentIds: string[]; submit: boolean; approveNow?: boolean }
 ): CreateMyLeaveRequestPayload | CreateLeaveRequestPayload {
   const payload: CreateMyLeaveRequestPayload = {
     leaveTypeId: v.leaveTypeId,
@@ -114,5 +114,7 @@ export function buildLeavePayload(
     submit: ctx.submit,
   };
   // Tự phục vụ: KHÔNG gửi mã nhân viên (backend lấy từ tài khoản đăng nhập).
-  return ctx.scope === 'hr' ? { ...payload, employeeId: v.employeeId } : payload;
+  if (ctx.scope !== 'hr') return payload;
+  // Duyệt luôn chỉ đi kèm gửi duyệt (§9); không yêu cầu thì nội dung gửi đi giữ nguyên như trước.
+  return ctx.approveNow && ctx.submit ? { ...payload, employeeId: v.employeeId, approveNow: true } : { ...payload, employeeId: v.employeeId };
 }

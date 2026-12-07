@@ -95,7 +95,10 @@ export const useCreateLeaveRequest = (scope: TaRequestScope) => {
     mutationFn: (payload: CreateMyLeaveRequestPayload | CreateLeaveRequestPayload) =>
       scope === 'hr' ? taLeaveRequestService.create(payload as CreateLeaveRequestPayload) : myTaRequestService.createLeave(payload),
     onSuccess: (result) => {
-      if (result.status === 'Draft') toast.success('Đã lưu đơn nghỉ ở dạng nháp. Đơn chưa được gửi duyệt.');
+      // Gán phép nhanh (roster §9): duyệt luôn không qua → đơn vẫn đã gửi duyệt, nói rõ vì sao chưa duyệt.
+      if (result.approveNowFailedReason) toast.warning(`Đã gửi duyệt đơn nghỉ nhưng chưa duyệt được: ${result.approveNowFailedReason}`);
+      else if (result.status === 'Approved') toast.success('Đã gán phép và duyệt đơn nghỉ.');
+      else if (result.status === 'Draft') toast.success('Đã lưu đơn nghỉ ở dạng nháp. Đơn chưa được gửi duyệt.');
       else if (result.approverUserId) toast.success('Đã gửi đơn nghỉ tới quản lý trực tiếp.');
       else toast.success('Đã gửi đơn nghỉ. Chưa xác định được quản lý trực tiếp nên đơn chuyển cho Phòng Nhân sự duyệt.');
     },
