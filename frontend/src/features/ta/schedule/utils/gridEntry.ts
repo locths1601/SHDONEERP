@@ -39,6 +39,12 @@ export interface GridEntryScope {
   periodLabel: string;
 }
 
+/**
+ * Kênh của lưới: `import` = ngăn "Nhập từ Excel" (`daily-overrides/import/*`, quyền `ta.schedule.import`);
+ * `edit` = sửa ca trực tiếp trên Bảng phân ca (`daily-overrides/grid/*`, quyền `ta.schedule.edit`). Hai quyền độc lập (Rule 40).
+ */
+export type GridEntryChannel = 'import' | 'edit';
+
 /** Số nhân viên mỗi lần đọc bảng phân ca (trần của `sp_Ta_Schedule_Roster_GetPaged`). */
 export const GRID_ENTRY_PAGE_SIZE = 100;
 

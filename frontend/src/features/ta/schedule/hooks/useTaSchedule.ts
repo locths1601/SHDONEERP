@@ -15,12 +15,13 @@ import type {
 } from '../types';
 import { createTaErrorToast } from '../../shared';
 import { TA_SCHEDULE_FORM_ERROR_CODES } from '../constants';
-import { describeOverrideWrite, type TaOverrideWriteNotice } from '../utils/overrideWrite';
+import { describeOverrideWrite, hasUnsavedOverrideDays, type TaOverrideWriteNotice } from '../utils/overrideWrite';
 import {
   GRID_ENTRY_PAGE_SIZE,
   gridEntryIdChunks,
   gridEntryIdsRosterQuery,
   gridEntryRosterQuery,
+  type GridEntryChannel,
   type GridEntryFilter,
   type GridEntryRange,
   type GridEntryRoster,
@@ -190,6 +191,15 @@ export const useTaOverrideImportPatterns = (enabled = true) =>
     staleTime: 60 * 1000,
   });
 
+/** Mẫu ngày người gọi được sửa trên lưới của Bảng phân ca — SP lọc theo quyền `ta.schedule.edit`. */
+export const useTaOverrideGridPatterns = (enabled = true) =>
+  useQuery({
+    queryKey: [...TA_SCHEDULE_QUERY_KEY, 'grid-patterns'],
+    queryFn: () => taScheduleService.listOverrideGridPatterns(),
+    enabled,
+    staleTime: 60 * 1000,
+  });
+
 /**
  * Dữ liệu ban đầu của lưới nhập: bảng phân ca của đúng bộ lọc đang xem, đọc lần lượt từng trang (tối đa 100 nhân viên
  * mỗi trang) tới khi đủ `MAX_BULK_EMPLOYEES` nhân viên hoặc hết dữ liệu. `capped` = còn nhân viên không nạp được.
@@ -242,17 +252,24 @@ export const useLoadTaGridEntryRoster = () =>
     },
   });
 
-/** Kiểm tra các ô đã sửa trên lưới (không ghi gì). Lỗi hiển thị trong ngăn kéo, không bật toast. */
-export const usePreviewTaOverrideImportRows = () =>
-  useMutation({ mutationFn: (payload: TaOverrideImportRowsRequest) => taScheduleService.previewOverrideImportRows(payload) });
+/** Kiểm tra các ô đã sửa trên lưới (không ghi gì). Lỗi hiển thị trên lưới, không bật toast. Kênh quyết định endpoint. */
+export const usePreviewTaOverrideImportRows = (channel: GridEntryChannel = 'import') =>
+  useMutation({
+    mutationFn: (payload: TaOverrideImportRowsRequest) =>
+      channel === 'edit' ? taScheduleService.previewOverrideGrid(payload) : taScheduleService.previewOverrideImportRows(payload),
+  });
 
-/** Lưu các ô đã sửa. Thành công thì làm mới bảng phân ca, danh sách đổi ca và lịch nhân viên. */
-export const useCommitTaOverrideImportRows = () => {
+/**
+ * Lưu các ô đã sửa. Thành công thì làm mới bảng phân ca, dòng tổng, danh sách đổi ca và lịch nhân viên.
+ * Kênh nhập: toast kết quả nhập. Kênh sửa: màn gọi tự báo "Đã lưu N ô đổi ca"; ở đây chỉ cảnh báo khi còn ngày chưa lưu.
+ */
+export const useCommitTaOverrideImportRows = (channel: GridEntryChannel = 'import') => {
   const invalidate = useInvalidateSchedule();
   return useMutation({
-    mutationFn: (payload: TaOverrideImportRowsRequest) => taScheduleService.commitOverrideImportRows(payload),
+    mutationFn: (payload: TaOverrideImportRowsRequest) =>
+      channel === 'edit' ? taScheduleService.commitOverrideGrid(payload) : taScheduleService.commitOverrideImportRows(payload),
     onSuccess: (result) => {
-      toastOverrideWrite(describeOverrideWrite('import', result));
+      if (channel === 'import' || hasUnsavedOverrideDays(result)) toastOverrideWrite(describeOverrideWrite(channel, result));
       return invalidate();
     },
   });

@@ -27,6 +27,7 @@ import { OVERRIDE_IMPORT_TEMPLATE_NAME } from '../constants';
 
 const BASE_URL = '/ta/schedule';
 const IMPORT_URL = `${BASE_URL}/daily-overrides/import`;
+const GRID_URL = `${BASE_URL}/daily-overrides/grid`;
 
 const employeeIdsQuery = (ids: readonly string[] | undefined): string => {
   if (!ids?.length) return '';
@@ -88,6 +89,18 @@ export const taScheduleService = {
   /** Lưu các ô đã sửa; máy chủ kiểm tra lại và chỉ ghi khi mọi ô hợp lệ. */
   commitOverrideImportRows: (payload: TaOverrideImportRowsRequest) =>
     apiClient.post<TaOverrideImportCommitResult>(`${IMPORT_URL}/rows/commit`, payload),
+
+  // ---------------------------------------------------------------- Sửa ca trực tiếp trên Bảng phân ca (quyền ta.schedule.edit)
+  // Cùng kiểu request / response với lưới nhập; máy chủ kiểm `ta.schedule.edit` theo pháp nhân của từng nhân viên.
+  /** Mẫu ngày người gọi được dùng khi sửa trên lưới. */
+  listOverrideGridPatterns: () => apiClient.get<TaOverrideImportPattern[]>(`${GRID_URL}/patterns`),
+
+  /** Kiểm tra các ô đã sửa — không ghi gì. */
+  previewOverrideGrid: (payload: TaOverrideImportRowsRequest) => apiClient.post<TaOverrideImportPreview>(`${GRID_URL}/preview`, payload),
+
+  /** Lưu các ô đã sửa; máy chủ kiểm tra lại và chỉ ghi khi mọi ô hợp lệ. */
+  commitOverrideGrid: (payload: TaOverrideImportRowsRequest) =>
+    apiClient.post<TaOverrideImportCommitResult>(`${GRID_URL}/commit`, payload),
 
   // ---------------------------------------------------------------- Lịch đã resolve
   getResolved: (employeeId: string, fromDate: string, toDate: string) =>

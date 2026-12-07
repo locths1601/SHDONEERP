@@ -1,3 +1,4 @@
+import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { taScheduleService } from '../services/taScheduleService';
 import { TA_SCHEDULE_QUERY_KEY } from '../hooks/useTaSchedule';
 import type { TaOverrideImportPreview, TaOverrideImportRow, TaRosterDay, TaRosterRow } from '../types';
 import { OverrideImportDrawer } from '../components/OverrideImportDrawer';
+import { OverrideGridEntry } from '../components/OverrideGridEntry';
 import { cellKey, type GridEntryScope } from '../utils/gridEntry';
 
 /**
@@ -284,6 +286,31 @@ describe('OverrideGridEntry — nhập đổi ca trên lưới (T39)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('default_channel_keeps_import_endpoints', async () => {
+    const preview = vi.spyOn(taScheduleService, 'previewOverrideImportRows').mockResolvedValue(previewOf([importRow(0)]));
+    const commit = vi
+      .spyOn(taScheduleService, 'commitOverrideImportRows')
+      .mockResolvedValue({ created: 1, updated: 0, failed: 0, chunks: [], employeeCount: 1, fromDate: D1, toDate: D1 });
+    const gridPatterns = vi.spyOn(taScheduleService, 'listOverrideGridPatterns').mockResolvedValue([]);
+    const gridPreview = vi.spyOn(taScheduleService, 'previewOverrideGrid');
+    const gridCommit = vi.spyOn(taScheduleService, 'commitOverrideGrid');
+    const { onClose } = setup();
+    await waitFor(() => expect(cell('e1', D1)).toHaveTextContent('D_HC'));
+    pasteInto('e1', D1, 'D_CD');
+    await waitFor(() => expect(checkButton()).toBeEnabled());
+    fireEvent.click(checkButton());
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(taScheduleService.listOverrideImportPatterns).toHaveBeenCalled();
+    expect(preview).toHaveBeenCalledTimes(1);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(gridPatterns).not.toHaveBeenCalled();
+    expect(gridPreview).not.toHaveBeenCalled();
+    expect(gridCommit).not.toHaveBeenCalled();
+  });
+
   it('không có nhân viên theo bộ lọc: chỉ ra cách đổi bộ lọc ở Bảng phân ca', async () => {
     setup([]);
 
@@ -328,5 +355,68 @@ describe('OverrideGridEntry — nhập đổi ca trên lưới (T39)', () => {
       </QueryClientProvider>
     );
     expect(await screen.findByText('Bạn không có quyền xem nội dung này')).toBeInTheDocument();
+  });
+});
+
+/** Kênh sửa (sửa ca trực tiếp trên Bảng phân ca): cùng lưới, nhưng đi qua `daily-overrides/grid/*` (quyền `ta.schedule.edit`). */
+const EditHarness: React.FC<{ onSaved: (count: number) => void; onCancel: () => void }> = ({ onSaved, onCancel }) => {
+  const [slot, setSlot] = React.useState<HTMLDivElement | null>(null);
+  return (
+    <>
+      <OverrideGridEntry channel="edit" scope={SCOPE} footerSlot={slot} onDirtyChange={() => {}} onCancel={onCancel} onSaved={onSaved} />
+      <div ref={setSlot} />
+    </>
+  );
+};
+
+describe('OverrideGridEntry — kênh sửa', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    useAuthStore.setState({ isAuthenticated: true, user: { isAdmin: true, permissions: [], roles: [] } as any });
+  });
+
+  it('edit_channel_previews_and_commits_through_grid_endpoints', async () => {
+    vi.spyOn(taScheduleService, 'getRoster').mockResolvedValue({ items: ROSTER, page: 1, pageSize: 100, totalItems: 2, totalPages: 1 });
+    const gridPatterns = vi.spyOn(taScheduleService, 'listOverrideGridPatterns').mockResolvedValue([
+      { id: 'p1', code: 'D_HC', name: 'Hành chính', shiftCode: 'HC' },
+      { id: 'p2', code: 'D_CD', name: 'Ca đêm', shiftCode: 'CD' },
+    ]);
+    const gridPreview = vi.spyOn(taScheduleService, 'previewOverrideGrid').mockResolvedValue(previewOf([importRow(0)]));
+    const gridCommit = vi
+      .spyOn(taScheduleService, 'commitOverrideGrid')
+      .mockResolvedValue({ created: 1, updated: 0, failed: 0, chunks: [], employeeCount: 1, fromDate: D1, toDate: D1 });
+    const importPatterns = vi.spyOn(taScheduleService, 'listOverrideImportPatterns');
+    const importPreview = vi.spyOn(taScheduleService, 'previewOverrideImportRows');
+    const importCommit = vi.spyOn(taScheduleService, 'commitOverrideImportRows');
+    const onSaved = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+        <MemoryRouter>
+          <TooltipProvider>
+            <EditHarness onSaved={onSaved} onCancel={onCancel} />
+          </TooltipProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(cell('e1', D1)).toHaveTextContent('D_HC'));
+
+    // Kênh sửa: nút đóng của chân là "Thoát".
+    fireEvent.click(screen.getByRole('button', { name: 'Thoát' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    pasteInto('e1', D1, 'D_CD');
+    await waitFor(() => expect(checkButton()).toBeEnabled());
+    fireEvent.click(checkButton());
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(1));
+    expect(gridPatterns).toHaveBeenCalled();
+    expect(gridPreview).toHaveBeenCalledWith({ rows: [{ employeeCode: 'NV001', workDate: D1, patternCode: 'D_CD' }] });
+    expect(gridCommit).toHaveBeenCalledWith({ rows: [{ employeeCode: 'NV001', workDate: D1, patternCode: 'D_CD' }] });
+    expect(importPatterns).not.toHaveBeenCalled();
+    expect(importPreview).not.toHaveBeenCalled();
+    expect(importCommit).not.toHaveBeenCalled();
   });
 });

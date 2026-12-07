@@ -12,6 +12,7 @@ import {
   useCommitTaOverrideImportRows,
   useLoadTaGridEntryRoster,
   usePreviewTaOverrideImportRows,
+  useTaOverrideGridPatterns,
   useTaOverrideGridRoster,
   useTaOverrideImportPatterns,
 } from '../hooks/useTaSchedule';
@@ -41,6 +42,7 @@ import {
   toImportRows,
   type GridCellError,
   type GridEdits,
+  type GridEntryChannel,
   type GridEntryMember,
   type GridEntryRange,
   type GridEntryRow,
@@ -52,15 +54,22 @@ import { GridEntryAddEmployees, type GridEntryAddRequest } from './GridEntryAddE
 import { GridEntryRangeControl } from './GridEntryRangeControl';
 
 interface Props {
+  /**
+   * `import` (mặc định): ngăn "Nhập từ Excel" — `daily-overrides/import/*`, quyền `ta.schedule.import`.
+   * `edit`: sửa ca trực tiếp trên Bảng phân ca — `daily-overrides/grid/*`, quyền `ta.schedule.edit`; nút đóng là "Thoát".
+   */
+  channel?: GridEntryChannel;
   scope: GridEntryScope;
-  /** Chân ngăn kéo do `OverrideImportDrawer` cấp; tổng kết + Hủy / Kiểm tra / Lưu của tab được vẽ vào đây. */
+  /** Chân do nơi nhúng cấp (ngăn kéo / thanh dính dưới lưới); tổng kết + Hủy (Thoát) / Kiểm tra / Lưu được vẽ vào đây. */
   footerSlot: HTMLElement | null;
-  /** Báo cho ngăn kéo còn ô đã sửa chưa lưu (đóng / đổi tab thì hỏi lại). */
+  /** Báo cho nơi nhúng còn ô đã sửa chưa lưu (đóng / đổi tab thì hỏi lại). */
   onDirtyChange: (dirty: boolean) => void;
-  /** Nút Hủy — ngăn kéo hỏi lại khi còn ô đã sửa. */
+  /** Số ô đã sửa chưa lưu (để hộp xác nhận bỏ thay đổi nêu đúng số ô). */
+  onChangedCountChange?: (count: number) => void;
+  /** Nút Hủy / Thoát — nơi nhúng hỏi lại khi còn ô đã sửa. */
   onCancel: () => void;
-  /** Lưu xong mọi ô: đóng ngăn kéo. */
-  onSaved: () => void;
+  /** Lưu xong mọi ô (`savedCount` = số ô đã lưu): ngăn kéo đóng, Bảng phân ca thoát chế độ sửa. */
+  onSaved: (savedCount: number) => void;
 }
 
 /** Bản kiểm tra gần nhất: đúng các ô đã gửi (thứ tự = `rowNumber`) và chữ ký của tập ô lúc gửi. */
@@ -95,12 +104,23 @@ const CLEAR_HINT = 'Xoá ô = giữ nguyên mẫu ngày đang có (không xoá �
  * thấy được giữ nguyên; thay đổi làm mất ô đã sửa thì hỏi trước; mọi thay đổi ngày / nhân viên buộc "Kiểm tra" lại.
  * Dòng mới và ngày mới được nạp sẵn bằng một lần đọc bảng phân ca theo danh sách nhân viên (`employeeIds`).
  */
-export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyChange, onCancel, onSaved }) => {
+export const OverrideGridEntry: React.FC<Props> = ({
+  channel = 'import',
+  scope,
+  footerSlot,
+  onDirtyChange,
+  onChangedCountChange,
+  onCancel,
+  onSaved,
+}) => {
   const { filter } = scope;
   const roster = useTaOverrideGridRoster(filter, MAX_BULK_EMPLOYEES);
-  const patterns = useTaOverrideImportPatterns();
-  const preview = usePreviewTaOverrideImportRows();
-  const commit = useCommitTaOverrideImportRows();
+  // Hai danh sách mẫu ngày theo hai quyền độc lập: chỉ gọi đúng một (kênh sửa không bao giờ gọi `import/*` và ngược lại).
+  const importPatterns = useTaOverrideImportPatterns(channel === 'import');
+  const gridPatterns = useTaOverrideGridPatterns(channel === 'edit');
+  const patterns = channel === 'edit' ? gridPatterns : importPatterns;
+  const preview = usePreviewTaOverrideImportRows(channel);
+  const commit = useCommitTaOverrideImportRows(channel);
   const loader = useLoadTaGridEntryRoster();
   const gridHostRef = useRef<HTMLDivElement>(null);
   const today = toIsoDate(new Date());
@@ -130,6 +150,7 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
   const dirty = changedCount > 0;
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  useEffect(() => onChangedCountChange?.(changedCount), [changedCount, onChangedCountChange]);
 
   // Bản kiểm tra chỉ còn hiệu lực khi các ô đã sửa y như lúc gửi; sửa thêm thì phải kiểm tra lại.
   const current = checked && checked.signature === signature ? checked : null;
@@ -284,7 +305,8 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
           if (!hasUnsavedOverrideDays(result)) {
             setEdits({});
             onDirtyChange(false);
-            onSaved();
+            onChangedCountChange?.(0);
+            onSaved(current.sent.length);
             return;
           }
           // Còn lô bị người khác tranh chấp: ở lại, nạp lại lịch đang có — kiểm tra rồi lưu lần nữa.
@@ -427,7 +449,7 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
       {summary}
       <div className="flex shrink-0 items-center gap-3">
         <Button variant="outline" onClick={onCancel} disabled={commit.isPending}>
-          Hủy
+          {channel === 'edit' ? 'Thoát' : 'Hủy'}
         </Button>
         <Button variant="outline" onClick={runCheck} disabled={!dirty || busy} isLoading={preview.isPending} title="Kiểm tra các ô đã sửa (không lưu)">
           <ClipboardCheck className="h-4 w-4 sm:mr-1.5" />
@@ -579,7 +601,11 @@ export const OverrideGridEntry: React.FC<Props> = ({ scope, footerSlot, onDirtyC
         <EmptyState
           icon={<Users className="h-6 w-6" />}
           title="Không có nhân viên nào để nhập"
-          description={`Lưới chưa có nhân viên nào (${periodLabel}). Thêm nhân viên ngay tại đây, hoặc đổi pháp nhân, đơn vị, từ khoá ở tab Bảng phân ca rồi mở lại ngăn này.`}
+          description={
+            channel === 'edit'
+              ? `Lưới chưa có nhân viên nào (${periodLabel}). Thêm nhân viên ngay tại đây, hoặc thoát rồi đổi pháp nhân, đơn vị, từ khoá của Bảng phân ca.`
+              : `Lưới chưa có nhân viên nào (${periodLabel}). Thêm nhân viên ngay tại đây, hoặc đổi pháp nhân, đơn vị, từ khoá ở tab Bảng phân ca rồi mở lại ngăn này.`
+          }
           action={addControl}
         />
       ) : (
