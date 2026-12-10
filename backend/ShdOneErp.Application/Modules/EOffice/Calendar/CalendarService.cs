@@ -1,0 +1,555 @@
+using Microsoft.EntityFrameworkCore;
+using ShdOneErp.Application.Common.Interfaces;
+using ShdOneErp.Application.Common.Models;
+using ShdOneErp.Application.Common.Scheduling;
+using ShdOneErp.Application.Modules.EOffice.Files;
+using ShdOneErp.Application.Modules.EOffice.Shared;
+using ShdOneErp.Domain.Common;
+using ShdOneErp.Domain.Entities.EOffice;
+
+namespace ShdOneErp.Application.Modules.EOffice.Calendar;
+
+/// <summary>
+/// Lịch công tác (EO-09..EO-11). Ghi qua EF Core, đọc qua SP (<see cref="ICalendarReader"/>). Policy của endpoint chỉ là cổng ngoài:
+/// mỗi thao tác kiểm lại quyền tại pháp nhân của sự kiện / phòng. Mức xem (Full / Limited / Busy) tính ở SQL (fn_EOffice_Calendar_Access).
+/// Trùng phòng: kiểm trước bằng SP để báo lỗi rõ, và unique (phòng, ô 5 phút) ở DB chặn hai người lưu cùng lúc (LCT-05).
+/// Trùng người tham gia chỉ là cảnh báo (LCT-06).
+/// </summary>
+public sealed class CalendarService : ICalendarService
+{
+    public const string AttachmentOwnerType = "CalendarEvent";
+    public const string RoomConflictCode = "CALENDAR_ROOM_CONFLICT";
+    public const int MaxAttachments = 20;
+    public const int MaxRangeDays = 62;
+    public const int SuggestionCount = 3;
+    public const int SuggestionSearchDays = 7;
+    public const int SuggestionStepMinutes = 15;
+    public static readonly TimeZoneInfo BusinessTimeZone = CalendarSnapshot.ResolveTimeZone("SE Asia Standard Time");
+
+    private const string NotFoundMessage = "Không tìm thấy sự kiện hoặc bạn không có quyền xem.";
+    private const string RoomConflictMessage = "Phòng đã có người đặt trong khung giờ này. Chọn giờ khác hoặc phòng khác.";
+
+    private readonly IShdOneErpDbContext _context;
+    private readonly ICurrentUser _currentUser;
+    private readonly IPermissionResolver _permissions;
+    private readonly ICalendarReader _reader;
+    private readonly IEOfficeAttachmentLinker _attachments;
+    private readonly IEOfficeFileReader _files;
+
+    public CalendarService(IShdOneErpDbContext context, ICurrentUser currentUser, IPermissionResolver permissions, ICalendarReader reader,
+        IEOfficeAttachmentLinker attachments, IEOfficeFileReader files)
+    {
+        _context = context;
+        _currentUser = currentUser;
+        _permissions = permissions;
+        _reader = reader;
+        _attachments = attachments;
+        _files = files;
+    }
+
+    /// <summary>Thời điểm hiện tại; test thay được để kiểm gợi ý khung giờ.</summary>
+    public Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
+
+    private Task<bool> HasAsync(string code, Guid? legalEntityId, CancellationToken ct)
+        => EOfficePermissions.HasAsync(_permissions, _currentUser.UserId, code, legalEntityId, ct);
+
+    private static Result Forbidden(string code) => Result.Fail("FORBIDDEN", $"Bạn không có quyền {code} tại pháp nhân này.");
+    private static Result NotFound() => Result.Fail("NOT_FOUND", NotFoundMessage);
+    private static Result Unauthenticated() => Result.Fail("UNAUTHORIZED", "Bạn chưa đăng nhập.");
+
+    // =====================================================================
+    // EO-09 — loại sự kiện (dùng chung toàn SHD, quyền eoffice.setting.manage toàn hệ thống)
+    // =====================================================================
+
+    public Task<IReadOnlyList<CalendarEventTypeDto>> GetEventTypesAsync(bool includeInactive, CancellationToken ct = default)
+        => _reader.GetEventTypesAsync(includeInactive, ct);
+
+    public async Task<Result<Guid>> CreateEventTypeAsync(SaveCalendarEventTypeRequest request, CancellationToken ct = default)
+    {
+        if (!await HasAsync(EOfficePermissions.SettingManage, null, ct))
+            return Result<Guid>.Fail("FORBIDDEN", "Loại sự kiện dùng chung toàn hệ thống: cần quyền eoffice.setting.manage ở phạm vi toàn hệ thống.");
+
+        return await Guard(async () =>
+        {
+            var type = new EOfficeCalendarEventType(request.Code, request.ToValues());
+            if (await _context.EOfficeCalendarEventTypes.AnyAsync(t => t.Code == type.Code, ct))
+                return Result<Guid>.Fail("DUPLICATE_CODE", $"Mã loại {type.Code} đã tồn tại.");
+            if (!type.IsActive && !await _context.EOfficeCalendarEventTypes.AnyAsync(t => t.IsActive, ct))
+                return Result<Guid>.Fail("CALENDAR_LAST_ACTIVE_TYPE", "Phải còn ít nhất một loại sự kiện đang dùng.");
+            _context.EOfficeCalendarEventTypes.Add(type);
+            await _context.SaveChangesAsync(ct);
+            return Result<Guid>.Ok(type.Id, "Đã thêm loại sự kiện.");
+        });
+    }
+
+    public async Task<Result> UpdateEventTypeAsync(Guid id, SaveCalendarEventTypeRequest request, CancellationToken ct = default)
+    {
+        if (!await HasAsync(EOfficePermissions.SettingManage, null, ct))
+            return Result.Fail("FORBIDDEN", "Loại sự kiện dùng chung toàn hệ thống: cần quyền eoffice.setting.manage ở phạm vi toàn hệ thống.");
+        var type = await _context.EOfficeCalendarEventTypes.FirstOrDefaultAsync(t => t.Id == id, ct);
+        if (type == null) return Result.Fail("NOT_FOUND", "Không tìm thấy loại sự kiện.");
+        var conflict = EOfficeConcurrency.Check(type.RowVersion, request.RowVersionBase64);
+        if (conflict != null) return conflict;
+        if (type.IsActive && !request.IsActive && !await _context.EOfficeCalendarEventTypes.AnyAsync(t => t.IsActive && t.Id != id, ct))
+            return Result.Fail("CALENDAR_LAST_ACTIVE_TYPE", "Phải còn ít nhất một loại sự kiện đang dùng.");
+
+        return await Guard(async () =>
+        {
+            // Đổi cờ chỉ áp dụng cho sự kiện tạo hoặc sửa sau đó (SPEC §2.3): sự kiện cũ giữ dữ liệu đã lưu.
+            type.Update(request.ToValues());
+            await _context.SaveChangesAsync(ct);
+            return Result.Ok("Đã lưu loại sự kiện.");
+        });
+    }
+
+    // =====================================================================
+    // EO-09 — phòng họp / khu tiếp khách (quyền eoffice.meeting_room.manage tại pháp nhân của phòng)
+    // =====================================================================
+
+    public async Task<IReadOnlyList<MeetingRoomDto>> GetRoomsAsync(bool manageOnly, bool includeInactive, Guid? legalEntityId, CancellationToken ct = default)
+        => _currentUser.UserId is { } me
+            ? await _reader.GetRoomsAsync(me, manageOnly, includeInactive, legalEntityId, ct)
+            : Array.Empty<MeetingRoomDto>();
+
+    public async Task<Result<Guid>> CreateRoomAsync(SaveMeetingRoomRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Fail<Guid>(Unauthenticated());
+        if (request.LegalEntityId == Guid.Empty || !await HasAsync(EOfficePermissions.MeetingRoomManage, request.LegalEntityId, ct))
+            return Fail<Guid>(Forbidden(EOfficePermissions.MeetingRoomManage));
+        if (!await _context.LegalEntities.AnyAsync(x => x.Id == request.LegalEntityId, ct))
+            return Result<Guid>.Fail("LEGAL_ENTITY_NOT_FOUND", "Pháp nhân không tồn tại.");
+
+        return await Guard(async () =>
+        {
+            var room = new EOfficeMeetingRoom(request.LegalEntityId, request.ToValues(), me);
+            if (await _context.EOfficeMeetingRooms.AnyAsync(r => r.LegalEntityId == room.LegalEntityId && r.Name == room.Name, ct))
+                return Result<Guid>.Fail("DUPLICATE_CODE", $"Pháp nhân đã có phòng tên \"{room.Name}\".");
+            _context.EOfficeMeetingRooms.Add(room);
+            await _context.SaveChangesAsync(ct);
+            return Result<Guid>.Ok(room.Id, "Đã thêm phòng.");
+        });
+    }
+
+    public async Task<Result> UpdateRoomAsync(Guid id, SaveMeetingRoomRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Unauthenticated();
+        var room = await _context.EOfficeMeetingRooms.FirstOrDefaultAsync(r => r.Id == id, ct);
+        if (room == null || !await HasAsync(EOfficePermissions.MeetingRoomManage, room.LegalEntityId, ct))
+            return Result.Fail("NOT_FOUND", "Không tìm thấy phòng hoặc bạn không có quyền thiết lập phòng tại pháp nhân này.");
+        if (request.LegalEntityId != Guid.Empty && request.LegalEntityId != room.LegalEntityId)
+            return Result.Fail("CALENDAR_ROOM_LEGAL_ENTITY_LOCKED", "Không đổi được pháp nhân của phòng đã tạo.");
+        var conflict = EOfficeConcurrency.Check(room.RowVersion, request.RowVersionBase64);
+        if (conflict != null) return conflict;
+
+        return await Guard(async () =>
+        {
+            var name = (request.Name ?? string.Empty).Trim();
+            if (await _context.EOfficeMeetingRooms.AnyAsync(r => r.Id != id && r.LegalEntityId == room.LegalEntityId && r.Name == name, ct))
+                return Result.Fail("DUPLICATE_CODE", $"Pháp nhân đã có phòng tên \"{name}\".");
+            room.Update(request.ToValues(), me);
+            await _context.SaveChangesAsync(ct);
+            return Result.Ok("Đã lưu phòng.");
+        });
+    }
+
+    // =====================================================================
+    // Ô chọn của form
+    // =====================================================================
+
+    public async Task<IReadOnlyList<CalendarLegalEntityOptionDto>> GetLegalEntityOptionsAsync(bool forRoomManage, CancellationToken ct = default)
+        => _currentUser.UserId is { } me ? await _reader.GetLegalEntityOptionsAsync(me, forRoomManage, ct) : Array.Empty<CalendarLegalEntityOptionDto>();
+
+    public async Task<IReadOnlyList<CalendarOrgUnitDto>> GetOrgUnitsAsync(CancellationToken ct = default)
+        => _currentUser.UserId is { } me ? await _reader.GetOrgUnitsAsync(me, ct) : Array.Empty<CalendarOrgUnitDto>();
+
+    public async Task<IReadOnlyList<CalendarUserCandidateDto>> SearchUsersAsync(string? searchTerm, Guid? orgUnitId, CancellationToken ct = default)
+        => _currentUser.UserId is { } me ? await _reader.SearchUsersAsync(me, searchTerm, orgUnitId, ct) : Array.Empty<CalendarUserCandidateDto>();
+
+    // =====================================================================
+    // EO-11 — xem
+    // =====================================================================
+
+    public async Task<Result<IReadOnlyList<CalendarEventListItemDto>>> GetRangeAsync(CalendarRangeQuery query, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Fail<IReadOnlyList<CalendarEventListItemDto>>(Unauthenticated());
+        if (!CalendarViews.IsValid(query.View))
+            return Result<IReadOnlyList<CalendarEventListItemDto>>.Fail("CALENDAR_INVALID_VIEW", "Chế độ xem không hợp lệ.");
+        if (query.ToUtc <= query.FromUtc || (query.ToUtc - query.FromUtc).TotalDays > MaxRangeDays)
+            return Result<IReadOnlyList<CalendarEventListItemDto>>.Fail("CALENDAR_INVALID_RANGE", $"Khoảng xem phải từ 1 phút tới {MaxRangeDays} ngày.");
+        if (query.View == CalendarViews.Room && query.RoomId is null)
+            return Result<IReadOnlyList<CalendarEventListItemDto>>.Fail("CALENDAR_ROOM_REQUIRED", "Chọn phòng để xem lịch phòng.");
+        if (query.View == CalendarViews.User && query.UserId is null)
+            return Result<IReadOnlyList<CalendarEventListItemDto>>.Fail("CALENDAR_USER_REQUIRED", "Chọn người để xem lịch.");
+
+        query.FromUtc = AsUtc(query.FromUtc);
+        query.ToUtc = AsUtc(query.ToUtc);
+        return Result<IReadOnlyList<CalendarEventListItemDto>>.Ok(await _reader.GetRangeAsync(me, query, ct));
+    }
+
+    public async Task<Result<CalendarEventDto>> GetEventAsync(Guid id, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Fail<CalendarEventDto>(Unauthenticated());
+        var dto = await _reader.GetByIdAsync(id, me, ct);
+        if (dto == null) return Fail<CalendarEventDto>(NotFound());
+
+        if (dto.AccessLevel == CalendarAccessLevels.Full)
+        {
+            dto.Attachments = (await _files.GetAttachmentsByOwnerAsync(AttachmentOwnerType, id, ct)).ToList();
+            dto.MyResponse = dto.Participants.FirstOrDefault(p => p.UserId == me)?.Response;
+            dto.CanEdit = dto.Status == CalendarEventStatuses.Scheduled
+                          && await CanEditAsync(dto.IsHost, dto.IsCreator, dto.CanManage, dto.LegalEntityId, ct);
+        }
+        return Result<CalendarEventDto>.Ok(dto);
+    }
+
+    // =====================================================================
+    // EO-10 — kiểm tra, thêm, sửa, hủy, trả lời
+    // =====================================================================
+
+    public async Task<Result<CalendarCheckResultDto>> CheckAsync(CalendarCheckRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Fail<CalendarCheckResultDto>(Unauthenticated());
+        if (request.LegalEntityId == Guid.Empty || !await HasAsync(EOfficePermissions.MeetingCreate, request.LegalEntityId, ct))
+            return Fail<CalendarCheckResultDto>(Forbidden(EOfficePermissions.MeetingCreate));
+
+        var users = (request.ParticipantUserIds ?? new List<Guid>()).Append(request.HostUserId ?? me).Where(id => id != Guid.Empty).Distinct().ToList();
+        var result = await EvaluateAsync(me, request.LegalEntityId, AsUtc(request.StartUtc), AsUtc(request.EndUtc), request.IsAllDay, request.RoomId, users,
+            Math.Max(0, request.GuestCount), request.ExcludeEventId, withSuggestions: true, ct);
+        return Result<CalendarCheckResultDto>.Ok(result);
+    }
+
+    public async Task<Result<CalendarSaveResultDto>> CreateEventAsync(SaveCalendarEventRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Fail<CalendarSaveResultDto>(Unauthenticated());
+        if (request.LegalEntityId == Guid.Empty || !await HasAsync(EOfficePermissions.MeetingCreate, request.LegalEntityId, ct))
+            return Fail<CalendarSaveResultDto>(Forbidden(EOfficePermissions.MeetingCreate));
+        if (!await _context.LegalEntities.AnyAsync(x => x.Id == request.LegalEntityId, ct))
+            return Result<CalendarSaveResultDto>.Fail("LEGAL_ENTITY_NOT_FOUND", "Pháp nhân không tồn tại.");
+
+        var prepared = await PrepareAsync(me, request.LegalEntityId, request, null, ct);
+        if (!prepared.Success) return Fail<CalendarSaveResultDto>(prepared);
+        var (type, content, warnings) = prepared.Data!;
+
+        return await Guard(async () =>
+        {
+            var entity = new EOfficeCalendarEvent(request.LegalEntityId, type, content, me);
+            _context.EOfficeCalendarEvents.Add(entity);
+            var linked = await LinkAttachmentsAsync(entity, request.AttachmentIds, ct);
+            if (!linked.Success) return Fail<CalendarSaveResultDto>(linked);
+            await _context.SaveChangesAsync(ct);
+            return Result<CalendarSaveResultDto>.Ok(new CalendarSaveResultDto { Id = entity.Id, Warnings = warnings }, "Đã thêm lịch.");
+        });
+    }
+
+    public async Task<Result<CalendarSaveResultDto>> UpdateEventAsync(Guid id, SaveCalendarEventRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Fail<CalendarSaveResultDto>(Unauthenticated());
+        var entity = await LoadAsync(id, ct);
+        var editable = await EnsureCanEditAsync(entity, me, ct);
+        if (!editable.Success) return Fail<CalendarSaveResultDto>(editable);
+        if (request.LegalEntityId != Guid.Empty && request.LegalEntityId != entity!.LegalEntityId)
+            return Result<CalendarSaveResultDto>.Fail("CALENDAR_LEGAL_ENTITY_LOCKED", "Không đổi được pháp nhân của sự kiện đã tạo.");
+        var conflict = EOfficeConcurrency.Check(entity!.RowVersion, request.RowVersionBase64);
+        if (conflict != null) return Fail<CalendarSaveResultDto>(conflict);
+
+        var prepared = await PrepareAsync(me, entity.LegalEntityId, request, entity.Id, ct);
+        if (!prepared.Success) return Fail<CalendarSaveResultDto>(prepared);
+        var (type, content, warnings) = prepared.Data!;
+
+        return await Guard(async () =>
+        {
+            entity.Update(type, content, me);
+            var linked = await LinkAttachmentsAsync(entity, request.AttachmentIds, ct);
+            if (!linked.Success) return Fail<CalendarSaveResultDto>(linked);
+            await _context.SaveChangesAsync(ct);
+            return Result<CalendarSaveResultDto>.Ok(new CalendarSaveResultDto { Id = entity.Id, Warnings = warnings }, "Đã lưu lịch.");
+        });
+    }
+
+    public async Task<Result> CancelEventAsync(Guid id, CalendarCancelRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Unauthenticated();
+        var entity = await LoadAsync(id, ct);
+        var editable = await EnsureCanEditAsync(entity, me, ct);
+        if (!editable.Success) return editable;
+        var conflict = EOfficeConcurrency.Check(entity!.RowVersion, request.RowVersionBase64);
+        if (conflict != null) return conflict;
+
+        return await Guard(async () =>
+        {
+            entity.Cancel(request.Reason, me);
+            await _context.SaveChangesAsync(ct);
+            return Result.Ok("Đã hủy lịch.");
+        });
+    }
+
+    public async Task<Result> RespondAsync(Guid id, CalendarRespondRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Unauthenticated();
+        var entity = await _context.EOfficeCalendarEvents.Include(e => e.Participants).FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (entity == null || entity.Participants.All(p => p.UserId != me)) return NotFound();
+
+        return await Guard(async () =>
+        {
+            entity.Respond(me, request.Response);
+            await _context.SaveChangesAsync(ct);
+            return Result.Ok("Đã gửi trả lời.");
+        });
+    }
+
+    // =====================================================================
+    // Nội bộ
+    // =====================================================================
+
+    private Task<EOfficeCalendarEvent?> LoadAsync(Guid id, CancellationToken ct)
+        => _context.EOfficeCalendarEvents
+            .Include(e => e.Participants)
+            .Include(e => e.Guests)
+            .Include(e => e.RoomSlots)
+            .FirstOrDefaultAsync(e => e.Id == id, ct);
+
+    /// <summary>
+    /// Đổi, hủy: người chủ trì hoặc người tạo có eoffice.meeting.edit tại pháp nhân của sự kiện, hoặc người có eoffice.meeting.manage ở đó (LCT-09).
+    /// Người không xem được sự kiện nhận NOT_FOUND; xem được nhưng không có quyền sửa nhận FORBIDDEN.
+    /// </summary>
+    private async Task<Result> EnsureCanEditAsync(EOfficeCalendarEvent? entity, Guid me, CancellationToken ct)
+    {
+        if (entity == null) return NotFound();
+        var access = await _reader.GetAccessAsync(entity.Id, me, ct);
+        if (access == null) return NotFound();
+        if (!await CanEditAsync(entity.HostUserId == me, entity.CreatedByUserId == me, access.CanManage, entity.LegalEntityId, ct))
+            return Result.Fail("FORBIDDEN", "Chỉ người chủ trì, người tạo hoặc người quản lý lịch công tác được đổi, hủy sự kiện này.");
+        if (entity.IsCancelled) return Result.Fail("CALENDAR_EVENT_CANCELLED", "Sự kiện đã bị hủy.");
+        return Result.Ok();
+    }
+
+    private async Task<bool> CanEditAsync(bool isHost, bool isCreator, bool canManage, Guid legalEntityId, CancellationToken ct)
+        => (canManage && await HasAsync(EOfficePermissions.MeetingManage, legalEntityId, ct))
+           || ((isHost || isCreator) && await HasAsync(EOfficePermissions.MeetingEdit, legalEntityId, ct));
+
+    /// <summary>Kiểm tra đầu vào theo cấu hình loại và giờ đặt phòng; trả nội dung sẵn để ghi và các cảnh báo không chặn.</summary>
+    private async Task<Result<(EOfficeCalendarEventType Type, CalendarEventContent Content, List<string> Warnings)>> PrepareAsync(Guid me,
+        Guid legalEntityId, SaveCalendarEventRequest request, Guid? excludeEventId, CancellationToken ct)
+    {
+        var type = await _context.EOfficeCalendarEventTypes.FirstOrDefaultAsync(t => t.Id == request.EventTypeId, ct);
+        if (type == null) return PrepareFail("CALENDAR_TYPE_NOT_FOUND", "Chọn loại sự kiện.");
+
+        var hostUserId = request.HostUserId == Guid.Empty ? me : request.HostUserId;
+        var participants = (request.ParticipantUserIds ?? new List<Guid>()).Where(id => id != Guid.Empty).Distinct().ToList();
+        var everyone = participants.Append(hostUserId).Distinct().ToList();
+        if (everyone.Count > EOfficeCalendarEvent.MaxParticipants)
+            return PrepareFail("CALENDAR_TOO_MANY_PARTICIPANTS", $"Tối đa {EOfficeCalendarEvent.MaxParticipants} người tham gia.");
+        var activeCount = await _context.Users.CountAsync(u => everyone.Contains(u.Id) && u.IsActive, ct);
+        if (activeCount != everyone.Count)
+            return PrepareFail("CALENDAR_INVALID_PARTICIPANT", "Có người chủ trì hoặc người tham gia không tồn tại hoặc đã ngừng hoạt động.");
+        if ((request.AttachmentIds?.Count ?? 0) > MaxAttachments)
+            return PrepareFail("CALENDAR_TOO_MANY_FILES", $"Tối đa {MaxAttachments} tệp đính kèm.");
+
+        var startUtc = AsUtc(request.StartUtc);
+        var endUtc = AsUtc(request.EndUtc);
+        if (!type.AllowMultiDay && endUtc > startUtc && LocalDate(startUtc) != LocalDate(endUtc.AddTicks(-1)))
+            return PrepareFail("CALENDAR_MULTI_DAY_NOT_ALLOWED", $"Loại \"{type.Name}\" chỉ diễn ra trong một ngày.");
+
+        var roomId = request.LocationKind == CalendarLocationKinds.Room ? request.RoomId : null;
+        var guests = (request.Guests ?? new List<CalendarGuestRequest>())
+            .Select(g => new CalendarGuestInput(g.FullName, g.Organization, g.JobTitle, g.Companions)).ToList();
+        var guestHeadcount = guests.Where(g => !string.IsNullOrWhiteSpace(g.FullName) || !string.IsNullOrWhiteSpace(g.Organization))
+            .Sum(g => 1 + Math.Max(0, g.Companions));
+
+        var check = await EvaluateAsync(me, legalEntityId, startUtc, endUtc, request.IsAllDay, roomId, everyone, guestHeadcount, excludeEventId,
+            withSuggestions: false, ct);
+        if (check.Errors.Count > 0) return PrepareFail("CALENDAR_INVALID_BOOKING", check.Errors[0]);
+        if (check.RoomConflicts.Count > 0) return PrepareFail(RoomConflictCode, RoomConflictMessage);
+
+        var warnings = new List<string>();
+        if (check.BusyParticipants.Count > 0)
+            warnings.Add($"Trùng lịch: {string.Join(", ", check.BusyParticipants.Select(b => b.FullName))}.");
+        if (check.CapacityWarning != null) warnings.Add(check.CapacityWarning);
+
+        var content = new CalendarEventContent(type.Id, request.Title, startUtc, endUtc, request.IsAllDay, request.LocationKind, roomId,
+            request.OnlineUrl, request.Address, hostUserId, request.Agenda, request.IsPrivate, participants, guests, request.PreparationItems,
+            request.PreparationNote);
+        return Result<(EOfficeCalendarEventType, CalendarEventContent, List<string>)>.Ok((type, content, warnings));
+    }
+
+    private static Result<(EOfficeCalendarEventType, CalendarEventContent, List<string>)> PrepareFail(string code, string message)
+        => Result<(EOfficeCalendarEventType, CalendarEventContent, List<string>)>.Fail(code, message);
+
+    /// <summary>Lỗi chặn (giờ, phòng, khung giờ), trùng phòng, trùng người, sức chứa và — nếu cần — gợi ý khung giờ (LCT-04..06).</summary>
+    private async Task<CalendarCheckResultDto> EvaluateAsync(Guid me, Guid legalEntityId, DateTime startUtc, DateTime endUtc, bool isAllDay, Guid? roomId,
+        IReadOnlyList<Guid> users, int guestHeadcount, Guid? excludeEventId, bool withSuggestions, CancellationToken ct)
+    {
+        var result = new CalendarCheckResultDto();
+        if (endUtc <= startUtc)
+        {
+            result.Errors.Add("Giờ kết thúc phải sau giờ bắt đầu.");
+            return result;
+        }
+        if (endUtc - startUtc > EOfficeCalendarEvent.MaxDuration)
+        {
+            result.Errors.Add("Một sự kiện kéo dài tối đa 31 ngày.");
+            return result;
+        }
+
+        var (windowStart, windowEnd) = await BookingWindowAsync(legalEntityId, ct);
+        EOfficeMeetingRoom? room = null;
+        if (roomId is { } rid)
+        {
+            room = await _context.EOfficeMeetingRooms.AsNoTracking().FirstOrDefaultAsync(r => r.Id == rid, ct);
+            if (room == null || room.LegalEntityId != legalEntityId)
+                result.Errors.Add("Phòng không thuộc pháp nhân của sự kiện.");
+            else if (!room.IsActive)
+                result.Errors.Add($"Phòng \"{room.Name}\" đã ngừng hoạt động.");
+            if (isAllDay)
+                result.Errors.Add("Không đặt phòng cho sự kiện cả ngày.");
+            if (!EOfficeCalendarEvent.IsOnSlotGrid(startUtc) || !EOfficeCalendarEvent.IsOnSlotGrid(endUtc))
+                result.Errors.Add("Giờ đặt phòng phải theo bước 5 phút.");
+
+            var localStart = ToLocal(startUtc);
+            var localEnd = ToLocal(endUtc);
+            var startMinutes = localStart.Hour * 60 + localStart.Minute;
+            var endMinutes = localEnd.Date == localStart.Date ? localEnd.Hour * 60 + localEnd.Minute
+                : localEnd.Date == localStart.Date.AddDays(1) && localEnd.TimeOfDay == TimeSpan.Zero ? 1440 : int.MaxValue;
+            if (startMinutes < windowStart || endMinutes > windowEnd)
+                result.Errors.Add($"Chỉ đặt phòng trong khung {FormatMinutes(windowStart)}–{FormatMinutes(windowEnd)} trong cùng một ngày.");
+        }
+        if (result.Errors.Count > 0) return result;
+
+        if (room != null)
+        {
+            var roomBusy = await _reader.GetRoomBusyAsync(me, room.Id, startUtc, endUtc, excludeEventId, ct);
+            result.RoomConflicts = roomBusy
+                .Select(b => new CalendarIntervalDto { StartUtc = b.StartUtc, EndUtc = b.EndUtc, Label = b.HostName is null ? b.Title : $"{b.Title} · {b.HostName}" })
+                .ToList();
+            var headcount = users.Count + guestHeadcount;
+            if (headcount > room.Capacity)
+                result.CapacityWarning = $"Số người dự ({headcount}) vượt sức chứa phòng \"{room.Name}\" ({room.Capacity}).";
+        }
+
+        var busy = await _reader.GetBusyAsync(me, users, startUtc, endUtc, excludeEventId, ct);
+        result.BusyParticipants = busy
+            .GroupBy(b => (b.UserId, b.FullName))
+            .Select(g => new CalendarBusyPersonDto
+            {
+                UserId = g.Key.UserId,
+                FullName = g.Key.FullName,
+                Intervals = g.Select(b => new CalendarIntervalDto
+                {
+                    StartUtc = b.StartUtc, EndUtc = b.EndUtc, Label = b.ShowAs == CalendarShowAs.Away ? "Vắng mặt" : "Bận",
+                }).ToList(),
+            })
+            .OrderBy(p => p.FullName)
+            .ToList();
+
+        if (withSuggestions && !isAllDay && (result.RoomConflicts.Count > 0 || result.BusyParticipants.Count > 0))
+            result.Suggestions = await SuggestAsync(me, startUtc, endUtc - startUtc, room?.Id, users, windowStart, windowEnd, excludeEventId, ct);
+
+        return result;
+    }
+
+    /// <summary>
+    /// Tối đa 3 khung giờ gần nhất (bước 15 phút, thứ Hai–thứ Sáu, trong khung giờ đặt phòng của pháp nhân, trong 7 ngày kể từ ngày đã chọn)
+    /// mà mọi người tham gia đều rảnh và phòng còn trống (LCT-04).
+    /// </summary>
+    private async Task<List<CalendarIntervalDto>> SuggestAsync(Guid me, DateTime requestedStartUtc, TimeSpan duration, Guid? roomId, IReadOnlyList<Guid> users,
+        int windowStart, int windowEnd, Guid? excludeEventId, CancellationToken ct)
+    {
+        var suggestions = new List<CalendarIntervalDto>();
+        if (duration.TotalMinutes > windowEnd - windowStart) return suggestions;
+
+        var firstDay = LocalDate(requestedStartUtc);
+        var fromUtc = ToUtc(firstDay);
+        var toUtc = ToUtc(firstDay.AddDays(SuggestionSearchDays + 1));
+        var busy = (await _reader.GetBusyAsync(me, users, fromUtc, toUtc, excludeEventId, ct)).Select(b => (b.StartUtc, b.EndUtc)).ToList();
+        if (roomId is { } rid)
+            busy.AddRange((await _reader.GetRoomBusyAsync(me, rid, fromUtc, toUtc, excludeEventId, ct)).Select(b => (b.StartUtc, b.EndUtc)));
+
+        var earliest = RoundUp(UtcNow(), SuggestionStepMinutes);
+        for (var day = 0; day <= SuggestionSearchDays && suggestions.Count < SuggestionCount; day++)
+        {
+            var date = firstDay.AddDays(day);
+            if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+            for (var minute = windowStart; minute + duration.TotalMinutes <= windowEnd && suggestions.Count < SuggestionCount; minute += SuggestionStepMinutes)
+            {
+                var start = ToUtc(date.AddMinutes(minute));
+                var end = start + duration;
+                if (start < earliest || start == requestedStartUtc) continue;
+                if (busy.Any(b => b.StartUtc < end && b.EndUtc > start)) continue;
+                suggestions.Add(new CalendarIntervalDto { StartUtc = start, EndUtc = end });
+            }
+        }
+        return suggestions;
+    }
+
+    private async Task<(int Start, int End)> BookingWindowAsync(Guid legalEntityId, CancellationToken ct)
+    {
+        var setting = await _context.EOfficeLegalEntitySettings.AsNoTracking()
+            .Where(s => s.LegalEntityId == legalEntityId)
+            .Select(s => new { s.RoomBookingStartMinutes, s.RoomBookingEndMinutes })
+            .FirstOrDefaultAsync(ct);
+        return setting == null
+            ? (EOfficeLegalEntitySetting.DefaultRoomBookingStartMinutes, EOfficeLegalEntitySetting.DefaultRoomBookingEndMinutes)
+            : (setting.RoomBookingStartMinutes, setting.RoomBookingEndMinutes);
+    }
+
+    private Task<Result> LinkAttachmentsAsync(EOfficeCalendarEvent entity, IReadOnlyList<Guid>? attachmentIds, CancellationToken ct)
+        => _attachments.SyncAsync(AttachmentOwnerType, entity.Id, entity.LegalEntityId, attachmentIds ?? Array.Empty<Guid>(), ct);
+
+    public static DateTime AsUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+    };
+
+    private static DateTime ToLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), BusinessTimeZone);
+    private static DateTime LocalDate(DateTime utc) => ToLocal(utc).Date;
+    private static DateTime ToUtc(DateTime local) => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), BusinessTimeZone);
+
+    private static DateTime RoundUp(DateTime utc, int minutes)
+    {
+        var ticks = TimeSpan.FromMinutes(minutes).Ticks;
+        return new DateTime((utc.Ticks + ticks - 1) / ticks * ticks, DateTimeKind.Utc);
+    }
+
+    private static string FormatMinutes(int minutes) => $"{minutes / 60:00}:{minutes % 60:00}";
+
+    private static Result<T> Fail<T>(Result r) => Result<T>.Fail(r.ErrorCode ?? "BAD_REQUEST", r.Message ?? "Đã xảy ra lỗi.", r.Details);
+
+    private static async Task<Result> Guard(Func<Task<Result>> action)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (Exception ex) when (Translate(ex) is { } error)
+        {
+            return Result.Fail(error.Code, error.Message);
+        }
+    }
+
+    private static async Task<Result<T>> Guard<T>(Func<Task<Result<T>>> action)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (Exception ex) when (Translate(ex) is { } error)
+        {
+            return Result<T>.Fail(error.Code, error.Message);
+        }
+    }
+
+    /// <summary>Lỗi nghiệp vụ của Domain, ghi đồng thời (rowversion) và trùng ô phòng (unique index) thành Result.</summary>
+    private static (string Code, string Message)? Translate(Exception ex) => ex switch
+    {
+        BusinessRuleViolationException b => (b.Code, b.Message),
+        DbUpdateConcurrencyException => (EOfficeConcurrency.ConflictCode, EOfficeConcurrency.ConflictMessage),
+        DbUpdateException d when EOfficeConcurrency.IsDuplicateKey(d) && IsRoomSlotViolation(d) => (RoomConflictCode, RoomConflictMessage),
+        DbUpdateException d when EOfficeConcurrency.IsDuplicateKey(d) => ("DUPLICATE_CODE", "Dữ liệu đã tồn tại."),
+        _ => null
+    };
+
+    private static bool IsRoomSlotViolation(DbUpdateException ex)
+        => (ex.InnerException?.Message ?? string.Empty).Contains("UX_EOffice_CalendarRoomSlots_Room_Slot", StringComparison.OrdinalIgnoreCase);
+}

@@ -5,12 +5,16 @@ export const EOFFICE_PERMISSIONS = {
   newsfeedCreate: 'eoffice.newsfeed_post.create',
   newsfeedApprove: 'eoffice.newsfeed_post.approve',
   newsfeedManage: 'eoffice.newsfeed_post.manage',
+  meetingView: 'eoffice.meeting.view',
+  meetingCreate: 'eoffice.meeting.create',
+  meetingRoomManage: 'eoffice.meeting_room.manage',
 } as const;
 
 export const EOFFICE_ROUTES = {
   settings: '/eoffice/settings',
   newsfeed: '/eoffice/newsfeed',
   newsfeedReview: '/eoffice/newsfeed/review',
+  calendar: '/eoffice/calendar',
 } as const;
 
 export const DEFAULT_ROOM_BOOKING_START_MINUTES = 7 * 60;

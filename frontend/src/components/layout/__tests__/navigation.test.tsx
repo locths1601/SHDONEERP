@@ -120,6 +120,7 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     expect(eoffice.items.map((i) => [i.href, i.permission])).toEqual([
       ['/eoffice/newsfeed', 'eoffice.newsfeed_post.view'],
       ['/eoffice/newsfeed/review', null],
+      ['/eoffice/calendar', 'eoffice.meeting.view'],
       ['/eoffice/settings', 'eoffice.setting.manage'],
     ]);
     const review = eoffice.items.find((i) => i.href === '/eoffice/newsfeed/review')!;

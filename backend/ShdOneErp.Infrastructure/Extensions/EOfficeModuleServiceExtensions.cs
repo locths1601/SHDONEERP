@@ -90,3 +90,25 @@ internal sealed class EOfficeNewsfeedRegistration : IEOfficeAreaRegistration
             (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
             sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Newsfeed.NewsfeedNotificationHandler>());
 }
+
+/// <summary>Văn phòng số — Lịch công tác (EO-09..EO-11): service, đọc qua SP, chủ tệp đính kèm, thông báo qua outbox.</summary>
+internal sealed class EOfficeCalendarRegistration : IEOfficeAreaRegistration
+{
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarReader, CalendarReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarService, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarService>();
+        services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarEventAttachmentOwner>();
+
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.CalendarNotificationHandler>();
+        AddHandler<ShdOneErp.Domain.Events.CalendarEventScheduledEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.CalendarEventChangedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.CalendarEventCancelledEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.CalendarEventRespondedEvent>(services);
+    }
+
+    private static void AddHandler<TEvent>(IServiceCollection services) where TEvent : ShdOneErp.Domain.Common.IDomainEvent
+        => services.AddScoped<ShdOneErp.Application.Common.Events.IEventHandler<TEvent>>(sp =>
+            (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
+            sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Calendar.CalendarNotificationHandler>());
+}

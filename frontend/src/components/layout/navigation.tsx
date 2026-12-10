@@ -56,6 +56,7 @@ import {
   CalendarClock,
   TrendingUp,
   Wallet,
+  CalendarDays,
 } from 'lucide-react';
 import { taNavEntries } from '../../features/ta/registry';
 import type { TaNavGroupKey } from '../../features/ta/shared';
@@ -301,6 +302,13 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: null,
         anyPermissions: ['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage'],
         keywords: 'duyet bai bang tin tra lai tu choi bao cao vi pham go bai',
+      },
+      {
+        label: 'Lịch công tác',
+        href: '/eoffice/calendar',
+        icon: <CalendarDays className={ic} />,
+        permission: 'eoffice.meeting.view',
+        keywords: 'lich cong tac lich hop phong hop tiep khach gap khach hang di cong tac dat phong lich tuan calendar meeting',
       },
       {
         label: 'Thiết lập Văn phòng số',

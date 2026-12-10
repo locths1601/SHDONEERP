@@ -10,6 +10,7 @@ import { useEOfficeLegalEntitySettings } from '../hooks/useEOfficeSettings';
 import type { EOfficeLegalEntitySetting } from '../types';
 import { minutesToTime } from '../utils/time';
 import { NewsfeedCategoriesPanel } from '../newsfeed/components/NewsfeedCategoriesPanel';
+import { CalendarEventTypesPanel } from '../calendar/components/CalendarSettingsPanels';
 
 const norm = (s: string | null | undefined) =>
   (s ?? '')
@@ -27,7 +28,8 @@ const cellText = 'text-xs text-slate-700 dark:text-slate-200';
 export const EOfficeSettingsPage: React.FC = () => {
   const { data = [], isLoading, isFetching, isError, error, refetch } = useEOfficeLegalEntitySettings();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'newsfeed-categories' ? 'newsfeed-categories' : 'legal-entities';
+  const requestedTab = params.get('tab');
+  const tab = requestedTab === 'newsfeed-categories' || requestedTab === 'calendar-event-types' ? requestedTab : 'legal-entities';
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -133,21 +135,22 @@ export const EOfficeSettingsPage: React.FC = () => {
     <PageContainer
       compact
       title="Thiết lập Văn phòng số"
-      subtitle="Cài đặt chung theo pháp nhân (mã viết tắt đơn vị, khung giờ đặt phòng họp, duyệt và bình luận Bảng tin) và danh mục Bảng tin"
+      subtitle="Cài đặt chung theo pháp nhân (mã viết tắt đơn vị, khung giờ đặt phòng họp, duyệt và bình luận Bảng tin) danh mục Bảng tin và loại sự kiện của Lịch công tác"
       breadcrumbs={[{ label: 'Văn phòng số' }, { label: 'Thiết lập' }]}
       actions={
         <Tabs
           size="sm"
           activeTab={tab}
-          onChange={(id) => setParams(id === 'newsfeed-categories' ? { tab: id } : {}, { replace: true })}
+          onChange={(id) => setParams(id === 'legal-entities' ? {} : { tab: id }, { replace: true })}
           tabs={[
             { id: 'legal-entities', label: 'Theo pháp nhân', shortLabel: 'Pháp nhân' },
             { id: 'newsfeed-categories', label: 'Danh mục Bảng tin', shortLabel: 'Danh mục' },
+            { id: 'calendar-event-types', label: 'Loại sự kiện lịch', shortLabel: 'Loại lịch' },
           ]}
         />
       }
     >
-      {tab === 'newsfeed-categories' ? <NewsfeedCategoriesPanel /> : (
+      {tab === 'newsfeed-categories' ? <NewsfeedCategoriesPanel /> : tab === 'calendar-event-types' ? <CalendarEventTypesPanel /> : (
       <DataGrid
         columns={columns}
         data={rows}

@@ -17,6 +17,15 @@ public static class EOfficePermissions
     public const string NewsfeedApprove = "eoffice.newsfeed_post.approve";
     public const string NewsfeedManage = "eoffice.newsfeed_post.manage";
 
+    // Lịch công tác (giữ mã eoffice.meeting.* đã seed ở 0196; tên hiển thị đổi ở 0199).
+    public const string MeetingView = "eoffice.meeting.view";
+    public const string MeetingCreate = "eoffice.meeting.create";
+    public const string MeetingEdit = "eoffice.meeting.edit";
+    public const string MeetingManage = "eoffice.meeting.manage";
+    public const string MeetingPublish = "eoffice.meeting.publish";
+    public const string MeetingDelegate = "eoffice.meeting.delegate";
+    public const string MeetingRoomManage = "eoffice.meeting_room.manage";
+
     /// <summary>
     /// Fail-closed: chưa đăng nhập → không có quyền. Có <paramref name="legalEntityId"/> → cần quyền tại pháp nhân đó;
     /// <c>null</c> → cần quyền ở phạm vi toàn hệ thống (Global).
