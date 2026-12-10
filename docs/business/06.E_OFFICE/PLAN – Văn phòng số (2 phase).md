@@ -31,7 +31,7 @@ Chưa có: sổ văn bản, văn bản đến/đi, phòng họp, lịch họp, x
 
 Đề xuất chia Phase 1 làm hai đợt, theo đúng thứ tự ưu tiên trong BRD:
 
-- **1A (ưu tiên):** Thiết lập, Văn thư, Lịch họp, Hành chính, **Bảng tin**, Tổng quan.
+- **1A (ưu tiên):** Thiết lập, Văn thư, Lịch công tác, Hành chính, **Bảng tin**, Tổng quan.
 - **1B:** Tài liệu, Danh bạ.
 
 Bảng tin được nâng lên 1A theo yêu cầu bổ sung ngày 06/12/2026: mạng xã hội nội bộ có duyệt bài, tương tác, và xem trực
@@ -43,7 +43,7 @@ tiếp ảnh/video/PDF/Office. Chi tiết ở `SPEC – Bảng tin.md`.
 | --- | --- |
 | `SPEC – Bảng tin.md` | v1.0 đã duyệt (06/12/2026) |
 | `SPEC – Văn thư.md` | v0.1 chờ duyệt |
-| `SPEC – Lịch họp.md` | v0.1 chờ duyệt |
+| `SPEC – Lịch công tác.md` | v0.2 chờ duyệt (10/12/2026: gộp Lịch họp + lịch làm việc) |
 | `SPEC – Hành chính.md` | v0.1 chờ duyệt |
 | `SPEC – Nền tảng, Thiết lập, Tổng quan.md` | v0.1 chờ duyệt |
 
@@ -57,7 +57,7 @@ BRD hiện tại là BRD cho AI và chỉ mô tả các trường form. Phase 1 
 
 ### 2.3 Ticket Phase 1A
 
-Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch họp**, **Hành chính**, **Bảng tin**. Nền tảng tệp dùng chung
+Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **Hành chính**, **Bảng tin**. Nền tảng tệp dùng chung
 (EO-M1..M3) làm ngay sau EO-01, vì Văn thư, Bảng tin và Tài liệu đều cần xem tệp trực tiếp.
 
 | Mã | Lane | Nội dung | Phụ thuộc |
@@ -70,9 +70,11 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch họp**, **Hành 
 | EO-06 | Văn thư | Cấp số và phát hành văn bản đi (văn thư) | EO-05 |
 | EO-07 | Văn thư | Danh sách và tra cứu văn bản (SP, lọc, phân trang); văn bản mật chỉ người có quyền thấy | EO-03, EO-05 |
 | EO-08 | Văn thư | Nhắc hạn: trước hạn 1 ngày làm việc và khi quá hạn; tự chuyển trạng thái Quá hạn | EO-04 |
-| EO-09 | Lịch họp | Thiết lập phòng họp (sức chứa, trạng thái) | EO-01 |
-| EO-10 | Lịch họp | Đặt lịch họp: form BR-LH-01, chặn trùng phòng, cảnh báo trùng người dự, chế độ riêng tư (người khác chỉ thấy "bận"), lặp lại | EO-09 |
-| EO-11 | Lịch họp | Xem lịch theo ngày/tuần, lịch phòng; đổi/hủy (hủy là đổi trạng thái, không xóa); thông báo người dự; điểm danh | EO-10 |
+| EO-09 | Lịch công tác | Thiết lập phòng họp/khu tiếp khách, khung giờ, nhắc lịch; đổi tên hiển thị quyền, seed `publish`/`delegate` | EO-01 |
+| EO-10 | Lịch công tác | Thêm lịch theo loại (họp, tiếp khách, gặp khách hàng, công tác, việc riêng): form BR-LH-01 mở rộng, khách bên ngoài, chặn trùng phòng, cảnh báo trùng người trên mọi loại, riêng tư, lặp lại | EO-09 |
+| EO-11 | Lịch công tác | Xem lịch ngày/tuần/tháng, lịch phòng, bận/rảnh; đổi/hủy (hủy là đổi trạng thái, không xóa); trả lời, nhắc, điểm danh | EO-10 |
+| EO-11b | Lịch công tác | Lịch công tác tuần (soạn, công bố, in) và ủy quyền lịch cho trợ lý | EO-11 |
+| EO-11c | Lịch công tác | Gặp khách hàng → nút "Đặt xe" tạo phiếu xe liên kết | EO-10, EO-12 |
 | EO-12 | Hành chính | Thiết lập xe công + phiếu đặt xe + duyệt/điều xe, chặn trùng chuyến | EO-01 |
 | EO-13 | Hành chính | Danh mục VPP (nhóm, ĐVT, đơn giá), tồn kho, mức tồn tối thiểu, nhập kho | EO-01 |
 | EO-14 | Hành chính | Đề nghị VPP → duyệt và cấp phát (trừ tồn), cảnh báo vượt tồn | EO-13 |
@@ -80,7 +82,7 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch họp**, **Hành 
 | EO-M2 | Nền tảng tệp | Tiến trình nền chuyển Office → PDF, video → MP4 + ảnh bìa; ADR LibreOffice/FFmpeg | EO-M1 |
 | EO-M3 | Nền tảng tệp | Bộ xem tệp FE dùng chung: ảnh, PDF, video, Office | EO-M1 |
 | EO-19..25 | Bảng tin | Thiết lập, soạn bài, duyệt, feed, cảm xúc/bình luận, xác nhận đã đọc, kiểm duyệt nội dung (xem `SPEC – Bảng tin.md` §7) | EO-01, EO-M1, EO-M3 |
-| EO-15 | Tổng quan | Trang Tổng quan: họp hôm nay, văn bản cần xử lý, thông báo chưa xác nhận, phiếu chờ duyệt (ô đếm qua SP) | EO-04, EO-10, EO-12, EO-14, EO-24 |
+| EO-15 | Tổng quan | Trang Tổng quan: lịch hôm nay, văn bản cần xử lý, thông báo chưa xác nhận, phiếu chờ duyệt (ô đếm qua SP) | EO-04, EO-10, EO-12, EO-14, EO-24 |
 
 Phase 1B (chi tiết hóa sau khi 1A chạy): EO-16 Tài liệu (thư mục, phân quyền, phiên bản, dùng lại EO-M1..M3), EO-17 Danh bạ (cây phòng ban, ẩn/hiện số điện thoại).
 
@@ -90,7 +92,7 @@ Theo rule 40 (`module.resource.action`):
 
 - `eoffice.incoming_doc.view / create / edit` – văn thư vào sổ; `eoffice.incoming_doc.approve` – lãnh đạo phân công.
 - `eoffice.outgoing_doc.view / create / edit / approve`; `eoffice.outgoing_doc.manage` – văn thư cấp số, phát hành.
-- `eoffice.meeting.view / create / edit`; `eoffice.meeting_room.manage`.
+- `eoffice.meeting.view / create / edit / manage / publish / delegate`; `eoffice.meeting_room.manage` (mã giữ `meeting`, tên hiển thị "Lịch công tác").
 - `eoffice.vehicle_booking.view / create / approve`; `eoffice.vehicle.manage`.
 - `eoffice.stationery_request.view / create / approve`; `eoffice.stationery.manage`.
 - `eoffice.newsfeed_post.view / create / approve / manage`.
@@ -125,6 +127,6 @@ Làm theo BRD AI, sau khi BRD được nâng lên v0.2 (sửa các điểm revie
 
 ## 4. Việc tiếp theo cần duyệt
 
-1. Đồng ý chia Phase 1 thành 1A (Văn thư, Lịch họp, Hành chính, Bảng tin, Tổng quan, Thiết lập) và 1B (Tài liệu, Danh bạ)?
+1. Đồng ý chia Phase 1 thành 1A (Văn thư, Lịch công tác, Hành chính, Bảng tin, Tổng quan, Thiết lập) và 1B (Tài liệu, Danh bạ)?
 2. Đồng ý bước tiếp theo là P1-0: viết đặc tả chức năng Văn phòng số và danh sách câu hỏi gửi SHD?
 3. Xe công: dùng lại module Asset hay làm riêng trong Văn phòng số?
