@@ -98,6 +98,8 @@ internal sealed class EOfficeCalendarRegistration : IEOfficeAreaRegistration
     {
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarReader, CalendarReader>();
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarService, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarService>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarWeeklyService, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarWeeklyService>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarDelegationService, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarDelegationService>();
         services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarEventAttachmentOwner>();
 
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.CalendarNotificationHandler>();

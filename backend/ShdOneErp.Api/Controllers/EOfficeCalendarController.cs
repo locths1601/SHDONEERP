@@ -66,14 +66,19 @@ public class EOfficeCalendarController : EOfficeAttachmentControllerBase
         => FromResult(await _calendar.UpdateRoomAsync(id, request, ct));
 
     // ---------------------------------------------------------------- Ô chọn
+    /// <summary>
+    /// Pháp nhân thêm lịch được (ô "Đơn vị" của form). Cổng ngoài là quyền xem vì người được ủy quyền không cần quyền thêm lịch riêng (LCT-14):
+    /// SP tính theo quyền eoffice.meeting.create của người gọi, hoặc của <paramref name="onBehalfOfUserId"/> khi có ủy quyền đang hiệu lực.
+    /// </summary>
     [HttpGet("legal-entity-options")]
-    [Authorize(Policy = CreatePolicy)]
-    public async Task<IActionResult> GetLegalEntityOptions(CancellationToken ct) => ApiOk(await _calendar.GetLegalEntityOptionsAsync(false, ct));
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> GetLegalEntityOptions([FromQuery] Guid? onBehalfOfUserId, CancellationToken ct)
+        => ApiOk(await _calendar.GetLegalEntityOptionsAsync(false, onBehalfOfUserId, ct));
 
     /// <summary>Pháp nhân người gọi thiết lập phòng được (ô "Pháp nhân" của màn thiết lập phòng).</summary>
     [HttpGet("settings/room-legal-entities")]
     [Authorize(Policy = RoomPolicy)]
-    public async Task<IActionResult> GetRoomLegalEntities(CancellationToken ct) => ApiOk(await _calendar.GetLegalEntityOptionsAsync(true, ct));
+    public async Task<IActionResult> GetRoomLegalEntities(CancellationToken ct) => ApiOk(await _calendar.GetLegalEntityOptionsAsync(true, null, ct));
 
     [HttpGet("org-units")]
     [Authorize(Policy = ViewPolicy)]
@@ -95,12 +100,14 @@ public class EOfficeCalendarController : EOfficeAttachmentControllerBase
     public async Task<IActionResult> GetEvent(Guid id, CancellationToken ct) => Respond(await _calendar.GetEventAsync(id, ct));
 
     // ---------------------------------------------------------------- EO-10 kiểm tra, thêm, sửa, hủy, trả lời
+    /// <summary>Cổng ngoài là quyền xem: người được ủy quyền kiểm tra khi tạo thay; service kiểm quyền thêm của người gọi hoặc người ủy quyền.</summary>
     [HttpPost("events/check")]
-    [Authorize(Policy = CreatePolicy)]
+    [Authorize(Policy = ViewPolicy)]
     public async Task<IActionResult> Check([FromBody] CalendarCheckRequest request, CancellationToken ct) => Respond(await _calendar.CheckAsync(request, ct));
 
+    /// <summary>Cổng ngoài là quyền xem: người được ủy quyền tạo thay (LCT-14); service kiểm eoffice.meeting.create của người gọi hoặc người ủy quyền.</summary>
     [HttpPost("events")]
-    [Authorize(Policy = CreatePolicy)]
+    [Authorize(Policy = ViewPolicy)]
     public async Task<IActionResult> CreateEvent([FromBody] SaveCalendarEventRequest request, CancellationToken ct)
         => Respond(await _calendar.CreateEventAsync(request, ct));
 

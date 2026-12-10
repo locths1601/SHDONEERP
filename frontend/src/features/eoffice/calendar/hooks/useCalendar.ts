@@ -15,7 +15,7 @@ export const CALENDAR_KEYS = {
   eventTypes: (includeInactive: boolean) => ['eoffice-calendar', 'event-types', includeInactive] as const,
   rooms: (legalEntityId: string) => ['eoffice-calendar', 'rooms', legalEntityId] as const,
   managedRooms: ['eoffice-calendar', 'rooms', 'managed'] as const,
-  legalEntities: ['eoffice-calendar', 'legal-entities'] as const,
+  legalEntities: (onBehalfOf: string) => ['eoffice-calendar', 'legal-entities', 'create', onBehalfOf] as const,
   roomLegalEntities: ['eoffice-calendar', 'legal-entities', 'room-manage'] as const,
   orgUnits: ['eoffice-calendar', 'org-units'] as const,
   users: (search: string, orgUnitId: string) => ['eoffice-calendar', 'users', search, orgUnitId] as const,
@@ -23,6 +23,9 @@ export const CALENDAR_KEYS = {
   range: (q: CalendarRangeQuery) => ['eoffice-calendar', 'range', q] as const,
   event: (id: string) => ['eoffice-calendar', 'event', id] as const,
   check: (q: CalendarCheckRequest) => ['eoffice-calendar', 'check', q] as const,
+  delegations: ['eoffice-calendar', 'delegations'] as const,
+  weeklyLegalEntities: ['eoffice-calendar', 'weekly', 'legal-entities'] as const,
+  week: (legalEntityId: string, weekStart: string) => ['eoffice-calendar', 'weekly', legalEntityId, weekStart] as const,
 };
 
 const noRetryOn4xx = (count: number, err: unknown) => {
@@ -51,10 +54,11 @@ export const useCalendarRooms = (legalEntityId?: string | null) =>
 export const useManagedRooms = () =>
   useQuery({ queryKey: CALENDAR_KEYS.managedRooms, queryFn: () => calendarService.getManagedRooms(), retry: noRetryOn4xx });
 
-export const useCalendarLegalEntities = (enabled = true) =>
+/** Pháp nhân thêm lịch được; <c>onBehalfOf</c>: tính theo người đã ủy quyền cho mình (LCT-14). */
+export const useCalendarLegalEntities = (enabled = true, onBehalfOf: string | null = null) =>
   useQuery({
-    queryKey: CALENDAR_KEYS.legalEntities,
-    queryFn: () => calendarService.getLegalEntityOptions(),
+    queryKey: CALENDAR_KEYS.legalEntities(onBehalfOf ?? ''),
+    queryFn: () => calendarService.getLegalEntityOptions(onBehalfOf),
     staleTime: 5 * 60_000,
     enabled,
     retry: noRetryOn4xx,
@@ -162,6 +166,83 @@ export const useSaveMeetingRoom = () => {
     onSuccess: (_r, { id }) => {
       void invalidate();
       toast.success(id ? 'Đã lưu phòng.' : 'Đã thêm phòng.');
+    },
+  });
+};
+
+// ------------------------------------------------------------------ EO-11b — ủy quyền lịch
+
+export const useCalendarDelegations = (enabled = true) =>
+  useQuery({ queryKey: CALENDAR_KEYS.delegations, queryFn: () => calendarService.getDelegations(), staleTime: 60_000, enabled, retry: noRetryOn4xx });
+
+export const useCreateCalendarDelegation = () => {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: (delegateUserId: string) => calendarService.createDelegation(delegateUserId).then(() => undefined),
+    onSuccess: () => {
+      void invalidate();
+      toast.success('Đã ủy quyền lịch.');
+    },
+  });
+};
+
+export const useRevokeCalendarDelegation = () => {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: ({ id, rowVersionBase64 }: { id: string; rowVersionBase64: string | null }) => calendarService.revokeDelegation(id, rowVersionBase64),
+    onSuccess: () => {
+      void invalidate();
+      toast.success('Đã thu hồi ủy quyền.');
+    },
+  });
+};
+
+// ------------------------------------------------------------------ EO-11b — lịch công tác tuần
+
+export const useWeeklyLegalEntities = () =>
+  useQuery({ queryKey: CALENDAR_KEYS.weeklyLegalEntities, queryFn: () => calendarService.getWeeklyLegalEntities(), staleTime: 5 * 60_000, retry: noRetryOn4xx });
+
+export const useCalendarWeek = (legalEntityId: string | null, weekStart: string) =>
+  useQuery({
+    queryKey: CALENDAR_KEYS.week(legalEntityId ?? '', weekStart),
+    queryFn: () => calendarService.getWeek(legalEntityId!, weekStart),
+    enabled: !!legalEntityId,
+    placeholderData: keepPreviousData,
+    retry: noRetryOn4xx,
+  });
+
+export const useSaveWeeklyMembers = () => {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: ({ legalEntityId, members }: { legalEntityId: string; members: { userId: string; displayTitle: string | null }[] }) =>
+      calendarService.saveWeeklyMembers(legalEntityId, members),
+    onSuccess: () => {
+      void invalidate();
+      toast.success('Đã lưu danh sách lịch tuần.');
+    },
+  });
+};
+
+export const usePublishWeek = () => {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: (v: { legalEntityId: string; weekStart: string; note: string | null; rowVersionBase64: string | null; republish: boolean }) =>
+      calendarService.publishWeek(v.legalEntityId, v.weekStart, v.note, v.rowVersionBase64),
+    onSuccess: (_r, v) => {
+      void invalidate();
+      toast.success(v.republish ? 'Đã công bố lại lịch tuần.' : 'Đã công bố lịch tuần.');
+    },
+  });
+};
+
+export const useUnpublishWeek = () => {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: (v: { legalEntityId: string; weekStart: string; rowVersionBase64: string | null }) =>
+      calendarService.unpublishWeek(v.legalEntityId, v.weekStart, v.rowVersionBase64),
+    onSuccess: () => {
+      void invalidate();
+      toast.success('Đã thu hồi lịch tuần.');
     },
   });
 };

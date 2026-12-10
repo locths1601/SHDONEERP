@@ -19,6 +19,15 @@ interface Props {
 
 const ANSWERS: CalendarResponse[] = ['Accepted', 'Tentative', 'Declined'];
 
+const LOG_VERB: Record<string, string> = { Created: 'tạo', Updated: 'sửa', Cancelled: 'hủy' };
+
+/** Nhật ký thao tác (LCT-14) cho tooltip: "dd/MM/yyyy HH:mm — A sửa thay B". */
+function logText(e: CalendarEvent) {
+  return (e.logs ?? [])
+    .map((l) => `${formatUtcDateTime(l.createdAtUtc)} — ${l.actorName} ${LOG_VERB[l.action] ?? l.action}${l.onBehalfOfName ? ` thay ${l.onBehalfOfName}` : ''}`)
+    .join('\n');
+}
+
 function Row({ icon, children, title }: { icon: React.ReactNode; children: React.ReactNode; title?: string }) {
   return (
     <div className="flex items-start gap-2 text-[13px] text-slate-700 dark:text-slate-200" title={title}>
@@ -198,7 +207,10 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
             )}
 
             {full && e.createdByName && (
-              <p className="text-2xs text-slate-400">Tạo bởi {e.createdByName}</p>
+              <p className="text-2xs text-slate-500 dark:text-slate-400" title={logText(e) || undefined}>
+                {e.onBehalfOfName ? `${e.createdByName} tạo thay ${e.onBehalfOfName}` : `Tạo bởi ${e.createdByName}`}
+                {e.logs.some((l) => l.action !== 'Created' && l.onBehalfOfName) && ' · có thao tác làm thay'}
+              </p>
             )}
           </div>
         )}

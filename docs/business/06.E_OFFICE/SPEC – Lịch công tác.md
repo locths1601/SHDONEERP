@@ -5,6 +5,11 @@ Dec 10, 2026 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` �
 ## 0. Thay đổi so với v0.1
 
 - **v0.3 (10/12/2026):** loại sự kiện chuyển thành danh mục cấu hình (§2, LCT-01b); hành vi form và lịch đọc từ cờ của loại.
+- **EO-11b đã làm (10/12/2026, migration 0200):**
+  - Lịch tuần là **ảnh chụp lúc công bố**. Lịch đổi sau đó thì người công bố thấy cảnh báo "đã thay đổi sau khi công bố" và công bố lại; người xem chỉ thấy bản đã công bố.
+  - Buổi: Sáng nếu bắt đầu trước 12:00, Chiều nếu từ 12:00. Lịch kéo qua 12:00–13:00 hoặc trọn ngày ghi "Cả ngày". Thứ Bảy, Chủ nhật chỉ hiện khi có lịch.
+  - Danh sách người trong lịch tuần do người có `eoffice.meeting.publish` quản lý theo pháp nhân, tối đa 50 người, có chức danh hiển thị và thứ tự.
+  - Ủy quyền: mỗi lãnh đạo tối đa 10 người được ủy quyền. Người được ủy quyền **không cần quyền lịch riêng**: quyền thêm / sửa xét theo người ủy quyền. Chỉ người ủy quyền thu hồi được.
 
 - PO đồng ý (10/12/2026) gộp **Lịch họp** và **lịch làm việc** (tiếp khách, gặp khách hàng, đi công tác, việc riêng) thành một chức năng **"Lịch công tác"**. Mỗi mục trên lịch là một **sự kiện** có **loại**; loại là **danh mục cấu hình** (PO chốt 10/12/2026, §2).
 - Lý do: kiểm tra trùng lịch chỉ đúng khi mọi việc nằm trên một lịch; người dùng có một chỗ xem "hôm nay tôi làm gì"; Tổng quan (EO-15) đọc một nguồn.
@@ -157,4 +162,4 @@ Mọi thông báo của Lịch công tác gửi qua cổng thông báo chung, n�
 | EO-10 | LCT-03..LCT-10: form theo loại, khách bên ngoài, chặn trùng phòng, cảnh báo trùng người trên mọi loại, lặp lại, riêng tư, đổi/hủy, tiếp khách | EO-09 |
 | EO-11 | LCT-12, LCT-15..LCT-17: xem ngày/tuần/tháng, lịch phòng, bận/rảnh, trả lời, nhắc, điểm danh | EO-10 |
 | EO-11b | LCT-13, LCT-14: lịch công tác tuần (công bố, in), ủy quyền lịch | EO-11 |
-| EO-11c | LCT-11: nút "Đặt xe" liên kết phiếu xe | EO-10, EO-12 (Hành chính – xe) |
+| EO-11c | LCT-11: nút "Đặt xe" liên kết phiếu xe — **TẠM DỪNG** (PO 10/12/2026: hold chức năng Đặt xe) | EO-10, EO-12 (Hành chính – xe) |

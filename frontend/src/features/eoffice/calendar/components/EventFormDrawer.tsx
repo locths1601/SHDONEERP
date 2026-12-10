@@ -23,7 +23,15 @@ import {
   type DayKey,
 } from '../calendarUi';
 import { CALENDAR_BASE } from '../calendarService';
-import { useCalendarCheck, useCalendarEvent, useCalendarEventTypes, useCalendarLegalEntities, useCalendarRooms, useSaveCalendarEvent } from '../hooks/useCalendar';
+import {
+  useCalendarCheck,
+  useCalendarDelegations,
+  useCalendarEvent,
+  useCalendarEventTypes,
+  useCalendarLegalEntities,
+  useCalendarRooms,
+  useSaveCalendarEvent,
+} from '../hooks/useCalendar';
 import type { CalendarCheckRequest, CalendarEvent, CalendarEventType, CalendarLocationKind } from '../types';
 import { PeoplePicker, type Person } from './PeoplePicker';
 
@@ -35,6 +43,8 @@ interface Props {
   /** Ngày / phút bắt đầu gợi ý khi thêm mới (bấm vào ô trống trên lưới). */
   initialDay?: DayKey | null;
   initialMinutes?: number | null;
+  /** Thêm mới thay người đã ủy quyền cho mình (đang xem lịch của họ) — LCT-14. */
+  initialOnBehalfOf?: Person | null;
   onSaved?: (id: string) => void;
 }
 
@@ -165,12 +175,16 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** Thêm / sửa sự kiện Lịch công tác (EO-10). Các ô hiện theo cấu hình của loại sự kiện (SPEC v0.3 §2); máy chủ kiểm lại mọi ràng buộc. */
-export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialMinutes, onSaved }: Props) {
+export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialMinutes, initialOnBehalfOf, onSaved }: Props) {
   const me = useAuthStore((s) => s.user);
   const eventQuery = useCalendarEvent(isOpen ? eventId : null);
   const existing = eventId ? eventQuery.data ?? null : null;
   const types = useCalendarEventTypes(false);
-  const legalEntities = useCalendarLegalEntities(isOpen);
+  // Tạo thay (LCT-14): '' = tự tạo; ngược lại là người đã ủy quyền cho mình. Đơn vị, chủ trì mặc định tính theo người đó.
+  const [onBehalfOf, setOnBehalfOf] = useState('');
+  const delegations = useCalendarDelegations(isOpen && !eventId);
+  const principals = delegations.data?.principals ?? [];
+  const legalEntities = useCalendarLegalEntities(isOpen, eventId ? null : onBehalfOf || null);
   const save = useSaveCalendarEvent();
   const rowVersionRef = useRef<string | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
@@ -200,13 +214,16 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
 
   const load = (e: CalendarEvent | null) => {
     rowVersionRef.current = e?.rowVersionBase64 ?? null;
-    const home = (legalEntities.data ?? []).find((l) => l.isHome) ?? (legalEntities.data ?? [])[0];
-    reset(e ? fromEvent(e) : emptyValues(initialDay ?? todayVn(), initialMinutes ?? null, me?.id ?? '', home?.id ?? ''));
+    const behalf = e ? null : initialOnBehalfOf ?? null;
+    setOnBehalfOf(behalf?.userId ?? '');
+    const subject: Person | null = behalf ?? (me ? { userId: me.id, fullName: me.fullName ?? 'Tôi', employeeCode: null } : null);
+    const home = behalf ? undefined : (legalEntities.data ?? []).find((l) => l.isHome) ?? (legalEntities.data ?? [])[0];
+    reset(e ? fromEvent(e) : emptyValues(initialDay ?? todayVn(), initialMinutes ?? null, subject?.userId ?? '', home?.id ?? ''));
     setPeople(
       e
         ? e.participants.map((p) => ({ userId: p.userId, fullName: p.fullName, employeeCode: p.employeeCode }))
-        : me
-          ? [{ userId: me.id, fullName: me.fullName ?? 'Tôi', employeeCode: null }]
+        : subject
+          ? [subject]
           : [],
     );
     setKeptAttachmentIds(e ? e.attachments.map((a) => a.id) : []);
@@ -279,6 +296,7 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
           participantUserIds: people.map((p) => p.userId),
           guestCount,
           excludeEventId: eventId,
+          onBehalfOfUserId: eventId ? null : onBehalfOf || null,
         }
       : null,
     400,
@@ -324,6 +342,7 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
           preparationItems: v.preparationItems,
           preparationNote: v.preparationNote.trim() || null,
           attachmentIds: [...keptAttachmentIds, ...uploads.attachments.map((a) => a.id)],
+          onBehalfOfUserId: existing ? null : onBehalfOf || null,
           rowVersionBase64: rowVersionRef.current,
         },
       });
@@ -387,6 +406,25 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
           )}
 
           <section className={FORM_SECTION} aria-label="Thông tin chính">
+            {!existing && principals.length > 0 && (
+              <CustomSelect id="cal-behalf" label="Tạo cho" value={onBehalfOf}
+                title="Bạn được ủy quyền tạo lịch thay những người này. Chủ trì và đơn vị mặc định theo người được chọn."
+                onChange={(v) => {
+                  setOnBehalfOf(v);
+                  const principal = principals.find((p) => p.userId === v);
+                  const subject: Person | null = principal
+                    ? { userId: principal.userId, fullName: principal.fullName, employeeCode: principal.employeeCode }
+                    : me ? { userId: me.id, fullName: me.fullName ?? 'Tôi', employeeCode: null } : null;
+                  setPeople(subject ? [subject] : []);
+                  setValue('hostUserId', subject?.userId ?? '', { shouldDirty: true });
+                  setValue('legalEntityId', '', { shouldDirty: true });
+                  setValue('roomId', '');
+                }}
+                options={[
+                  { value: '', label: 'Tôi' },
+                  ...principals.map((p) => ({ value: p.userId, label: `Thay ${p.fullName}`, sublabel: p.employeeCode ?? undefined })),
+                ]} />
+            )}
             <div className={`${FORM_GRID} sm:grid-cols-2`}>
               <Controller
                 name="eventTypeId"

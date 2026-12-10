@@ -8,7 +8,7 @@ import { calendarService } from '../calendarService';
 import { addDays, addMonths, allowedLocationKinds, formatRange, startOfWeek, vnParts, vnToUtc } from '../calendarUi';
 import { layoutDay, visibleRange } from '../components/CalendarGrid';
 import { CalendarPage } from '../pages/CalendarPage';
-import type { CalendarEvent, CalendarEventListItem } from '../types';
+import type { CalendarEvent, CalendarEventListItem, CalendarWeek, CalendarWeeklyItem } from '../types';
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -71,6 +71,9 @@ const detail = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   hostName: 'Chủ trì',
   createdByUserId: 'u-host',
   createdByName: 'Chủ trì',
+  onBehalfOfUserId: null,
+  onBehalfOfName: null,
+  delegatorUserId: null,
   agenda: 'Báo cáo tuần',
   preparationCodes: [],
   preparationNote: null,
@@ -85,6 +88,7 @@ const detail = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ],
   guests: [],
   attachments: [],
+  logs: [],
   rowVersionBase64: 'rv',
   ...over,
 });
@@ -112,6 +116,36 @@ beforeEach(() => {
     { id: 'le1', name: 'SHD Việt Nam', isHome: true, roomBookingStartMinutes: 420, roomBookingEndMinutes: 1200 },
   ]);
   vi.spyOn(calendarService, 'getEventTypes').mockResolvedValue([]);
+  vi.spyOn(calendarService, 'getDelegations').mockResolvedValue({ canDelegate: false, myDelegates: [], principals: [] });
+});
+
+const principal = {
+  id: 'd1', principalUserId: 'u-boss', userId: 'u-boss', fullName: 'Giám đốc A', employeeCode: 'GD01', orgUnitName: null, jobTitle: null,
+  isActive: true, createdAtUtc: '2027-01-01T00:00:00Z', rowVersionBase64: 'drv',
+};
+
+const week = (over: Partial<CalendarWeek> = {}): CalendarWeek => ({
+  legalEntityId: 'le1',
+  weekStart: '2027-01-04',
+  status: 'Draft',
+  note: null,
+  publishCount: 0,
+  publishedAtUtc: null,
+  publishedByName: null,
+  rowVersionBase64: null,
+  canPublish: false,
+  members: [{ userId: 'u-boss', fullName: 'Giám đốc A', employeeCode: 'GD01', jobTitle: null, displayTitle: 'Giám đốc', sortOrder: 10, isActive: true }],
+  published: [],
+  draft: null,
+  hasChangesSincePublish: false,
+  ...over,
+});
+
+const weeklyItem = (over: Partial<CalendarWeeklyItem> = {}): CalendarWeeklyItem => ({
+  memberUserId: 'u-boss', memberName: 'Giám đốc A', memberTitle: 'Giám đốc', memberSortOrder: 10, eventId: 'e1',
+  itemDate: '2027-01-05T00:00:00', session: 'Morning', startUtc: '2027-01-05T02:00:00Z', endUtc: '2027-01-05T03:30:00Z', isAllDay: false,
+  title: 'Tiếp đoàn đối tác', locationText: 'Phòng A', hostName: 'Giám đốc A', eventTypeName: 'Tiếp khách', eventTypeColor: 'info', isMasked: false,
+  ...over,
 });
 
 describe('calendarUi — giờ Việt Nam không phụ thuộc múi giờ máy', () => {
@@ -212,5 +246,100 @@ describe('CalendarPage', () => {
 
     expect(await screen.findByText('Chọn phòng để xem lịch đặt phòng.')).toBeInTheDocument();
     expect(getRange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Lịch công tác tuần (LCT-13)', () => {
+  beforeEach(() => {
+    vi.spyOn(calendarService, 'getWeeklyLegalEntities').mockResolvedValue([{ id: 'le1', name: 'SHD Việt Nam', isHome: true, canPublish: false }]);
+  });
+
+  it('người xem chỉ thấy bản đã công bố, theo Thứ × Buổi; tuần chưa công bố thì báo chưa công bố', async () => {
+    login(['eoffice.meeting.view']);
+    const getWeek = vi.spyOn(calendarService, 'getWeek').mockResolvedValue(week());
+    renderAt('/eoffice/calendar?tab=weekly&week=2027-01-06');
+
+    expect(await screen.findByText('Lịch tuần này chưa được công bố.')).toBeInTheDocument();
+    expect(getWeek).toHaveBeenCalledWith('le1', '2027-01-04');
+    expect(screen.queryByRole('button', { name: /Công bố/ })).not.toBeInTheDocument();
+  });
+
+  it('hiện mục đã công bố kèm giờ và chức danh hiển thị', async () => {
+    login(['eoffice.meeting.view']);
+    vi.spyOn(calendarService, 'getWeek').mockResolvedValue(week({ status: 'Published', publishCount: 1, published: [weeklyItem()] }));
+    renderAt('/eoffice/calendar?tab=weekly&week=2027-01-04');
+
+    expect(await screen.findByRole('button', { name: 'Tiếp đoàn đối tác' })).toBeInTheDocument();
+    const row = screen.getByRole('button', { name: 'Tiếp đoàn đối tác' }).closest('li')!;
+    expect(row).toHaveTextContent('09:00–10:30');
+    expect(row).toHaveTextContent('Giám đốc:');
+  });
+
+  it('người có quyền công bố xem bản nháp và công bố kèm ghi chú', async () => {
+    login(['eoffice.meeting.view', 'eoffice.meeting.publish']);
+    vi.spyOn(calendarService, 'getWeek').mockResolvedValue(week({ canPublish: true, draft: [weeklyItem({ title: 'Họp HĐQT' })] }));
+    const publish = vi.spyOn(calendarService, 'publishWeek').mockResolvedValue(undefined);
+    renderAt('/eoffice/calendar?tab=weekly&week=2027-01-04');
+
+    expect(await screen.findByRole('button', { name: 'Họp HĐQT' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Công bố$/ }));
+    const dialog = await screen.findByRole('dialog', { name: /Công bố lịch tuần/ });
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Lưu ý: thứ Sáu nghỉ chiều' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Công bố' }));
+    await waitFor(() => expect(publish).toHaveBeenCalledWith('le1', '2027-01-04', 'Lưu ý: thứ Sáu nghỉ chiều', null));
+  });
+
+  it('lịch riêng tư trong bản nháp chỉ hiện chữ do máy chủ che, không mở được chi tiết', async () => {
+    login(['eoffice.meeting.view', 'eoffice.meeting.publish']);
+    vi.spyOn(calendarService, 'getWeek').mockResolvedValue(week({
+      canPublish: true,
+      draft: [weeklyItem({ title: 'Bận', isMasked: true, locationText: null, hostName: null, eventTypeName: null })],
+    }));
+    renderAt('/eoffice/calendar?tab=weekly&week=2027-01-04');
+
+    expect(await screen.findByText('Bận')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bận' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Ủy quyền lịch (LCT-14)', () => {
+  it('người được ủy quyền không có quyền thêm vẫn thêm lịch thay khi xem lịch người ủy quyền', async () => {
+    login(['eoffice.meeting.view']);
+    vi.spyOn(calendarService, 'getDelegations').mockResolvedValue({ canDelegate: false, myDelegates: [], principals: [principal] });
+    vi.spyOn(calendarService, 'getRange').mockResolvedValue([]);
+    const getLe = vi.spyOn(calendarService, 'getLegalEntityOptions');
+    renderAt('/eoffice/calendar?date=2027-01-06&view=User&user=u-boss');
+
+    fireEvent.click(await screen.findByRole('button', { name: /Thêm thay/ }));
+    await waitFor(() => expect(getLe).toHaveBeenCalledWith('u-boss'));
+    const drawer = await screen.findByRole('dialog', { name: /Thêm lịch/ });
+    expect(within(drawer).getAllByText('Giám đốc A').length).toBeGreaterThan(0);
+  });
+
+  it('người có quyền ủy quyền thu hồi ủy quyền qua hộp xác nhận', async () => {
+    login(['eoffice.meeting.view', 'eoffice.meeting.delegate']);
+    vi.spyOn(calendarService, 'getRange').mockResolvedValue([]);
+    vi.spyOn(calendarService, 'getDelegations').mockResolvedValue({
+      canDelegate: true,
+      myDelegates: [{ ...principal, id: 'd2', principalUserId: 'u-me', userId: 'u-asst', fullName: 'Trợ lý B', employeeCode: 'TL01' }],
+      principals: [],
+    });
+    const revoke = vi.spyOn(calendarService, 'revokeDelegation').mockResolvedValue(undefined);
+    renderAt('/eoffice/calendar?date=2027-01-06');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ủy quyền lịch' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Thu hồi/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Thu hồi' }));
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith('d2', 'drv'));
+  });
+
+  it('chi tiết sự kiện ghi rõ ai tạo thay ai', async () => {
+    login(['eoffice.meeting.view']);
+    vi.spyOn(calendarService, 'getRange').mockResolvedValue([item()]);
+    vi.spyOn(calendarService, 'getEvent').mockResolvedValue(detail({ createdByName: 'Trợ lý B', onBehalfOfName: 'Giám đốc A' }));
+    renderAt('/eoffice/calendar?date=2027-01-06&event=e1');
+
+    expect(await screen.findByText('Trợ lý B tạo thay Giám đốc A')).toBeInTheDocument();
   });
 });

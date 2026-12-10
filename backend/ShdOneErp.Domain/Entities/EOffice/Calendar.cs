@@ -277,6 +277,8 @@ public class EOfficeCalendarEvent : BaseEntity
     public string? Address { get; private set; }
     public Guid HostUserId { get; private set; }
     public Guid CreatedByUserId { get; private set; }
+    /// <summary>Người được tạo thay khi người tạo là người được ủy quyền (LCT-14); <c>null</c> khi tự tạo.</summary>
+    public Guid? OnBehalfOfUserId { get; private set; }
     public Guid? UpdatedByUserId { get; private set; }
     public string? Agenda { get; private set; }
     public bool IsPrivate { get; private set; }
@@ -295,7 +297,8 @@ public class EOfficeCalendarEvent : BaseEntity
 
     private EOfficeCalendarEvent() { }
 
-    public EOfficeCalendarEvent(Guid legalEntityId, EOfficeCalendarEventType type, CalendarEventContent content, Guid actorUserId)
+    public EOfficeCalendarEvent(Guid legalEntityId, EOfficeCalendarEventType type, CalendarEventContent content, Guid actorUserId,
+        Guid? onBehalfOfUserId = null)
     {
         if (legalEntityId == Guid.Empty)
             throw new BusinessRuleViolationException("EOFFICE_INVALID_SCOPE", "Pháp nhân không hợp lệ.");
@@ -303,6 +306,7 @@ public class EOfficeCalendarEvent : BaseEntity
             throw new BusinessRuleViolationException("CALENDAR_TYPE_INACTIVE", "Loại sự kiện đã ngừng dùng.");
         LegalEntityId = legalEntityId;
         CreatedByUserId = actorUserId;
+        OnBehalfOfUserId = onBehalfOfUserId == actorUserId ? null : onBehalfOfUserId;
         Apply(type, content);
         SyncParticipants(content.HostUserId, content.ParticipantUserIds);
 

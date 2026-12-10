@@ -206,6 +206,8 @@ public sealed class CalendarEventDto
     public bool IsCreator { get; set; }
     public bool IsParticipant { get; set; }
     public bool CanManage { get; set; }
+    /// <summary>Người đã ủy quyền cho người xem và sở hữu sự kiện này (chủ trì / người tạo / người được tạo thay) — LCT-14.</summary>
+    public Guid? DelegatorUserId { get; set; }
     public DateTime StartUtc { get; set; }
     public DateTime EndUtc { get; set; }
     public bool IsAllDay { get; set; }
@@ -225,6 +227,8 @@ public sealed class CalendarEventDto
     public string? HostName { get; set; }
     public Guid? CreatedByUserId { get; set; }
     public string? CreatedByName { get; set; }
+    public Guid? OnBehalfOfUserId { get; set; }
+    public string? OnBehalfOfName { get; set; }
     public string? Agenda { get; set; }
     public string? PreparationItems { get; set; }
     public IReadOnlyList<string> PreparationCodes => CalendarCodeLists.Split(PreparationItems);
@@ -241,6 +245,8 @@ public sealed class CalendarEventDto
     public List<CalendarParticipantDto> Participants { get; set; } = new();
     public List<CalendarGuestDto> Guests { get; set; } = new();
     public List<EOfficeAttachmentDto> Attachments { get; set; } = new();
+    /// <summary>Nhật ký thao tác (chỉ mức Full): ai tạo / đổi / hủy, làm thay ai.</summary>
+    public List<CalendarEventLogDto> Logs { get; set; } = new();
 
     /// <summary>Người xem được đổi, hủy (chủ trì / người tạo có quyền sửa, hoặc quản lý pháp nhân). Service tính.</summary>
     public bool CanEdit { get; set; }
@@ -279,7 +285,19 @@ public sealed class SaveCalendarEventRequest
     public List<string>? PreparationItems { get; set; }
     public string? PreparationNote { get; set; }
     public List<Guid>? AttachmentIds { get; set; }
+    /// <summary>Khi thêm mới: tạo thay người đã ủy quyền cho mình (LCT-14). Bỏ trống = tự tạo. Bị bỏ qua khi sửa.</summary>
+    public Guid? OnBehalfOfUserId { get; set; }
     public string? RowVersionBase64 { get; set; }
+}
+
+public sealed class CalendarEventLogDto
+{
+    public string Action { get; set; } = CalendarEventLogActions.Created;
+    public Guid ActorUserId { get; set; }
+    public string ActorName { get; set; } = string.Empty;
+    public Guid? OnBehalfOfUserId { get; set; }
+    public string? OnBehalfOfName { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 }
 
 public sealed class CalendarCancelRequest
@@ -312,6 +330,8 @@ public sealed class CalendarCheckRequest
     public List<Guid>? ParticipantUserIds { get; set; }
     public int GuestCount { get; set; }
     public Guid? ExcludeEventId { get; set; }
+    /// <summary>Kiểm tra khi tạo thay người đã ủy quyền cho mình (LCT-14).</summary>
+    public Guid? OnBehalfOfUserId { get; set; }
 }
 
 public sealed class CalendarIntervalDto
@@ -351,6 +371,7 @@ public sealed class CalendarAccessRow
     public bool IsCreator { get; set; }
     public bool IsParticipant { get; set; }
     public bool CanManage { get; set; }
+    public Guid? DelegatorUserId { get; set; }
 }
 
 public sealed class CalendarBusyRow

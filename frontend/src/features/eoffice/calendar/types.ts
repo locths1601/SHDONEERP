@@ -168,6 +168,11 @@ export interface CalendarEvent {
   hostName: string | null;
   createdByUserId: string | null;
   createdByName: string | null;
+  /** Người được tạo thay khi người tạo là người được ủy quyền (LCT-14). */
+  onBehalfOfUserId: string | null;
+  onBehalfOfName: string | null;
+  /** Người đã ủy quyền cho người xem và sở hữu sự kiện này — người xem đang làm thay họ. */
+  delegatorUserId: string | null;
   agenda: string | null;
   preparationCodes: string[];
   preparationNote: string | null;
@@ -179,7 +184,19 @@ export interface CalendarEvent {
   participants: CalendarParticipant[];
   guests: CalendarGuest[];
   attachments: EOfficeAttachment[];
+  logs: CalendarEventLog[];
   rowVersionBase64: string | null;
+}
+
+export type CalendarEventLogAction = 'Created' | 'Updated' | 'Cancelled';
+
+export interface CalendarEventLog {
+  action: CalendarEventLogAction;
+  actorUserId: string;
+  actorName: string;
+  onBehalfOfUserId: string | null;
+  onBehalfOfName: string | null;
+  createdAtUtc: string;
 }
 
 export interface SaveCalendarEventRequest {
@@ -201,6 +218,8 @@ export interface SaveCalendarEventRequest {
   preparationItems: string[];
   preparationNote: string | null;
   attachmentIds: string[];
+  /** Thêm mới thay người đã ủy quyền cho mình; null = tự tạo. */
+  onBehalfOfUserId?: string | null;
   rowVersionBase64: string | null;
 }
 
@@ -214,6 +233,7 @@ export interface CalendarCheckRequest {
   participantUserIds: string[];
   guestCount: number;
   excludeEventId: string | null;
+  onBehalfOfUserId?: string | null;
 }
 
 export interface CalendarInterval {
@@ -234,4 +254,86 @@ export interface CalendarCheckResult {
 export interface CalendarSaveResult {
   id: string;
   warnings: string[];
+}
+
+// ------------------------------------------------------------------ EO-11b — ủy quyền lịch (LCT-14)
+
+export interface CalendarDelegationPerson {
+  id: string;
+  principalUserId: string;
+  /** Người ở phía bên kia: người được ủy quyền (myDelegates) hoặc người ủy quyền (principals). */
+  userId: string;
+  fullName: string;
+  employeeCode: string | null;
+  orgUnitName: string | null;
+  jobTitle: string | null;
+  isActive: boolean;
+  createdAtUtc: string;
+  rowVersionBase64: string | null;
+}
+
+export interface CalendarDelegationOverview {
+  canDelegate: boolean;
+  myDelegates: CalendarDelegationPerson[];
+  principals: CalendarDelegationPerson[];
+}
+
+// ------------------------------------------------------------------ EO-11b — lịch công tác tuần (LCT-13)
+
+export type CalendarWeeklyStatus = 'Draft' | 'Published';
+export type CalendarWeeklySession = 'Morning' | 'Afternoon' | 'AllDay';
+
+export interface CalendarWeeklyLegalEntity {
+  id: string;
+  name: string;
+  isHome: boolean;
+  canPublish: boolean;
+}
+
+export interface CalendarWeeklyMember {
+  userId: string;
+  fullName: string;
+  employeeCode: string | null;
+  jobTitle: string | null;
+  displayTitle: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CalendarWeeklyItem {
+  memberUserId: string;
+  memberName: string;
+  memberTitle: string | null;
+  memberSortOrder: number;
+  eventId: string | null;
+  /** Ngày (giờ Việt Nam), dạng ISO; chỉ dùng 10 ký tự đầu. */
+  itemDate: string;
+  session: CalendarWeeklySession;
+  startUtc: string;
+  endUtc: string;
+  isAllDay: boolean;
+  title: string;
+  locationText: string | null;
+  hostName: string | null;
+  eventTypeName: string | null;
+  eventTypeColor: string;
+  isMasked: boolean;
+}
+
+export interface CalendarWeek {
+  legalEntityId: string;
+  /** Thứ Hai của tuần, yyyy-MM-dd. */
+  weekStart: string;
+  status: CalendarWeeklyStatus;
+  note: string | null;
+  publishCount: number;
+  publishedAtUtc: string | null;
+  publishedByName: string | null;
+  rowVersionBase64: string | null;
+  canPublish: boolean;
+  members: CalendarWeeklyMember[];
+  published: CalendarWeeklyItem[];
+  /** Chỉ người có quyền công bố; null với người xem. */
+  draft: CalendarWeeklyItem[] | null;
+  hasChangesSincePublish: boolean;
 }

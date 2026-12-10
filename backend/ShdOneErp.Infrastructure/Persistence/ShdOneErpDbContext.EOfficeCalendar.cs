@@ -9,4 +9,8 @@ public partial class ShdOneErpDbContext
     public DbSet<EOfficeCalendarEventType> EOfficeCalendarEventTypes => Set<EOfficeCalendarEventType>();
     public DbSet<EOfficeMeetingRoom> EOfficeMeetingRooms => Set<EOfficeMeetingRoom>();
     public DbSet<EOfficeCalendarEvent> EOfficeCalendarEvents => Set<EOfficeCalendarEvent>();
+    public DbSet<EOfficeCalendarEventLog> EOfficeCalendarEventLogs => Set<EOfficeCalendarEventLog>();
+    public DbSet<EOfficeCalendarDelegation> EOfficeCalendarDelegations => Set<EOfficeCalendarDelegation>();
+    public DbSet<EOfficeCalendarWeeklyMember> EOfficeCalendarWeeklyMembers => Set<EOfficeCalendarWeeklyMember>();
+    public DbSet<EOfficeCalendarWeeklySchedule> EOfficeCalendarWeeklySchedules => Set<EOfficeCalendarWeeklySchedule>();
 }

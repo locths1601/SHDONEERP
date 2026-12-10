@@ -112,3 +112,86 @@ public class EOfficeCalendarRoomSlotConfiguration : IEntityTypeConfiguration<EOf
         builder.HasIndex(x => new { x.RoomId, x.SlotStartUtc }).IsUnique();
     }
 }
+
+// Lịch tuần và ủy quyền (EO-11b) — bảng tạo ở migration 20261210_0200.
+
+public class EOfficeCalendarDelegationConfiguration : IEntityTypeConfiguration<EOfficeCalendarDelegation>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarDelegation> builder)
+    {
+        builder.ToTable("EOffice_CalendarDelegations");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.Ignore(x => x.IsActive);
+        builder.HasIndex(x => new { x.PrincipalUserId, x.DelegateUserId }).IsUnique().HasFilter("[RevokedAtUtc] IS NULL");
+    }
+}
+
+public class EOfficeCalendarEventLogConfiguration : IEntityTypeConfiguration<EOfficeCalendarEventLog>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarEventLog> builder)
+    {
+        builder.ToTable("EOffice_CalendarEventLogs");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Action).HasMaxLength(20).IsRequired();
+        builder.Ignore(x => x.DomainEvents);
+    }
+}
+
+public class EOfficeCalendarWeeklyMemberConfiguration : IEntityTypeConfiguration<EOfficeCalendarWeeklyMember>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarWeeklyMember> builder)
+    {
+        builder.ToTable("EOffice_CalendarWeeklyMembers");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.DisplayTitle).HasMaxLength(100);
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.LegalEntityId, x.UserId }).IsUnique();
+    }
+}
+
+public class EOfficeCalendarWeeklyScheduleConfiguration : IEntityTypeConfiguration<EOfficeCalendarWeeklySchedule>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarWeeklySchedule> builder)
+    {
+        builder.ToTable("EOffice_CalendarWeeklySchedules");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.WeekStartDate).HasColumnType("date");
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Note).HasMaxLength(EOfficeCalendarWeeklySchedule.NoteMaxLength);
+        builder.Ignore(x => x.DomainEvents);
+        builder.Ignore(x => x.IsPublished);
+        builder.HasIndex(x => new { x.LegalEntityId, x.WeekStartDate }).IsUnique();
+        builder.HasMany(x => x.Items).WithOne().HasForeignKey(i => i.ScheduleId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public class EOfficeCalendarWeeklyItemConfiguration : IEntityTypeConfiguration<EOfficeCalendarWeeklyItem>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarWeeklyItem> builder)
+    {
+        builder.ToTable("EOffice_CalendarWeeklyItems");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.MemberName).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.MemberTitle).HasMaxLength(100);
+        builder.Property(x => x.ItemDate).HasColumnType("date");
+        builder.Property(x => x.Session).HasMaxLength(10).IsRequired();
+        builder.Property(x => x.Title).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.LocationText).HasMaxLength(300);
+        builder.Property(x => x.HostName).HasMaxLength(200);
+        builder.Property(x => x.EventTypeName).HasMaxLength(100);
+        builder.Property(x => x.EventTypeColor).HasMaxLength(20).IsRequired();
+        builder.Ignore(x => x.DomainEvents);
+    }
+}

@@ -14,6 +14,8 @@ export const CALENDAR_PERMISSIONS = {
   edit: 'eoffice.meeting.edit',
   manage: 'eoffice.meeting.manage',
   roomManage: 'eoffice.meeting_room.manage',
+  publish: 'eoffice.meeting.publish',
+  delegate: 'eoffice.meeting.delegate',
   settingManage: 'eoffice.setting.manage',
 } as const;
 

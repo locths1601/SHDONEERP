@@ -74,8 +74,8 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **H
 | EO-10 | Lịch công tác | Thêm lịch theo loại (họp, tiếp khách, gặp khách hàng, công tác, việc riêng): form BR-LH-01 mở rộng, khách bên ngoài, chặn trùng phòng, cảnh báo trùng người trên mọi loại, riêng tư, lặp lại | EO-09 |
 | EO-11 | Lịch công tác | Xem lịch ngày/tuần/tháng, lịch phòng, bận/rảnh; đổi/hủy (hủy là đổi trạng thái, không xóa); trả lời, nhắc, điểm danh | EO-10 |
 | EO-11b | Lịch công tác | Lịch công tác tuần (soạn, công bố, in) và ủy quyền lịch cho trợ lý | EO-11 |
-| EO-11c | Lịch công tác | Gặp khách hàng → nút "Đặt xe" tạo phiếu xe liên kết | EO-10, EO-12 |
-| EO-12 | Hành chính | Thiết lập xe công + phiếu đặt xe + duyệt/điều xe, chặn trùng chuyến | EO-01 |
+| EO-11c | Lịch công tác | **TẠM DỪNG** (PO 10/12/2026). Gặp khách hàng → nút "Đặt xe" tạo phiếu xe liên kết | EO-10, EO-12 |
+| EO-12 | Hành chính | **TẠM DỪNG** (PO 10/12/2026: hold chức năng Đặt xe). Thiết lập xe công + phiếu đặt xe + duyệt/điều xe, chặn trùng chuyến | EO-01 |
 | EO-13 | Hành chính | Danh mục VPP (nhóm, ĐVT, đơn giá), tồn kho, mức tồn tối thiểu, nhập kho | EO-01 |
 | EO-14 | Hành chính | Đề nghị VPP → duyệt và cấp phát (trừ tồn), cảnh báo vượt tồn | EO-13 |
 | EO-M1 | Nền tảng tệp | Tải tệp nhiều phần, danh sách định dạng/dung lượng, endpoint phát theo Range có kiểm quyền (dùng `IDocumentStorageService`) | EO-01 |

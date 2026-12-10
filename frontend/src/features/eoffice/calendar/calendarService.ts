@@ -2,6 +2,7 @@ import { apiClient } from '@/lib/apiClient';
 import type {
   CalendarCheckRequest,
   CalendarCheckResult,
+  CalendarDelegationOverview,
   CalendarEvent,
   CalendarEventListItem,
   CalendarEventType,
@@ -11,6 +12,8 @@ import type {
   CalendarResponse,
   CalendarSaveResult,
   CalendarUserCandidate,
+  CalendarWeek,
+  CalendarWeeklyLegalEntity,
   MeetingRoom,
   SaveCalendarEventRequest,
   SaveCalendarEventTypeRequest,
@@ -36,7 +39,9 @@ export const calendarService = {
   updateRoom: (id: string, payload: SaveMeetingRoomRequest) => apiClient.put<void>(`${CALENDAR_BASE}/settings/rooms/${id}`, payload),
 
   // Ô chọn
-  getLegalEntityOptions: () => apiClient.get<CalendarLegalEntityOption[]>(`${CALENDAR_BASE}/legal-entity-options`),
+  /** Pháp nhân thêm lịch được; khi tạo thay thì tính theo quyền của người ủy quyền. */
+  getLegalEntityOptions: (onBehalfOfUserId?: string | null) =>
+    apiClient.get<CalendarLegalEntityOption[]>(`${CALENDAR_BASE}/legal-entity-options`, clean({ onBehalfOfUserId })),
   getRoomLegalEntities: () => apiClient.get<CalendarLegalEntityOption[]>(`${CALENDAR_BASE}/settings/room-legal-entities`),
   getOrgUnits: () => apiClient.get<CalendarOrgUnit[]>(`${CALENDAR_BASE}/org-units`),
   searchUsers: (search: string, orgUnitId?: string | null) =>
@@ -53,4 +58,20 @@ export const calendarService = {
   cancelEvent: (id: string, reason: string, rowVersionBase64: string | null) =>
     apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/cancel`, { reason, rowVersionBase64 }),
   respond: (id: string, response: CalendarResponse) => apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/respond`, { response }),
+
+  // EO-11b — ủy quyền lịch
+  getDelegations: () => apiClient.get<CalendarDelegationOverview>(`${CALENDAR_BASE}/delegations`),
+  createDelegation: (delegateUserId: string) => apiClient.post<string>(`${CALENDAR_BASE}/delegations`, { delegateUserId }),
+  revokeDelegation: (id: string, rowVersionBase64: string | null) =>
+    apiClient.post<void>(`${CALENDAR_BASE}/delegations/${id}/revoke`, { rowVersionBase64 }),
+
+  // EO-11b — lịch công tác tuần
+  getWeeklyLegalEntities: () => apiClient.get<CalendarWeeklyLegalEntity[]>(`${CALENDAR_BASE}/weekly/legal-entities`),
+  getWeek: (legalEntityId: string, weekStart: string) => apiClient.get<CalendarWeek>(`${CALENDAR_BASE}/weekly`, clean({ legalEntityId, weekStart })),
+  saveWeeklyMembers: (legalEntityId: string, members: { userId: string; displayTitle: string | null }[]) =>
+    apiClient.put<void>(`${CALENDAR_BASE}/weekly/members`, { legalEntityId, members }),
+  publishWeek: (legalEntityId: string, weekStart: string, note: string | null, rowVersionBase64: string | null) =>
+    apiClient.post<void>(`${CALENDAR_BASE}/weekly/publish`, { legalEntityId, weekStart, note, rowVersionBase64 }),
+  unpublishWeek: (legalEntityId: string, weekStart: string, rowVersionBase64: string | null) =>
+    apiClient.post<void>(`${CALENDAR_BASE}/weekly/unpublish`, { legalEntityId, weekStart, rowVersionBase64 }),
 };

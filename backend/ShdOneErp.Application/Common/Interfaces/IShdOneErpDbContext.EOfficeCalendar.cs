@@ -9,4 +9,8 @@ public partial interface IShdOneErpDbContext
     DbSet<EOfficeCalendarEventType> EOfficeCalendarEventTypes { get; }
     DbSet<EOfficeMeetingRoom> EOfficeMeetingRooms { get; }
     DbSet<EOfficeCalendarEvent> EOfficeCalendarEvents { get; }
+    DbSet<EOfficeCalendarEventLog> EOfficeCalendarEventLogs { get; }
+    DbSet<EOfficeCalendarDelegation> EOfficeCalendarDelegations { get; }
+    DbSet<EOfficeCalendarWeeklyMember> EOfficeCalendarWeeklyMembers { get; }
+    DbSet<EOfficeCalendarWeeklySchedule> EOfficeCalendarWeeklySchedules { get; }
 }

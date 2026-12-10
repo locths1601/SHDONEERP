@@ -644,3 +644,20 @@
     color: rgb(56 189 248);
   }
 }
+
+/* In một vùng của trang (vd. Lịch công tác tuần): thêm lớp print-scope vào <body> trước window.print(),
+   chỉ phần tử [data-print-root] được in; gỡ lớp khi afterprint. */
+@media print {
+  body.print-scope * {
+    visibility: hidden;
+  }
+  body.print-scope [data-print-root],
+  body.print-scope [data-print-root] * {
+    visibility: visible;
+  }
+  body.print-scope [data-print-root] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}

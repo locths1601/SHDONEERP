@@ -53,6 +53,40 @@ public sealed class CalendarService : ICalendarService
     private Task<bool> HasAsync(string code, Guid? legalEntityId, CancellationToken ct)
         => EOfficePermissions.HasAsync(_permissions, _currentUser.UserId, code, legalEntityId, ct);
 
+    /// <summary>Quyền của một người khác (người ủy quyền) — người được ủy quyền làm thay trong phạm vi quyền của người ủy quyền (LCT-14).</summary>
+    private Task<bool> HasForAsync(Guid userId, string code, Guid legalEntityId, CancellationToken ct)
+        => EOfficePermissions.HasAsync(_permissions, userId, code, legalEntityId, ct);
+
+    /// <summary>
+    /// Người được tính quyền thêm lịch: chính người gọi, hoặc người ủy quyền khi tạo thay (cần ủy quyền đang hiệu lực, LCT-14).
+    /// Khi kiểm tra cho một sự kiện đã có (<paramref name="existingEventId"/>), chỉ cần quyền đổi / hủy sự kiện đó — không xét quyền thêm.
+    /// </summary>
+    private async Task<Result<Guid>> CreatorForAsync(Guid me, Guid? onBehalfOfUserId, Guid legalEntityId, Guid? existingEventId, CancellationToken ct)
+    {
+        if (legalEntityId == Guid.Empty) return Result<Guid>.Fail("FORBIDDEN", $"Bạn không có quyền {EOfficePermissions.MeetingCreate} tại pháp nhân này.");
+        if (existingEventId is { } eventId)
+        {
+            var entity = await _context.EOfficeCalendarEvents.AsNoTracking().FirstOrDefaultAsync(e => e.Id == eventId, ct);
+            var editable = await EnsureCanEditAsync(entity, me, ct);
+            return editable.Success ? Result<Guid>.Ok(entity!.HostUserId) : Result<Guid>.Fail(editable.ErrorCode!, editable.Message!);
+        }
+        if (onBehalfOfUserId is { } principal && principal != Guid.Empty && principal != me)
+        {
+            if (!await IsActiveDelegateAsync(principal, me, ct))
+                return Result<Guid>.Fail("FORBIDDEN", "Bạn không được ủy quyền tạo lịch thay người này, hoặc ủy quyền đã bị thu hồi.");
+            return await HasForAsync(principal, EOfficePermissions.MeetingCreate, legalEntityId, ct)
+                ? Result<Guid>.Ok(principal)
+                : Result<Guid>.Fail("FORBIDDEN", $"Người ủy quyền không có quyền {EOfficePermissions.MeetingCreate} tại pháp nhân này.");
+        }
+        return await HasAsync(EOfficePermissions.MeetingCreate, legalEntityId, ct)
+            ? Result<Guid>.Ok(me)
+            : Result<Guid>.Fail("FORBIDDEN", $"Bạn không có quyền {EOfficePermissions.MeetingCreate} tại pháp nhân này.");
+    }
+
+    private Task<bool> IsActiveDelegateAsync(Guid principalUserId, Guid delegateUserId, CancellationToken ct)
+        => _context.EOfficeCalendarDelegations.AnyAsync(d => d.PrincipalUserId == principalUserId && d.DelegateUserId == delegateUserId
+                                                             && d.RevokedAtUtc == null, ct);
+
     private static Result Forbidden(string code) => Result.Fail("FORBIDDEN", $"Bạn không có quyền {code} tại pháp nhân này.");
     private static Result NotFound() => Result.Fail("NOT_FOUND", NotFoundMessage);
     private static Result Unauthenticated() => Result.Fail("UNAUTHORIZED", "Bạn chưa đăng nhập.");
@@ -156,8 +190,11 @@ public sealed class CalendarService : ICalendarService
     // Ô chọn của form
     // =====================================================================
 
-    public async Task<IReadOnlyList<CalendarLegalEntityOptionDto>> GetLegalEntityOptionsAsync(bool forRoomManage, CancellationToken ct = default)
-        => _currentUser.UserId is { } me ? await _reader.GetLegalEntityOptionsAsync(me, forRoomManage, ct) : Array.Empty<CalendarLegalEntityOptionDto>();
+    public async Task<IReadOnlyList<CalendarLegalEntityOptionDto>> GetLegalEntityOptionsAsync(bool forRoomManage, Guid? onBehalfOfUserId = null,
+        CancellationToken ct = default)
+        => _currentUser.UserId is { } me
+            ? await _reader.GetLegalEntityOptionsAsync(me, forRoomManage, onBehalfOfUserId, ct)
+            : Array.Empty<CalendarLegalEntityOptionDto>();
 
     public async Task<IReadOnlyList<CalendarOrgUnitDto>> GetOrgUnitsAsync(CancellationToken ct = default)
         => _currentUser.UserId is { } me ? await _reader.GetOrgUnitsAsync(me, ct) : Array.Empty<CalendarOrgUnitDto>();
@@ -197,7 +234,7 @@ public sealed class CalendarService : ICalendarService
             dto.Attachments = (await _files.GetAttachmentsByOwnerAsync(AttachmentOwnerType, id, ct)).ToList();
             dto.MyResponse = dto.Participants.FirstOrDefault(p => p.UserId == me)?.Response;
             dto.CanEdit = dto.Status == CalendarEventStatuses.Scheduled
-                          && await CanEditAsync(dto.IsHost, dto.IsCreator, dto.CanManage, dto.LegalEntityId, ct);
+                          && (await CanEditAsync(dto.IsHost, dto.IsCreator, dto.CanManage, dto.DelegatorUserId, dto.LegalEntityId, ct)).Allowed;
         }
         return Result<CalendarEventDto>.Ok(dto);
     }
@@ -209,10 +246,10 @@ public sealed class CalendarService : ICalendarService
     public async Task<Result<CalendarCheckResultDto>> CheckAsync(CalendarCheckRequest request, CancellationToken ct = default)
     {
         if (_currentUser.UserId is not { } me) return Fail<CalendarCheckResultDto>(Unauthenticated());
-        if (request.LegalEntityId == Guid.Empty || !await HasAsync(EOfficePermissions.MeetingCreate, request.LegalEntityId, ct))
-            return Fail<CalendarCheckResultDto>(Forbidden(EOfficePermissions.MeetingCreate));
+        var subject = await CreatorForAsync(me, request.OnBehalfOfUserId, request.LegalEntityId, request.ExcludeEventId, ct);
+        if (!subject.Success) return Fail<CalendarCheckResultDto>(subject);
 
-        var users = (request.ParticipantUserIds ?? new List<Guid>()).Append(request.HostUserId ?? me).Where(id => id != Guid.Empty).Distinct().ToList();
+        var users = (request.ParticipantUserIds ?? new List<Guid>()).Append(request.HostUserId ?? subject.Data).Where(id => id != Guid.Empty).Distinct().ToList();
         var result = await EvaluateAsync(me, request.LegalEntityId, AsUtc(request.StartUtc), AsUtc(request.EndUtc), request.IsAllDay, request.RoomId, users,
             Math.Max(0, request.GuestCount), request.ExcludeEventId, withSuggestions: true, ct);
         return Result<CalendarCheckResultDto>.Ok(result);
@@ -221,19 +258,23 @@ public sealed class CalendarService : ICalendarService
     public async Task<Result<CalendarSaveResultDto>> CreateEventAsync(SaveCalendarEventRequest request, CancellationToken ct = default)
     {
         if (_currentUser.UserId is not { } me) return Fail<CalendarSaveResultDto>(Unauthenticated());
-        if (request.LegalEntityId == Guid.Empty || !await HasAsync(EOfficePermissions.MeetingCreate, request.LegalEntityId, ct))
-            return Fail<CalendarSaveResultDto>(Forbidden(EOfficePermissions.MeetingCreate));
+
+        // Tạo thay (LCT-14): cần ủy quyền đang hiệu lực; quyền thêm lịch xét theo người ủy quyền, không theo người được ủy quyền.
+        var subject = await CreatorForAsync(me, request.OnBehalfOfUserId, request.LegalEntityId, null, ct);
+        if (!subject.Success) return Fail<CalendarSaveResultDto>(subject);
+        Guid? onBehalf = subject.Data == me ? null : subject.Data;
         if (!await _context.LegalEntities.AnyAsync(x => x.Id == request.LegalEntityId, ct))
             return Result<CalendarSaveResultDto>.Fail("LEGAL_ENTITY_NOT_FOUND", "Pháp nhân không tồn tại.");
 
-        var prepared = await PrepareAsync(me, request.LegalEntityId, request, null, ct);
+        var prepared = await PrepareAsync(me, onBehalf ?? me, request.LegalEntityId, request, null, ct);
         if (!prepared.Success) return Fail<CalendarSaveResultDto>(prepared);
         var (type, content, warnings) = prepared.Data!;
 
         return await Guard(async () =>
         {
-            var entity = new EOfficeCalendarEvent(request.LegalEntityId, type, content, me);
+            var entity = new EOfficeCalendarEvent(request.LegalEntityId, type, content, me, onBehalf);
             _context.EOfficeCalendarEvents.Add(entity);
+            _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(entity.Id, CalendarEventLogActions.Created, me, onBehalf));
             var linked = await LinkAttachmentsAsync(entity, request.AttachmentIds, ct);
             if (!linked.Success) return Fail<CalendarSaveResultDto>(linked);
             await _context.SaveChangesAsync(ct);
@@ -247,18 +288,20 @@ public sealed class CalendarService : ICalendarService
         var entity = await LoadAsync(id, ct);
         var editable = await EnsureCanEditAsync(entity, me, ct);
         if (!editable.Success) return Fail<CalendarSaveResultDto>(editable);
+        var actingFor = editable.Data;
         if (request.LegalEntityId != Guid.Empty && request.LegalEntityId != entity!.LegalEntityId)
             return Result<CalendarSaveResultDto>.Fail("CALENDAR_LEGAL_ENTITY_LOCKED", "Không đổi được pháp nhân của sự kiện đã tạo.");
         var conflict = EOfficeConcurrency.Check(entity!.RowVersion, request.RowVersionBase64);
         if (conflict != null) return Fail<CalendarSaveResultDto>(conflict);
 
-        var prepared = await PrepareAsync(me, entity.LegalEntityId, request, entity.Id, ct);
+        var prepared = await PrepareAsync(me, entity.HostUserId, entity.LegalEntityId, request, entity.Id, ct);
         if (!prepared.Success) return Fail<CalendarSaveResultDto>(prepared);
         var (type, content, warnings) = prepared.Data!;
 
         return await Guard(async () =>
         {
             entity.Update(type, content, me);
+            _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(entity.Id, CalendarEventLogActions.Updated, me, actingFor));
             var linked = await LinkAttachmentsAsync(entity, request.AttachmentIds, ct);
             if (!linked.Success) return Fail<CalendarSaveResultDto>(linked);
             await _context.SaveChangesAsync(ct);
@@ -271,13 +314,14 @@ public sealed class CalendarService : ICalendarService
         if (_currentUser.UserId is not { } me) return Unauthenticated();
         var entity = await LoadAsync(id, ct);
         var editable = await EnsureCanEditAsync(entity, me, ct);
-        if (!editable.Success) return editable;
+        if (!editable.Success) return Fail(editable);
         var conflict = EOfficeConcurrency.Check(entity!.RowVersion, request.RowVersionBase64);
         if (conflict != null) return conflict;
 
         return await Guard(async () =>
         {
             entity.Cancel(request.Reason, me);
+            _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(entity.Id, CalendarEventLogActions.Cancelled, me, editable.Data));
             await _context.SaveChangesAsync(ct);
             return Result.Ok("Đã hủy lịch.");
         });
@@ -309,32 +353,42 @@ public sealed class CalendarService : ICalendarService
             .FirstOrDefaultAsync(e => e.Id == id, ct);
 
     /// <summary>
-    /// Đổi, hủy: người chủ trì hoặc người tạo có eoffice.meeting.edit tại pháp nhân của sự kiện, hoặc người có eoffice.meeting.manage ở đó (LCT-09).
-    /// Người không xem được sự kiện nhận NOT_FOUND; xem được nhưng không có quyền sửa nhận FORBIDDEN.
+    /// Đổi, hủy (LCT-09): người chủ trì hoặc người tạo (kể cả người được tạo thay) có eoffice.meeting.edit tại pháp nhân của sự kiện,
+    /// người có eoffice.meeting.manage ở đó, hoặc người được ủy quyền của chủ trì / người tạo — xét theo quyền eoffice.meeting.edit
+    /// của người ủy quyền (LCT-14). Người không xem được sự kiện nhận NOT_FOUND; xem được nhưng không có quyền sửa nhận FORBIDDEN.
+    /// Kết quả: người được làm thay (ghi nhật ký), <c>null</c> khi tự làm.
     /// </summary>
-    private async Task<Result> EnsureCanEditAsync(EOfficeCalendarEvent? entity, Guid me, CancellationToken ct)
+    private async Task<Result<Guid?>> EnsureCanEditAsync(EOfficeCalendarEvent? entity, Guid me, CancellationToken ct)
     {
-        if (entity == null) return NotFound();
+        if (entity == null) return Result<Guid?>.Fail("NOT_FOUND", NotFoundMessage);
         var access = await _reader.GetAccessAsync(entity.Id, me, ct);
-        if (access == null) return NotFound();
-        if (!await CanEditAsync(entity.HostUserId == me, entity.CreatedByUserId == me, access.CanManage, entity.LegalEntityId, ct))
-            return Result.Fail("FORBIDDEN", "Chỉ người chủ trì, người tạo hoặc người quản lý lịch công tác được đổi, hủy sự kiện này.");
-        if (entity.IsCancelled) return Result.Fail("CALENDAR_EVENT_CANCELLED", "Sự kiện đã bị hủy.");
-        return Result.Ok();
+        if (access == null) return Result<Guid?>.Fail("NOT_FOUND", NotFoundMessage);
+        var isCreator = entity.CreatedByUserId == me || entity.OnBehalfOfUserId == me;
+        var (allowed, actingFor) = await CanEditAsync(entity.HostUserId == me, isCreator, access.CanManage, access.DelegatorUserId, entity.LegalEntityId, ct);
+        if (!allowed)
+            return Result<Guid?>.Fail("FORBIDDEN", "Chỉ người chủ trì, người tạo, người được ủy quyền hoặc người quản lý lịch công tác được đổi, hủy sự kiện này.");
+        if (entity.IsCancelled) return Result<Guid?>.Fail("CALENDAR_EVENT_CANCELLED", "Sự kiện đã bị hủy.");
+        return Result<Guid?>.Ok(actingFor);
     }
 
-    private async Task<bool> CanEditAsync(bool isHost, bool isCreator, bool canManage, Guid legalEntityId, CancellationToken ct)
-        => (canManage && await HasAsync(EOfficePermissions.MeetingManage, legalEntityId, ct))
-           || ((isHost || isCreator) && await HasAsync(EOfficePermissions.MeetingEdit, legalEntityId, ct));
+    private async Task<(bool Allowed, Guid? ActingFor)> CanEditAsync(bool isHost, bool isCreator, bool canManage, Guid? delegatorUserId,
+        Guid legalEntityId, CancellationToken ct)
+    {
+        if (canManage && await HasAsync(EOfficePermissions.MeetingManage, legalEntityId, ct)) return (true, null);
+        if ((isHost || isCreator) && await HasAsync(EOfficePermissions.MeetingEdit, legalEntityId, ct)) return (true, null);
+        if (delegatorUserId is { } principal && await HasForAsync(principal, EOfficePermissions.MeetingEdit, legalEntityId, ct))
+            return (true, principal);
+        return (false, null);
+    }
 
     /// <summary>Kiểm tra đầu vào theo cấu hình loại và giờ đặt phòng; trả nội dung sẵn để ghi và các cảnh báo không chặn.</summary>
     private async Task<Result<(EOfficeCalendarEventType Type, CalendarEventContent Content, List<string> Warnings)>> PrepareAsync(Guid me,
-        Guid legalEntityId, SaveCalendarEventRequest request, Guid? excludeEventId, CancellationToken ct)
+        Guid defaultHostUserId, Guid legalEntityId, SaveCalendarEventRequest request, Guid? excludeEventId, CancellationToken ct)
     {
         var type = await _context.EOfficeCalendarEventTypes.FirstOrDefaultAsync(t => t.Id == request.EventTypeId, ct);
         if (type == null) return PrepareFail("CALENDAR_TYPE_NOT_FOUND", "Chọn loại sự kiện.");
 
-        var hostUserId = request.HostUserId == Guid.Empty ? me : request.HostUserId;
+        var hostUserId = request.HostUserId == Guid.Empty ? defaultHostUserId : request.HostUserId;
         var participants = (request.ParticipantUserIds ?? new List<Guid>()).Where(id => id != Guid.Empty).Distinct().ToList();
         var everyone = participants.Append(hostUserId).Distinct().ToList();
         if (everyone.Count > EOfficeCalendarEvent.MaxParticipants)
@@ -515,6 +569,7 @@ public sealed class CalendarService : ICalendarService
     private static string FormatMinutes(int minutes) => $"{minutes / 60:00}:{minutes % 60:00}";
 
     private static Result<T> Fail<T>(Result r) => Result<T>.Fail(r.ErrorCode ?? "BAD_REQUEST", r.Message ?? "Đã xảy ra lỗi.", r.Details);
+    private static Result Fail<T>(Result<T> r) => Result.Fail(r.ErrorCode ?? "BAD_REQUEST", r.Message ?? "Đã xảy ra lỗi.", r.Details);
 
     private static async Task<Result> Guard(Func<Task<Result>> action)
     {
