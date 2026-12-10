@@ -1,4 +1,4 @@
-/** Mã quyền Văn phòng số dùng ở frontend (seed ở migration 20261206_0184). */
+/** Mã quyền Văn phòng số dùng ở frontend (seed ở migration 20261210_0196). */
 export const EOFFICE_PERMISSIONS = {
   settingManage: 'eoffice.setting.manage',
   newsfeedView: 'eoffice.newsfeed_post.view',

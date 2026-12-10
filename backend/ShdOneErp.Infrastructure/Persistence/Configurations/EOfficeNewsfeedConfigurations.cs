@@ -4,7 +4,7 @@ using ShdOneErp.Domain.Entities.EOffice;
 
 namespace ShdOneErp.Infrastructure.Persistence.Configurations;
 
-// Bảng tin (EO-19..EO-25) — bảng tạo ở migration 20261206_0186.
+// Bảng tin (EO-19..EO-25) — bảng tạo ở migration 20261210_0198.
 
 public class EOfficeNewsfeedCategoryConfiguration : IEntityTypeConfiguration<EOfficeNewsfeedCategory>
 {

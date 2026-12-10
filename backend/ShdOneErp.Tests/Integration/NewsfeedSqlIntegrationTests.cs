@@ -8,14 +8,14 @@ using Xunit;
 namespace ShdOneErp.Tests.Integration;
 
 /// <summary>
-/// EO-19..25 — migration 20261206_0186: ai thấy bài nào trên Bảng tin. Một nguồn quyền duy nhất
+/// EO-19..25 — migration 20261210_0198: ai thấy bài nào trên Bảng tin. Một nguồn quyền duy nhất
 /// (<c>fn_EOffice_Newsfeed_Access</c> / <c>fn_EOffice_Newsfeed_InAudience</c>) được kiểm qua các SP đọc: feed, chi tiết,
 /// hàng chờ duyệt, bình luận. Mọi dữ liệu seed trong một transaction và rollback cuối test.
 /// </summary>
 [Collection("SqlServer")]
 public class NewsfeedSqlIntegrationTests
 {
-    private const string MissingMigration = "DB chưa chạy migration 20261206_0186 (EOffice newsfeed).";
+    private const string MissingMigration = "DB chưa chạy migration 20261210_0198 (EOffice newsfeed).";
     private const string Requirement = "SELECT CASE WHEN OBJECT_ID(N'dbo.sp_EOffice_Newsfeed_Post_GetFeed') IS NULL THEN 0 ELSE 1 END";
 
     public sealed class NewsfeedFactAttribute : FactAttribute

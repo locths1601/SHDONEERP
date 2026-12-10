@@ -7,14 +7,14 @@ using Xunit;
 namespace ShdOneErp.Tests.Integration;
 
 /// <summary>
-/// EO-01 — migration 20261206_0184: <c>sp_EOffice_Setting_LegalEntity_GetList</c> chỉ trả pháp nhân mà người gọi có quyền
+/// EO-01 — migration 20261210_0196: <c>sp_EOffice_Setting_LegalEntity_GetList</c> chỉ trả pháp nhân mà người gọi có quyền
 /// <c>eoffice.setting.manage</c>; pháp nhân chưa cài đặt mang giá trị mặc định; ràng buộc khung giờ đặt phòng ở DB.
 /// Mọi dữ liệu seed trong một transaction và rollback cuối test.
 /// </summary>
 [Collection("SqlServer")]
 public class EOfficeSettingSqlIntegrationTests
 {
-    private const string MissingMigration = "DB chưa chạy migration 20261206_0184 (EOffice foundation).";
+    private const string MissingMigration = "DB chưa chạy migration 20261210_0196 (EOffice foundation).";
     private const string Requirement = "SELECT CASE WHEN OBJECT_ID(N'dbo.sp_EOffice_Setting_LegalEntity_GetList') IS NULL THEN 0 ELSE 1 END";
 
     public sealed class EOfficeFactAttribute : FactAttribute

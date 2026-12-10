@@ -3,7 +3,7 @@ using ShdOneErp.Application.Modules.EOffice.Files;
 
 namespace ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 
-/// <summary>Đọc phiên tải và tệp đính kèm Văn phòng số qua SP (migration 20261206_0185).</summary>
+/// <summary>Đọc phiên tải và tệp đính kèm Văn phòng số qua SP (migration 20261210_0197).</summary>
 public class EOfficeFileReader : IEOfficeFileReader
 {
     private readonly ISpExecutor _sp;

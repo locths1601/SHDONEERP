@@ -1,5 +1,5 @@
 -- =========================================================================
--- MIGRATION: 20261206_0185_EOfficeFiles.sql
+-- MIGRATION: 20261210_0197_EOfficeFiles.sql
 -- Module: EOFFICE — Văn phòng số (ticket EO-M1, nền tảng tệp và xem trực tiếp)
 -- Thiết kế: docs/business/06.E_OFFICE/SPEC – Bảng tin.md (BT-F02, BT-V01..V05, §5)
 -- Mô tả:
@@ -13,7 +13,7 @@
 SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
-PRINT '--- Migration 20261206_0185: EOffice files ---';
+PRINT '--- Migration 20261210_0197: EOffice files ---';
 GO
 
 IF OBJECT_ID(N'[dbo].[EOffice_UploadSessions]', N'U') IS NULL
@@ -124,5 +124,5 @@ BEGIN
 END;
 GO
 
-PRINT '--- Migration 20261206_0185 done ---';
+PRINT '--- Migration 20261210_0197 done ---';
 GO

@@ -8,7 +8,7 @@ using ShdOneErp.Domain.Events;
 
 namespace ShdOneErp.Application.Modules.EOffice.Newsfeed;
 
-/// <summary>Mã sự kiện thông báo Bảng tin (seed migration 20261206_0186).</summary>
+/// <summary>Mã sự kiện thông báo Bảng tin (seed migration 20261210_0198).</summary>
 public static class NewsfeedNotificationCodes
 {
     public const string Submitted = "NTF-EO-NF-01";

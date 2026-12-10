@@ -8,7 +8,7 @@ Dec 10, 2026 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` �
 
 - PO đồng ý (10/12/2026) gộp **Lịch họp** và **lịch làm việc** (tiếp khách, gặp khách hàng, đi công tác, việc riêng) thành một chức năng **"Lịch công tác"**. Mỗi mục trên lịch là một **sự kiện** có **loại**; loại là **danh mục cấu hình** (PO chốt 10/12/2026, §2).
 - Lý do: kiểm tra trùng lịch chỉ đúng khi mọi việc nằm trên một lịch; người dùng có một chỗ xem "hôm nay tôi làm gì"; Tổng quan (EO-15) đọc một nguồn.
-- Mã quyền `eoffice.meeting.*` đã seed ở migration 0184 **giữ nguyên mã**, chỉ đổi tên hiển thị (migration mới; không sửa 0184). Quyền mới ở §5 thêm bằng migration mới.
+- Mã quyền `eoffice.meeting.*` đã seed ở migration 0196 **giữ nguyên mã**, chỉ đổi tên hiển thị (migration mới; không sửa 0196). Quyền mới ở §5 thêm bằng migration mới.
 - Các câu hỏi PO chưa trả lời riêng được chốt theo đề xuất của BA và đánh dấu **TBD** ở §6 để SHD xác nhận lại khi có dữ liệu thật.
 
 ## 1. Mục tiêu
@@ -116,7 +116,7 @@ Người tạo chọn Loại ─► điền form (trường hiện theo cấu h�
 
 | Mã quyền | Tên hiển thị | Ai | Ghi chú |
 | --- | --- | --- | --- |
-| `eoffice.meeting.view` | Xem lịch công tác | Mọi nhân viên | Đã seed (0184); đổi tên hiển thị |
+| `eoffice.meeting.view` | Xem lịch công tác | Mọi nhân viên | Đã seed (0196); đổi tên hiển thị |
 | `eoffice.meeting.create` | Thêm lịch công tác | Mọi nhân viên | Đã seed; đổi tên hiển thị |
 | `eoffice.meeting.edit` | Đổi, hủy lịch công tác của mình | Mọi nhân viên | Đã seed; đổi tên hiển thị |
 | `eoffice.meeting.manage` | Quản lý mọi lịch công tác | Hành chính | Đã seed; đổi tên hiển thị |

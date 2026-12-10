@@ -3,7 +3,7 @@ using ShdOneErp.Application.Common.Interfaces;
 namespace ShdOneErp.Application.Modules.EOffice.Shared;
 
 /// <summary>
-/// Mã quyền Văn phòng số (rule 40, seed ở migration 20261206_0184) và kiểm tra quyền theo pháp nhân ở tầng service.
+/// Mã quyền Văn phòng số (rule 40, seed ở migration 20261210_0196) và kiểm tra quyền theo pháp nhân ở tầng service.
 /// Policy của endpoint chỉ là cổng ngoài; service luôn kiểm tra lại quyền tại đúng pháp nhân của bản ghi.
 /// </summary>
 public static class EOfficePermissions

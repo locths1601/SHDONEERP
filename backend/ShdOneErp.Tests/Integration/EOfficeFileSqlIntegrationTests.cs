@@ -7,13 +7,13 @@ using Xunit;
 namespace ShdOneErp.Tests.Integration;
 
 /// <summary>
-/// EO-M1 — migration 20261206_0185: phiên tải chỉ người tải đọc được; tệp đọc theo mã và theo chủ (đúng thứ tự);
+/// EO-M1 — migration 20261210_0197: phiên tải chỉ người tải đọc được; tệp đọc theo mã và theo chủ (đúng thứ tự);
 /// ràng buộc nhóm tệp / trạng thái bản xem ở DB. Dữ liệu seed trong một transaction và rollback cuối test.
 /// </summary>
 [Collection("SqlServer")]
 public class EOfficeFileSqlIntegrationTests
 {
-    private const string MissingMigration = "DB chưa chạy migration 20261206_0185 (EOffice files).";
+    private const string MissingMigration = "DB chưa chạy migration 20261210_0197 (EOffice files).";
     private const string Requirement = "SELECT CASE WHEN OBJECT_ID(N'dbo.sp_EOffice_Attachment_GetByOwner') IS NULL THEN 0 ELSE 1 END";
 
     public sealed class EOfficeFilesFactAttribute : FactAttribute

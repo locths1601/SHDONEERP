@@ -1,5 +1,5 @@
 -- =========================================================================
--- MIGRATION: 20261206_0184_EOfficeFoundation.sql
+-- MIGRATION: 20261210_0196_EOfficeFoundation.sql
 -- Module: EOFFICE — Văn phòng số (ticket EO-01, nền tảng)
 -- Thiết kế: docs/business/06.E_OFFICE/SPEC – Nền tảng, Thiết lập, Tổng quan.md (NT-01..NT-05, §2)
 --           và mã quyền của các SPEC Văn thư, Lịch họp, Hành chính, Bảng tin.
@@ -15,7 +15,7 @@
 SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
-PRINT '--- Migration 20261206_0184: EOffice foundation ---';
+PRINT '--- Migration 20261210_0196: EOffice foundation ---';
 GO
 
 -- =========================================================================
@@ -204,5 +204,5 @@ BEGIN
 END;
 GO
 
-PRINT '--- Migration 20261206_0184 completed ---';
+PRINT '--- Migration 20261210_0196 completed ---';
 GO

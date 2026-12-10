@@ -1,5 +1,5 @@
 -- =========================================================================
--- MIGRATION: 20261206_0186_EOfficeNewsfeed.sql
+-- MIGRATION: 20261210_0198_EOfficeNewsfeed.sql
 -- Module: EOFFICE — Bảng tin (ticket EO-19..EO-25)
 -- Thiết kế: docs/business/06.E_OFFICE/SPEC – Bảng tin.md (v1.0 đã duyệt)
 -- Mô tả:
@@ -16,7 +16,7 @@
 SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
-PRINT '--- Migration 20261206_0186: EOffice newsfeed ---';
+PRINT '--- Migration 20261210_0198: EOffice newsfeed ---';
 GO
 
 -- =========================================================================
@@ -866,5 +866,5 @@ BEGIN
 END;
 GO
 
-PRINT '--- Migration 20261206_0186 completed ---';
+PRINT '--- Migration 20261210_0198 completed ---';
 GO

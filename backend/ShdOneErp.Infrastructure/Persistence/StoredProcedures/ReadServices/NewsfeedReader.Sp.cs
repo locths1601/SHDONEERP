@@ -5,7 +5,7 @@ using ShdOneErp.Application.Modules.EOffice.Newsfeed;
 
 namespace ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 
-/// <summary>Đọc Bảng tin qua SP (migration 20261206_0186). Quyền xem tính trong SQL theo <c>@CurrentUserId</c>.</summary>
+/// <summary>Đọc Bảng tin qua SP (migration 20261210_0198). Quyền xem tính trong SQL theo <c>@CurrentUserId</c>.</summary>
 public sealed class NewsfeedReader : INewsfeedReader
 {
     private readonly ISpExecutor _sp;
