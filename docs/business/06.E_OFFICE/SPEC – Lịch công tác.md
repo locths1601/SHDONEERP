@@ -52,7 +52,7 @@ Mọi loại đều tham gia **kiểm tra trùng lịch người tham gia** (kh�
 
 ### 2.3 Quy tắc
 
-- Phạm vi: **dùng chung toàn SHD** (giống danh mục Bảng tin). TBD: có cần loại riêng theo pháp nhân không.
+- Phạm vi: **dùng chung toàn SHD** (giống danh mục Bảng tin) — **đã chốt** (PO, 10/12/2026): không tách danh mục theo pháp nhân.
 - Không xóa loại, chỉ ngừng dùng. Loại đã có sự kiện vẫn sửa được tên, màu, thứ tự và cờ; **đổi cờ chỉ áp dụng cho sự kiện tạo hoặc sửa sau đó**, sự kiện cũ giữ dữ liệu đã lưu.
 - Phải còn ít nhất một loại đang dùng.
 - Sửa có rowversion: 409 khi hai người sửa cùng lúc.
@@ -124,10 +124,22 @@ Người tạo chọn Loại ─► điền form (trường hiện theo cấu h�
 | `eoffice.meeting.publish` | Soạn, công bố lịch công tác tuần | Thư ký / Văn phòng | **Mới** |
 | `eoffice.meeting.delegate` | Ủy quyền lịch cho trợ lý | Lãnh đạo | **Mới**; người được ủy quyền không cần quyền riêng |
 
+## 5b. Thông báo
+
+Mọi thông báo của Lịch công tác gửi qua cổng thông báo chung, nên **tuân thủ cấu hình bật/tắt theo từng sự kiện** (Rule 50 DO 8): quản trị tắt một sự kiện thì không ai nhận; người dùng tự tắt kênh cho sự kiện không bắt buộc.
+
+| Mã | Sự kiện | Người nhận | Bắt buộc |
+|---|---|---|---|
+| NTF-EO-CAL-01 | Được mời | Người tham gia mới (trừ người thao tác) | Không |
+| NTF-EO-CAL-02 | Lịch thay đổi (giờ, địa điểm, nội dung) | Người tham gia còn lại | Không |
+| NTF-EO-CAL-03 | Lịch bị hủy / bị bỏ khỏi danh sách | Người tham gia | **Có** — để không ai đến họp một lịch đã hủy |
+| NTF-EO-CAL-04 | Chuẩn bị tiếp khách | Người có quyền quản lý phòng của pháp nhân | Không |
+| NTF-EO-CAL-05 | Người tham gia trả lời | Chủ trì | Không |
+
 ## 6. Câu hỏi cần SHD xác nhận (đang áp dụng đề xuất, đánh dấu TBD)
 
 1. (Q9) Danh sách phòng họp, khu tiếp khách, sức chứa, thiết bị theo từng chi nhánh.
-2. **TBD** – Loại sự kiện dùng chung toàn SHD (đề xuất) hay mỗi pháp nhân có danh mục riêng?
+2. **Đã chốt** (PO, 10/12/2026) – Loại sự kiện dùng chung toàn SHD; không có danh mục riêng theo pháp nhân.
 3. **TBD** – Lịch công tác tuần: những ai nằm trong lịch tuần (Ban Giám đốc từng pháp nhân?) và ai được xem (đề xuất: mọi nhân viên của pháp nhân).
 4. **TBD** – Tiếp khách: chỉ thông báo Hành chính/Lễ tân (đề xuất), hay cần họ xác nhận "đã chuẩn bị"?
 5. **TBD** – Gặp khách hàng: chỉ nhập tên khách ở Phase 1 (đề xuất); liên kết Party360/CRM ở Phase sau.
