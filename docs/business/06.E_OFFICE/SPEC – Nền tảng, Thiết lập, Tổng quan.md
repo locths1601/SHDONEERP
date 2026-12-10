@@ -20,7 +20,7 @@ Mỗi nhóm cấu hình nằm trong ticket của lane dùng nó. Bảng dưới 
 | --- | --- | --- | --- |
 | Chung | Mã viết tắt đơn vị theo pháp nhân | TBD (Q2) | EO-01 |
 | Văn thư | Sổ văn bản, loại văn bản và mã loại, độ khẩn, độ mật | VBDEN, VBDI, VBNB; "Thường" | EO-02 |
-| Lịch công tác | Phòng họp, khu tiếp khách; khung giờ đặt phòng; nhắc lịch; mở điểm danh; người nhận thông báo tiếp khách | 7h–20h; 15 phút; 30 phút trước giờ | EO-09 |
+| Lịch công tác | Danh mục loại sự kiện (dùng chung); phòng họp, khu tiếp khách; khung giờ đặt phòng; nhắc lịch; mở điểm danh; người nhận thông báo tiếp khách | 7h–20h; 15 phút; 30 phút trước giờ | EO-09 |
 | Hành chính | Xe, tài xế; danh mục VPP, kho, mức tồn tối thiểu | – | EO-12, EO-13 |
 | Bảng tin | Danh mục; duyệt trước khi hiển thị; cho phép bình luận; nhân viên được đăng bài | Đều bật | EO-19 |
 | Danh bạ | Hiện số điện thoại | Bật | EO-17 (1B) |

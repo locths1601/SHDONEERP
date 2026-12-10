@@ -43,7 +43,7 @@ tiếp ảnh/video/PDF/Office. Chi tiết ở `SPEC – Bảng tin.md`.
 | --- | --- |
 | `SPEC – Bảng tin.md` | v1.0 đã duyệt (06/12/2026) |
 | `SPEC – Văn thư.md` | v0.1 chờ duyệt |
-| `SPEC – Lịch công tác.md` | v0.2 chờ duyệt (10/12/2026: gộp Lịch họp + lịch làm việc) |
+| `SPEC – Lịch công tác.md` | v0.3 chờ duyệt (10/12/2026: gộp Lịch họp + lịch làm việc; loại sự kiện là danh mục cấu hình) |
 | `SPEC – Hành chính.md` | v0.1 chờ duyệt |
 | `SPEC – Nền tảng, Thiết lập, Tổng quan.md` | v0.1 chờ duyệt |
 
@@ -70,7 +70,7 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **H
 | EO-06 | Văn thư | Cấp số và phát hành văn bản đi (văn thư) | EO-05 |
 | EO-07 | Văn thư | Danh sách và tra cứu văn bản (SP, lọc, phân trang); văn bản mật chỉ người có quyền thấy | EO-03, EO-05 |
 | EO-08 | Văn thư | Nhắc hạn: trước hạn 1 ngày làm việc và khi quá hạn; tự chuyển trạng thái Quá hạn | EO-04 |
-| EO-09 | Lịch công tác | Thiết lập phòng họp/khu tiếp khách, khung giờ, nhắc lịch; đổi tên hiển thị quyền, seed `publish`/`delegate` | EO-01 |
+| EO-09 | Lịch công tác | Danh mục loại sự kiện (cấu hình, seed 5 loại), phòng họp/khu tiếp khách, khung giờ, nhắc lịch; đổi tên hiển thị quyền, seed `publish`/`delegate` | EO-01 |
 | EO-10 | Lịch công tác | Thêm lịch theo loại (họp, tiếp khách, gặp khách hàng, công tác, việc riêng): form BR-LH-01 mở rộng, khách bên ngoài, chặn trùng phòng, cảnh báo trùng người trên mọi loại, riêng tư, lặp lại | EO-09 |
 | EO-11 | Lịch công tác | Xem lịch ngày/tuần/tháng, lịch phòng, bận/rảnh; đổi/hủy (hủy là đổi trạng thái, không xóa); trả lời, nhắc, điểm danh | EO-10 |
 | EO-11b | Lịch công tác | Lịch công tác tuần (soạn, công bố, in) và ủy quyền lịch cho trợ lý | EO-11 |
