@@ -12,6 +12,7 @@ import {
   vnParts,
   WEEKDAY_SHORT,
   type DayKey,
+  utcMs,
 } from '../calendarUi';
 import type { CalendarEventListItem } from '../types';
 
@@ -95,11 +96,11 @@ export function layoutDay(day: DayKey, events: CalendarEventListItem[], fromMin:
   return placed;
 }
 
-const isTimed = (e: CalendarEventListItem) => !e.isAllDay && vnParts(e.startUtc).day === vnParts(new Date(new Date(e.endUtc).getTime() - 1)).day;
+const isTimed = (e: CalendarEventListItem) => !e.isAllDay && vnParts(e.startUtc).day === vnParts(new Date(utcMs(e.endUtc) - 1)).day;
 
 /** Sự kiện có mặt trong ngày (theo giờ Việt Nam). */
 const coversDay = (e: CalendarEventListItem, day: DayKey) =>
-  vnParts(e.startUtc).day <= day && vnParts(new Date(new Date(e.endUtc).getTime() - 1)).day >= day;
+  vnParts(e.startUtc).day <= day && vnParts(new Date(utcMs(e.endUtc) - 1)).day >= day;
 
 function EventIcon({ e }: { e: CalendarEventListItem }) {
   if (e.isPrivate && e.accessLevel === 'Full') return <Lock className="h-3 w-3 shrink-0" aria-label="Riêng tư" />;

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { CalendarClock, CheckCircle2, Globe2, Users } from 'lucide-react';
 import { Button, InfoRow, SideDrawer, StatusBadge } from '@/components/common';
 import { MutationErrorBanner, QueryErrorState } from '@/components/common/QueryState';
-import { formatUtcDate } from '@/lib/utils';
+import { formatUtcDate, parseUtcDate } from '@/lib/utils';
 import { AttachmentGallery } from '../../files';
 import { NEWSFEED_BASE } from '../newsfeedService';
 import { AUDIENCE_LABEL, POST_STATUS, splitIds, toTone } from '../newsfeedUi';
@@ -56,7 +56,7 @@ export function ReviewDrawer({ postId, onClose }: Props) {
             <Button variant="outline" onClick={() => setReasonFor('Return')} disabled={review.isPending}>Trả lại</Button>
             <Button onClick={() => decide('Approve', null)} isLoading={review.isPending && review.variables?.decision === 'Approve'}>
               <CheckCircle2 className="mr-1.5 h-4 w-4" />
-              {post?.publishAtUtc && new Date(post.publishAtUtc) > new Date() ? 'Duyệt (đăng theo hẹn giờ)' : 'Duyệt và đăng'}
+              {(parseUtcDate(post?.publishAtUtc)?.getTime() ?? 0) > Date.now() ? 'Duyệt (đăng theo hẹn giờ)' : 'Duyệt và đăng'}
             </Button>
           </div>
         ) : undefined

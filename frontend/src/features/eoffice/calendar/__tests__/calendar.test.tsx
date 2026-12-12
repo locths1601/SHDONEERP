@@ -164,6 +164,12 @@ describe('calendarUi — giờ Việt Nam không phụ thuộc múi giờ máy',
     expect(vnToUtc('2027-01-04', 0)).toBe('2027-01-03T17:00:00.000Z');
   });
 
+  it('giờ API không kèm múi giờ (SP trả DateTime không có Z) vẫn hiểu là UTC', () => {
+    expect(vnParts('2026-12-14T02:00:00')).toMatchObject({ day: '2026-12-14', minutes: 9 * 60 });
+    expect(formatRange('2026-12-14T02:00:00', '2026-12-14T03:00:00', false)).toBe(formatRange('2026-12-14T02:00:00Z', '2026-12-14T03:00:00Z', false));
+    expect(formatRange('2026-12-13T17:00:00', '2026-12-15T17:00:00', true)).toBe(formatRange('2026-12-13T17:00:00Z', '2026-12-15T17:00:00Z', true));
+  });
+
   it('tuần bắt đầu thứ Hai, cộng ngày / tháng', () => {
     expect(startOfWeek('2027-01-06')).toBe('2027-01-04');
     expect(startOfWeek('2027-01-10')).toBe('2027-01-04');
@@ -420,6 +426,8 @@ describe('Lặp lại (LCT-07)', () => {
     expect(await screen.findByText('Hằng tuần vào T2 · 4 lần từ 04/01/2027')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: /Hủy lịch/ }));
     const dialog = await screen.findByRole('dialog', { name: /Hủy lịch/ });
+    // Hộp thoại mở trên ngăn kéo chi tiết (Radix Dialog): phải cũng là Radix Dialog để nằm trên và nhận focus; Modal thường bị che hoặc bị khoá focus.
+    expect(dialog).toHaveAttribute('data-state', 'open');
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Lần này và 2 lần sau' }));
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Thôi giao ban' } });
     fireEvent.click(within(dialog).getAllByRole('button', { name: 'Hủy lịch' }).slice(-1)[0]);

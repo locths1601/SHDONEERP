@@ -184,7 +184,9 @@ export const CalendarPage: React.FC = () => {
       subtitle="Họp, tiếp khách, gặp khách hàng, đi công tác và việc riêng trên cùng một lịch. Trùng phòng không lưu được; người tham gia đang bận được cảnh báo."
       breadcrumbs={[{ label: 'Văn phòng số' }, { label: 'Lịch công tác' }]}
       actions={
-        <div className="flex items-center gap-2 lg:flex-nowrap">
+        <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:flex-nowrap">
+          {/* Màn hẹp: nhóm tab co lại (Tabs tự gom tab thừa vào "Tất cả tab"), nút bên phải giữ nguyên. */}
+          <div className="min-w-0 flex-1 lg:flex-none">
           <Tabs
             size="sm"
             activeTab={tab}
@@ -195,6 +197,7 @@ export const CalendarPage: React.FC = () => {
               ...(canManageRooms ? [{ id: 'rooms', label: 'Phòng họp', shortLabel: 'Phòng' }] : []),
             ]}
           />
+          </div>
           <Button size="sm" variant="outline" className="shrink-0" title="Ủy quyền lịch" aria-label="Ủy quyền lịch" onClick={() => setDelegationOpen(true)}>
             <UserCog className="h-3.5 w-3.5 xl:mr-1" />
             <span className="hidden xl:inline">Ủy quyền</span>

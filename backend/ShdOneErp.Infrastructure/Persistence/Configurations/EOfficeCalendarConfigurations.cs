@@ -68,6 +68,8 @@ public class EOfficeCalendarEventConfiguration : IEntityTypeConfiguration<EOffic
         builder.Navigation(x => x.Participants).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.Guests).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.RoomSlots).UsePropertyAccessMode(PropertyAccessMode.Field);
+        // Khoá ngoại có trong DB (0205); khai báo để EF chèn chuỗi trước các lần khi lưu cùng một lượt.
+        builder.HasOne<EOfficeCalendarSeries>().WithMany().HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -138,6 +140,8 @@ public class EOfficeCalendarEventLogConfiguration : IEntityTypeConfiguration<EOf
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.Property(x => x.Action).HasMaxLength(20).IsRequired();
+        // Khai báo khoá ngoại có trong DB để EF chèn sự kiện trước nhật ký khi lưu nhiều sự kiện cùng lượt (chuỗi lặp lại).
+        builder.HasOne<EOfficeCalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
         builder.Ignore(x => x.DomainEvents);
     }
 }
@@ -205,6 +209,7 @@ public class EOfficeCalendarReminderConfiguration : IEntityTypeConfiguration<EOf
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.HasIndex(x => new { x.EventId, x.StartUtc }).IsUnique().HasDatabaseName("UX_EOffice_CalendarReminders_EventStart");
+        builder.HasOne<EOfficeCalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
         builder.Ignore(x => x.DomainEvents);
     }
 }
@@ -218,6 +223,7 @@ public class EOfficeCalendarAttendanceConfiguration : IEntityTypeConfiguration<E
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.HasIndex(x => new { x.EventId, x.UserId }).IsUnique().HasDatabaseName("UX_EOffice_CalendarAttendances_EventUser");
+        builder.HasOne<EOfficeCalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
         builder.Ignore(x => x.DomainEvents);
     }
 }

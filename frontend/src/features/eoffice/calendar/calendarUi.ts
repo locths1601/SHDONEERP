@@ -1,3 +1,4 @@
+import { parseUtcDate } from '@/lib/utils';
 import type { StatusTone } from '@/components/common/StatusBadge';
 import type { CalendarLocationKind, CalendarLocationMode, CalendarResponse, CalendarGuestMode, MeetingRoomKind } from './types';
 
@@ -27,8 +28,13 @@ export const SLOT_MINUTES = 5;
 export type DayKey = string;
 
 /** Thời điểm UTC (ISO) → ngày + phút trong ngày theo giờ Việt Nam. */
+/** Mốc UTC từ API (SP trả DateTime không kèm "Z") → mili giây; chuỗi không có múi giờ được hiểu là UTC. */
+export function utcMs(utc: string | Date): number {
+  return typeof utc === 'string' ? parseUtcDate(utc)?.getTime() ?? Number.NaN : utc.getTime();
+}
+
 export function vnParts(utc: string | Date): { day: DayKey; minutes: number; date: Date } {
-  const t = (typeof utc === 'string' ? new Date(utc) : utc).getTime() + VN_OFFSET_MINUTES * 60_000;
+  const t = utcMs(utc) + VN_OFFSET_MINUTES * 60_000;
   const shifted = new Date(t);
   const day = shifted.toISOString().slice(0, 10);
   return { day, minutes: shifted.getUTCHours() * 60 + shifted.getUTCMinutes(), date: shifted };
@@ -75,7 +81,7 @@ export function formatRange(startUtc: string, endUtc: string, isAllDay: boolean)
   const s = vnParts(startUtc);
   const e = vnParts(endUtc);
   if (isAllDay) {
-    const last = vnParts(new Date(new Date(endUtc).getTime() - 1));
+    const last = vnParts(new Date(utcMs(endUtc) - 1));
     return last.day === s.day ? `${weekdayLabel(s.day)}, ${dayMonth(s.day)} · Cả ngày` : `${dayMonth(s.day)} – ${dayMonth(last.day)} · Cả ngày`;
   }
   if (s.day === e.day) return `${weekdayLabel(s.day)}, ${dayMonth(s.day)} · ${hhmm(s.minutes)}–${hhmm(e.minutes)}`;

@@ -21,6 +21,7 @@ import {
   vnParts,
   vnToUtc,
   type DayKey,
+  utcMs,
 } from '../calendarUi';
 import { CALENDAR_BASE } from '../calendarService';
 import {
@@ -131,7 +132,7 @@ function emptyValues(day: DayKey, minutes: number | null, hostUserId: string, le
 function fromEvent(e: CalendarEvent): FormValues {
   const s = vnParts(e.startUtc);
   const en = vnParts(e.endUtc);
-  const lastDay = e.isAllDay ? vnParts(new Date(new Date(e.endUtc).getTime() - 1)).day : en.day;
+  const lastDay = e.isAllDay ? vnParts(new Date(utcMs(e.endUtc) - 1)).day : en.day;
   return {
     eventTypeId: e.eventTypeId ?? '',
     legalEntityId: e.legalEntityId,
@@ -441,7 +442,7 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
                   ...principals.map((p) => ({ value: p.userId, label: `Thay ${p.fullName}`, sublabel: p.employeeCode ?? undefined })),
                 ]} />
             )}
-            <div className={`${FORM_GRID} sm:grid-cols-2`}>
+            <div className={`${FORM_GRID} grid-cols-1 sm:grid-cols-2 [&>*]:min-w-0`}>
               <Controller
                 name="eventTypeId"
                 control={control}
@@ -484,7 +485,7 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
                 )}
               />
             )}
-            <div className={`${FORM_GRID} grid-cols-2 sm:grid-cols-4`}>
+            <div className={`${FORM_GRID} grid-cols-2 sm:grid-cols-4 [&>*]:min-w-0`}>
               <Controller name="day" control={control} render={({ field }) => (
                 <DatePicker id="cal-day" label={multiDay ? 'Từ ngày' : 'Ngày'} required value={field.value || null} onChange={(v) => field.onChange(v)} error={err.day?.message} />
               )} />
@@ -541,7 +542,7 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
                 )} />
               )}
               {values.locationKind === 'Room' && (
-                <div className={`${FORM_GRID} sm:grid-cols-2`}>
+                <div className={`${FORM_GRID} grid-cols-1 sm:grid-cols-2 [&>*]:min-w-0`}>
                   <Controller name="roomId" control={control} render={({ field }) => (
                     <CustomSelect id="cal-room" label={kinds.length > 1 ? 'Phòng' : 'Phòng / khu tiếp khách'} required searchable value={field.value} onChange={field.onChange}
                       options={(rooms.data ?? []).filter((r) => r.legalEntityId === values.legalEntityId).map((r) => ({
