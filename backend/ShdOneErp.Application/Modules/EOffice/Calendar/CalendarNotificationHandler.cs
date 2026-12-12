@@ -50,6 +50,7 @@ public sealed class CalendarNotificationHandler :
         var ev = await EventAsync(e.CalendarEventId, ct);
         if (ev is null || ev.IsCancelled) return;
         var model = await ModelAsync(ev, e.ActorUserId, ct);
+        if (e.SeriesText != null) model["timeText"] = e.SeriesText;
         await PublishAsync(CalendarNotificationCodes.Invited, Others(e.InvitedUserIds, e.ActorUserId), model, ev.Id, e.EventId.ToString(), ct);
         if (e.NeedsPreparation) await NotifyPreparationAsync(ev, e.ActorUserId, model, e.EventId.ToString(), ct);
     }
@@ -59,6 +60,7 @@ public sealed class CalendarNotificationHandler :
         var ev = await EventAsync(e.CalendarEventId, ct);
         if (ev is null || ev.IsCancelled) return;
         var model = await ModelAsync(ev, e.ActorUserId, ct);
+        if (e.SeriesText != null) model["timeText"] = e.SeriesText;
         var key = e.EventId.ToString();
         await PublishAsync(CalendarNotificationCodes.Invited, Others(e.AddedUserIds, e.ActorUserId), model, ev.Id, key, ct);
         if (e.ScheduleChanged)
@@ -76,6 +78,7 @@ public sealed class CalendarNotificationHandler :
         var ev = await EventAsync(e.CalendarEventId, ct);
         if (ev is null) return;
         var model = await ModelAsync(ev, e.ActorUserId, ct);
+        if (e.SeriesText != null) model["timeText"] = e.SeriesText;
         model["reason"] = e.Reason;
         var recipients = Others(e.NotifyUserIds, e.ActorUserId).ToList();
         if (e.HadPreparation)

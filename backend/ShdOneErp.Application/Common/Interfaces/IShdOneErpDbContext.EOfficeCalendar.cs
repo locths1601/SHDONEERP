@@ -15,4 +15,5 @@ public partial interface IShdOneErpDbContext
     DbSet<EOfficeCalendarWeeklySchedule> EOfficeCalendarWeeklySchedules { get; }
     DbSet<EOfficeCalendarReminder> EOfficeCalendarReminders { get; }
     DbSet<EOfficeCalendarAttendance> EOfficeCalendarAttendances { get; }
+    DbSet<EOfficeCalendarSeries> EOfficeCalendarSeries { get; }
 }

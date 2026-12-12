@@ -236,6 +236,10 @@ public sealed class CalendarEventDto
     public bool AttendanceEnabled { get; set; }
     /// <summary>Mở điểm danh trước giờ bắt đầu bao nhiêu phút (thiết lập pháp nhân, LCT-02).</summary>
     public int AttendanceOpenMinutes { get; set; } = 30;
+    /// <summary>Chuỗi lặp lại (LCT-07): mô tả và số lần còn lại sau lần này.</summary>
+    public Guid? SeriesId { get; set; }
+    public string? SeriesRuleText { get; set; }
+    public int SeriesFollowingCount { get; set; }
     public DateTime AttendanceOpensAtUtc => StartUtc.AddMinutes(-AttendanceOpenMinutes);
     public string? CancelReason { get; set; }
     public DateTime? CancelledAtUtc { get; set; }
@@ -296,7 +300,37 @@ public sealed class SaveCalendarEventRequest
     public List<Guid>? AttachmentIds { get; set; }
     /// <summary>Khi thêm mới: tạo thay người đã ủy quyền cho mình (LCT-14). Bỏ trống = tự tạo. Bị bỏ qua khi sửa.</summary>
     public Guid? OnBehalfOfUserId { get; set; }
+    /// <summary>Khi thêm mới: lặp lại (LCT-07). Bỏ trống = không lặp. Bị bỏ qua khi sửa.</summary>
+    public CalendarRecurrenceRequest? Recurrence { get; set; }
+    /// <summary>Khi thêm chuỗi: bỏ qua các lần trùng phòng / ngoài khung giờ thay vì từ chối cả chuỗi.</summary>
+    public bool SkipConflicts { get; set; }
+    /// <summary>Khi sửa một lần của chuỗi: <c>Occurrence</c> (mặc định) chỉ lần này, <c>Following</c> lần này và các lần sau.</summary>
+    public string? SeriesScope { get; set; }
     public string? RowVersionBase64 { get; set; }
+}
+
+public static class CalendarSeriesScopes
+{
+    public const string Occurrence = "Occurrence";
+    public const string Following = "Following";
+}
+
+/// <summary>Quy tắc lặp lại (LCT-07). WeekDays: 1 = Thứ Hai … 7 = Chủ nhật. UntilDate là ngày theo giờ Việt Nam.</summary>
+public sealed class CalendarRecurrenceRequest
+{
+    public string Frequency { get; set; } = string.Empty;
+    public int Interval { get; set; } = 1;
+    public List<int>? WeekDays { get; set; }
+    public DateTime? UntilDate { get; set; }
+    public int? Count { get; set; }
+}
+
+/// <summary>Một lần của chuỗi không lưu được (trùng phòng, ngoài khung giờ…).</summary>
+public sealed class CalendarSeriesConflictDto
+{
+    public DateTime StartUtc { get; set; }
+    public DateTime EndUtc { get; set; }
+    public string Reason { get; set; } = string.Empty;
 }
 
 public sealed class CalendarEventLogDto
@@ -312,6 +346,8 @@ public sealed class CalendarEventLogDto
 public sealed class CalendarCancelRequest
 {
     public string? Reason { get; set; }
+    /// <summary>Hủy một lần của chuỗi: <c>Occurrence</c> (mặc định) hoặc <c>Following</c> (lần này và các lần sau).</summary>
+    public string? SeriesScope { get; set; }
     public string? RowVersionBase64 { get; set; }
 }
 
@@ -325,6 +361,9 @@ public sealed class CalendarSaveResultDto
     public Guid Id { get; set; }
     /// <summary>Cảnh báo không chặn lưu (trùng lịch người tham gia, vượt sức chứa).</summary>
     public List<string> Warnings { get; set; } = new();
+    /// <summary>Chuỗi lặp lại: số lần đã tạo / đã sửa và số lần bỏ qua vì trùng.</summary>
+    public int OccurrenceCount { get; set; } = 1;
+    public int SkippedCount { get; set; }
 }
 
 /// <summary>Kiểm tra trước khi lưu (LCT-04..06): trùng phòng chặn, trùng người cảnh báo, gợi ý khung giờ.</summary>
@@ -341,6 +380,8 @@ public sealed class CalendarCheckRequest
     public Guid? ExcludeEventId { get; set; }
     /// <summary>Kiểm tra khi tạo thay người đã ủy quyền cho mình (LCT-14).</summary>
     public Guid? OnBehalfOfUserId { get; set; }
+    /// <summary>Kiểm tra cả chuỗi lặp lại (LCT-07): các lần sau lần đầu chỉ xét trùng phòng và khung giờ.</summary>
+    public CalendarRecurrenceRequest? Recurrence { get; set; }
 }
 
 public sealed class CalendarIntervalDto
@@ -365,7 +406,12 @@ public sealed class CalendarCheckResultDto
     public List<CalendarBusyPersonDto> BusyParticipants { get; set; } = new();
     public string? CapacityWarning { get; set; }
     public List<CalendarIntervalDto> Suggestions { get; set; } = new();
-    public bool CanSave => Errors.Count == 0 && RoomConflicts.Count == 0;
+    /// <summary>Chuỗi lặp lại: tổng số lần, lỗi quy tắc lặp (nếu có) và các lần sau lần đầu không lưu được.</summary>
+    public int SeriesOccurrences { get; set; }
+    public string? SeriesError { get; set; }
+    public string? SeriesRuleText { get; set; }
+    public List<CalendarSeriesConflictDto> SeriesConflicts { get; set; } = new();
+    public bool CanSave => Errors.Count == 0 && RoomConflicts.Count == 0 && SeriesError == null;
 }
 
 // =====================================================================

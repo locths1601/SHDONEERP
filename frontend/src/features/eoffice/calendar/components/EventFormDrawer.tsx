@@ -32,7 +32,8 @@ import {
   useCalendarRooms,
   useSaveCalendarEvent,
 } from '../hooks/useCalendar';
-import type { CalendarCheckRequest, CalendarEvent, CalendarEventType, CalendarLocationKind } from '../types';
+import type { CalendarCheckRequest, CalendarEvent, CalendarEventType, CalendarLocationKind, CalendarSeriesScope } from '../types';
+import { NO_REPEAT, RecurrenceFields, toRecurrence, type RepeatState } from './RecurrenceFields';
 import { PeoplePicker, type Person } from './PeoplePicker';
 
 interface Props {
@@ -190,6 +191,10 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
   const [people, setPeople] = useState<Person[]>([]);
   const [keptAttachmentIds, setKeptAttachmentIds] = useState<string[]>([]);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  // Lặp lại (LCT-07): chỉ khi thêm mới; sửa một lần của chuỗi thì chọn phạm vi.
+  const [repeat, setRepeat] = useState<RepeatState>(NO_REPEAT);
+  const [skipConflicts, setSkipConflicts] = useState(false);
+  const [seriesScope, setSeriesScope] = useState<CalendarSeriesScope>('Occurrence');
 
   const { control, register, handleSubmit, reset, watch, setValue, getValues, formState } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -228,6 +233,9 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
     );
     setKeptAttachmentIds(e ? e.attachments.map((a) => a.id) : []);
     setUploadErrors([]);
+    setRepeat(NO_REPEAT);
+    setSkipConflicts(false);
+    setSeriesScope('Occurrence');
     uploads.reset();
   };
 
@@ -283,6 +291,8 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
   const host = people.find((p) => p.userId === values.hostUserId);
   const range = timeRange(values, multiDay);
   const roomId = values.locationKind === 'Room' && values.roomId ? values.roomId : null;
+  const spansDays = multiDay && !!values.endDay && values.endDay !== values.day;
+  const recurrence = !eventId && !spansDays ? toRecurrence(repeat, values.day) : { value: null, error: null };
   const guestCount = values.guests.filter((g) => g.fullName.trim() || g.organization.trim()).reduce((n, g) => n + 1 + (Number(g.companions) || 0), 0);
   const checkRequest = useDebounced<CalendarCheckRequest | null>(
     isOpen && range && values.legalEntityId
@@ -297,6 +307,7 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
           guestCount,
           excludeEventId: eventId,
           onBehalfOfUserId: eventId ? null : onBehalfOf || null,
+          recurrence: recurrence.value,
         }
       : null,
     400,
@@ -343,6 +354,9 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
           preparationNote: v.preparationNote.trim() || null,
           attachmentIds: [...keptAttachmentIds, ...uploads.attachments.map((a) => a.id)],
           onBehalfOfUserId: existing ? null : onBehalfOf || null,
+          recurrence: existing ? null : recurrence.value,
+          skipConflicts: !existing && !!recurrence.value && skipConflicts,
+          seriesScope: existing?.seriesId ? seriesScope : null,
           rowVersionBase64: rowVersionRef.current,
         },
       });
@@ -356,7 +370,9 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
   const saveError = asApiError(save.error);
   const roomConflictOnSave = saveError.code === ROOM_CONFLICT_CODE;
   const busy = save.isPending;
-  const blocked = busy || uploads.isUploading || uploads.hasPending || (!!check.data && !check.data.canSave);
+  const seriesConflicts = recurrence.value ? check.data?.seriesConflicts ?? [] : [];
+  const blocked = busy || uploads.isUploading || uploads.hasPending || (!!check.data && !check.data.canSave)
+    || !!recurrence.error || (seriesConflicts.length > 0 && !skipConflicts);
   const isDirty = formState.isDirty || uploads.items.length > 0 || keptAttachmentIds.length !== (existing?.attachments.length ?? 0)
     || people.length !== (existing?.participants.length ?? 1);
   const err = formState.errors;
@@ -499,6 +515,21 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
                 </>
               )}
             </div>
+            {!existing && !spansDays && (
+              <RecurrenceFields value={repeat} onChange={setRepeat} day={values.day} error={recurrence.error ?? (recurrence.value ? check.data?.seriesError ?? null : null)} />
+            )}
+            {existing?.seriesId && (
+              existing.seriesFollowingCount > 0 ? (
+                <ChoiceButtons<CalendarSeriesScope> label="Áp dụng cho" value={seriesScope}
+                  options={[
+                    { value: 'Occurrence', label: 'Chỉ lần này' },
+                    { value: 'Following', label: `Lần này và ${existing.seriesFollowingCount} lần sau` },
+                  ]}
+                  onChange={setSeriesScope} />
+              ) : (
+                <p className="text-xs text-slate-500" title={existing.seriesRuleText ?? undefined}>Lần cuối của chuỗi lặp lại — chỉ sửa lần này.</p>
+              )
+            )}
           </section>
 
           {type && type.locationMode !== 'None' && (
@@ -536,6 +567,29 @@ export function EventFormDrawer({ isOpen, onClose, eventId, initialDay, initialM
           )}
 
           <CheckPanel check={check.data ?? null} isFetching={check.isFetching} onApply={applySuggestion} />
+
+          {recurrence.value && check.data && check.data.seriesOccurrences > 0 && (
+            <section className={FORM_SECTION} aria-label="Chuỗi lặp lại">
+              <p className="text-[13px] text-slate-700 dark:text-slate-200">
+                <span className="font-medium">Chuỗi: </span>{check.data.seriesRuleText}
+              </p>
+              {seriesConflicts.length > 0 && (
+                <div role="alert" className="space-y-1 rounded-lg border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200">
+                  <p className="font-medium">{seriesConflicts.length} lần không đặt được:</p>
+                  <ul className="list-disc pl-4">
+                    {seriesConflicts.slice(0, 10).map((c) => (
+                      <li key={c.startUtc}>{formatRange(c.startUtc, c.endUtc, false)} — {c.reason}</li>
+                    ))}
+                    {seriesConflicts.length > 10 && <li>… và {seriesConflicts.length - 10} lần khác</li>}
+                  </ul>
+                  <label className="flex cursor-pointer items-center gap-2 pt-1">
+                    <input type="checkbox" className="h-3.5 w-3.5" checked={skipConflicts} onChange={(ev) => setSkipConflicts(ev.target.checked)} />
+                    Bỏ qua các lần này, thêm các lần còn lại
+                  </label>
+                </div>
+              )}
+            </section>
+          )}
 
           <section className={FORM_SECTION} aria-label="Người tham gia">
             <Controller name="hostUserId" control={control} render={({ field }) => (

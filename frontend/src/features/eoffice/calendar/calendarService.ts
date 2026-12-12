@@ -17,8 +17,7 @@ import type {
   MeetingRoom,
   SaveCalendarEventRequest,
   SaveCalendarEventTypeRequest,
-  SaveMeetingRoomRequest,
-} from './types';
+  SaveMeetingRoomRequest, CalendarSeriesScope } from './types';
 
 /** Gốc API Lịch công tác; cũng là `basePath` của tệp đính kèm sự kiện (`/uploads`, `/attachments/...`). */
 export const CALENDAR_BASE = '/eoffice/calendar';
@@ -55,8 +54,8 @@ export const calendarService = {
   check: (payload: CalendarCheckRequest) => apiClient.post<CalendarCheckResult>(`${CALENDAR_BASE}/events/check`, payload),
   createEvent: (payload: SaveCalendarEventRequest) => apiClient.post<CalendarSaveResult>(`${CALENDAR_BASE}/events`, payload),
   updateEvent: (id: string, payload: SaveCalendarEventRequest) => apiClient.put<CalendarSaveResult>(`${CALENDAR_BASE}/events/${id}`, payload),
-  cancelEvent: (id: string, reason: string, rowVersionBase64: string | null) =>
-    apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/cancel`, { reason, rowVersionBase64 }),
+  cancelEvent: (id: string, reason: string, rowVersionBase64: string | null, seriesScope: CalendarSeriesScope | null = null) =>
+    apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/cancel`, { reason, rowVersionBase64, seriesScope }),
   respond: (id: string, response: CalendarResponse) => apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/respond`, { response }),
 
   /** Điểm danh: userId rỗng = tự điểm danh; present=false bỏ điểm danh (chủ trì). */

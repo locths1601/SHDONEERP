@@ -187,6 +187,10 @@ export interface CalendarEvent {
   logs: CalendarEventLog[];
   /** Điểm danh (LCT-17): mở trước giờ bắt đầu bao nhiêu phút, ai đã có mặt, người xem tự / điểm danh hộ được không. */
   attendanceOpenMinutes: number;
+  /** Chuỗi lặp lại (LCT-07). */
+  seriesId: string | null;
+  seriesRuleText: string | null;
+  seriesFollowingCount: number;
   attendanceOpensAtUtc?: string | null;
   attendances: CalendarAttendance[];
   canCheckIn: boolean;
@@ -233,7 +237,24 @@ export interface SaveCalendarEventRequest {
   attachmentIds: string[];
   /** Thêm mới thay người đã ủy quyền cho mình; null = tự tạo. */
   onBehalfOfUserId?: string | null;
+  /** Thêm mới lặp lại (LCT-07); bỏ qua khi sửa. */
+  recurrence?: CalendarRecurrence | null;
+  skipConflicts?: boolean;
+  /** Sửa một lần của chuỗi: chỉ lần này hay lần này và các lần sau. */
+  seriesScope?: CalendarSeriesScope | null;
   rowVersionBase64: string | null;
+}
+
+export type CalendarRecurrenceFrequency = 'Daily' | 'Weekly' | 'Monthly';
+export type CalendarSeriesScope = 'Occurrence' | 'Following';
+
+/** weekDays: 1 = Thứ Hai … 7 = Chủ nhật; untilDate yyyy-MM-dd theo giờ Việt Nam. */
+export interface CalendarRecurrence {
+  frequency: CalendarRecurrenceFrequency;
+  interval: number;
+  weekDays: number[];
+  untilDate: string | null;
+  count: number | null;
 }
 
 export interface CalendarCheckRequest {
@@ -247,6 +268,7 @@ export interface CalendarCheckRequest {
   guestCount: number;
   excludeEventId: string | null;
   onBehalfOfUserId?: string | null;
+  recurrence?: CalendarRecurrence | null;
 }
 
 export interface CalendarInterval {
@@ -261,12 +283,18 @@ export interface CalendarCheckResult {
   busyParticipants: { userId: string; fullName: string; intervals: CalendarInterval[] }[];
   capacityWarning: string | null;
   suggestions: CalendarInterval[];
+  seriesOccurrences: number;
+  seriesError: string | null;
+  seriesRuleText: string | null;
+  seriesConflicts: { startUtc: string; endUtc: string; reason: string }[];
   canSave: boolean;
 }
 
 export interface CalendarSaveResult {
   id: string;
   warnings: string[];
+  occurrenceCount: number;
+  skippedCount: number;
 }
 
 // ------------------------------------------------------------------ EO-11b — ủy quyền lịch (LCT-14)

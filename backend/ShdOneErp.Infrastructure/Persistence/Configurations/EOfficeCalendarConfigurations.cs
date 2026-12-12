@@ -221,3 +221,19 @@ public class EOfficeCalendarAttendanceConfiguration : IEntityTypeConfiguration<E
         builder.Ignore(x => x.DomainEvents);
     }
 }
+
+public class EOfficeCalendarSeriesConfiguration : IEntityTypeConfiguration<EOfficeCalendarSeries>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarSeries> builder)
+    {
+        builder.ToTable("EOffice_CalendarSeries");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Frequency).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.WeekDays).HasMaxLength(20);
+        builder.Property(x => x.UntilDate).HasColumnType("date");
+        builder.Property(x => x.RuleText).HasMaxLength(EOfficeCalendarSeries.RuleTextMaxLength).IsRequired();
+        builder.Ignore(x => x.DomainEvents);
+    }
+}

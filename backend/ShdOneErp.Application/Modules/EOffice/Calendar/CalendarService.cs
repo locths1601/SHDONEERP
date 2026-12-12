@@ -6,6 +6,7 @@ using ShdOneErp.Application.Modules.EOffice.Files;
 using ShdOneErp.Application.Modules.EOffice.Shared;
 using ShdOneErp.Domain.Common;
 using ShdOneErp.Domain.Entities.EOffice;
+using ShdOneErp.Domain.Events;
 
 namespace ShdOneErp.Application.Modules.EOffice.Calendar;
 
@@ -261,6 +262,18 @@ public sealed class CalendarService : ICalendarService
         var users = (request.ParticipantUserIds ?? new List<Guid>()).Append(request.HostUserId ?? subject.Data).Where(id => id != Guid.Empty).Distinct().ToList();
         var result = await EvaluateAsync(me, request.LegalEntityId, AsUtc(request.StartUtc), AsUtc(request.EndUtc), request.IsAllDay, request.RoomId, users,
             Math.Max(0, request.GuestCount), request.ExcludeEventId, withSuggestions: true, ct);
+        if (request.Recurrence != null && request.ExcludeEventId == null)
+        {
+            var series = ExpandSeries(request.Recurrence, AsUtc(request.StartUtc), AsUtc(request.EndUtc));
+            if (!series.Success) result.SeriesError = series.Message;
+            else
+            {
+                result.SeriesOccurrences = series.Data!.Occurrences.Count;
+                result.SeriesRuleText = series.Data.RuleText;
+                result.SeriesConflicts = await SeriesConflictsAsync(me, request.LegalEntityId, series.Data.Occurrences.Skip(1), request.IsAllDay,
+                    request.RoomId, Math.Max(0, request.GuestCount), _ => null, ct);
+            }
+        }
         return Result<CalendarCheckResultDto>.Ok(result);
     }
 
@@ -278,6 +291,8 @@ public sealed class CalendarService : ICalendarService
         var prepared = await PrepareAsync(me, onBehalf ?? me, request.LegalEntityId, request, null, ct);
         if (!prepared.Success) return Fail<CalendarSaveResultDto>(prepared);
         var (type, content, warnings) = prepared.Data!;
+
+        if (request.Recurrence != null) return await CreateSeriesAsync(me, onBehalf, request, type, content, warnings, ct);
 
         return await Guard(async () =>
         {
@@ -307,6 +322,9 @@ public sealed class CalendarService : ICalendarService
         if (!prepared.Success) return Fail<CalendarSaveResultDto>(prepared);
         var (type, content, warnings) = prepared.Data!;
 
+        if (request.SeriesScope == CalendarSeriesScopes.Following && entity.SeriesId != null)
+            return await UpdateFollowingAsync(me, actingFor, entity, request, type, content, warnings, ct);
+
         return await Guard(async () =>
         {
             entity.Update(type, content, me);
@@ -331,6 +349,20 @@ public sealed class CalendarService : ICalendarService
         {
             entity.Cancel(request.Reason, me);
             _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(entity.Id, CalendarEventLogActions.Cancelled, me, editable.Data));
+            if (request.SeriesScope == CalendarSeriesScopes.Following && entity.SeriesId is { } seriesId)
+            {
+                var following = await FollowingAsync(seriesId, entity.StartUtc, ct);
+                foreach (var occ in following)
+                {
+                    occ.Cancel(request.Reason, me);
+                    occ.ClearDomainEvents();
+                    _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(occ.Id, CalendarEventLogActions.Cancelled, me, editable.Data));
+                }
+                if (following.Count > 0)
+                    ReplaceLeaderEvent(entity, $"{CalendarNotificationHandler.TimeText(entity)} và {following.Count} lần sau");
+                await _context.SaveChangesAsync(ct);
+                return Result.Ok($"Đã hủy {following.Count + 1} lần của chuỗi lịch.");
+            }
             await _context.SaveChangesAsync(ct);
             return Result.Ok("Đã hủy lịch.");
         });
@@ -348,6 +380,158 @@ public sealed class CalendarService : ICalendarService
             await _context.SaveChangesAsync(ct);
             return Result.Ok("Đã gửi trả lời.");
         });
+    }
+
+    // =====================================================================
+    // Lặp lại (LCT-07)
+    // =====================================================================
+
+    private sealed record SeriesPlan(CalendarRecurrenceRule Rule, string RuleText, List<(DateTime StartUtc, DateTime EndUtc)> Occurrences);
+
+    /// <summary>Trải quy tắc lặp thành các lần (UTC), giữ giờ trong ngày theo giờ Việt Nam. Chỉ áp dụng cho sự kiện trong một ngày.</summary>
+    private static Result<SeriesPlan> ExpandSeries(CalendarRecurrenceRequest r, DateTime startUtc, DateTime endUtc)
+    {
+        if (endUtc <= startUtc || LocalDate(startUtc) != LocalDate(endUtc.AddTicks(-1)))
+            return Result<SeriesPlan>.Fail("CALENDAR_INVALID_RECURRENCE", "Lặp lại chỉ áp dụng cho sự kiện trong một ngày.");
+        var rule = new CalendarRecurrenceRule(r.Frequency, r.Interval, r.WeekDays ?? new List<int>(), r.UntilDate?.Date, r.Count);
+        try
+        {
+            var duration = endUtc - startUtc;
+            var occurrences = CalendarRecurrence.Expand(ToLocal(startUtc), rule).Select(local => ToUtc(local)).Select(s => (s, s + duration)).ToList();
+            return Result<SeriesPlan>.Ok(new SeriesPlan(rule, CalendarRecurrence.Describe(rule, ToLocal(startUtc).Date, occurrences.Count), occurrences));
+        }
+        catch (BusinessRuleViolationException ex)
+        {
+            return Result<SeriesPlan>.Fail(ex.Code, ex.Message);
+        }
+    }
+
+    /// <summary>Các lần không lưu được (lỗi khung giờ / phòng, trùng phòng). Trùng người tham gia chỉ cảnh báo nên không tính.</summary>
+    private async Task<List<CalendarSeriesConflictDto>> SeriesConflictsAsync(Guid me, Guid legalEntityId, IEnumerable<(DateTime StartUtc, DateTime EndUtc)> occurrences,
+        bool isAllDay, Guid? roomId, int guestHeadcount, Func<DateTime, Guid?> excludeFor, CancellationToken ct)
+    {
+        var conflicts = new List<CalendarSeriesConflictDto>();
+        foreach (var (s, e) in occurrences)
+        {
+            var check = await EvaluateAsync(me, legalEntityId, s, e, isAllDay, roomId, Array.Empty<Guid>(), guestHeadcount, excludeFor(s),
+                withSuggestions: false, ct);
+            var reason = check.Errors.FirstOrDefault() ?? (check.RoomConflicts.Count > 0 ? "Phòng đã có người đặt." : null);
+            if (reason != null) conflicts.Add(new CalendarSeriesConflictDto { StartUtc = s, EndUtc = e, Reason = reason });
+        }
+        return conflicts;
+    }
+
+    private static Result<T> SeriesConflictFail<T>(IReadOnlyList<CalendarSeriesConflictDto> conflicts, string message)
+        => Result<T>.Fail(SeriesConflictCode, message,
+            conflicts.Select(c => new ErrorDetail(c.StartUtc.ToString("O"), $"{ToLocal(c.StartUtc):dd/MM/yyyy HH:mm}: {c.Reason}")).ToList());
+
+    public const string SeriesConflictCode = "CALENDAR_SERIES_CONFLICT";
+
+    private async Task<Result<CalendarSaveResultDto>> CreateSeriesAsync(Guid me, Guid? onBehalf, SaveCalendarEventRequest request,
+        EOfficeCalendarEventType type, CalendarEventContent content, List<string> warnings, CancellationToken ct)
+    {
+        var plan = ExpandSeries(request.Recurrence!, content.StartUtc, content.EndUtc);
+        if (!plan.Success) return Fail<CalendarSaveResultDto>(plan);
+        var guestHeadcount = content.Guests.Where(g => !string.IsNullOrWhiteSpace(g.FullName) || !string.IsNullOrWhiteSpace(g.Organization))
+            .Sum(g => 1 + Math.Max(0, g.Companions));
+        var conflicts = await SeriesConflictsAsync(me, request.LegalEntityId, plan.Data!.Occurrences.Skip(1), content.IsAllDay, content.RoomId,
+            guestHeadcount, _ => null, ct);
+        if (conflicts.Count > 0 && !request.SkipConflicts)
+            return SeriesConflictFail<CalendarSaveResultDto>(conflicts,
+                $"{conflicts.Count} lần trong chuỗi không đặt được (trùng phòng hoặc ngoài khung giờ). Đổi giờ / phòng hoặc chọn bỏ qua các lần này.");
+        var skipped = conflicts.Select(c => c.StartUtc).ToHashSet();
+        var kept = plan.Data.Occurrences.Where((o, i) => i == 0 || !skipped.Contains(o.StartUtc)).ToList();
+        if (kept.Count < 2)
+            return Result<CalendarSaveResultDto>.Fail(SeriesConflictCode, "Sau khi bỏ các lần trùng, chuỗi chỉ còn một lần. Hãy thêm lịch không lặp.");
+
+        return await Guard(async () =>
+        {
+            var series = new EOfficeCalendarSeries(request.LegalEntityId, plan.Data.Rule, plan.Data.RuleText, me);
+            _context.EOfficeCalendarSeries.Add(series);
+            EOfficeCalendarEvent? leader = null;
+            foreach (var (s, e) in kept)
+            {
+                var entity = new EOfficeCalendarEvent(request.LegalEntityId, type, content with { StartUtc = s, EndUtc = e }, me, onBehalf);
+                entity.AttachToSeries(series.Id);
+                _context.EOfficeCalendarEvents.Add(entity);
+                _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(entity.Id, CalendarEventLogActions.Created, me, onBehalf));
+                if (leader == null) leader = entity;
+                else entity.ClearDomainEvents(); // cả chuỗi chỉ một thông báo
+            }
+            ReplaceLeaderEvent(leader!, kept.Count == plan.Data.Occurrences.Count
+                ? plan.Data.RuleText
+                : $"{plan.Data.RuleText} (bỏ {plan.Data.Occurrences.Count - kept.Count} lần trùng)");
+            // Tệp đính kèm gắn với lần đầu của chuỗi.
+            var linked = await LinkAttachmentsAsync(leader!, request.AttachmentIds, ct);
+            if (!linked.Success) return Fail<CalendarSaveResultDto>(linked);
+            await _context.SaveChangesAsync(ct);
+            return Result<CalendarSaveResultDto>.Ok(new CalendarSaveResultDto
+            {
+                Id = leader!.Id, Warnings = warnings, OccurrenceCount = kept.Count, SkippedCount = plan.Data.Occurrences.Count - kept.Count,
+            }, $"Đã thêm {kept.Count} lần lịch lặp lại.");
+        });
+    }
+
+    /// <summary>
+    /// Sửa lần này và các lần sau của chuỗi: mỗi lần dời đúng bằng độ lệch giờ bắt đầu của lần này, cùng thời lượng mới; nội dung khác chép theo lần này.
+    /// Lần nào không đặt được thì từ chối cả thao tác kèm danh sách (không bỏ qua khi sửa).
+    /// </summary>
+    private async Task<Result<CalendarSaveResultDto>> UpdateFollowingAsync(Guid me, Guid? actingFor, EOfficeCalendarEvent entity,
+        SaveCalendarEventRequest request, EOfficeCalendarEventType type, CalendarEventContent content, List<string> warnings, CancellationToken ct)
+    {
+        var following = await FollowingAsync(entity.SeriesId!.Value, entity.StartUtc, ct);
+        var shift = content.StartUtc - entity.StartUtc;
+        var duration = content.EndUtc - content.StartUtc;
+        var planned = following.Select(o => (Event: o, Start: o.StartUtc + shift, End: o.StartUtc + shift + duration)).ToList();
+        var guestHeadcount = content.Guests.Where(g => !string.IsNullOrWhiteSpace(g.FullName) || !string.IsNullOrWhiteSpace(g.Organization))
+            .Sum(g => 1 + Math.Max(0, g.Companions));
+        var byStart = planned.ToDictionary(p => p.Start, p => (Guid?)p.Event.Id);
+        var conflicts = await SeriesConflictsAsync(me, entity.LegalEntityId, planned.Select(p => (p.Start, p.End)), content.IsAllDay, content.RoomId,
+            guestHeadcount, s => byStart.GetValueOrDefault(s), ct);
+        if (conflicts.Count > 0)
+            return SeriesConflictFail<CalendarSaveResultDto>(conflicts, $"{conflicts.Count} lần sau không đổi được (trùng phòng hoặc ngoài khung giờ).");
+
+        return await Guard(async () =>
+        {
+            entity.Update(type, content, me);
+            _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(entity.Id, CalendarEventLogActions.Updated, me, actingFor));
+            foreach (var (occ, s, e) in planned)
+            {
+                occ.Update(type, content with { StartUtc = s, EndUtc = e }, me);
+                occ.ClearDomainEvents();
+                _context.EOfficeCalendarEventLogs.Add(new EOfficeCalendarEventLog(occ.Id, CalendarEventLogActions.Updated, me, actingFor));
+            }
+            if (planned.Count > 0)
+                ReplaceLeaderEvent(entity, $"{CalendarNotificationHandler.TimeText(entity)} và {planned.Count} lần sau");
+            var linked = await LinkAttachmentsAsync(entity, request.AttachmentIds, ct);
+            if (!linked.Success) return Fail<CalendarSaveResultDto>(linked);
+            await _context.SaveChangesAsync(ct);
+            return Result<CalendarSaveResultDto>.Ok(new CalendarSaveResultDto { Id = entity.Id, Warnings = warnings, OccurrenceCount = planned.Count + 1 },
+                $"Đã lưu {planned.Count + 1} lần của chuỗi lịch.");
+        });
+    }
+
+    /// <summary>Các lần chưa hủy sau một giờ bắt đầu trong chuỗi, kèm người tham gia / khách / phòng để sửa hoặc hủy.</summary>
+    private Task<List<EOfficeCalendarEvent>> FollowingAsync(Guid seriesId, DateTime afterStartUtc, CancellationToken ct)
+        => _context.EOfficeCalendarEvents
+            .Include(e => e.Participants).Include(e => e.Guests).Include(e => e.RoomSlots)
+            .Where(e => e.SeriesId == seriesId && e.StartUtc > afterStartUtc && e.Status == CalendarEventStatuses.Scheduled)
+            .OrderBy(e => e.StartUtc)
+            .ToListAsync(ct);
+
+    /// <summary>Thông báo của lần đầu thay giờ bằng mô tả chuỗi, để cả chuỗi chỉ gửi một thông báo.</summary>
+    private static void ReplaceLeaderEvent(EOfficeCalendarEvent leader, string seriesText)
+    {
+        var events = leader.DomainEvents.ToList();
+        leader.ClearDomainEvents();
+        foreach (var ev in events)
+            leader.AddDomainEvent(ev switch
+            {
+                CalendarEventScheduledEvent x => x with { SeriesText = seriesText },
+                CalendarEventChangedEvent x => x with { SeriesText = seriesText },
+                CalendarEventCancelledEvent x => x with { SeriesText = seriesText },
+                _ => ev,
+            });
     }
 
     // =====================================================================

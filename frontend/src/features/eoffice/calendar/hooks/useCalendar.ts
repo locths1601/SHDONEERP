@@ -7,8 +7,7 @@ import type {
   CalendarResponse,
   SaveCalendarEventRequest,
   SaveCalendarEventTypeRequest,
-  SaveMeetingRoomRequest,
-} from '../types';
+  SaveMeetingRoomRequest, CalendarSeriesScope } from '../types';
 
 export const CALENDAR_KEYS = {
   all: ['eoffice-calendar'] as const,
@@ -116,7 +115,9 @@ export const useSaveCalendarEvent = () => {
       id ? calendarService.updateEvent(id, payload) : calendarService.createEvent(payload),
     onSuccess: (result, { id }) => {
       void invalidate();
-      toast.success(id ? 'Đã lưu lịch.' : 'Đã thêm lịch.');
+      const n = result?.occurrenceCount ?? 1;
+      toast.success(n > 1 ? (id ? `Đã lưu ${n} lần của chuỗi lịch.` : `Đã thêm ${n} lần lịch lặp lại.`) : id ? 'Đã lưu lịch.' : 'Đã thêm lịch.');
+      if (result?.skippedCount) toast.warning(`Bỏ qua ${result.skippedCount} lần trùng phòng / ngoài khung giờ.`);
       for (const w of result?.warnings ?? []) toast.warning(w);
     },
   });
@@ -125,11 +126,11 @@ export const useSaveCalendarEvent = () => {
 export const useCancelCalendarEvent = () => {
   const invalidate = useInvalidateCalendar();
   return useMutation({
-    mutationFn: ({ id, reason, rowVersionBase64 }: { id: string; reason: string; rowVersionBase64: string | null }) =>
-      calendarService.cancelEvent(id, reason, rowVersionBase64),
-    onSuccess: () => {
+    mutationFn: ({ id, reason, rowVersionBase64, seriesScope }: { id: string; reason: string; rowVersionBase64: string | null; seriesScope?: CalendarSeriesScope | null }) =>
+      calendarService.cancelEvent(id, reason, rowVersionBase64, seriesScope ?? null),
+    onSuccess: (_r, v) => {
       void invalidate();
-      toast.success('Đã hủy lịch.');
+      toast.success(v.seriesScope === 'Following' ? 'Đã hủy lần này và các lần sau.' : 'Đã hủy lịch.');
     },
   });
 };

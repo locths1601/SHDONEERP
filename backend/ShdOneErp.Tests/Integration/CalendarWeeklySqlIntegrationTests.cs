@@ -221,6 +221,30 @@ public class CalendarWeeklySqlIntegrationTests
     }
 
     [WeeklyFact]
+    public async Task Event_detail_returns_the_series_rule_and_how_many_scheduled_occurrences_follow()
+    {
+        await using var f = await Fixture.CreateAsync();
+        var first = await f.EventAsync(isPrivate: false, title: "Giao ban");
+        var second = await f.EventAsync(isPrivate: false, dayOffset: 7, title: "Giao ban");
+        var third = await f.EventAsync(isPrivate: false, dayOffset: 14, title: "Giao ban");
+        var series = Guid.NewGuid();
+        await f.ExecAsync(
+            @"INSERT INTO [dbo].[EOffice_CalendarSeries] ([Id],[LegalEntityId],[Frequency],[Interval],[WeekDays],[OccurrenceCount],[RuleText],[CreatedByUserId])
+                  VALUES (@Series, @Le, N'Weekly', 1, N'1', 3, N'Hằng tuần vào T2 · 3 lần từ 04/01/2027', @Director);
+              UPDATE [dbo].[EOffice_CalendarEvents] SET [SeriesId] = @Series WHERE [Id] IN (@First, @Second, @Third);
+              UPDATE [dbo].[EOffice_CalendarEvents] SET [Status] = N'Cancelled', [CancelReason] = N'x', [CancelledAtUtc] = SYSUTCDATETIME() WHERE [Id] = @Third;",
+            new { Series = series, f.Le, f.Director, First = first, Second = second, Third = third });
+
+        using var grid = await f.Connection.QueryMultipleAsync("dbo.sp_EOffice_Calendar_Event_GetById", new { Id = first, CurrentUserId = f.Director },
+            f.Transaction, commandType: CommandType.StoredProcedure);
+        var head = (await grid.ReadAsync<dynamic>()).Single();
+
+        ((Guid)head.SeriesId).Should().Be(series);
+        ((string)head.SeriesRuleText).Should().StartWith("Hằng tuần vào T2");
+        ((int)head.SeriesFollowingCount).Should().Be(1, "lần thứ ba đã hủy nên chỉ còn một lần sau");
+    }
+
+    [WeeklyFact]
     public async Task Weekly_draft_masks_private_events_and_only_publishers_can_read_it()
     {
         await using var f = await Fixture.CreateAsync();

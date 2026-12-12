@@ -169,14 +169,17 @@ public class EOfficeCalendarController : EOfficeAttachmentControllerBase
         [FromQuery] bool download = false, CancellationToken ct = default)
         => ContentCore(Files_, attachmentId, variant, download, ct);
 
-    // Trùng phòng là xung đột (409) như ghi đồng thời; mã còn lại theo bảng chung của ApiControllerBase.
+    private static bool IsBookingConflict(string? code)
+        => code is CalendarService.RoomConflictCode or CalendarService.SeriesConflictCode;
+
+    // Trùng phòng (kể cả các lần của chuỗi lặp, kèm danh sách trong errors) là xung đột (409) như ghi đồng thời; mã còn lại theo bảng chung của ApiControllerBase.
     private IActionResult Respond(Result result)
-        => !result.Success && result.ErrorCode == CalendarService.RoomConflictCode
+        => !result.Success && IsBookingConflict(result.ErrorCode)
             ? ApiError(result.ErrorCode, result.Message ?? string.Empty, StatusCodes.Status409Conflict, result.Details)
             : FromResult(result);
 
     private IActionResult Respond<T>(Result<T> result)
-        => !result.Success && result.ErrorCode == CalendarService.RoomConflictCode
+        => !result.Success && IsBookingConflict(result.ErrorCode)
             ? ApiError(result.ErrorCode, result.Message ?? string.Empty, StatusCodes.Status409Conflict, result.Details)
             : FromResult(result);
 }

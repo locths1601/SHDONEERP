@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Ban, CheckCircle2, Clock, ExternalLink, Lock, MapPin, Pencil, Users, Video } from 'lucide-react';
-import { Button, SideDrawer, StatusBadge } from '@/components/common';
+import { Ban, CheckCircle2, Clock, Repeat, ExternalLink, Lock, MapPin, Pencil, Users, Video } from 'lucide-react';
+import { Button, ChoiceButtons, SideDrawer, StatusBadge } from '@/components/common';
 import { MutationErrorBanner, QueryErrorState } from '@/components/common/QueryState';
 import { FORM_SECTION } from '@/lib/controlSize';
 import { formatUtcDateTime } from '@/lib/utils';
@@ -9,7 +9,7 @@ import { ReasonDialog } from '../../newsfeed/components/ReasonDialog';
 import { CALENDAR_BASE } from '../calendarService';
 import { formatRange, labelOf, PREPARATION, RESPONSE_UI, toTone } from '../calendarUi';
 import { useCalendarEvent, useCancelCalendarEvent, useRespondCalendarEvent, useSetCalendarAttendance } from '../hooks/useCalendar';
-import type { CalendarEvent, CalendarResponse } from '../types';
+import type { CalendarEvent, CalendarResponse, CalendarSeriesScope } from '../types';
 
 interface Props {
   eventId: string | null;
@@ -66,6 +66,7 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
   const cancel = useCancelCalendarEvent();
   const attendance = useSetCalendarAttendance();
   const [cancelling, setCancelling] = useState(false);
+  const [cancelScope, setCancelScope] = useState<CalendarSeriesScope>('Occurrence');
   const e = query.data;
   const full = e?.accessLevel === 'Full';
   const live = e?.status === 'Scheduled';
@@ -97,7 +98,7 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
               )}
               {e.canEdit && (
                 <>
-                  <Button variant="outline" onClick={() => setCancelling(true)} className="text-rose-700 dark:text-rose-400">
+                  <Button variant="outline" onClick={() => { setCancelScope('Occurrence'); setCancelling(true); }} className="text-rose-700 dark:text-rose-400">
                     <Ban className="mr-1 h-3.5 w-3.5" /> Hủy lịch
                   </Button>
                   <Button onClick={() => onEdit(e.id)}>
@@ -137,6 +138,7 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
                 {e.myResponse && !e.isHost && <StatusBadge status={e.myResponse} label={`Bạn: ${RESPONSE_UI[e.myResponse].label}`} tone={RESPONSE_UI[e.myResponse].tone} size="sm" />}
               </div>
               <Row icon={<Clock className="h-4 w-4" />}>{formatRange(e.startUtc, e.endUtc, e.isAllDay)}</Row>
+              {e.seriesRuleText && <Row icon={<Repeat className="h-4 w-4" />}>{e.seriesRuleText}</Row>}
               <Location e={e} />
               {e.hostName && (
                 <Row icon={<Users className="h-4 w-4" />}>
@@ -253,7 +255,19 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
             cancel.reset();
           }}
           title="Hủy lịch"
-          description="Người tham gia nhận thông báo hủy kèm lý do; phòng được giải phóng. Lịch vẫn xem được trong lịch sử và không khôi phục được."
+          description={
+            <>
+              Người tham gia nhận thông báo hủy kèm lý do; phòng được giải phóng. Lịch vẫn xem được trong lịch sử và không khôi phục được.
+              {e.seriesId && e.seriesFollowingCount > 0 && (
+                <ChoiceButtons<CalendarSeriesScope> className="mt-3" ariaLabel="Hủy những lần nào" value={cancelScope}
+                  options={[
+                    { value: 'Occurrence', label: 'Chỉ lần này' },
+                    { value: 'Following', label: `Lần này và ${e.seriesFollowingCount} lần sau` },
+                  ]}
+                  onChange={setCancelScope} />
+              )}
+            </>
+          }
           label="Lý do hủy"
           confirmLabel="Hủy lịch"
           destructive
@@ -265,7 +279,8 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
             void query.refetch();
           }}
           onConfirm={(reason) =>
-            cancel.mutate({ id: e.id, reason, rowVersionBase64: e.rowVersionBase64 }, { onSuccess: () => setCancelling(false) })
+            cancel.mutate({ id: e.id, reason, rowVersionBase64: e.rowVersionBase64, seriesScope: e.seriesId ? cancelScope : null },
+              { onSuccess: () => setCancelling(false) })
           }
         />
       )}

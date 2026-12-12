@@ -13,6 +13,8 @@ public abstract record CalendarDomainEvent : IDomainEvent
     public Guid CalendarEventId { get; init; }
     public Guid ActorUserId { get; init; }
     public Guid LegalEntityId { get; init; }
+    /// <summary>Thao tác trên cả chuỗi lặp lại (LCT-07): mô tả chuỗi thay cho giờ của một lần, để chỉ gửi một thông báo cho cả chuỗi.</summary>
+    public string? SeriesText { get; init; }
 }
 
 /// <summary>Sự kiện mới: mời người tham gia; loại có yêu cầu chuẩn bị thì báo Hành chính/Lễ tân.</summary>

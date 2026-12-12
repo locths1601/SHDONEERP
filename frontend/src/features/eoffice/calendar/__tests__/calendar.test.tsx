@@ -8,6 +8,7 @@ import { calendarService } from '../calendarService';
 import { addDays, addMonths, allowedLocationKinds, formatRange, startOfWeek, vnParts, vnToUtc } from '../calendarUi';
 import { layoutDay, visibleRange } from '../components/CalendarGrid';
 import { CalendarPage } from '../pages/CalendarPage';
+import { isoDay, NO_REPEAT, toRecurrence } from '../components/RecurrenceFields';
 import type { CalendarEvent, CalendarEventListItem, CalendarWeek, CalendarWeeklyItem } from '../types';
 
 globalThis.ResizeObserver ??= class {
@@ -90,6 +91,9 @@ const detail = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   attachments: [],
   logs: [],
   attendanceOpenMinutes: 30,
+  seriesId: null,
+  seriesRuleText: null,
+  seriesFollowingCount: 0,
   attendances: [],
   canCheckIn: false,
   canMarkAttendance: false,
@@ -240,7 +244,7 @@ describe('CalendarPage', () => {
     expect(cancel).not.toHaveBeenCalled();
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Đổi kế hoạch' } });
     fireEvent.click(within(dialog).getAllByRole('button', { name: 'Hủy lịch' }).slice(-1)[0]);
-    await waitFor(() => expect(cancel).toHaveBeenCalledWith('e1', 'Đổi kế hoạch', 'rv'));
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith('e1', 'Đổi kế hoạch', 'rv', null));
   });
 
   it('lịch phòng chưa chọn phòng thì không tải và nhắc chọn phòng', async () => {
@@ -374,5 +378,39 @@ describe('Điểm danh (LCT-17)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Có mặt: Tôi' }));
     await waitFor(() => expect(set).toHaveBeenCalledWith('e1', 'u-me', true));
     expect(screen.getByText(/1 có mặt/)).toBeInTheDocument();
+  });
+});
+
+describe('Lặp lại (LCT-07)', () => {
+  it('quy tắc hằng tuần phải gồm thứ của ngày bắt đầu; số lần 2–100; ngày kết thúc sau ngày bắt đầu', () => {
+    expect(isoDay('2027-01-04')).toBe(1);
+    expect(isoDay('2027-01-10')).toBe(7);
+    expect(toRecurrence(NO_REPEAT, '2027-01-04')).toEqual({ value: null, error: null });
+    expect(toRecurrence({ ...NO_REPEAT, frequency: 'Weekly', weekDays: [1, 3], count: '8' }, '2027-01-04').value)
+      .toEqual({ frequency: 'Weekly', interval: 1, weekDays: [1, 3], untilDate: null, count: 8 });
+    expect(toRecurrence({ ...NO_REPEAT, frequency: 'Weekly', weekDays: [2] }, '2027-01-04').error).toMatch(/thứ của ngày bắt đầu/);
+    expect(toRecurrence({ ...NO_REPEAT, frequency: 'Daily', count: '1' }, '2027-01-04').error).toMatch(/Số lần/);
+    expect(toRecurrence({ ...NO_REPEAT, frequency: 'Monthly', end: 'until', until: '2027-01-04' }, '2027-01-04').error).toMatch(/sau ngày bắt đầu/);
+    expect(toRecurrence({ ...NO_REPEAT, frequency: 'Daily', interval: '2', end: 'until', until: '2027-02-01' }, '2027-01-04').value)
+      .toEqual({ frequency: 'Daily', interval: 2, weekDays: [], untilDate: '2027-02-01', count: null });
+  });
+
+  it('hủy một lần của chuỗi: chọn "lần này và các lần sau" gửi phạm vi Following', async () => {
+    login(['eoffice.meeting.view', 'eoffice.meeting.create', 'eoffice.meeting.edit']);
+    vi.spyOn(calendarService, 'getRange').mockResolvedValue([item({ isHost: true })]);
+    vi.spyOn(calendarService, 'getEvent').mockResolvedValue(detail({
+      isHost: true, canEdit: true, myResponse: 'Accepted',
+      seriesId: 's1', seriesRuleText: 'Hằng tuần vào T2 · 4 lần từ 04/01/2027', seriesFollowingCount: 2,
+    }));
+    const cancel = vi.spyOn(calendarService, 'cancelEvent').mockResolvedValue(undefined);
+    renderAt('/eoffice/calendar?date=2027-01-06&event=e1');
+
+    expect(await screen.findByText('Hằng tuần vào T2 · 4 lần từ 04/01/2027')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Hủy lịch/ }));
+    const dialog = await screen.findByRole('dialog', { name: /Hủy lịch/ });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Lần này và 2 lần sau' }));
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Thôi giao ban' } });
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Hủy lịch' }).slice(-1)[0]);
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith('e1', 'Thôi giao ban', 'rv', 'Following'));
   });
 });

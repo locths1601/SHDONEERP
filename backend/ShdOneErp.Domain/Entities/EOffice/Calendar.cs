@@ -290,6 +290,8 @@ public class EOfficeCalendarEvent : BaseEntity
     public string? CancelReason { get; private set; }
     public DateTime? CancelledAtUtc { get; private set; }
     public Guid? CancelledByUserId { get; private set; }
+    /// <summary>Chuỗi lặp lại (LCT-07) mà sự kiện này là một lần; <c>null</c> khi không lặp.</summary>
+    public Guid? SeriesId { get; private set; }
 
     public IReadOnlyCollection<EOfficeCalendarParticipant> Participants => _participants.AsReadOnly();
     public IReadOnlyCollection<EOfficeCalendarGuest> Guests => _guests.AsReadOnly();
@@ -321,6 +323,14 @@ public class EOfficeCalendarEvent : BaseEntity
     }
 
     public bool IsCancelled => Status == CalendarEventStatuses.Cancelled;
+
+    /// <summary>Gắn sự kiện mới tạo vào chuỗi lặp lại (LCT-07).</summary>
+    public void AttachToSeries(Guid seriesId)
+    {
+        if (SeriesId != null && SeriesId != seriesId)
+            throw new BusinessRuleViolationException("CALENDAR_SERIES_LOCKED", "Sự kiện đã thuộc một chuỗi lặp lại khác.");
+        SeriesId = seriesId;
+    }
 
     /// <summary>Sửa sự kiện. Đổi giờ hoặc địa điểm thì câu trả lời của người tham gia (trừ chủ trì) về "Chưa trả lời".</summary>
     public CalendarEventChange Update(EOfficeCalendarEventType type, CalendarEventContent content, Guid actorUserId)
