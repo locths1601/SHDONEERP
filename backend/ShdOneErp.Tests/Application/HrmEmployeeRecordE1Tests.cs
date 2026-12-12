@@ -289,14 +289,18 @@ public class HrmEmployeeRecordE1Tests
         (await service.OnboardAsync(new OnboardEmployeeRequest { Employee = NewEmployee(), RehireEmployeeId = first.Data }, null))
             .ErrorCode.Should().Be("EMPLOYEE_ALREADY_ACTIVE");
 
-        await service.TerminateEmploymentAsync(first.Data, new TerminateEmploymentRequest { EndDate = HireDate.AddDays(10), Reason = "Nghỉ" }, null);
+        // Service so ngày làm việc cuối với ngày thật (DateTime.UtcNow.Date), nên ngày nghỉ phải tính từ hôm nay,
+        // không từ HireDate cố định — nếu không test hỏng khi lịch vượt qua ngày cố định đó.
+        var lastWorkingDay = DateTime.UtcNow.Date.AddDays(10);
+        (await service.TerminateEmploymentAsync(first.Data, new TerminateEmploymentRequest { EndDate = lastWorkingDay, Reason = "Nghỉ" }, null))
+            .Success.Should().BeTrue();
         var partyId = (await context.Employees.SingleAsync()).PartyId;
         // Ngày làm việc cuối còn ở tương lai → vẫn đang làm việc, chưa tái tuyển dụng được
         (await service.OnboardAsync(new OnboardEmployeeRequest { Employee = NewEmployee("NV002"), ExistingPartyId = partyId }, null))
             .ErrorCode.Should().Be("EMPLOYEE_ALREADY_ACTIVE");
 
         // Qua ngày làm việc cuối (job nền) → đã nghỉ, phải đi luồng tái tuyển dụng
-        await new HrmScheduledStatusService(context).ApplyDueAsync(HireDate.AddDays(11));
+        await new HrmScheduledStatusService(context).ApplyDueAsync(lastWorkingDay.AddDays(1));
         (await service.OnboardAsync(new OnboardEmployeeRequest { Employee = NewEmployee("NV002"), ExistingPartyId = partyId }, null))
             .ErrorCode.Should().Be("REHIRE_REQUIRED");
     }
