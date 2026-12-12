@@ -188,6 +188,39 @@ public class CalendarWeeklySqlIntegrationTests
     }
 
     [WeeklyFact]
+    public async Task Event_detail_returns_the_attendance_window_and_who_checked_in_only_to_full_viewers()
+    {
+        await using var f = await Fixture.CreateAsync();
+        var ev = await f.EventAsync(isPrivate: true);
+        await f.ExecAsync(
+            @"INSERT INTO [dbo].[EOffice_LegalEntitySettings] ([Id],[LegalEntityId],[CalendarAttendanceOpenMinutes],[CalendarReminderMinutes]) VALUES (NEWID(), @Le, 45, 10);
+              INSERT INTO [dbo].[EOffice_CalendarAttendances] ([EventId],[UserId],[CheckedInAtUtc],[MarkedByUserId]) VALUES (@Id, @Director, SYSUTCDATETIME(), @Director);",
+            new { Id = ev, f.Le, f.Director });
+
+        async Task<(dynamic? Head, List<dynamic> Attendance)> DetailAsync(Guid user)
+        {
+            using var grid = await f.Connection.QueryMultipleAsync("dbo.sp_EOffice_Calendar_Event_GetById", new { Id = ev, CurrentUserId = user },
+                f.Transaction, commandType: CommandType.StoredProcedure);
+            var head = (await grid.ReadAsync<dynamic>()).SingleOrDefault();
+            await grid.ReadAsync<dynamic>();
+            await grid.ReadAsync<dynamic>();
+            await grid.ReadAsync<dynamic>();
+            return (head, (await grid.ReadAsync<dynamic>()).ToList());
+        }
+
+        var (head, attendance) = await DetailAsync(f.Director);
+        ((int)head!.AttendanceOpenMinutes).Should().Be(45);
+        attendance.Should().HaveCount(1);
+        ((Guid)attendance[0].UserId).Should().Be(f.Director);
+        ((string)attendance[0].MarkedByName).Should().Be("Giám đốc");
+
+        var (busyHead, busyAttendance) = await DetailAsync(f.Staff);
+        if (busyHead != null) ((string)busyHead.AccessLevel).Should().Be("Busy");
+        busyAttendance.Should().BeEmpty("người chỉ thấy Bận không thấy danh sách có mặt của sự kiện riêng tư");
+
+    }
+
+    [WeeklyFact]
     public async Task Weekly_draft_masks_private_events_and_only_publishers_can_read_it()
     {
         await using var f = await Fixture.CreateAsync();

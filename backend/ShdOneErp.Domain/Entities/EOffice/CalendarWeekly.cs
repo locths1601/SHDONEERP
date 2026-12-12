@@ -249,3 +249,40 @@ public class EOfficeCalendarWeeklyItem : BaseEntity
     private static string? Clip(string? value, int max)
         => string.IsNullOrEmpty(value) ? value : value.Length <= max ? value : value[..max];
 }
+
+/// <summary>
+/// Đã nhắc sự kiện cho một giờ bắt đầu (LCT-16). Đổi giờ thì giờ mới chưa có bản ghi nên được nhắc lại.
+/// Bảng riêng để job nhắc không đổi rowversion của sự kiện người dùng đang sửa.
+/// </summary>
+public class EOfficeCalendarReminder : BaseEntity
+{
+    public Guid EventId { get; private set; }
+    public DateTime StartUtc { get; private set; }
+
+    private EOfficeCalendarReminder() { }
+
+    public EOfficeCalendarReminder(Guid eventId, DateTime startUtc)
+    {
+        EventId = eventId;
+        StartUtc = startUtc;
+    }
+}
+
+/// <summary>Điểm danh (LCT-17): một bản ghi = một người có mặt. Chủ trì điểm danh hộ thì <see cref="MarkedByUserId"/> là chủ trì.</summary>
+public class EOfficeCalendarAttendance : BaseEntity
+{
+    public Guid EventId { get; private set; }
+    public Guid UserId { get; private set; }
+    public DateTime CheckedInAtUtc { get; private set; }
+    public Guid MarkedByUserId { get; private set; }
+
+    private EOfficeCalendarAttendance() { }
+
+    public EOfficeCalendarAttendance(Guid eventId, Guid userId, Guid markedByUserId, DateTime checkedInAtUtc)
+    {
+        EventId = eventId;
+        UserId = userId;
+        MarkedByUserId = markedByUserId;
+        CheckedInAtUtc = checkedInAtUtc;
+    }
+}

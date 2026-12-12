@@ -10,6 +10,11 @@ Dec 10, 2026 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` �
   - Buổi: Sáng nếu bắt đầu trước 12:00, Chiều nếu từ 12:00. Lịch kéo qua 12:00–13:00 hoặc trọn ngày ghi "Cả ngày". Thứ Bảy, Chủ nhật chỉ hiện khi có lịch.
   - Danh sách người trong lịch tuần do người có `eoffice.meeting.publish` quản lý theo pháp nhân, tối đa 50 người, có chức danh hiển thị và thứ tự.
   - Ủy quyền: mỗi lãnh đạo tối đa 10 người được ủy quyền. Người được ủy quyền **không cần quyền lịch riêng**: quyền thêm / sửa xét theo người ủy quyền. Chỉ người ủy quyền thu hồi được.
+- **EO-11d đã làm (13/12/2026, migration 0204):**
+  - Thiết lập pháp nhân (LCT-02): nhắc trước giờ (mặc định 15 phút, 0 = tắt, tối đa 1440) và mở điểm danh trước giờ (mặc định 30, tối đa 240).
+  - Nhắc lịch (LCT-16): job nền mỗi phút; không nhắc sự kiện cả ngày, sự kiện đã qua giờ bắt đầu, người đã từ chối. Đổi giờ thì nhắc lại theo giờ mới.
+  - Điểm danh (LCT-17): người tham gia tự điểm danh từ giờ mở tới khi kết thúc; chủ trì hoặc người đổi được sự kiện điểm danh hộ / bỏ điểm danh tới 24 giờ sau khi kết thúc.
+  - LCT-07 (lặp lại) làm ở bước sau.
 
 - PO đồng ý (10/12/2026) gộp **Lịch họp** và **lịch làm việc** (tiếp khách, gặp khách hàng, đi công tác, việc riêng) thành một chức năng **"Lịch công tác"**. Mỗi mục trên lịch là một **sự kiện** có **loại**; loại là **danh mục cấu hình** (PO chốt 10/12/2026, §2).
 - Lý do: kiểm tra trùng lịch chỉ đúng khi mọi việc nằm trên một lịch; người dùng có một chỗ xem "hôm nay tôi làm gì"; Tổng quan (EO-15) đọc một nguồn.
@@ -140,6 +145,7 @@ Mọi thông báo của Lịch công tác gửi qua cổng thông báo chung, n�
 | NTF-EO-CAL-03 | Lịch bị hủy / bị bỏ khỏi danh sách | Người tham gia | **Có** — để không ai đến họp một lịch đã hủy |
 | NTF-EO-CAL-04 | Chuẩn bị tiếp khách | Người có quyền quản lý phòng của pháp nhân | Không |
 | NTF-EO-CAL-05 | Người tham gia trả lời | Chủ trì | Không |
+| NTF-EO-CAL-06 | Nhắc lịch trước giờ (LCT-16) | Người tham gia chưa từ chối | Không |
 
 ## 6. Câu hỏi cần SHD xác nhận (đang áp dụng đề xuất, đánh dấu TBD)
 

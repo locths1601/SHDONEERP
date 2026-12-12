@@ -15,6 +15,10 @@ export interface EOfficeLegalEntitySetting {
   newsfeedAllowComments: boolean;
   /** Bảng tin: người có quyền duyệt tự đăng không cần duyệt. */
   newsfeedApproverSelfPublish: boolean;
+  /** Lịch công tác (LCT-02): nhắc trước giờ bao nhiêu phút; 0 = không nhắc. */
+  calendarReminderMinutes: number;
+  /** Lịch công tác: mở điểm danh trước giờ bắt đầu bao nhiêu phút. */
+  calendarAttendanceOpenMinutes: number;
   updatedAtUtc: string | null;
   rowVersionBase64: string | null;
 }
@@ -26,5 +30,7 @@ export interface SaveEOfficeLegalEntitySettingRequest {
   newsfeedRequireApproval: boolean;
   newsfeedAllowComments: boolean;
   newsfeedApproverSelfPublish: boolean;
+  calendarReminderMinutes: number;
+  calendarAttendanceOpenMinutes: number;
   rowVersionBase64: string | null;
 }

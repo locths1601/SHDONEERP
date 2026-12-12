@@ -25,6 +25,8 @@ const row = (over: Partial<EOfficeLegalEntitySetting> = {}): EOfficeLegalEntityS
   newsfeedRequireApproval: true,
   newsfeedAllowComments: true,
   newsfeedApproverSelfPublish: true,
+  calendarReminderMinutes: 15,
+  calendarAttendanceOpenMinutes: 30,
   updatedAtUtc: null,
   rowVersionBase64: null,
   ...over,
@@ -76,6 +78,8 @@ describe('EOfficeSettingsPage', () => {
         newsfeedRequireApproval: true,
         newsfeedAllowComments: true,
         newsfeedApproverSelfPublish: true,
+        calendarReminderMinutes: 15,
+        calendarAttendanceOpenMinutes: 30,
         rowVersionBase64: null,
       })
     );
@@ -91,6 +95,19 @@ describe('EOfficeSettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }));
 
     expect(await screen.findByText('Chỉ gồm chữ không dấu, số, "-" hoặc "_".')).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('nhắc lịch ngoài 0–1440 phút bị chặn trên form, không gọi API', async () => {
+    vi.spyOn(eofficeSettingService, 'listLegalEntitySettings').mockResolvedValue([row({ hasSetting: true, rowVersionBase64: 'rv' })]);
+    const save = vi.spyOn(eofficeSettingService, 'saveLegalEntitySetting').mockResolvedValue(undefined);
+    wrap();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa cài đặt SHD Việt Nam' }));
+    fireEvent.change(await screen.findByLabelText('Nhắc lịch trước (phút)'), { target: { value: '2000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }));
+
+    expect(await screen.findByText('Từ 0 đến 1440 phút.')).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
   });
 

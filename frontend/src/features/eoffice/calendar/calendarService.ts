@@ -59,6 +59,10 @@ export const calendarService = {
     apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/cancel`, { reason, rowVersionBase64 }),
   respond: (id: string, response: CalendarResponse) => apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/respond`, { response }),
 
+  /** Điểm danh: userId rỗng = tự điểm danh; present=false bỏ điểm danh (chủ trì). */
+  setAttendance: (id: string, userId: string | null, present: boolean) =>
+    apiClient.post<void>(`${CALENDAR_BASE}/events/${id}/attendance`, { userId, present }),
+
   // EO-11b — ủy quyền lịch
   getDelegations: () => apiClient.get<CalendarDelegationOverview>(`${CALENDAR_BASE}/delegations`),
   createDelegation: (delegateUserId: string) => apiClient.post<string>(`${CALENDAR_BASE}/delegations`, { delegateUserId }),

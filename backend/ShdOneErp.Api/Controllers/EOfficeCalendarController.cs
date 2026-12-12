@@ -128,6 +128,15 @@ public class EOfficeCalendarController : EOfficeAttachmentControllerBase
     public async Task<IActionResult> RespondToEvent(Guid id, [FromBody] CalendarRespondRequest request, CancellationToken ct)
         => Respond(await _calendar.RespondAsync(id, request, ct));
 
+    /// <summary>
+    /// Điểm danh (LCT-17): người tham gia tự điểm danh, chủ trì / người đổi được sự kiện điểm danh hộ. Cổng ngoài là quyền xem;
+    /// dịch vụ kiểm danh sách tham gia, khung giờ điểm danh và quyền điểm danh hộ.
+    /// </summary>
+    [HttpPost("events/{id:guid}/attendance")]
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> SetAttendance(Guid id, [FromBody] CalendarAttendanceRequest request, CancellationToken ct)
+        => Respond(await _calendar.SetAttendanceAsync(id, request, ct));
+
     // ---------------------------------------------------------------- Tệp của sự kiện (EO-M1)
     [HttpPost("uploads")]
     [Authorize(Policy = CreatePolicy)]

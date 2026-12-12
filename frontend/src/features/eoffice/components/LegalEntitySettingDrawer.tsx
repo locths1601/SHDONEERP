@@ -27,7 +27,12 @@ interface FormValues {
   newsfeedRequireApproval: boolean;
   newsfeedAllowComments: boolean;
   newsfeedApproverSelfPublish: boolean;
+  calendarReminderMinutes: string;
+  calendarAttendanceOpenMinutes: string;
 }
+
+const REMINDER_MAX = 1440;
+const ATTENDANCE_MAX = 240;
 
 const buildDefaults = (x: EOfficeLegalEntitySetting | null): FormValues => ({
   unitAbbreviation: x?.unitAbbreviation ?? '',
@@ -36,7 +41,17 @@ const buildDefaults = (x: EOfficeLegalEntitySetting | null): FormValues => ({
   newsfeedRequireApproval: x?.newsfeedRequireApproval ?? true,
   newsfeedAllowComments: x?.newsfeedAllowComments ?? true,
   newsfeedApproverSelfPublish: x?.newsfeedApproverSelfPublish ?? true,
+  calendarReminderMinutes: String(x?.calendarReminderMinutes ?? 15),
+  calendarAttendanceOpenMinutes: String(x?.calendarAttendanceOpenMinutes ?? 30),
 });
+
+/** Số phút nguyên trong [0, max]; null khi không hợp lệ. */
+const parseMinutes = (value: string, max: number) => {
+  const t = value.trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n <= max ? n : null;
+};
 
 /** Cài đặt chung Văn phòng số của một pháp nhân (lần lưu đầu tạo bản ghi). */
 export const LegalEntitySettingDrawer: React.FC<Props> = ({ isOpen, onClose, setting }) => {
@@ -71,6 +86,10 @@ export const LegalEntitySettingDrawer: React.FC<Props> = ({ isOpen, onClose, set
     if (start === null) return setError('bookingStart', { type: 'manual', message: 'Nhập giờ dạng HH:mm.' });
     if (end === null) return setError('bookingEnd', { type: 'manual', message: 'Nhập giờ dạng HH:mm.' });
     if (end <= start) return setError('bookingEnd', { type: 'manual', message: 'Giờ kết thúc phải sau giờ bắt đầu.' });
+    const reminder = parseMinutes(v.calendarReminderMinutes, REMINDER_MAX);
+    if (reminder === null) return setError('calendarReminderMinutes', { type: 'manual', message: `Từ 0 đến ${REMINDER_MAX} phút.` });
+    const attendance = parseMinutes(v.calendarAttendanceOpenMinutes, ATTENDANCE_MAX);
+    if (attendance === null) return setError('calendarAttendanceOpenMinutes', { type: 'manual', message: `Từ 0 đến ${ATTENDANCE_MAX} phút.` });
 
     try {
       await saveMutation.mutateAsync({
@@ -82,6 +101,8 @@ export const LegalEntitySettingDrawer: React.FC<Props> = ({ isOpen, onClose, set
           newsfeedRequireApproval: v.newsfeedRequireApproval,
           newsfeedAllowComments: v.newsfeedAllowComments,
           newsfeedApproverSelfPublish: v.newsfeedApproverSelfPublish,
+          calendarReminderMinutes: reminder,
+          calendarAttendanceOpenMinutes: attendance,
           rowVersionBase64: rowVersionRef.current,
         },
       });
@@ -158,6 +179,17 @@ export const LegalEntitySettingDrawer: React.FC<Props> = ({ isOpen, onClose, set
                 )}
               />
             ))}
+          </div>
+        </section>
+
+        <section className={FORM_SECTION} aria-label="Lịch công tác">
+          <div className={`${FORM_GRID} sm:grid-cols-2`}>
+            <Input id="eoffice-calendarReminderMinutes" label="Nhắc lịch trước (phút)" inputMode="numeric" maxLength={4}
+              title="Người tham gia nhận thông báo trong phần mềm trước giờ bắt đầu. 0 = không nhắc."
+              error={formState.errors.calendarReminderMinutes?.message} {...register('calendarReminderMinutes')} />
+            <Input id="eoffice-calendarAttendanceOpenMinutes" label="Mở điểm danh trước (phút)" inputMode="numeric" maxLength={3}
+              title="Với loại sự kiện có bật Điểm danh: người tham gia tự điểm danh từ lúc này tới khi kết thúc."
+              error={formState.errors.calendarAttendanceOpenMinutes?.message} {...register('calendarAttendanceOpenMinutes')} />
           </div>
         </section>
 

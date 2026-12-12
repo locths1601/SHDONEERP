@@ -17,6 +17,8 @@ public static class CalendarNotificationCodes
     public const string Cancelled = "NTF-EO-CAL-03";
     public const string Preparation = "NTF-EO-CAL-04";
     public const string Responded = "NTF-EO-CAL-05";
+    /// <summary>Nhắc lịch trước giờ (LCT-16, seed migration 20261213_0204).</summary>
+    public const string Reminder = "NTF-EO-CAL-06";
 }
 
 /// <summary>

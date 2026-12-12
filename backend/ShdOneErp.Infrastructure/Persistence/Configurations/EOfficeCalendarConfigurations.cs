@@ -195,3 +195,29 @@ public class EOfficeCalendarWeeklyItemConfiguration : IEntityTypeConfiguration<E
         builder.Ignore(x => x.DomainEvents);
     }
 }
+
+public class EOfficeCalendarReminderConfiguration : IEntityTypeConfiguration<EOfficeCalendarReminder>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarReminder> builder)
+    {
+        builder.ToTable("EOffice_CalendarReminders");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.HasIndex(x => new { x.EventId, x.StartUtc }).IsUnique().HasDatabaseName("UX_EOffice_CalendarReminders_EventStart");
+        builder.Ignore(x => x.DomainEvents);
+    }
+}
+
+public class EOfficeCalendarAttendanceConfiguration : IEntityTypeConfiguration<EOfficeCalendarAttendance>
+{
+    public void Configure(EntityTypeBuilder<EOfficeCalendarAttendance> builder)
+    {
+        builder.ToTable("EOffice_CalendarAttendances");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.HasIndex(x => new { x.EventId, x.UserId }).IsUnique().HasDatabaseName("UX_EOffice_CalendarAttendances_EventUser");
+        builder.Ignore(x => x.DomainEvents);
+    }
+}

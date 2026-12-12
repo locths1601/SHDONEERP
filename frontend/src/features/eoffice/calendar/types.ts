@@ -185,7 +185,20 @@ export interface CalendarEvent {
   guests: CalendarGuest[];
   attachments: EOfficeAttachment[];
   logs: CalendarEventLog[];
+  /** Điểm danh (LCT-17): mở trước giờ bắt đầu bao nhiêu phút, ai đã có mặt, người xem tự / điểm danh hộ được không. */
+  attendanceOpenMinutes: number;
+  attendanceOpensAtUtc?: string | null;
+  attendances: CalendarAttendance[];
+  canCheckIn: boolean;
+  canMarkAttendance: boolean;
   rowVersionBase64: string | null;
+}
+
+export interface CalendarAttendance {
+  userId: string;
+  checkedInAtUtc: string;
+  markedByUserId: string;
+  markedByName: string | null;
 }
 
 export type CalendarEventLogAction = 'Created' | 'Updated' | 'Cancelled';

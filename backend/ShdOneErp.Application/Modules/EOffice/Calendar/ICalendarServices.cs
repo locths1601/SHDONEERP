@@ -53,6 +53,8 @@ public interface ICalendarService
     Task<Result<CalendarSaveResultDto>> UpdateEventAsync(Guid id, SaveCalendarEventRequest request, CancellationToken ct = default);
     Task<Result> CancelEventAsync(Guid id, CalendarCancelRequest request, CancellationToken ct = default);
     Task<Result> RespondAsync(Guid id, CalendarRespondRequest request, CancellationToken ct = default);
+    /// <summary>Điểm danh (LCT-17): tự điểm danh hoặc chủ trì điểm danh hộ / bỏ điểm danh.</summary>
+    Task<Result> SetAttendanceAsync(Guid id, CalendarAttendanceRequest request, CancellationToken ct = default);
 }
 
 /// <summary>Lịch công tác tuần (LCT-13): danh sách người, bản nháp, công bố, thu hồi. Quyền eoffice.meeting.publish tại pháp nhân để soạn.</summary>
@@ -71,4 +73,11 @@ public interface ICalendarDelegationService
     Task<CalendarDelegationOverviewDto> GetMineAsync(CancellationToken ct = default);
     Task<Result<Guid>> CreateAsync(CreateCalendarDelegationRequest request, CancellationToken ct = default);
     Task<Result> RevokeAsync(Guid id, RevokeCalendarDelegationRequest request, CancellationToken ct = default);
+}
+
+/// <summary>Nhắc lịch trước giờ (LCT-16) — job nền gọi lặp lại.</summary>
+public interface ICalendarReminderService
+{
+    /// <summary>Nhắc một sự kiện đã tới giờ nhắc và chưa được nhắc cho giờ bắt đầu hiện tại; <c>false</c> khi không còn sự kiện nào.</summary>
+    Task<bool> SendNextDueAsync(CancellationToken ct = default);
 }

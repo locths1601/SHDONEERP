@@ -102,6 +102,12 @@ internal sealed class EOfficeCalendarRegistration : IEOfficeAreaRegistration
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarDelegationService, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarDelegationService>();
         services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarEventAttachmentOwner>();
 
+        // EO-11d: nhắc lịch trước giờ (LCT-16). Tắt bằng EOffice:CalendarReminder:Enabled=false.
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.ICalendarReminderService,
+            ShdOneErp.Application.Modules.EOffice.Calendar.CalendarReminderService>();
+        if (configuration.GetValue(CalendarReminderHostedService.EnabledKey, true))
+            services.AddHostedService<CalendarReminderHostedService>();
+
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.CalendarNotificationHandler>();
         AddHandler<ShdOneErp.Domain.Events.CalendarEventScheduledEvent>(services);
         AddHandler<ShdOneErp.Domain.Events.CalendarEventChangedEvent>(services);

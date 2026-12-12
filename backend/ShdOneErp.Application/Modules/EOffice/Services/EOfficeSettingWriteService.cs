@@ -37,7 +37,8 @@ public class EOfficeSettingWriteService : IEOfficeSettingWriteService
             return Result.Fail("LEGAL_ENTITY_NOT_FOUND", "Pháp nhân không tồn tại.");
 
         var values = new EOfficeLegalEntitySettingValues(request.UnitAbbreviation, request.RoomBookingStartMinutes, request.RoomBookingEndMinutes,
-            request.NewsfeedRequireApproval, request.NewsfeedAllowComments, request.NewsfeedApproverSelfPublish);
+            request.NewsfeedRequireApproval, request.NewsfeedAllowComments, request.NewsfeedApproverSelfPublish,
+            request.CalendarReminderMinutes, request.CalendarAttendanceOpenMinutes);
         var existing = await _context.EOfficeLegalEntitySettings.FirstOrDefaultAsync(x => x.LegalEntityId == legalEntityId, ct);
         if (existing == null)
         {

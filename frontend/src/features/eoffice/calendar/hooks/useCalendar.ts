@@ -246,3 +246,16 @@ export const useUnpublishWeek = () => {
     },
   });
 };
+
+// ------------------------------------------------------------------ EO-11d — điểm danh
+
+export const useSetCalendarAttendance = () => {
+  const invalidate = useInvalidateCalendar();
+  return useMutation({
+    mutationFn: (v: { id: string; userId: string | null; present: boolean }) => calendarService.setAttendance(v.id, v.userId, v.present),
+    onSuccess: (_r, v) => {
+      void invalidate();
+      if (!v.userId) toast.success('Đã điểm danh.');
+    },
+  });
+};

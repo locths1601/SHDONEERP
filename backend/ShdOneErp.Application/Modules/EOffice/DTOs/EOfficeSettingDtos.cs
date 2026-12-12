@@ -17,6 +17,8 @@ public class EOfficeLegalEntitySettingDto
     public bool NewsfeedRequireApproval { get; set; } = true;
     public bool NewsfeedAllowComments { get; set; } = true;
     public bool NewsfeedApproverSelfPublish { get; set; } = true;
+    public int CalendarReminderMinutes { get; set; } = 15;
+    public int CalendarAttendanceOpenMinutes { get; set; } = 30;
     public DateTime? UpdatedAtUtc { get; set; }
     public byte[]? RowVersion { get; set; }
     public string? RowVersionBase64 => RowVersion != null ? Convert.ToBase64String(RowVersion) : null;
@@ -31,5 +33,9 @@ public class SaveEOfficeLegalEntitySettingRequest
     public bool NewsfeedRequireApproval { get; set; } = true;
     public bool NewsfeedAllowComments { get; set; } = true;
     public bool NewsfeedApproverSelfPublish { get; set; } = true;
+    /// <summary>Nhắc lịch trước giờ (phút, 0 = không nhắc). Mặc định 15.</summary>
+    public int CalendarReminderMinutes { get; set; } = 15;
+    /// <summary>Mở điểm danh trước giờ bắt đầu (phút). Mặc định 30.</summary>
+    public int CalendarAttendanceOpenMinutes { get; set; } = 30;
     public string? RowVersionBase64 { get; set; }
 }

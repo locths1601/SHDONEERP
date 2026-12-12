@@ -235,6 +235,15 @@ public sealed class CalendarService : ICalendarService
             dto.MyResponse = dto.Participants.FirstOrDefault(p => p.UserId == me)?.Response;
             dto.CanEdit = dto.Status == CalendarEventStatuses.Scheduled
                           && (await CanEditAsync(dto.IsHost, dto.IsCreator, dto.CanManage, dto.DelegatorUserId, dto.LegalEntityId, ct)).Allowed;
+            if (dto.AttendanceEnabled && dto.Status == CalendarEventStatuses.Scheduled)
+            {
+                var now = UtcNow();
+                var start = AsUtc(dto.StartUtc);
+                var opens = start.AddMinutes(-dto.AttendanceOpenMinutes);
+                dto.CanCheckIn = now >= opens && now <= AsUtc(dto.EndUtc)
+                                 && dto.Participants.Any(p => p.UserId == me) && dto.Attendances.All(a => a.UserId != me);
+                dto.CanMarkAttendance = (dto.IsHost || dto.CanEdit) && now >= opens && now <= AsUtc(dto.EndUtc).AddHours(AttendanceMarkGraceHours);
+            }
         }
         return Result<CalendarEventDto>.Ok(dto);
     }
@@ -339,6 +348,61 @@ public sealed class CalendarService : ICalendarService
             await _context.SaveChangesAsync(ct);
             return Result.Ok("Đã gửi trả lời.");
         });
+    }
+
+    // =====================================================================
+    // Điểm danh (LCT-17)
+    // =====================================================================
+
+    /// <summary>Chủ trì / người đổi được sự kiện điểm danh hộ tới bao nhiêu giờ sau khi kết thúc (để sửa sau buổi).</summary>
+    public const int AttendanceMarkGraceHours = 24;
+
+    /// <summary>
+    /// Điểm danh trên loại có bật Điểm danh: người tham gia tự điểm danh từ trước giờ (thiết lập pháp nhân) tới khi kết thúc;
+    /// chủ trì hoặc người đổi được sự kiện điểm danh hộ / bỏ điểm danh người tham gia tới <see cref="AttendanceMarkGraceHours"/> giờ sau khi kết thúc.
+    /// </summary>
+    public async Task<Result> SetAttendanceAsync(Guid id, CalendarAttendanceRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Unauthenticated();
+        var entity = await _context.EOfficeCalendarEvents.AsNoTracking().Include(e => e.Participants).FirstOrDefaultAsync(e => e.Id == id, ct);
+        var access = entity == null ? null : await _reader.GetAccessAsync(id, me, ct);
+        if (entity == null || access?.AccessLevel != CalendarAccessLevels.Full) return NotFound();
+        if (entity.IsCancelled) return Result.Fail("CALENDAR_EVENT_CANCELLED", "Sự kiện đã bị hủy.");
+        if (!entity.AttendanceEnabled) return Result.Fail("CALENDAR_ATTENDANCE_DISABLED", "Loại sự kiện này không bật điểm danh.");
+
+        var target = request.UserId is { } u && u != Guid.Empty ? u : me;
+        if (entity.Participants.All(p => p.UserId != target))
+            return Result.Fail("CALENDAR_ATTENDANCE_NOT_PARTICIPANT", "Chỉ điểm danh được người có tên trong danh sách tham gia.");
+        var marker = entity.HostUserId == me || (await EnsureCanEditAsync(entity, me, ct)).Success;
+        if (target != me && !marker)
+            return Result.Fail("FORBIDDEN", "Chỉ người chủ trì hoặc người đổi được sự kiện mới điểm danh hộ.");
+
+        var openMinutes = await _context.EOfficeLegalEntitySettings.AsNoTracking().Where(s => s.LegalEntityId == entity.LegalEntityId)
+            .Select(s => (int?)s.CalendarAttendanceOpenMinutes).FirstOrDefaultAsync(ct) ?? EOfficeLegalEntitySetting.DefaultCalendarAttendanceOpenMinutes;
+        var now = UtcNow();
+        var opens = AsUtc(entity.StartUtc).AddMinutes(-openMinutes);
+        var closes = marker ? AsUtc(entity.EndUtc).AddHours(AttendanceMarkGraceHours) : AsUtc(entity.EndUtc);
+        if (now < opens)
+            return Result.Fail("CALENDAR_ATTENDANCE_NOT_OPEN", $"Điểm danh mở từ {ToLocal(opens):HH:mm dd/MM}.");
+        if (now > closes) return Result.Fail("CALENDAR_ATTENDANCE_CLOSED", "Đã hết giờ điểm danh.");
+
+        var existing = await _context.EOfficeCalendarAttendances.FirstOrDefaultAsync(a => a.EventId == id && a.UserId == target, ct);
+        if (request.Present == (existing != null)) return Result.Ok(request.Present ? "Đã điểm danh." : "Đã bỏ điểm danh.");
+        if (request.Present) _context.EOfficeCalendarAttendances.Add(new EOfficeCalendarAttendance(id, target, me, now));
+        else _context.EOfficeCalendarAttendances.Remove(existing!);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (request.Present && EOfficeConcurrency.IsDuplicateKey(ex))
+        {
+            // Người khác vừa điểm danh cùng người này: kết quả như mong muốn.
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Bản ghi vừa bị bỏ bởi người khác: kết quả như mong muốn.
+        }
+        return Result.Ok(request.Present ? "Đã điểm danh." : "Đã bỏ điểm danh.");
     }
 
     // =====================================================================

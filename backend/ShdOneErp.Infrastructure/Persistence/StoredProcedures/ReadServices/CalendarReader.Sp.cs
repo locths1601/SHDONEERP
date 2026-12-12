@@ -46,11 +46,13 @@ public sealed class CalendarReader : ICalendarReader
             var participants = await reader.ReadListAsync<CalendarParticipantDto>();
             var guests = await reader.ReadListAsync<CalendarGuestDto>();
             var logs = await reader.ReadListAsync<CalendarEventLogDto>();
+            var attendances = await reader.ReadListAsync<CalendarAttendanceDto>();
             var dto = events.FirstOrDefault();
             if (dto == null) return null;
             dto.Participants = participants.ToList();
             dto.Guests = guests.ToList();
             dto.Logs = logs.ToList();
+            dto.Attendances = attendances.ToList();
             return dto;
         }, new { Id = eventId, CurrentUserId = userId }, ct);
 

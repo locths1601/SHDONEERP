@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Ban, Clock, ExternalLink, Lock, MapPin, Pencil, Users, Video } from 'lucide-react';
+import { Ban, CheckCircle2, Clock, ExternalLink, Lock, MapPin, Pencil, Users, Video } from 'lucide-react';
 import { Button, SideDrawer, StatusBadge } from '@/components/common';
-import { QueryErrorState } from '@/components/common/QueryState';
+import { MutationErrorBanner, QueryErrorState } from '@/components/common/QueryState';
 import { FORM_SECTION } from '@/lib/controlSize';
 import { formatUtcDateTime } from '@/lib/utils';
 import { AttachmentGallery } from '../../files';
 import { ReasonDialog } from '../../newsfeed/components/ReasonDialog';
 import { CALENDAR_BASE } from '../calendarService';
 import { formatRange, labelOf, PREPARATION, RESPONSE_UI, toTone } from '../calendarUi';
-import { useCalendarEvent, useCancelCalendarEvent, useRespondCalendarEvent } from '../hooks/useCalendar';
+import { useCalendarEvent, useCancelCalendarEvent, useRespondCalendarEvent, useSetCalendarAttendance } from '../hooks/useCalendar';
 import type { CalendarEvent, CalendarResponse } from '../types';
 
 interface Props {
@@ -64,6 +64,7 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
   const query = useCalendarEvent(eventId);
   const respond = useRespondCalendarEvent();
   const cancel = useCancelCalendarEvent();
+  const attendance = useSetCalendarAttendance();
   const [cancelling, setCancelling] = useState(false);
   const e = query.data;
   const full = e?.accessLevel === 'Full';
@@ -182,9 +183,20 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
 
             {full && e.participants.length > 0 && (
               <section className={FORM_SECTION} aria-label="Người tham gia">
-                <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">
-                  Người tham gia ({e.participants.length}) · {e.participants.filter((p) => p.response === 'Accepted').length} tham gia
-                </h3>
+                <div className="mb-1 flex items-center gap-2">
+                  <h3 className="min-w-0 flex-1 text-xs font-semibold uppercase text-slate-500">
+                    Người tham gia ({e.participants.length}) · {e.participants.filter((p) => p.response === 'Accepted').length} tham gia
+                    {e.attendanceEnabled && ` · ${e.attendances.length} có mặt`}
+                  </h3>
+                  {e.canCheckIn && (
+                    <Button size="xs" isLoading={attendance.isPending && !attendance.variables?.userId}
+                      title={`Điểm danh mở từ ${formatUtcDateTime(e.attendanceOpensAtUtc ?? null)}`}
+                      onClick={() => attendance.mutate({ id: e.id, userId: null, present: true })}>
+                      <CheckCircle2 className="mr-1 h-3.5 w-3.5" />Điểm danh
+                    </Button>
+                  )}
+                </div>
+                <MutationErrorBanner error={attendance.error} />
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                   {e.participants.map((p) => (
                     <li key={p.userId} className="flex items-center gap-2 py-1 text-[13px]">
@@ -194,6 +206,23 @@ export function EventDetailDrawer({ eventId, onClose, onEdit }: Props) {
                         {p.userId === e.hostUserId && <span className="ml-1 text-2xs text-slate-500">· chủ trì</span>}
                       </span>
                       <StatusBadge status={p.response} label={RESPONSE_UI[p.response].label} tone={RESPONSE_UI[p.response].tone} size="sm" />
+                      {e.attendanceEnabled && (() => {
+                        const present = e.attendances.find((a) => a.userId === p.userId);
+                        const title = present
+                          ? `Có mặt lúc ${formatUtcDateTime(present.checkedInAtUtc)}${present.markedByUserId !== p.userId && present.markedByName ? ` · ${present.markedByName} điểm danh hộ` : ''}`
+                          : 'Chưa điểm danh';
+                        return e.canMarkAttendance ? (
+                          <label className="flex shrink-0 items-center gap-1 text-2xs text-slate-600 dark:text-slate-300" title={title}>
+                            <input type="checkbox" className="h-3.5 w-3.5 accent-emerald-600" checked={!!present}
+                              disabled={attendance.isPending}
+                              aria-label={`Có mặt: ${p.fullName}`}
+                              onChange={(ev) => attendance.mutate({ id: e.id, userId: p.userId, present: ev.target.checked })} />
+                            Có mặt
+                          </label>
+                        ) : present ? (
+                          <span title={title}><StatusBadge status="Present" label="Có mặt" tone="success" size="sm" /></span>
+                        ) : null;
+                      })()}
                     </li>
                   ))}
                 </ul>

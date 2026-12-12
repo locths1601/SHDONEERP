@@ -89,6 +89,10 @@ const detail = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   guests: [],
   attachments: [],
   logs: [],
+  attendanceOpenMinutes: 30,
+  attendances: [],
+  canCheckIn: false,
+  canMarkAttendance: false,
   rowVersionBase64: 'rv',
   ...over,
 });
@@ -341,5 +345,34 @@ describe('Ủy quyền lịch (LCT-14)', () => {
     renderAt('/eoffice/calendar?date=2027-01-06&event=e1');
 
     expect(await screen.findByText('Trợ lý B tạo thay Giám đốc A')).toBeInTheDocument();
+  });
+});
+
+describe('Điểm danh (LCT-17)', () => {
+  it('người tham gia trong khung điểm danh bấm "Điểm danh"', async () => {
+    login(['eoffice.meeting.view']);
+    vi.spyOn(calendarService, 'getRange').mockResolvedValue([item()]);
+    vi.spyOn(calendarService, 'getEvent').mockResolvedValue(detail({ canCheckIn: true }));
+    const set = vi.spyOn(calendarService, 'setAttendance').mockResolvedValue(undefined);
+    renderAt('/eoffice/calendar?date=2027-01-06&event=e1');
+
+    fireEvent.click(await screen.findByRole('button', { name: /Điểm danh/ }));
+    await waitFor(() => expect(set).toHaveBeenCalledWith('e1', null, true));
+  });
+
+  it('chủ trì đánh dấu có mặt hộ người tham gia; người đã có mặt hiện sẵn', async () => {
+    login(['eoffice.meeting.view', 'eoffice.meeting.edit']);
+    vi.spyOn(calendarService, 'getRange').mockResolvedValue([item({ isHost: true })]);
+    vi.spyOn(calendarService, 'getEvent').mockResolvedValue(detail({
+      isHost: true, canMarkAttendance: true,
+      attendances: [{ userId: 'u-host', checkedInAtUtc: '2027-01-04T01:55:00Z', markedByUserId: 'u-host', markedByName: 'Chủ trì' }],
+    }));
+    const set = vi.spyOn(calendarService, 'setAttendance').mockResolvedValue(undefined);
+    renderAt('/eoffice/calendar?date=2027-01-06&event=e1');
+
+    expect(await screen.findByRole('checkbox', { name: 'Có mặt: Chủ trì' })).toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Có mặt: Tôi' }));
+    await waitFor(() => expect(set).toHaveBeenCalledWith('e1', 'u-me', true));
+    expect(screen.getByText(/1 có mặt/)).toBeInTheDocument();
   });
 });

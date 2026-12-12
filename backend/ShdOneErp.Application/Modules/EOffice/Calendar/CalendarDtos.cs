@@ -234,6 +234,9 @@ public sealed class CalendarEventDto
     public IReadOnlyList<string> PreparationCodes => CalendarCodeLists.Split(PreparationItems);
     public string? PreparationNote { get; set; }
     public bool AttendanceEnabled { get; set; }
+    /// <summary>Mở điểm danh trước giờ bắt đầu bao nhiêu phút (thiết lập pháp nhân, LCT-02).</summary>
+    public int AttendanceOpenMinutes { get; set; } = 30;
+    public DateTime AttendanceOpensAtUtc => StartUtc.AddMinutes(-AttendanceOpenMinutes);
     public string? CancelReason { get; set; }
     public DateTime? CancelledAtUtc { get; set; }
     public string? CancelledByName { get; set; }
@@ -247,6 +250,12 @@ public sealed class CalendarEventDto
     public List<EOfficeAttachmentDto> Attachments { get; set; } = new();
     /// <summary>Nhật ký thao tác (chỉ mức Full): ai tạo / đổi / hủy, làm thay ai.</summary>
     public List<CalendarEventLogDto> Logs { get; set; } = new();
+    /// <summary>Danh sách có mặt (LCT-17, chỉ mức Full).</summary>
+    public List<CalendarAttendanceDto> Attendances { get; set; } = new();
+    /// <summary>Người xem tự điểm danh được lúc này (đang trong khung điểm danh, có tên trong danh sách, chưa điểm danh). Service tính.</summary>
+    public bool CanCheckIn { get; set; }
+    /// <summary>Người xem điểm danh hộ được (chủ trì hoặc người đổi được sự kiện, trong khung điểm danh hộ). Service tính.</summary>
+    public bool CanMarkAttendance { get; set; }
 
     /// <summary>Người xem được đổi, hủy (chủ trì / người tạo có quyền sửa, hoặc quản lý pháp nhân). Service tính.</summary>
     public bool CanEdit { get; set; }
@@ -392,4 +401,23 @@ public sealed class CalendarRoomBusyRow
     public DateTime EndUtc { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? HostName { get; set; }
+}
+
+// =====================================================================
+// Điểm danh (LCT-17)
+// =====================================================================
+
+public sealed class CalendarAttendanceDto
+{
+    public Guid UserId { get; set; }
+    public DateTime CheckedInAtUtc { get; set; }
+    public Guid MarkedByUserId { get; set; }
+    public string? MarkedByName { get; set; }
+}
+
+/// <summary>Điểm danh: <see cref="UserId"/> rỗng = tự điểm danh; khác mình = chủ trì điểm danh hộ. <see cref="Present"/> = false bỏ điểm danh.</summary>
+public sealed class CalendarAttendanceRequest
+{
+    public Guid? UserId { get; set; }
+    public bool Present { get; set; } = true;
 }
