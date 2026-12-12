@@ -206,6 +206,18 @@ describe('CalendarPage', () => {
     expect(screen.queryByRole('button', { name: /Thêm lịch/ })).not.toBeInTheDocument();
   });
 
+  it('lọc theo loại giữ trên URL và chỉ hiện sự kiện đúng loại', async () => {
+    login(['eoffice.meeting.view']);
+    vi.spyOn(calendarService, 'getRange').mockResolvedValue([
+      item({ id: 'e1', title: 'Họp giao ban', eventTypeId: 't-meet' }),
+      item({ id: 'e2', title: 'Đi công tác Hà Nội', eventTypeId: 't-trip', startUtc: '2027-01-05T02:00:00Z', endUtc: '2027-01-05T03:00:00Z' }),
+    ]);
+    renderAt('/eoffice/calendar?date=2027-01-06&type=t-trip');
+
+    expect(await screen.findByRole('button', { name: /Đi công tác Hà Nội/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Họp giao ban/ })).not.toBeInTheDocument();
+  });
+
   it('lịch người khác chỉ hiện chữ Bận / Vắng mặt do máy chủ trả về', async () => {
     login(['eoffice.meeting.view']);
     vi.spyOn(calendarService, 'getRange').mockResolvedValue([

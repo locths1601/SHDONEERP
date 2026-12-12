@@ -24,7 +24,7 @@ import { CalendarRoomsPanel } from '../components/CalendarSettingsPanels';
 import { EventDetailDrawer } from '../components/EventDetailDrawer';
 import { EventFormDrawer } from '../components/EventFormDrawer';
 import { WeeklySchedulePanel } from '../components/WeeklySchedulePanel';
-import { useCalendarDelegations, useCalendarLegalEntities, useCalendarRange, useCalendarRooms, useCalendarUserSearch } from '../hooks/useCalendar';
+import { useCalendarDelegations, useCalendarEventTypes, useCalendarLegalEntities, useCalendarRange, useCalendarRooms, useCalendarUserSearch } from '../hooks/useCalendar';
 import type { CalendarDelegationPerson, CalendarView } from '../types';
 
 const MODES: { value: CalendarMode; label: string }[] = [
@@ -166,6 +166,13 @@ export const CalendarPage: React.FC = () => {
     return { fromUtc: vnToUtc(from, 0), toUtc: vnToUtc(to, 0), view, roomId: view === 'Room' ? roomId : null, userId: view === 'User' ? userId : null };
   }, [tab, view, roomId, userId, mode, anchor]);
   const range = useCalendarRange(query);
+  // Lọc theo loại (LCT-12) trên dữ liệu máy chủ đã trả theo quyền; sự kiện bị che (không rõ loại) ẩn khi đang lọc.
+  const typeFilter = params.get('type') ?? '';
+  const eventTypes = useCalendarEventTypes(false);
+  const events = useMemo(
+    () => (range.data ?? []).filter((e) => !typeFilter || e.eventTypeId === typeFilter),
+    [range.data, typeFilter],
+  );
   const fit = useViewportFitHeight({ mode: 'height' });
 
   const step = (dir: -1 | 1) => update({ date: mode === 'month' ? addMonths(anchor, dir) : addDays(anchor, dir * (mode === 'week' ? 7 : 1)) });
@@ -233,6 +240,10 @@ export const CalendarPage: React.FC = () => {
                 <UserViewPicker value={userId} valueLabel={userLabel || viewedPrincipal?.fullName || ''} principals={principals}
                   onChange={(id, name) => { setUserLabel(name); update({ user: id }); }} />
               )}
+              <div className="w-32 shrink-0 sm:w-40">
+                <CustomSelect size="sm" ariaLabel="Lọc theo loại" value={typeFilter} onChange={(v) => update({ type: v })}
+                  options={[{ value: '', label: 'Mọi loại' }, ...(eventTypes.data ?? []).map((t) => ({ value: t.id, label: t.name }))]} />
+              </div>
               <div className="flex shrink-0 items-center gap-1">
                 <Button size="sm" variant="outline" className="w-[26px] px-0" aria-label="Trước" title="Trước" onClick={() => step(-1)}>
                   <ChevronLeft className="h-3.5 w-3.5" />
@@ -266,7 +277,7 @@ export const CalendarPage: React.FC = () => {
                 <CalendarGrid
                   mode={mode}
                   anchor={anchor}
-                  events={range.data ?? []}
+                  events={events}
                   onSelectEvent={(id) => update({ event: id })}
                   onCreateAt={canCreate && (view === 'Mine' || !!viewedPrincipal) ? (day, minutes) => setForm({ open: true, eventId: null, day, minutes }) : undefined}
                   workStartMinutes={homeWindow?.roomBookingStartMinutes}
