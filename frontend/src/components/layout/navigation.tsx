@@ -12,6 +12,7 @@ import {
   CalendarSearch,
   ClipboardCheck,
   Megaphone,
+  PenLine,
   ListChecks,
   Database,
   FileSignature,
@@ -309,6 +310,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: <CalendarDays className={ic} />,
         permission: 'eoffice.meeting.view',
         keywords: 'lich cong tac lich hop phong hop tiep khach gap khach hang di cong tac dat phong lich tuan calendar meeting',
+      },
+      {
+        label: 'Văn phòng phẩm',
+        href: '/eoffice/stationery',
+        icon: <PenLine className={ic} />,
+        permission: 'eoffice.stationery_request.view',
+        keywords: 'van phong pham vpp de nghi cap phat but giay muc ton kho nhap kho kiem ke hanh chinh stationery',
       },
       {
         label: 'Thiết lập Văn phòng số',

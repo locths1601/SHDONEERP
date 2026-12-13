@@ -120,3 +120,21 @@ internal sealed class EOfficeCalendarRegistration : IEOfficeAreaRegistration
             (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
             sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Calendar.CalendarNotificationHandler>());
 }
+
+/// <summary>Văn phòng số — Hành chính: văn phòng phẩm (EO-13, EO-14): service, đọc qua SP, thông báo qua outbox.</summary>
+internal sealed class EOfficeStationeryRegistration : IEOfficeAreaRegistration
+{
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Stationery.IStationeryReader, StationeryReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Stationery.IStationeryService, ShdOneErp.Application.Modules.EOffice.Stationery.StationeryService>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Stationery.StationeryNotificationHandler>();
+        AddHandler<ShdOneErp.Domain.Events.StationeryRequestSubmittedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.StationeryRequestDecidedEvent>(services);
+    }
+
+    private static void AddHandler<TEvent>(IServiceCollection services) where TEvent : ShdOneErp.Domain.Common.IDomainEvent
+        => services.AddScoped<ShdOneErp.Application.Common.Events.IEventHandler<TEvent>>(sp =>
+            (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
+            sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Stationery.StationeryNotificationHandler>());
+}

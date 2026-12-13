@@ -1,6 +1,6 @@
-# SPEC – Hành chính (E-Office) · v0.1 dự thảo
+# SPEC – Hành chính (E-Office) · v0.2
 
-Dec 6, 2026 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` · Trường form lấy từ BRD AI §8.4
+Dec 6, 2026 · v0.2 Dec 13, 2026: chốt phần Văn phòng phẩm theo quyết định PO (§3.0), đã làm EO-13, EO-14 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` · Trường form lấy từ BRD AI §8.4
 
 ## 1. Mục tiêu
 
@@ -29,22 +29,37 @@ Có bước Trưởng phòng duyệt trước Hành chính không: TBD (câu h�
 
 ## 3. Văn phòng phẩm
 
+### 3.0 Quyết định PO (13/12/2026)
+
+| Câu hỏi | Quyết định |
+| --- | --- |
+| Kho (Q6) | **Một kho mỗi pháp nhân.** Danh mục, tồn và đề nghị đều thuộc một pháp nhân; HC-V02 "kho theo chi nhánh" đổi thành theo pháp nhân. |
+| Duyệt (Q2, phần VPP) | **Không có bước Trưởng phòng.** Hành chính (`eoffice.stationery_request.approve` tại pháp nhân) duyệt và cấp phát trong một thao tác. |
+| Định mức (Q5) | **Chưa có định mức** theo người hoặc phòng ban. |
+
 ### 3.1 Luồng
 
 ```
-Nhân viên lập đề nghị ──► Chờ duyệt ──► (Trưởng phòng duyệt: TBD) ──► Hành chính duyệt và cấp phát ──► Đã cấp (trừ tồn)
-                               └─ Từ chối / Trả lại (kèm lý do)
+Nhân viên lập đề nghị ──► Chờ cấp ──► Hành chính cấp phát (sửa số thực cấp) ──► Đã cấp (trừ tồn theo số thực cấp)
+                             ├─ Hành chính từ chối (bắt buộc lý do) ──► Từ chối
+                             └─ Người lập hủy ──► Đã hủy
 ```
+
+- Trạng thái: `Submitted` (Chờ cấp), `Issued` (Đã cấp), `Rejected` (Từ chối), `Cancelled` (Đã hủy). Ba trạng thái sau là đóng, không mở lại; cần thêm thì lập đề nghị mới.
+- Cấp thiếu: số thực cấp mỗi dòng từ 0 đến số xin và không quá tồn; phải cấp ít nhất một mặt hàng (không cấp được gì thì dùng Từ chối). Phần thiếu không tự sinh đề nghị mới.
+- Thông báo: đề nghị mới → người có quyền duyệt cấp tại pháp nhân (`NTF-EO-VPP-01`); đã cấp / từ chối → người lập (`NTF-EO-VPP-02`, `-03`). Người tự thao tác không nhận thông báo của chính mình.
+- Tồn kho chỉ đổi qua phiếu: Nhập kho, Kiểm kê (số đếm thực tế, bắt buộc lý do), Cấp phát. Mỗi phiếu ghi số tồn sau phiếu. Ngày phiếu không ở tương lai, không lùi quá một năm.
+- Hai người cấp cùng lúc: kiểm phiên bản bản ghi (409) và ràng buộc tồn không âm ở cơ sở dữ liệu; người sau nhận thông báo tải lại.
 
 ### 3.2 Yêu cầu
 
 | Mã | Yêu cầu | Tiêu chí chấp nhận | Ưu tiên |
 | --- | --- | --- | --- |
 | HC-V01 | Danh mục VPP: nhóm hàng, mã, tên, đơn vị tính, đơn giá, mức tồn tối thiểu, trạng thái | Mã không trùng trong pháp nhân; nhập danh mục từ Excel cần `eoffice.stationery.import` | Must |
-| HC-V02 | Kho theo chi nhánh: nhập kho (số lượng, đơn giá, ngày), điều chỉnh kiểm kê (kèm lý do) | Mọi thay đổi tồn có phiếu và lịch sử; không sửa tồn trực tiếp | Must |
+| HC-V02 | Kho theo pháp nhân (PO 13/12/2026): nhập kho (số lượng, đơn giá, ngày), điều chỉnh kiểm kê (kèm lý do) | Mọi thay đổi tồn có phiếu và lịch sử; không sửa tồn trực tiếp | Must |
 | HC-V03 | Form "Đề nghị VPP": chọn mặt hàng trong danh mục, số lượng, ghi chú; hiện tồn hiện có | Cảnh báo khi vượt tồn (vẫn gửi được); không có ô tự nhập tên hàng ngoài danh mục | Must |
 | HC-V04 | Duyệt và cấp phát: Hành chính sửa số lượng thực cấp, xác nhận cấp; tồn kho trừ đúng số thực cấp | Không cấp được quá tồn; hai người cấp cùng lúc thì không âm kho (409) | Must |
-| HC-V05 | Cảnh báo mặt hàng dưới mức tồn tối thiểu cho Hành chính | Thông báo trong SHD ERP và ô đếm ở Tổng quan | Should |
+| HC-V05 | Cảnh báo mặt hàng dưới mức tồn tối thiểu cho Hành chính | Đã làm: cờ trên lưới tồn kho và bộ lọc "Cần nhập". Ô đếm ở Tổng quan thuộc EO-15; thông báo chủ động: TBD | Should |
 | HC-V06 | Báo cáo cấp phát theo phòng ban, theo tháng; xuất Excel | Cần `eoffice.stationery.export` | Should |
 
 ## 4. Mã quyền (đề xuất)
@@ -71,3 +86,17 @@ Nhân viên lập đề nghị ──► Chờ duyệt ──► (Trưởng phò
 ## 6. Ticket
 
 Ánh xạ sang PLAN §2.3: EO-12 (HC-X01..X05), EO-13 (HC-V01, V02), EO-14 (HC-V03..V06).
+
+### 6.1 Tình trạng Văn phòng phẩm (13/12/2026)
+
+| Mã | Tình trạng |
+| --- | --- |
+| HC-V01 | Đã làm (thêm, sửa, ngừng dùng; mã không đổi sau khi tạo). **Nhập từ Excel (`eoffice.stationery.import`): hoãn.** |
+| HC-V02 | Đã làm (nhập kho, kiểm kê, lịch sử phiếu) |
+| HC-V03 | Đã làm |
+| HC-V04 | Đã làm |
+| HC-V05 | Một phần (xem bảng §3.2) |
+| HC-V06 | **Hoãn** (báo cáo và xuất Excel, `eoffice.stationery.export`) |
+| Số hiệu đề nghị | TBD: hiện chưa đánh số, nhận diện theo người lập và thời điểm |
+
+Màn hình: `/eoffice/stationery`, ba tab theo quyền: Đề nghị của tôi, Duyệt cấp, Danh mục & tồn kho. Migration `20261213_0206_EOfficeStationery.sql`.

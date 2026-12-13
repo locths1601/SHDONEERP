@@ -26,6 +26,12 @@ public static class EOfficePermissions
     public const string MeetingDelegate = "eoffice.meeting.delegate";
     public const string MeetingRoomManage = "eoffice.meeting_room.manage";
 
+    // Hành chính — văn phòng phẩm (seed ở 0196).
+    public const string StationeryRequestView = "eoffice.stationery_request.view";
+    public const string StationeryRequestCreate = "eoffice.stationery_request.create";
+    public const string StationeryRequestApprove = "eoffice.stationery_request.approve";
+    public const string StationeryManage = "eoffice.stationery.manage";
+
     /// <summary>
     /// Fail-closed: chưa đăng nhập → không có quyền. Có <paramref name="legalEntityId"/> → cần quyền tại pháp nhân đó;
     /// <c>null</c> → cần quyền ở phạm vi toàn hệ thống (Global).

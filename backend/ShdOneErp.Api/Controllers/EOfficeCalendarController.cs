@@ -175,11 +175,11 @@ public class EOfficeCalendarController : EOfficeAttachmentControllerBase
     // Trùng phòng (kể cả các lần của chuỗi lặp, kèm danh sách trong errors) là xung đột (409) như ghi đồng thời; mã còn lại theo bảng chung của ApiControllerBase.
     private IActionResult Respond(Result result)
         => !result.Success && IsBookingConflict(result.ErrorCode)
-            ? ApiError(result.ErrorCode, result.Message ?? string.Empty, StatusCodes.Status409Conflict, result.Details)
+            ? ApiError(result.ErrorCode!, result.Message ?? string.Empty, StatusCodes.Status409Conflict, result.Details)
             : FromResult(result);
 
     private IActionResult Respond<T>(Result<T> result)
         => !result.Success && IsBookingConflict(result.ErrorCode)
-            ? ApiError(result.ErrorCode, result.Message ?? string.Empty, StatusCodes.Status409Conflict, result.Details)
+            ? ApiError(result.ErrorCode!, result.Message ?? string.Empty, StatusCodes.Status409Conflict, result.Details)
             : FromResult(result);
 }
