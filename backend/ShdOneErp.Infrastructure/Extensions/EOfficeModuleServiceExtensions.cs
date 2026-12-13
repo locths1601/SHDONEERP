@@ -172,10 +172,24 @@ internal sealed class EOfficeDocumentRegistration : IEOfficeAreaRegistration
         AddHandler<ShdOneErp.Domain.Events.IncomingDocumentReturnedEvent>(services);
         AddHandler<ShdOneErp.Domain.Events.IncomingDocumentDueChangedEvent>(services);
         AddHandler<ShdOneErp.Domain.Events.IncomingDocumentCompletedEvent>(services);
+
+        // EO-05: dự thảo văn bản đi / nội bộ, duyệt tuần tự.
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IOutgoingDocumentReader, OutgoingDocumentReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IOutgoingDocumentService,
+            ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentService>();
+        services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentAttachmentOwner>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>();
+        AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentApprovalRequestedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
+        AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentReturnedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
+        AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentApprovedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
     }
 
     private static void AddHandler<TEvent>(IServiceCollection services) where TEvent : ShdOneErp.Domain.Common.IDomainEvent
+        => AddHandler<TEvent, ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentNotificationHandler>(services);
+
+    private static void AddHandler<TEvent, THandler>(IServiceCollection services)
+        where TEvent : ShdOneErp.Domain.Common.IDomainEvent
+        where THandler : class
         => services.AddScoped<ShdOneErp.Application.Common.Events.IEventHandler<TEvent>>(sp =>
-            (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
-            sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentNotificationHandler>());
+            (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)sp.GetRequiredService<THandler>());
 }

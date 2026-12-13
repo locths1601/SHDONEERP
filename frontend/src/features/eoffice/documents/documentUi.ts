@@ -1,4 +1,12 @@
-import type { DocumentBookKind, DocumentConfidentiality, DocumentUrgency, IncomingDocumentStatus, IncomingDocumentStatusFilter } from './types';
+import type {
+  DocumentBookKind,
+  DocumentConfidentiality,
+  DocumentUrgency,
+  IncomingDocumentStatus,
+  IncomingDocumentStatusFilter,
+  OutgoingApproverStatus,
+  OutgoingDocumentStatus,
+} from './types';
 
 export const BOOK_KIND_LABEL: Record<DocumentBookKind, string> = {
   Incoming: 'Văn bản đến',
@@ -77,3 +85,35 @@ export const dayKey = (value: string | null | undefined) => (value ? value.slice
 /** Mức khẩn cần làm nổi (khác "Thường"). */
 export const isUrgent = (u: DocumentUrgency) => u !== 'Normal';
 export const isConfidential = (c: DocumentConfidentiality) => c !== 'Normal';
+
+export const OUTGOING_STATUS_LABEL: Record<OutgoingDocumentStatus, string> = {
+  Draft: 'Dự thảo',
+  Returned: 'Bị trả lại',
+  PendingApproval: 'Chờ duyệt',
+  AwaitingIssue: 'Chờ phát hành',
+  Issued: 'Đã phát hành',
+};
+
+export const OUTGOING_STATUS_TONE: Record<OutgoingDocumentStatus, 'neutral' | 'danger' | 'warning' | 'info' | 'success'> = {
+  Draft: 'neutral',
+  Returned: 'danger',
+  PendingApproval: 'warning',
+  AwaitingIssue: 'info',
+  Issued: 'success',
+};
+
+export const APPROVER_STATUS_LABEL: Record<OutgoingApproverStatus, string> = {
+  Waiting: 'Chưa tới lượt',
+  Pending: 'Đến lượt',
+  Approved: 'Đã duyệt',
+  Returned: 'Trả lại',
+  Recalled: 'Đã thu hồi',
+};
+
+export const APPROVER_STATUS_TONE: Record<OutgoingApproverStatus, 'neutral' | 'warning' | 'success' | 'danger'> = {
+  Waiting: 'neutral',
+  Pending: 'warning',
+  Approved: 'success',
+  Returned: 'danger',
+  Recalled: 'neutral',
+};

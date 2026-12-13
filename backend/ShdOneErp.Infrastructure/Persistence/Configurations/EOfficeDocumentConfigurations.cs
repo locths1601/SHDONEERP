@@ -126,3 +126,86 @@ public class EOfficeIncomingDocumentCoordinatorConfiguration : IEntityTypeConfig
         builder.HasOne<EOfficeIncomingDocumentAssignment>().WithMany().HasForeignKey(x => x.AssignmentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+// ------------------------------------------------------------------ Văn bản đi (EO-05)
+
+public class EOfficeOutgoingDocumentConfiguration : IEntityTypeConfiguration<EOfficeOutgoingDocument>
+{
+    public void Configure(EntityTypeBuilder<EOfficeOutgoingDocument> builder)
+    {
+        builder.ToTable("EOffice_OutgoingDocuments");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Summary).HasMaxLength(EOfficeOutgoingDocument.SummaryMaxLength).IsRequired();
+        builder.Property(x => x.Content).HasMaxLength(EOfficeOutgoingDocument.ContentMaxLength);
+        builder.Property(x => x.ExternalRecipients).HasMaxLength(EOfficeOutgoingDocument.ExternalRecipientsMaxLength);
+        builder.Property(x => x.Symbol).HasMaxLength(50);
+        builder.Property(x => x.Urgency).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Confidentiality).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(30).IsRequired();
+        builder.Ignore(x => x.IsEditable);
+        builder.Ignore(x => x.DomainEvents);
+    }
+}
+
+public class EOfficeOutgoingDocumentApproverConfiguration : IEntityTypeConfiguration<EOfficeOutgoingDocumentApprover>
+{
+    public void Configure(EntityTypeBuilder<EOfficeOutgoingDocumentApprover> builder)
+    {
+        builder.ToTable("EOffice_OutgoingDocumentApprovers");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Comment).HasMaxLength(EOfficeOutgoingDocumentApprover.CommentMaxLength);
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.DocumentId, x.Round, x.StepOrder }).IsUnique();
+        builder.HasOne<EOfficeOutgoingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class EOfficeOutgoingDocumentRecipientConfiguration : IEntityTypeConfiguration<EOfficeOutgoingDocumentRecipient>
+{
+    public void Configure(EntityTypeBuilder<EOfficeOutgoingDocumentRecipient> builder)
+    {
+        builder.ToTable("EOffice_OutgoingDocumentRecipients");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.DocumentId, x.UserId }).IsUnique();
+        builder.HasOne<EOfficeOutgoingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class EOfficeOutgoingDocumentVersionConfiguration : IEntityTypeConfiguration<EOfficeOutgoingDocumentVersion>
+{
+    public void Configure(EntityTypeBuilder<EOfficeOutgoingDocumentVersion> builder)
+    {
+        builder.ToTable("EOffice_OutgoingDocumentVersions");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.SnapshotJson).IsRequired();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.DocumentId, x.Round }).IsUnique();
+        builder.HasOne<EOfficeOutgoingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class EOfficeOutgoingDocumentLogConfiguration : IEntityTypeConfiguration<EOfficeOutgoingDocumentLog>
+{
+    public void Configure(EntityTypeBuilder<EOfficeOutgoingDocumentLog> builder)
+    {
+        builder.ToTable("EOffice_OutgoingDocumentLogs");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Action).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Note).HasMaxLength(EOfficeOutgoingDocumentLog.NoteMaxLength);
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => x.DocumentId);
+        builder.HasOne<EOfficeOutgoingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

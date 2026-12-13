@@ -223,3 +223,119 @@ export interface IncomingDocumentSaved {
   year: number;
   incomingNumber: number;
 }
+
+// ---------------------------------------------------------------- Văn bản đi / nội bộ (EO-05)
+
+export type OutgoingDocumentStatus = 'Draft' | 'Returned' | 'PendingApproval' | 'AwaitingIssue' | 'Issued';
+export type OutgoingApproverStatus = 'Waiting' | 'Pending' | 'Approved' | 'Returned' | 'Recalled';
+
+export interface OutgoingDocumentQuery {
+  bookId?: string;
+  status?: OutgoingDocumentStatus;
+  searchTerm?: string;
+  /** "Việc chờ tôi": đến lượt tôi duyệt, hoặc dự thảo của tôi đang Dự thảo / Bị trả lại. */
+  mine?: boolean;
+  pageNumber?: number;
+  pageSize?: number;
+}
+
+export interface OutgoingDocumentListItem {
+  id: string;
+  legalEntityId: string;
+  legalEntityName: string;
+  bookId: string;
+  bookName: string;
+  bookKind: DocumentBookKind;
+  documentTypeId: string;
+  documentTypeName: string;
+  summary: string;
+  externalRecipients: string | null;
+  urgency: DocumentUrgency;
+  confidentiality: DocumentConfidentiality;
+  status: OutgoingDocumentStatus;
+  round: number;
+  year: number | null;
+  outgoingNumber: number | null;
+  symbol: string | null;
+  issuedDate: string | null;
+  canViewContent: boolean;
+  createdByUserId: string;
+  createdByName: string | null;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
+  pendingApproverUserId: string | null;
+  pendingApproverName: string | null;
+  attachmentCount: number;
+}
+
+export interface OutgoingApprover {
+  id: string;
+  round: number;
+  stepOrder: number;
+  userId: string;
+  fullName: string | null;
+  employeeCode: string | null;
+  status: OutgoingApproverStatus;
+  actedAtUtc: string | null;
+  comment: string | null;
+}
+
+export interface OutgoingPerson {
+  userId: string;
+  fullName: string | null;
+  employeeCode: string | null;
+}
+
+export interface OutgoingDocumentLog {
+  id: string;
+  action: string;
+  actorUserId: string;
+  actorName: string | null;
+  round: number | null;
+  note: string | null;
+  createdAtUtc: string;
+}
+
+export interface OutgoingDocumentVersion {
+  round: number;
+  submittedByUserId: string;
+  submittedByName: string | null;
+  createdAtUtc: string;
+  /** Ảnh chụp lúc gửi (JSON); null khi không xem được nội dung. */
+  snapshotJson: string | null;
+}
+
+export interface OutgoingDocument extends Omit<OutgoingDocumentListItem, 'attachmentCount' | 'pendingApproverUserId' | 'pendingApproverName'> {
+  content: string | null;
+  signerUserId: string;
+  signerName: string | null;
+  noApproverConfirmed: boolean;
+  issuedAtUtc: string | null;
+  isClerk: boolean;
+  canEdit: boolean;
+  canRecall: boolean;
+  canApprove: boolean;
+  rowVersionBase64: string | null;
+  attachments: import('../files').EOfficeAttachment[];
+  logs: OutgoingDocumentLog[];
+  approvers: OutgoingApprover[];
+  recipients: OutgoingPerson[];
+  versions: OutgoingDocumentVersion[];
+}
+
+export interface SaveOutgoingDocumentRequest {
+  bookId: string;
+  documentTypeId: string;
+  summary: string;
+  content: string | null;
+  externalRecipients: string | null;
+  recipientUserIds: string[];
+  signerUserId: string;
+  urgency: DocumentUrgency;
+  confidentiality: DocumentConfidentiality;
+  attachmentIds: string[];
+  rowVersionBase64: string | null;
+}
+
+export type OutgoingPeopleRole = 'Approver' | 'Recipient' | 'Signer';
+

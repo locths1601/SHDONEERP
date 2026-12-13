@@ -123,6 +123,7 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
       ['/eoffice/newsfeed/review', null],
       ['/eoffice/calendar', 'eoffice.meeting.view'],
       ['/eoffice/incoming', null],
+      ['/eoffice/outgoing', null],
       ['/eoffice/stationery', 'eoffice.stationery_request.view'],
       ['/eoffice/settings', 'eoffice.setting.manage'],
     ]);
@@ -138,6 +139,11 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     expect(incoming.anyPermissions).toEqual(['eoffice.incoming_doc.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.edit']);
     expect(canSeeNavItem(incoming, false, (code) => code === 'eoffice.incoming_doc.create')).toBe(true);
     expect(canSeeNavItem(incoming, false, () => false)).toBe(false);
+    // Văn bản đi (EO-05): người soạn, người duyệt, văn thư hoặc người được xem.
+    const outgoing = eoffice.items.find((i) => i.href === '/eoffice/outgoing')!;
+    expect(outgoing.anyPermissions).toEqual(['eoffice.outgoing_doc.view', 'eoffice.outgoing_doc.create', 'eoffice.outgoing_doc.edit', 'eoffice.outgoing_doc.approve', 'eoffice.outgoing_doc.manage']);
+    expect(canSeeNavItem(outgoing, false, (code) => code === 'eoffice.outgoing_doc.approve')).toBe(true);
+    expect(canSeeNavItem(outgoing, false, () => false)).toBe(false);
   });
 });
 

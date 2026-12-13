@@ -1,0 +1,77 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { outgoingDocumentService } from '../outgoingDocumentService';
+import type { OutgoingDocumentQuery, SaveOutgoingDocumentRequest } from '../types';
+
+export const OUTGOING_KEYS = {
+  all: ['eoffice-outgoing'] as const,
+  list: (q: OutgoingDocumentQuery) => ['eoffice-outgoing', 'list', q] as const,
+  detail: (id: string) => ['eoffice-outgoing', 'detail', id] as const,
+  people: (legalEntityId: string, role: string) => ['eoffice-outgoing', 'people', legalEntityId, role] as const,
+};
+
+const noRetryOn4xx = (count: number, err: unknown) => {
+  const s = (err as { status?: number })?.status;
+  return !(s !== undefined && s >= 400 && s < 500) && count < 1;
+};
+
+export const useOutgoingDocuments = (q: OutgoingDocumentQuery) =>
+  useQuery({
+    queryKey: OUTGOING_KEYS.list(q),
+    queryFn: () => outgoingDocumentService.getPaged(q),
+    placeholderData: keepPreviousData,
+    retry: noRetryOn4xx,
+  });
+
+export const useOutgoingDocument = (id: string | null) =>
+  useQuery({
+    queryKey: OUTGOING_KEYS.detail(id ?? ''),
+    queryFn: () => outgoingDocumentService.getById(id!),
+    enabled: !!id,
+    retry: noRetryOn4xx,
+  });
+
+export const useSaveOutgoingDocument = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string | null; payload: SaveOutgoingDocumentRequest }) =>
+      id ? outgoingDocumentService.update(id, payload) : outgoingDocumentService.create(payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: OUTGOING_KEYS.all });
+      toast.success('Đã lưu dự thảo.');
+    },
+  });
+};
+
+export type OutgoingAction =
+  | { kind: 'submit'; payload: { approverUserIds: string[]; confirmNoApprover: boolean; rowVersionBase64: string | null } }
+  | { kind: 'approve'; payload: { comment: string | null; rowVersionBase64: string | null } }
+  | { kind: 'return'; payload: { comment: string; rowVersionBase64: string | null } }
+  | { kind: 'recall'; payload: { comment: string | null; rowVersionBase64: string | null } };
+
+const TOAST: Record<OutgoingAction['kind'], string> = {
+  submit: 'Đã gửi dự thảo.',
+  approve: 'Đã duyệt.',
+  return: 'Đã trả lại dự thảo cho người soạn.',
+  recall: 'Đã thu hồi dự thảo.',
+};
+
+/** Gửi duyệt, duyệt, trả lại, thu hồi (EO-05); xong thì tải lại danh sách và chi tiết. */
+export const useOutgoingAction = (documentId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (action: OutgoingAction) => {
+      const s = outgoingDocumentService;
+      switch (action.kind) {
+        case 'submit': return s.submit(documentId, action.payload);
+        case 'approve': return s.approve(documentId, action.payload);
+        case 'return': return s.returnBack(documentId, action.payload);
+        case 'recall': return s.recall(documentId, action.payload);
+      }
+    },
+    onSuccess: (_, action) => {
+      void qc.invalidateQueries({ queryKey: OUTGOING_KEYS.all });
+      toast.success(action.kind === 'submit' && action.payload.approverUserIds.length === 0 ? 'Đã chuyển văn thư cấp số.' : TOAST[action.kind]);
+    },
+  });
+};

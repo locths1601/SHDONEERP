@@ -328,6 +328,14 @@ export const NAV_GROUPS: NavGroup[] = [
         keywords: 'van ban den van thu vao so cong van den so ky hieu trich yeu co quan ban hanh incoming document',
       },
       {
+        label: 'Văn bản đi',
+        href: '/eoffice/outgoing',
+        icon: <SendHorizontal className={ic} />,
+        permission: null,
+        anyPermissions: ['eoffice.outgoing_doc.view', 'eoffice.outgoing_doc.create', 'eoffice.outgoing_doc.edit', 'eoffice.outgoing_doc.approve', 'eoffice.outgoing_doc.manage'],
+        keywords: 'van ban di noi bo du thao trinh duyet ky phat hanh cong van di to trinh outgoing document',
+      },
+      {
         label: 'Văn phòng phẩm',
         href: '/eoffice/stationery',
         icon: <PenLine className={ic} />,

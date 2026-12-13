@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarClock, CheckCircle2, CornerUpLeft, Forward, MessageSquarePlus, UserCog, UserPlus, X } from 'lucide-react';
-import { Button, DatePicker, Input, Modal, StatusBadge, Textarea } from '@/components/common';
+import { Button, DatePicker, Modal, StatusBadge, Textarea } from '@/components/common';
 import { MutationErrorBanner } from '@/components/common/QueryState';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { FIELD_ERROR, FIELD_LABEL, FORM_GRID, FORM_SECTION } from '@/lib/controlSize';
 import { formatUtcDate } from '@/lib/utils';
 import { AttachmentGallery, AttachmentIcon, AttachmentUploader, useAttachmentUpload } from '../../files';
-import { useIncomingAssignees, useIncomingWorkflow } from '../hooks/useIncomingDocuments';
-import { INCOMING_RESULT_BASE } from '../incomingDocumentService';
+import { INCOMING_KEYS, useIncomingWorkflow } from '../hooks/useIncomingDocuments';
+import { PersonPicker, type PickedPerson } from './PersonPicker';
+import { incomingDocumentService, INCOMING_RESULT_BASE } from '../incomingDocumentService';
 import { dayKey, formatDay } from '../documentUi';
-import type { IncomingAssigneeCandidate, IncomingAssignment, IncomingAssignmentStatus, IncomingDocument } from '../types';
+import type { IncomingAssignment, IncomingAssignmentStatus, IncomingDocument } from '../types';
 
 const TEXT_MAX = 1000;
 const RESULT_MAX = 2000;
@@ -161,8 +162,8 @@ const ASSIGN_TITLE = { assign: 'Phân công xử lý', reassign: 'Đổi phân c
 function AssignDialog({ doc, mode, active, onClose }: { doc: IncomingDocument; mode: 'assign' | 'reassign' | 'delegate'; active: IncomingAssignment | null; onClose: () => void }) {
   const run = useIncomingWorkflow(doc.id);
   const start = mode === 'reassign' && active;
-  const [lead, setLead] = useState<Picked | null>(start ? { userId: active.leadUserId, fullName: active.leadName ?? '—', employeeCode: active.leadEmployeeCode } : null);
-  const [coordinators, setCoordinators] = useState<Picked[]>(
+  const [lead, setLead] = useState<PickedPerson | null>(start ? { userId: active.leadUserId, fullName: active.leadName ?? '—', employeeCode: active.leadEmployeeCode } : null);
+  const [coordinators, setCoordinators] = useState<PickedPerson[]>(
     start ? active.coordinators.map((c) => ({ userId: c.userId, fullName: c.fullName ?? '—', employeeCode: c.employeeCode })) : [],
   );
   const initialDue = mode === 'delegate' ? '' : dayKey(doc.dueDate);
@@ -215,9 +216,9 @@ function AssignDialog({ doc, mode, active, onClose }: { doc: IncomingDocument; m
     >
       <div className="space-y-3">
         <MutationErrorBanner error={run.error} onReloadLatest={() => { run.reset(); onClose(); }} />
-        <PersonPicker documentId={doc.id} label="Người chủ trì" required single value={lead ? [lead] : []}
+        <PersonPicker {...assigneeSource(doc.id)} label="Người chủ trì" required single value={lead ? [lead] : []}
           onChange={(p) => setLead(p[0] ?? null)} exclude={coordinators.map((c) => c.userId)} error={tried ? errors.lead : null} />
-        <PersonPicker documentId={doc.id} label="Người phối hợp" value={coordinators} onChange={setCoordinators}
+        <PersonPicker {...assigneeSource(doc.id)} label="Người phối hợp" value={coordinators} onChange={setCoordinators}
           exclude={lead ? [lead.userId] : []} max={30} />
         <div className={`${FORM_GRID} grid-cols-1 sm:grid-cols-2 [&>*]:min-w-0`}>
           <DatePicker label={mode === 'delegate' ? 'Hạn hoàn thành (cấp này)' : 'Hạn xử lý'} value={due} onChange={(v) => setDue(v ?? '')}
@@ -384,95 +385,8 @@ function useResultFiles(doc: IncomingDocument, enabled: boolean) {
   return { ids, changed, busy, node };
 }
 
-// ================================================================== chọn người
-
-interface Picked {
-  userId: string;
-  fullName: string;
-  employeeCode: string | null;
-}
-
-interface PickerProps {
-  documentId: string;
-  label: string;
-  value: Picked[];
-  onChange: (people: Picked[]) => void;
-  exclude?: string[];
-  single?: boolean;
-  required?: boolean;
-  max?: number;
-  error?: string | null;
-}
-
-/** Tìm người nhận việc theo tên / mã NV — chỉ người có quyền xem văn bản đến của pháp nhân (máy chủ lọc). */
-function PersonPicker({ documentId, label, value, onChange, exclude = [], single, required, max = 30, error }: PickerProps) {
-  const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setDebounced(search.trim()), 250);
-    return () => window.clearTimeout(t);
-  }, [search]);
-  const result = useIncomingAssignees(documentId, debounced, open);
-  const chosen = new Set([...value.map((p) => p.userId), ...exclude]);
-  const list = (result.data ?? []).filter((c) => !chosen.has(c.userId));
-  const full = !single && value.length >= max;
-
-  const pick = (c: IncomingAssigneeCandidate) => {
-    const p = { userId: c.userId, fullName: c.fullName, employeeCode: c.employeeCode };
-    onChange(single ? [p] : [...value, p]);
-    setSearch('');
-    if (single) setOpen(false);
-  };
-
-  return (
-    <div className="min-w-0">
-      <span className={FIELD_LABEL}>{label}{required && <span className="text-rose-500"> *</span>}</span>
-      {value.length > 0 && (
-        <ul className="mb-1.5 flex flex-wrap gap-1.5" aria-label={label}>
-          {value.map((p) => (
-            <li key={p.userId} className="inline-flex max-w-full items-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-0.5 pl-2 pr-1 text-[13px] dark:border-slate-700 dark:bg-slate-800">
-              <span className="truncate">{p.fullName}</span>
-              {p.employeeCode && <span className="text-xs text-muted-foreground">{p.employeeCode}</span>}
-              <button type="button" className="rounded p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700" aria-label={`Bỏ ${p.fullName}`}
-                onClick={() => onChange(value.filter((v) => v.userId !== p.userId))}>
-                <X className="h-3 w-3" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {(single ? value.length === 0 || open : !full) && (
-        <div className="relative">
-          <Input
-            aria-label={`Tìm ${label.toLowerCase()}`}
-            placeholder="Gõ tên hoặc mã nhân viên…"
-            value={search}
-            onFocus={() => setOpen(true)}
-            onChange={(e) => { setSearch(e.target.value); setOpen(true); }}
-            onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-          />
-          {open && (
-            <ul role="listbox" aria-label={`Gợi ý ${label.toLowerCase()}`}
-              className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-              {result.isFetching && list.length === 0 && <li className="px-3 py-1.5 text-[13px] text-muted-foreground">Đang tìm…</li>}
-              {!result.isFetching && list.length === 0 && <li className="px-3 py-1.5 text-[13px] text-muted-foreground">Không có người phù hợp.</li>}
-              {list.map((c) => (
-                <li key={c.userId} role="option" aria-selected={false}>
-                  <button type="button" className="flex w-full min-w-0 items-baseline gap-2 px-3 py-1.5 text-left text-[13px] hover:bg-slate-100 dark:hover:bg-slate-800"
-                    onMouseDown={(e) => e.preventDefault()} onClick={() => pick(c)}>
-                    <span className="truncate font-medium">{c.fullName}</span>
-                    {c.employeeCode && <span className="shrink-0 text-xs text-muted-foreground">{c.employeeCode}</span>}
-                    {c.orgUnitName && <span className="min-w-0 truncate text-xs text-muted-foreground">{c.orgUnitName}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      {error && <p className={FIELD_ERROR}>{error}</p>}
-    </div>
-  );
-}
-
+/** Gợi ý người nhận việc của một văn bản đến (có quyền xem văn bản đến tại pháp nhân). */
+const assigneeSource = (documentId: string) => ({
+  queryKey: [...INCOMING_KEYS.all, 'assignees', documentId] as const,
+  fetcher: (search: string) => incomingDocumentService.searchAssignees(documentId, search),
+});

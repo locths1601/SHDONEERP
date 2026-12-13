@@ -66,7 +66,7 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **H
 | EO-02 | Văn thư | **XONG** (13/12/2026, migration 0210). Thiết lập: sổ văn bản (VBDEN/VBDI/VBNB), loại văn bản, độ khẩn, độ mật | EO-01 |
 | EO-03 | Văn thư | **XONG** (13/12/2026, migration 0211). Vào sổ văn bản đến: form đủ trường BR-VT-01, đính kèm tệp (≤ 20 MB), cảnh báo trùng số ký hiệu + cơ quan ban hành trong năm (BR-VT-02, làm bằng quy tắc, không cần AI) | EO-02 |
 | EO-04 | Văn thư | **XONG** (13/12/2026, migration 0212). Phân công và xử lý văn bản đến: chủ trì, phối hợp, hạn xử lý, cập nhật tiến độ, hoàn thành | EO-03 |
-| EO-05 | Văn thư | Dự thảo văn bản đi/nội bộ: form BR-VT-05, người duyệt theo thứ tự qua Workflow, trả lại; cảnh báo khi không chọn người duyệt (BR-VT-07) | EO-02 |
+| EO-05 | Văn thư | **XONG** (13/12/2026, migration 0213). Dự thảo văn bản đi/nội bộ: form BR-VT-05, người duyệt theo thứ tự (chuỗi duyệt do module tự quản, không qua engine Workflow), trả lại, thu hồi; cảnh báo khi không chọn người duyệt (BR-VT-07) | EO-02 |
 | EO-06 | Văn thư | Cấp số và phát hành văn bản đi (văn thư) | EO-05 |
 | EO-07 | Văn thư | Danh sách và tra cứu văn bản (SP, lọc, phân trang); văn bản mật chỉ người có quyền thấy | EO-03, EO-05 |
 | EO-08 | Văn thư | Nhắc hạn: trước hạn 1 ngày làm việc và khi quá hạn; tự chuyển trạng thái Quá hạn | EO-04 |

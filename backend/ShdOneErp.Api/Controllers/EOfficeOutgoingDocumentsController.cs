@@ -1,0 +1,100 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ShdOneErp.Application.Modules.EOffice.Documents;
+using ShdOneErp.Application.Modules.EOffice.Files;
+
+namespace ShdOneErp.Api.Controllers;
+
+/// <summary>
+/// Văn phòng số — Văn thư: văn bản đi và nội bộ (EO-05 dự thảo, duyệt tuần tự). Policy trên từng action là cổng ngoài; service kiểm lại
+/// quyền tại pháp nhân của sổ và vai trò trên từng văn bản (người soạn, người duyệt đến lượt). SP đọc chỉ trả văn bản người dùng được thấy.
+/// </summary>
+[Route("api/v1/eoffice/outgoing-documents")]
+[Authorize]
+public class EOfficeOutgoingDocumentsController : EOfficeAttachmentControllerBase
+{
+    private const string CreatePolicy = "Permission:eoffice.outgoing_doc.create";
+    private const string Files_ = OutgoingDocumentService.AttachmentOwnerType;
+
+    private readonly IOutgoingDocumentService _documents;
+
+    public EOfficeOutgoingDocumentsController(IOutgoingDocumentService documents, IEOfficeFileService files) : base(files)
+        => _documents = documents;
+
+    [HttpGet]
+    [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
+    public async Task<IActionResult> GetPaged([FromQuery] OutgoingDocumentQuery query, CancellationToken ct)
+        => FromResult(await _documents.GetPagedAsync(query, ct));
+
+    [HttpGet("{id:guid}")]
+    [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken ct) => FromResult(await _documents.GetByIdAsync(id, ct));
+
+    /// <summary>Tìm người ký / người duyệt / nơi nhận nội bộ cho form dự thảo tại một pháp nhân.</summary>
+    [HttpGet("people")]
+    [RequireAnyPermission("eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit")]
+    public async Task<IActionResult> SearchPeople([FromQuery] Guid legalEntityId, [FromQuery] string role, [FromQuery] string? search, CancellationToken ct)
+        => FromResult(await _documents.SearchPeopleAsync(legalEntityId, role, search, ct));
+
+    [HttpPost]
+    [Authorize(Policy = CreatePolicy)]
+    public async Task<IActionResult> Create([FromBody] SaveOutgoingDocumentRequest request, CancellationToken ct)
+        => FromResult(await _documents.CreateAsync(request, ct));
+
+    [HttpPut("{id:guid}")]
+    [RequireAnyPermission("eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] SaveOutgoingDocumentRequest request, CancellationToken ct)
+        => FromResult(await _documents.UpdateAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/submit")]
+    [RequireAnyPermission("eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit")]
+    public async Task<IActionResult> Submit(Guid id, [FromBody] OutgoingSubmitRequest request, CancellationToken ct)
+        => FromResult(await _documents.SubmitAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/recall")]
+    [RequireAnyPermission("eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit")]
+    public async Task<IActionResult> Recall(Guid id, [FromBody] OutgoingDecisionRequest request, CancellationToken ct)
+        => FromResult(await _documents.RecallAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/approve")]
+    [Authorize(Policy = "Permission:eoffice.outgoing_doc.approve")]
+    public async Task<IActionResult> Approve(Guid id, [FromBody] OutgoingDecisionRequest request, CancellationToken ct)
+        => FromResult(await _documents.ApproveAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/return")]
+    [Authorize(Policy = "Permission:eoffice.outgoing_doc.approve")]
+    public async Task<IActionResult> Return(Guid id, [FromBody] OutgoingDecisionRequest request, CancellationToken ct)
+        => FromResult(await _documents.ReturnAsync(id, request, ct));
+
+    // ---------------------------------------------------------------- Tệp dự thảo (EO-M1)
+    [HttpPost("uploads")]
+    [Authorize(Policy = CreatePolicy)]
+    public Task<IActionResult> CreateUpload([FromBody] CreateEOfficeUploadRequest request, CancellationToken ct) => CreateUploadCore(Files_, request, ct);
+
+    [HttpGet("uploads/{uploadId:guid}")]
+    [Authorize(Policy = CreatePolicy)]
+    public Task<IActionResult> GetUpload(Guid uploadId, CancellationToken ct) => GetUploadCore(Files_, uploadId, ct);
+
+    [HttpPut("uploads/{uploadId:guid}/chunks/{index:int}")]
+    [Authorize(Policy = CreatePolicy)]
+    [RequestSizeLimit(ChunkRequestLimit)]
+    public Task<IActionResult> UploadChunk(Guid uploadId, int index, CancellationToken ct) => UploadChunkCore(Files_, uploadId, index, ct);
+
+    [HttpPost("uploads/{uploadId:guid}/complete")]
+    [Authorize(Policy = CreatePolicy)]
+    public Task<IActionResult> CompleteUpload(Guid uploadId, CancellationToken ct) => CompleteUploadCore(Files_, uploadId, ct);
+
+    [HttpDelete("uploads/{uploadId:guid}")]
+    [Authorize(Policy = CreatePolicy)]
+    public Task<IActionResult> CancelUpload(Guid uploadId, CancellationToken ct) => CancelUploadCore(Files_, uploadId, ct);
+
+    [HttpPost("attachments/media-tokens")]
+    [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
+    public Task<IActionResult> MediaTokens([FromBody] IssueEOfficeMediaTokensRequest request, CancellationToken ct) => MediaTokensCore(Files_, request, ct);
+
+    [HttpGet("attachments/{attachmentId:guid}/content")]
+    [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
+    public Task<IActionResult> FileContent(Guid attachmentId, [FromQuery] EOfficeFileVariant variant = EOfficeFileVariant.Original,
+        [FromQuery] bool download = false, CancellationToken ct = default)
+        => ContentCore(Files_, attachmentId, variant, download, ct);
+}

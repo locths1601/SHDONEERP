@@ -41,6 +41,12 @@ public static class EOfficePermissions
     public const string IncomingDocApprove = "eoffice.incoming_doc.approve";
     public const string IncomingDocExport = "eoffice.incoming_doc.export";
     public const string ConfidentialDocView = "eoffice.confidential_doc.view";
+    public const string OutgoingDocView = "eoffice.outgoing_doc.view";
+    public const string OutgoingDocCreate = "eoffice.outgoing_doc.create";
+    public const string OutgoingDocEdit = "eoffice.outgoing_doc.edit";
+    public const string OutgoingDocApprove = "eoffice.outgoing_doc.approve";
+    public const string OutgoingDocManage = "eoffice.outgoing_doc.manage";
+    public const string OutgoingDocExport = "eoffice.outgoing_doc.export";
 
     /// <summary>
     /// Fail-closed: chưa đăng nhập → không có quyền. Có <paramref name="legalEntityId"/> → cần quyền tại pháp nhân đó;
