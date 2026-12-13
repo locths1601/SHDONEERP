@@ -17,10 +17,17 @@ public class EOfficeStationeryController : ApiControllerBase
     private const string CreatePolicy = "Permission:eoffice.stationery_request.create";
     private const string ApprovePolicy = "Permission:eoffice.stationery_request.approve";
     private const string ManagePolicy = "Permission:eoffice.stationery.manage";
+    private const string ImportPolicy = "Permission:eoffice.stationery.import";
+    private const long ImportRequestBytes = 6 * 1024 * 1024;
 
     private readonly IStationeryService _stationery;
+    private readonly IStationeryItemImportService _import;
 
-    public EOfficeStationeryController(IStationeryService stationery) => _stationery = stationery;
+    public EOfficeStationeryController(IStationeryService stationery, IStationeryItemImportService import)
+    {
+        _stationery = stationery;
+        _import = import;
+    }
 
     // ---------------------------------------------------------------- Ô chọn
     /// <summary>Pháp nhân theo mục đích: Request (lập đề nghị), Approve (duyệt cấp), Manage (kho), Any.</summary>
@@ -96,4 +103,42 @@ public class EOfficeStationeryController : ApiControllerBase
     [Authorize(Policy = ApprovePolicy)]
     public async Task<IActionResult> IssueRequest(Guid id, [FromBody] IssueStationeryRequestRequest request, CancellationToken ct)
         => FromResult(await _stationery.IssueRequestAsync(id, request, ct));
+
+    // ---------------------------------------------------------------- HC-V01 nhập danh mục từ Excel
+    /// <summary>File mẫu .xlsx (sheet nhập + hướng dẫn).</summary>
+    [HttpGet("items/import/template")]
+    [Authorize(Policy = ImportPolicy)]
+    public async Task<IActionResult> ImportTemplate(CancellationToken ct)
+    {
+        var result = await _import.TemplateAsync(ct);
+        return result.Success ? File(result.Data!.Content, result.Data.ContentType, result.Data.FileName) : FromResult(result);
+    }
+
+    /// <summary>Đọc và kiểm tra tệp cho kho của một pháp nhân; trả từng dòng kèm lỗi, không ghi gì.</summary>
+    [HttpPost("items/import/preview")]
+    [Authorize(Policy = ImportPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> ImportPreview([FromQuery] Guid legalEntityId, IFormFile? file, CancellationToken ct)
+        => file is null || file.Length == 0
+            ? ApiError("INVALID_FILE", "Không có tệp nào được tải lên.")
+            : FromResult(await _import.PreviewAsync(legalEntityId, new FormFileUpload(file), ct));
+
+    /// <summary>Lưu chính tệp đã xem trước: kiểm tra lại toàn bộ, còn dòng lỗi thì không ghi dòng nào.</summary>
+    [HttpPost("items/import/commit")]
+    [Authorize(Policy = ImportPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> ImportCommit([FromQuery] Guid legalEntityId, IFormFile? file, CancellationToken ct)
+        => file is null || file.Length == 0
+            ? ApiError("INVALID_FILE", "Không có tệp nào được tải lên.")
+            : FromResult(await _import.CommitAsync(legalEntityId, new FormFileUpload(file), ct));
+
+    private sealed class FormFileUpload : ShdOneErp.Application.Modules.Hrm.Legal.IUploadedFile
+    {
+        private readonly IFormFile _file;
+        public FormFileUpload(IFormFile file) => _file = file;
+        public string FileName => _file.FileName;
+        public string ContentType => string.IsNullOrWhiteSpace(_file.ContentType) ? "application/octet-stream" : _file.ContentType;
+        public long Length => _file.Length;
+        public Stream OpenReadStream() => _file.OpenReadStream();
+    }
 }

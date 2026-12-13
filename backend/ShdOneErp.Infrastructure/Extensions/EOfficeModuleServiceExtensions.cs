@@ -129,6 +129,7 @@ internal sealed class EOfficeStationeryRegistration : IEOfficeAreaRegistration
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Stationery.IStationeryReader, StationeryReader>();
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Stationery.IStationeryService, ShdOneErp.Application.Modules.EOffice.Stationery.StationeryService>();
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Stationery.StationeryNotificationHandler>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Stationery.IStationeryItemImportService, ShdOneErp.Application.Modules.EOffice.Stationery.StationeryItemImportService>();
         AddHandler<ShdOneErp.Domain.Events.StationeryRequestSubmittedEvent>(services);
         AddHandler<ShdOneErp.Domain.Events.StationeryRequestDecidedEvent>(services);
     }

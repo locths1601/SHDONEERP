@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertTriangle, Plus } from 'lucide-react';
+import { AlertTriangle, FileUp, Plus } from 'lucide-react';
+import { useAuthStore } from '@/stores/authStore';
 import { BaseDataGrid, type DataGridColumn } from '@/components/common/datagrid/index';
 import {
   Button,
@@ -30,7 +31,8 @@ import {
   useStationeryItems,
   useStationeryMovements,
 } from '../hooks/useStationery';
-import { MOVEMENT_LABEL, qty } from '../stationeryUi';
+import { MOVEMENT_LABEL, STATIONERY_PERMISSIONS, qty } from '../stationeryUi';
+import { ImportItemsDrawer } from './ImportItemsDrawer';
 import type { StationeryItem, StationeryItemQuery, StationeryLegalEntityOption } from '../types';
 
 // =====================================================================
@@ -299,6 +301,8 @@ export function StockPanel({ legalEntities, initialLowStockOnly = false }: { leg
   const [query, setQuery] = useState<StationeryItemQuery>({ pageNumber: 1, pageSize: 50, status: 'Active', lowStockOnly: initialLowStockOnly || undefined });
   const [editing, setEditing] = useState<{ open: boolean; item: StationeryItem | null }>({ open: false, item: null });
   const [stockItemId, setStockItemId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const canImport = useAuthStore((st) => st.hasPermission(STATIONERY_PERMISSIONS.import));
 
   useEffect(() => {
     if (!legalEntityId && manageable[0]) setLegalEntityId((manageable.find((l) => l.isHome) ?? manageable[0]).id);
@@ -408,10 +412,18 @@ export function StockPanel({ legalEntities, initialLowStockOnly = false }: { leg
           </div>
         }
         toolbarExtraRight={
+          <div className="flex shrink-0 items-center gap-2">
+          {canImport && (
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => setImporting(true)} disabled={!legalEntityId} aria-label="Nhập danh mục từ Excel" title="Nhập danh mục từ Excel">
+              <FileUp className="h-3.5 w-3.5 lg:mr-1" />
+              <span className="hidden lg:inline">Nhập Excel</span>
+            </Button>
+          )}
           <Button size="sm" className="shrink-0" onClick={() => setEditing({ open: true, item: null })} disabled={!legalEntityId} aria-label="Thêm mặt hàng" title="Thêm mặt hàng">
             <Plus className="h-3.5 w-3.5 sm:mr-1" />
             <span className="hidden sm:inline">Thêm mặt hàng</span>
           </Button>
+          </div>
         }
         footerSummary={() => (
           <ServerPagination
@@ -426,6 +438,10 @@ export function StockPanel({ legalEntities, initialLowStockOnly = false }: { leg
         )}
       />
       <ItemModal legalEntityId={legalEntityId} item={editing.item} isOpen={editing.open} onClose={() => setEditing({ open: false, item: null })} />
+      {canImport && legalEntityId && (
+        <ImportItemsDrawer isOpen={importing} onClose={() => setImporting(false)} legalEntityId={legalEntityId}
+          legalEntityName={manageable.find((l) => l.id === legalEntityId)?.name ?? ''} />
+      )}
       <StockDrawer item={stockItem} onClose={() => setStockItemId(null)} onEdit={() => stockItem && setEditing({ open: true, item: stockItem })} />
     </>
   );

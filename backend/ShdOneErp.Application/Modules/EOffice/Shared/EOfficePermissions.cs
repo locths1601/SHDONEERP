@@ -31,6 +31,8 @@ public static class EOfficePermissions
     public const string StationeryRequestCreate = "eoffice.stationery_request.create";
     public const string StationeryRequestApprove = "eoffice.stationery_request.approve";
     public const string StationeryManage = "eoffice.stationery.manage";
+    public const string StationeryImport = "eoffice.stationery.import";
+    public const string StationeryExport = "eoffice.stationery.export";
 
     /// <summary>
     /// Fail-closed: chưa đăng nhập → không có quyền. Có <paramref name="legalEntityId"/> → cần quyền tại pháp nhân đó;

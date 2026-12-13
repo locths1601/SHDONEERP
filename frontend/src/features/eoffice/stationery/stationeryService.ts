@@ -1,5 +1,8 @@
 import { apiClient } from '@/lib/apiClient';
+import { downloadApiFile } from '@/features/hrm-offboarding/api';
 import type {
+  StationeryImportCommitResult,
+  StationeryImportPreview,
   CreateStationeryRequestRequest,
   CreateStationeryRequestResult,
   IssueStationeryRequestRequest,
@@ -17,6 +20,12 @@ import type {
   StationeryRequestQuery,
   StationeryStockResult,
 } from './types';
+
+const fileForm = (file: File): FormData => {
+  const form = new FormData();
+  form.append('file', file);
+  return form;
+};
 
 export const STATIONERY_BASE = '/eoffice/stationery';
 
@@ -51,4 +60,10 @@ export const stationeryService = {
     apiClient.post<void>(`${STATIONERY_BASE}/requests/${id}/reject`, { reason, rowVersionBase64 }),
   issueRequest: (id: string, payload: IssueStationeryRequestRequest) =>
     apiClient.post<void>(`${STATIONERY_BASE}/requests/${id}/issue`, payload),
+  // HC-V01: nhập danh mục từ Excel (eoffice.stationery.import) vào kho của một pháp nhân.
+  downloadImportTemplate: () => downloadApiFile(`${STATIONERY_BASE}/items/import/template`, 'Mau_nhap_danh_muc_VPP.xlsx'),
+  previewImport: (legalEntityId: string, file: File) =>
+    apiClient.upload<StationeryImportPreview>(`${STATIONERY_BASE}/items/import/preview?legalEntityId=${encodeURIComponent(legalEntityId)}`, fileForm(file)),
+  commitImport: (legalEntityId: string, file: File) =>
+    apiClient.upload<StationeryImportCommitResult>(`${STATIONERY_BASE}/items/import/commit?legalEntityId=${encodeURIComponent(legalEntityId)}`, fileForm(file)),
 };

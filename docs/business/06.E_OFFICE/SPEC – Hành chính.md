@@ -91,7 +91,7 @@ Nhân viên lập đề nghị ──► Chờ cấp ──► Hành chính cấ
 
 | Mã | Tình trạng |
 | --- | --- |
-| HC-V01 | Đã làm (thêm, sửa, ngừng dùng; mã không đổi sau khi tạo). **Nhập từ Excel (`eoffice.stationery.import`): hoãn.** |
+| HC-V01 | Đã làm (thêm, sửa, ngừng dùng; mã không đổi sau khi tạo). Nhập từ Excel (13/12/2026): nút "Nhập Excel" trên màn Danh mục & tồn kho, cần `eoffice.stationery.import` tại pháp nhân đang chọn (`.manage` không thay được). Tải file mẫu → xem trước từng dòng → lưu; còn dòng lỗi thì không lưu dòng nào. Mã đã có thì cập nhật tên, nhóm, đơn vị tính, đơn giá, tồn tối thiểu (ô trống = giữ nguyên, trạng thái dùng giữ nguyên); mã mới thêm mặt hàng đang dùng. Không nhập số tồn: tồn chỉ đổi qua phiếu kho (HC-V02). |
 | HC-V02 | Đã làm (nhập kho, kiểm kê, lịch sử phiếu) |
 | HC-V03 | Đã làm |
 | HC-V04 | Đã làm |

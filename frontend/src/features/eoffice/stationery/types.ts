@@ -156,3 +156,34 @@ export interface IssueStationeryRequestRequest {
   note: string | null;
   rowVersionBase64: string | null;
 }
+
+// ---------------------------------------------------------------- HC-V01 nhập danh mục từ Excel
+export interface StationeryImportRow {
+  rowNumber: number;
+  code: string;
+  name: string;
+  unit: string;
+  groupName: string | null;
+  unitPrice: number | null;
+  minStock: number | null;
+  action: 'Create' | 'Update' | null;
+  errors: string[];
+  isValid: boolean;
+}
+
+export interface StationeryImportPreview {
+  fileName: string;
+  legalEntityId: string;
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  toCreate: number;
+  toUpdate: number;
+  canCommit: boolean;
+  rows: StationeryImportRow[];
+}
+
+export interface StationeryImportCommitResult {
+  created: number;
+  updated: number;
+}

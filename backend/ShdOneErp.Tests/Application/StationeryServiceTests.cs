@@ -384,4 +384,87 @@ public sealed class StationeryServiceTests
         item.IsLowStock.Should().BeFalse();
         new EOfficeStationeryItem(_le, "B", Values("B"), null).IsLowStock.Should().BeFalse();
     }
+
+    // ================================================================== HC-V01 nhập danh mục từ Excel
+
+    private sealed class BytesFile : ShdOneErp.Application.Modules.Hrm.Legal.IUploadedFile
+    {
+        private readonly byte[] _bytes;
+        public BytesFile(byte[] bytes) => _bytes = bytes;
+        public string FileName => "vpp.xlsx";
+        public string ContentType => "application/octet-stream";
+        public long Length => _bytes.Length;
+        public Stream OpenReadStream() => new MemoryStream(_bytes);
+    }
+
+    private static BytesFile Sheet(params string?[][] rows) => new(ShdOneErp.Application.Modules.StudentDirectory.Common.StudentExcelPackageHelper.BuildXlsx(
+        new ShdOneErp.Application.Modules.StudentDirectory.Common.StudentExcelPackageHelper.ExcelSheetInput("Danh mục VPP",
+            new[] { "Mã hàng *", "Tên hàng *", "Đơn vị tính *", "Nhóm hàng", "Đơn giá", "Tồn tối thiểu" },
+            rows.Select(r => (IReadOnlyList<string?>)r).ToList())));
+
+    private StationeryItemImportService Import(ShdOneErpDbContext c) => new(c, _currentUser.Object, _permissions.Object);
+
+    [Fact]
+    public async Task Import_creates_new_codes_and_updates_existing_without_touching_stock()
+    {
+        Grant(_admin, EOfficePermissions.StationeryImport);
+        await using var c = CreateContext();
+        var file = Sheet(
+            new[] { "but-bi", "Bút bi xanh Thiên Long", "cây", "Bút viết", "", "15" },
+            new[] { "KEP-GIAY", "Kẹp giấy", "hộp", null, "12.000", "5" });
+
+        var preview = await Import(c).PreviewAsync(_le, file);
+        preview.Success.Should().BeTrue(preview.Message);
+        preview.Data!.CanCommit.Should().BeTrue();
+        preview.Data.ToUpdate.Should().Be(1);
+        preview.Data.ToCreate.Should().Be(1);
+
+        var commit = await Import(c).CommitAsync(_le, file);
+        commit.Success.Should().BeTrue(commit.Message);
+        c.ChangeTracker.Clear();
+        var pen = await c.EOfficeStationeryItems.SingleAsync(i => i.Id == _pen);
+        pen.Name.Should().Be("Bút bi xanh Thiên Long");
+        pen.MinStock.Should().Be(15);
+        pen.UnitPrice.Should().Be(5000, "đơn giá để trống thì giữ nguyên");
+        pen.OnHand.Should().Be(20, "nhập danh mục không đổi tồn");
+        var clip = await c.EOfficeStationeryItems.SingleAsync(i => i.LegalEntityId == _le && i.Code == "KEP-GIAY");
+        clip.UnitPrice.Should().Be(12000);
+        clip.OnHand.Should().Be(0);
+        clip.IsActive.Should().BeTrue();
+        (await c.EOfficeStationeryItems.SingleAsync(i => i.Id == _foreign)).Name.Should().Be("Bút bi pháp nhân khác", "chỉ chạm danh mục của pháp nhân đã chọn");
+    }
+
+    [Fact]
+    public async Task Import_with_any_bad_row_saves_nothing()
+    {
+        Grant(_admin, EOfficePermissions.StationeryImport);
+        await using var c = CreateContext();
+        var file = Sheet(
+            new[] { "MOI-1", "Hàng mới", "cái", null, null, null },
+            new[] { "MOI-1", "Trùng mã", "cái", null, null, null },
+            new[] { "MÃ CÓ DẤU", "Sai mã", "cái", null, null, null },
+            new[] { "MOI-2", "", "cái", null, "abc", "1,5" });
+
+        var preview = await Import(c).PreviewAsync(_le, file);
+        preview.Data!.CanCommit.Should().BeFalse();
+        preview.Data.ErrorRows.Should().Be(3);
+        preview.Data.Rows[1].Errors.Should().Contain(e => e.Contains("dòng 2"));
+        preview.Data.Rows[3].Errors.Should().HaveCountGreaterThanOrEqualTo(2);
+
+        var commit = await Import(c).CommitAsync(_le, file);
+        commit.Success.Should().BeFalse();
+        commit.ErrorCode.Should().Be("IMPORT_HAS_ERRORS");
+        (await c.EOfficeStationeryItems.AnyAsync(i => i.Code == "MOI-1")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Import_needs_the_import_code_at_that_legal_entity_manage_is_not_enough()
+    {
+        await using var c = CreateContext();
+        var file = Sheet(new[] { "MOI", "Hàng mới", "cái", null, null, null });
+        (await Import(c).PreviewAsync(_le, file)).ErrorCode.Should().Be("FORBIDDEN", "admin chỉ có .manage, chưa có .import");
+
+        Grant(_admin, EOfficePermissions.StationeryImport);
+        (await Import(c).CommitAsync(_otherLe, file)).ErrorCode.Should().Be("FORBIDDEN", "có .import ở pháp nhân khác không đủ");
+    }
 }

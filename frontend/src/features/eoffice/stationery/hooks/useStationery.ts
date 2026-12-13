@@ -171,3 +171,25 @@ export const useIssueStationeryRequest = () => {
     },
   });
 };
+
+// ------------------------------------------------------------------ HC-V01 nhập danh mục từ Excel
+
+export const useDownloadStationeryImportTemplate = () =>
+  useMutation({
+    mutationFn: () => stationeryService.downloadImportTemplate(),
+    onError: (e) => toast.error((e as { message?: string })?.message ?? 'Không tải được file mẫu.'),
+  });
+
+export const usePreviewStationeryImport = () =>
+  useMutation({ mutationFn: ({ legalEntityId, file }: { legalEntityId: string; file: File }) => stationeryService.previewImport(legalEntityId, file) });
+
+export const useCommitStationeryImport = () => {
+  const invalidate = useInvalidateStationery();
+  return useMutation({
+    mutationFn: ({ legalEntityId, file }: { legalEntityId: string; file: File }) => stationeryService.commitImport(legalEntityId, file),
+    onSuccess: (r) => {
+      void invalidate();
+      toast.success(`Đã nhập danh mục: thêm ${r?.created ?? 0}, cập nhật ${r?.updated ?? 0} mặt hàng.`);
+    },
+  });
+};

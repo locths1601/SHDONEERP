@@ -207,6 +207,42 @@ describe('StationeryPage', () => {
   });
 });
 
+describe('Nhập danh mục VPP từ Excel (HC-V01)', () => {
+  it('nút Nhập Excel chỉ có khi có quyền eoffice.stationery.import (manage không đủ)', async () => {
+    login(ADMIN);
+    vi.spyOn(stationeryService, 'getLegalEntityOptions').mockResolvedValue([le({ canManage: true })]);
+    renderAt('/eoffice/stationery?tab=stock');
+    expect(await screen.findByRole('button', { name: 'Thêm mặt hàng' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nhập danh mục từ Excel' })).not.toBeInTheDocument();
+  });
+
+  it('xem trước theo pháp nhân đang chọn; còn dòng lỗi thì khoá Lưu, hết lỗi thì lưu chính tệp đó', async () => {
+    login([...ADMIN, 'eoffice.stationery.import']);
+    vi.spyOn(stationeryService, 'getLegalEntityOptions').mockResolvedValue([le({ canManage: true })]);
+    const row = { rowNumber: 2, code: 'KEP', name: 'Kẹp giấy', unit: 'hộp', groupName: null, unitPrice: 12000, minStock: 5, action: 'Create' as const, errors: [], isValid: true };
+    const bad = { ...row, rowNumber: 3, code: 'X Y', action: null, errors: ['Mã hàng bắt buộc'], isValid: false };
+    const previewImport = vi.spyOn(stationeryService, 'previewImport')
+      .mockResolvedValueOnce({ fileName: 'a.xlsx', legalEntityId: 'le1', totalRows: 2, validRows: 1, errorRows: 1, toCreate: 1, toUpdate: 0, canCommit: false, rows: [row, bad] })
+      .mockResolvedValueOnce({ fileName: 'b.xlsx', legalEntityId: 'le1', totalRows: 1, validRows: 1, errorRows: 0, toCreate: 1, toUpdate: 0, canCommit: true, rows: [row] });
+    const commitImport = vi.spyOn(stationeryService, 'commitImport').mockResolvedValue({ created: 1, updated: 0 });
+    renderAt('/eoffice/stationery?tab=stock');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhập danh mục từ Excel' }));
+    const input = await screen.findByLabelText('Tệp danh mục văn phòng phẩm');
+    const first = new File(['x'], 'a.xlsx');
+    fireEvent.change(input, { target: { files: [first] } });
+    await waitFor(() => expect(previewImport).toHaveBeenCalledWith('le1', first));
+    expect((await screen.findAllByText('Mã hàng bắt buộc')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+
+    const second = new File(['y'], 'b.xlsx');
+    fireEvent.change(input, { target: { files: [second] } });
+    const save = await screen.findByRole('button', { name: 'Lưu 1 mặt hàng' });
+    fireEvent.click(save);
+    await waitFor(() => expect(commitImport).toHaveBeenCalledWith('le1', second));
+  });
+});
+
 describe('Hộp "Chờ tôi duyệt" — tab Văn phòng phẩm', () => {
   const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
 
