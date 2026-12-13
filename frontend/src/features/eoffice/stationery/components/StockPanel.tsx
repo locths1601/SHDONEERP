@@ -384,8 +384,6 @@ export function StockPanel({ legalEntities }: { legalEntities: StationeryLegalEn
         emptyText={query.searchTerm || query.groupName || query.lowStockOnly ? 'Không có mặt hàng nào khớp bộ lọc.' : 'Danh mục trống. Bấm "Thêm mặt hàng" để bắt đầu.'}
         onRefresh={() => void items.refetch()}
         onRowClick={(row) => setStockItemId(row.id)}
-        // Lưới chỉ để xem và mở chi tiết: chế độ Excel chặn sự kiện bấm ô nên onRowClick không chạy.
-        enableExcelMode={false}
         fitViewport
         className="min-h-[360px] short:min-h-[240px]"
         toolbarExtraLeft={

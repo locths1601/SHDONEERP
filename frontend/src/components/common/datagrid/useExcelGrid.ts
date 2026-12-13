@@ -514,20 +514,21 @@ export function useExcelGrid<T = any>({
   );
 
   // Cell Click (Single-Click Edit Activation when enabled)
+  /**
+   * Bấm một ô. Trả về true khi lần bấm là thao tác Excel (kéo chọn vùng, giữ Shift/Ctrl/Cmd để mở rộng chọn,
+   * ô sửa được hoặc vừa bắt đầu sửa) — khi đó lưới không coi là bấm dòng. Lần bấm thường trên ô chỉ đọc
+   * trả về false để onRowClick của lưới vẫn chạy.
+   */
   const handleCellClick = useCallback(
-    (rowIndex: number, colIndex: number) => {
-      if (!enableExcelMode) return;
-      if (editOnSingleClick) {
-        // Prevent editing ONLY if the user was dragging to select multiple cells
-        if (draggedRef.current) {
-          return;
-        }
-        const row = dataRef.current[rowIndex];
-        const col = activeColumnsRef.current[colIndex];
-        if (row && col && isCellEditable(col, row, isGridEditable)) {
-          startEditing({ rowIndex, colIndex });
-        }
-      }
+    (rowIndex: number, colIndex: number, e?: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }): boolean => {
+      if (!enableExcelMode) return false;
+      if (draggedRef.current) return true;
+      if (e?.shiftKey || e?.ctrlKey || e?.metaKey) return true;
+      const row = dataRef.current[rowIndex];
+      const col = activeColumnsRef.current[colIndex];
+      const editable = !!row && !!col && isCellEditable(col, row, isGridEditable);
+      if (editable && editOnSingleClick) startEditing({ rowIndex, colIndex });
+      return editable;
     },
     [enableExcelMode, editOnSingleClick, isGridEditable, startEditing]
   );

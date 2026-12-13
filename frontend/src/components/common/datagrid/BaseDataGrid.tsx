@@ -2294,10 +2294,11 @@ export function BaseDataGrid<T = any>({
                                           tableContainerRef.current?.focus({ preventScroll: true });
                                         }
                                         if (!isInteractiveTarget) {
-                                          if (enableExcelMode) {
+                                          // Chỉ chặn khi lần bấm là thao tác Excel (kéo chọn, Shift/Ctrl, ô sửa được);
+                                          // bấm thường trên ô chỉ đọc vẫn tới onRowClick của dòng.
+                                          if (excelGrid.handleCellClick(visualRowIndex, colIndex, e)) {
                                             e.stopPropagation();
                                           }
-                                          excelGrid.handleCellClick(visualRowIndex, colIndex);
                                         }
                                       }}
                                       onMouseEnter={() => {

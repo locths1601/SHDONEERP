@@ -147,8 +147,6 @@ export function RequestsPanel({ view, legalEntities, status, onStatusChange, onO
       }
       onRefresh={() => refetch()}
       onRowClick={(row) => onOpen(row.id)}
-      // Lưới chỉ để xem và mở chi tiết: chế độ Excel chặn sự kiện bấm ô nên onRowClick không chạy.
-      enableExcelMode={false}
       fitViewport
       className="min-h-[360px] short:min-h-[240px]"
       toolbarExtraLeft={
