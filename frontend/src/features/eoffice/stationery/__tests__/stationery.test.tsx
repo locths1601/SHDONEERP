@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/stores/authStore';
 import { stationeryService } from '../stationeryService';
 import { StationeryPage } from '../pages/StationeryPage';
+import stationeryApprovalTab, { usePendingStationeryCount } from '../approvalInboxTab';
 import type { StationeryItem, StationeryLegalEntityOption, StationeryRequestDetail, StationeryRequestListItem } from '../types';
 
 globalThis.ResizeObserver ??= class {
@@ -203,5 +204,27 @@ describe('StationeryPage', () => {
     await waitFor(() =>
       expect(adjust).toHaveBeenCalledWith('i1', expect.objectContaining({ countedQuantity: 18, reason: 'Hỏng 2 cây', rowVersionBase64: 'irv' })),
     );
+  });
+});
+
+describe('Hộp "Chờ tôi duyệt" — tab Văn phòng phẩm', () => {
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
+
+  it('không có quyền duyệt cấp: số việc 0 và không gọi API', async () => {
+    login(STAFF);
+    const getRequests = vi.spyOn(stationeryService, 'getRequests');
+    const { result } = renderHook(() => usePendingStationeryCount(), { wrapper });
+    expect(result.current).toBe(0);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(getRequests).not.toHaveBeenCalled();
+  });
+
+  it('có quyền duyệt cấp: số việc là tổng đề nghị chờ cấp', async () => {
+    login(ADMIN);
+    const getRequests = vi.spyOn(stationeryService, 'getRequests').mockResolvedValue({ ...paged([listItem()]), totalItems: 7 });
+    const { result } = renderHook(() => usePendingStationeryCount(), { wrapper });
+    await waitFor(() => expect(result.current).toBe(7));
+    expect(getRequests).toHaveBeenCalledWith(expect.objectContaining({ view: 'All', status: 'Submitted' }));
+    expect(stationeryApprovalTab.id).toBe('eoffice-stationery');
   });
 });

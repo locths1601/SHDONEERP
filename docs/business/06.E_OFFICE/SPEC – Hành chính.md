@@ -99,4 +99,4 @@ Nhân viên lập đề nghị ──► Chờ cấp ──► Hành chính cấ
 | HC-V06 | **Hoãn** (báo cáo và xuất Excel, `eoffice.stationery.export`) |
 | Số hiệu đề nghị | TBD: hiện chưa đánh số, nhận diện theo người lập và thời điểm |
 
-Màn hình: `/eoffice/stationery`, ba tab theo quyền: Đề nghị của tôi, Duyệt cấp, Danh mục & tồn kho. Migration `20261213_0206_EOfficeStationery.sql`.
+Màn hình: `/eoffice/stationery`, ba tab theo quyền: Đề nghị của tôi, Duyệt cấp, Danh mục & tồn kho. Đề nghị chờ cấp cũng hiện ở hộp "Chờ tôi duyệt" (`/approvals?tab=eoffice-stationery`). Migration `20261213_0206_EOfficeStationery.sql`.

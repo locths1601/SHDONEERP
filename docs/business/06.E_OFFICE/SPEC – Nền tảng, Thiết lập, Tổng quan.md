@@ -38,3 +38,5 @@ Quyền: `eoffice.setting.manage`, riêng các danh mục có quyền `.manage` 
 | TQ-04 | Với Hành chính: phiếu chờ điều xe, đề nghị chờ cấp, mặt hàng dưới tồn tối thiểu | Chỉ hiện khi có quyền tương ứng | Should |
 
 Cân nhắc tích hợp với MyWork và approval-inbox có sẵn để không tạo hai nơi "việc của tôi" (quyết định khi làm EO-15).
+
+Đã áp dụng (13/12/2026): phiếu chờ duyệt của Văn phòng số đi vào hộp "Chờ tôi duyệt" có sẵn (`/approvals`) qua tab mở rộng `approvalInboxTab.tsx`, không dựng hộp duyệt riêng. Đã có tab **Văn phòng phẩm** (`?tab=eoffice-stationery`, đề nghị chờ cấp, ẩn khi không có việc). Tổng quan EO-15 sẽ đếm và dẫn sang đúng tab này; Văn thư và Đặt xe thêm tab theo cùng cách khi làm.
