@@ -68,8 +68,8 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **H
 | EO-04 | Văn thư | **XONG** (13/12/2026, migration 0212). Phân công và xử lý văn bản đến: chủ trì, phối hợp, hạn xử lý, cập nhật tiến độ, hoàn thành | EO-03 |
 | EO-05 | Văn thư | **XONG** (13/12/2026, migration 0213). Dự thảo văn bản đi/nội bộ: form BR-VT-05, người duyệt theo thứ tự (chuỗi duyệt do module tự quản, không qua engine Workflow), trả lại, thu hồi; cảnh báo khi không chọn người duyệt (BR-VT-07) | EO-02 |
 | EO-06 | Văn thư | **XONG** (13/12/2026, migration 0214). Cấp số và phát hành văn bản đi (văn thư): số theo sổ và năm, số ký hiệu NĐ 30, tải bản đã ký (Q11), văn thư trả lại | EO-05 |
-| EO-07 | Văn thư | Danh sách và tra cứu văn bản (SP, lọc, phân trang); văn bản mật chỉ người có quyền thấy | EO-03, EO-05 |
-| EO-08 | Văn thư | Nhắc hạn: trước hạn 1 ngày làm việc và khi quá hạn; tự chuyển trạng thái Quá hạn | EO-04 |
+| EO-07 | Văn thư | **XONG** (13/12/2026, migration 0215). Danh sách và tra cứu văn bản (SP, lọc, phân trang); văn bản mật chỉ người có quyền thấy | EO-03, EO-05 |
+| EO-08 | Văn thư | **XONG** (13/12/2026, migration 0216). Nhắc hạn: trước hạn 1 ngày làm việc và khi quá hạn; tự chuyển trạng thái Quá hạn | EO-04 |
 | EO-09 | Lịch công tác | Danh mục loại sự kiện (cấu hình, seed 5 loại), phòng họp/khu tiếp khách, khung giờ, nhắc lịch; đổi tên hiển thị quyền, seed `publish`/`delegate` | EO-01 |
 | EO-10 | Lịch công tác | Thêm lịch theo loại (họp, tiếp khách, gặp khách hàng, công tác, việc riêng): form BR-LH-01 mở rộng, khách bên ngoài, chặn trùng phòng, cảnh báo trùng người trên mọi loại, riêng tư, lặp lại | EO-09 |
 | EO-11 | Lịch công tác | Xem lịch ngày/tuần/tháng, lịch phòng, bận/rảnh; đổi/hủy (hủy là đổi trạng thái, không xóa); trả lời, nhắc, điểm danh | EO-10 |

@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/apiClient';
+import { downloadApiFile } from '@/features/hrm-offboarding/api';
 import type { PagedResult } from '../newsfeed/types';
 import type {
   IncomingAssigneeCandidate,
@@ -7,6 +8,7 @@ import type {
   OutgoingDocumentQuery,
   OutgoingPeopleRole,
   SaveOutgoingDocumentRequest,
+  DocumentStatusCount,
 } from './types';
 
 /** Gốc API văn bản đi; cũng là `basePath` cho tệp dự thảo (EO-M1). */
@@ -18,6 +20,14 @@ const clean = (params: object) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
 export const outgoingDocumentService = {
+  // EO-07: ô đếm theo trạng thái (cùng bộ lọc danh sách, trừ trạng thái); xuất sổ ra Excel (cần quyền .export).
+  getStatusCounts: (q: Omit<OutgoingDocumentQuery, 'status' | 'pageNumber' | 'pageSize'>) =>
+    apiClient.get<DocumentStatusCount[]>(`${OUTGOING_BASE}/status-counts`, clean(q)),
+  exportRegister: (q: { bookId: string; fromDate: string; toDate: string }) =>
+    downloadApiFile(
+      `${OUTGOING_BASE}/register/export?${new URLSearchParams(q).toString()}`,
+      `So_van_ban_di_${q.fromDate.replace(/-/g, '')}_${q.toDate.replace(/-/g, '')}.xlsx`,
+    ),
   getPaged: (q: OutgoingDocumentQuery) => apiClient.get<PagedResult<OutgoingDocumentListItem>>(OUTGOING_BASE, clean(q)),
   getById: (id: string) => apiClient.get<OutgoingDocument>(`${OUTGOING_BASE}/${id}`),
   searchPeople: (legalEntityId: string, role: OutgoingPeopleRole, search: string) =>

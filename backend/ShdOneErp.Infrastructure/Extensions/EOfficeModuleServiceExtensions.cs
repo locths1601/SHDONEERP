@@ -107,6 +107,11 @@ internal sealed class EOfficeCalendarRegistration : IEOfficeAreaRegistration
             ShdOneErp.Application.Modules.EOffice.Calendar.CalendarReminderService>();
         if (configuration.GetValue(CalendarReminderHostedService.EnabledKey, true))
             services.AddHostedService<CalendarReminderHostedService>();
+        // EO-08: nhắc hạn xử lý văn bản đến.
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IIncomingDocumentDueReminderService,
+            ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentDueReminderService>();
+        if (configuration.GetValue(IncomingDocumentDueReminderHostedService.EnabledKey, true))
+            services.AddHostedService<IncomingDocumentDueReminderHostedService>();
 
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Calendar.CalendarNotificationHandler>();
         AddHandler<ShdOneErp.Domain.Events.CalendarEventScheduledEvent>(services);
@@ -182,6 +187,11 @@ internal sealed class EOfficeDocumentRegistration : IEOfficeAreaRegistration
         AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentApprovalRequestedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
         AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentReturnedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
         AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentApprovedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
+
+        // EO-07: ô đếm theo trạng thái, xuất sổ văn bản.
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IDocumentRegisterReader, DocumentRegisterReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IDocumentRegisterService,
+            ShdOneErp.Application.Modules.EOffice.Documents.DocumentRegisterService>();
 
         // EO-06: văn thư cấp số, phát hành, trả lại người soạn.
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IOutgoingDocumentIssueService,

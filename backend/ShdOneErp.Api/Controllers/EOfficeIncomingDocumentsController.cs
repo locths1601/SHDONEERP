@@ -22,18 +22,36 @@ public class EOfficeIncomingDocumentsController : EOfficeAttachmentControllerBas
 
     private readonly IIncomingDocumentService _documents;
     private readonly IIncomingDocumentWorkflowService _workflow;
+    private readonly IDocumentRegisterService _registers;
 
-    public EOfficeIncomingDocumentsController(IIncomingDocumentService documents, IIncomingDocumentWorkflowService workflow, IEOfficeFileService files)
+    public EOfficeIncomingDocumentsController(IIncomingDocumentService documents, IIncomingDocumentWorkflowService workflow,
+        IDocumentRegisterService registers, IEOfficeFileService files)
         : base(files)
     {
         _documents = documents;
         _workflow = workflow;
+        _registers = registers;
     }
 
     [HttpGet]
     [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
     public async Task<IActionResult> GetPaged([FromQuery] IncomingDocumentQuery query, CancellationToken ct)
         => FromResult(await _documents.GetPagedAsync(query, ct));
+
+    /// <summary>Ô đếm theo trạng thái với cùng bộ lọc danh sách (trừ trạng thái), chỉ văn bản tôi được thấy (EO-07).</summary>
+    [HttpGet("status-counts")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> GetStatusCounts([FromQuery] IncomingDocumentQuery query, CancellationToken ct)
+        => FromResult(await _registers.GetIncomingStatusCountsAsync(query, ct));
+
+    /// <summary>Xuất sổ văn bản đến ra Excel theo khoảng ngày đến (VT-L04; cần eoffice.incoming_doc.export tại pháp nhân của sổ).</summary>
+    [HttpGet("register/export")]
+    [Authorize(Policy = "Permission:eoffice.incoming_doc.export")]
+    public async Task<IActionResult> ExportRegister([FromQuery] DocumentRegisterQuery query, CancellationToken ct)
+    {
+        var result = await _registers.ExportIncomingAsync(query, ct);
+        return result.Success ? File(result.Data!.Content, result.Data.ContentType, result.Data.FileName) : FromResult(result);
+    }
 
     [HttpGet("{id:guid}")]
     [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]

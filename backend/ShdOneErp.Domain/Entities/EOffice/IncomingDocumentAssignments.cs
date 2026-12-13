@@ -130,3 +130,33 @@ public class EOfficeIncomingDocumentCoordinator : BaseEntity
         UserId = userId;
     }
 }
+
+/// <summary>Loại nhắc hạn văn bản đến (EO-08, VT-L03).</summary>
+public static class IncomingDueReminderKinds
+{
+    /// <summary>Từ ngày làm việc liền trước hạn.</summary>
+    public const string DueSoon = "DueSoon";
+    /// <summary>Sau ngày hạn, chưa hoàn thành.</summary>
+    public const string Overdue = "Overdue";
+}
+
+/// <summary>
+/// Đã nhắc hạn một văn bản (EO-08). Duy nhất theo (văn bản, loại, hạn): mỗi hạn nhắc một lần mỗi loại; đổi hạn thì hạn mới được nhắc lại.
+/// </summary>
+public class EOfficeIncomingDocumentReminder : BaseEntity
+{
+    public Guid DocumentId { get; private set; }
+    public string Kind { get; private set; } = IncomingDueReminderKinds.DueSoon;
+    public DateOnly DueDate { get; private set; }
+
+    private EOfficeIncomingDocumentReminder() { }
+
+    public EOfficeIncomingDocumentReminder(Guid documentId, string kind, DateOnly dueDate)
+    {
+        if (kind is not (IncomingDueReminderKinds.DueSoon or IncomingDueReminderKinds.Overdue))
+            throw new BusinessRuleViolationException("REMINDER_INVALID_KIND", "Loại nhắc hạn không hợp lệ.");
+        DocumentId = documentId;
+        Kind = kind;
+        DueDate = dueDate;
+    }
+}

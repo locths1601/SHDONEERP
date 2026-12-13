@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Inbox, Lock, Paperclip, Plus } from 'lucide-react';
+import { Download, Inbox, Lock, Paperclip, Plus } from 'lucide-react';
 import { Button, CustomSelect, PageContainer, SearchInput, ServerPagination, StatusBadge } from '@/components/common';
 import { BaseDataGrid, type DataGridColumn } from '@/components/common/datagrid/index';
 import { useAuthStore } from '@/stores/authStore';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { useDocumentBooks } from '../hooks/useDocumentSetup';
-import { useIncomingDocument, useIncomingDocuments } from '../hooks/useIncomingDocuments';
+import { useIncomingDocument, useIncomingDocuments, useIncomingStatusCounts } from '../hooks/useIncomingDocuments';
+import { incomingDocumentService } from '../incomingDocumentService';
+import { DocumentListFilters, EXTRA_FILTER_PARAM, hasExtraFilters, readExtraFilters } from '../components/DocumentListFilters';
+import { ExportRegisterDialog } from '../components/ExportRegisterDialog';
 import { IncomingDocumentDetailDrawer } from '../components/IncomingDocumentDetailDrawer';
 import { IncomingDocumentFormDrawer } from '../components/IncomingDocumentFormDrawer';
 import {
@@ -32,7 +35,9 @@ export function IncomingDocumentsPage() {
   const [params, setParams] = useSearchParams();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission(DOCUMENT_PERMISSIONS.incomingCreate);
-  const books = useDocumentBooks(null, canCreate);
+  const canExport = hasPermission(DOCUMENT_PERMISSIONS.incomingExport);
+  const books = useDocumentBooks(null, canCreate || canExport);
+  const [exportOpen, setExportOpen] = useState(false);
   const incomingBooks = useMemo(() => (books.data ?? []).filter((b) => b.kind === 'Incoming'), [books.data]);
 
   const update = (patch: Record<string, string | null>) => {
@@ -52,6 +57,7 @@ export function IncomingDocumentsPage() {
   const pageSize = Number(params.get('size') ?? '25') || 25;
   const openId = params.get('doc');
   const mine = params.get('mine') === '1';
+  const extra = readExtraFilters(params);
 
   const [searchText, setSearchText] = useState(search);
   useEffect(() => {
@@ -61,16 +67,19 @@ export function IncomingDocumentsPage() {
     return () => window.clearTimeout(t);
   }, [searchText]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const query = {
-    status: status || undefined,
+  const base = {
     bookId: bookId || undefined,
     year: year ? Number(year) : undefined,
+    ...extra,
     searchTerm: search || undefined,
     mine: mine || undefined,
-    pageNumber,
-    pageSize,
   };
+  const query = { ...base, status: status || undefined, pageNumber, pageSize };
   const list = useIncomingDocuments(query);
+  // Ô đếm theo trạng thái (EO-07): số hiện ngay trong ô chọn trạng thái, không thêm hàng.
+  const counts = useIncomingStatusCounts(base);
+  const countOf = (s: string) => counts.data?.find((c) => c.status === s)?.count ?? 0;
+  const countTotal = (counts.data ?? []).filter((c) => c.status !== 'Overdue').reduce((n, c) => n + c.count, 0);
   const rows = list.data?.items ?? [];
 
   const [form, setForm] = useState<{ open: boolean; existing: IncomingDocument | null }>({ open: false, existing: null });
@@ -191,7 +200,7 @@ export function IncomingDocumentsPage() {
     [multiEntity],
   );
 
-  const filtered = !!(status || bookId || year || search || mine);
+  const filtered = !!(status || bookId || year || search || mine || hasExtraFilters(extra));
 
   return (
     <PageContainer
@@ -200,11 +209,21 @@ export function IncomingDocumentsPage() {
       subtitle="Sổ văn bản đến: vào sổ, cảnh báo trùng, theo dõi hạn xử lý."
       breadcrumbs={[{ label: 'Văn phòng số' }, { label: 'Văn bản đến' }]}
       actions={
-        canCreate ? (
-          <Button size="sm" className="shrink-0" onClick={() => setForm({ open: true, existing: null })} aria-label="Vào sổ văn bản đến" title="Vào sổ văn bản đến">
-            <Plus className="h-3.5 w-3.5 sm:mr-1" />
-            <span className="hidden sm:inline">Vào sổ</span>
-          </Button>
+        canCreate || canExport ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {canExport && (
+              <Button size="sm" variant="outline" onClick={() => setExportOpen(true)} aria-label="Xuất sổ văn bản đến" title="Xuất sổ văn bản đến ra Excel">
+                <Download className="h-3.5 w-3.5 sm:mr-1" />
+                <span className="hidden sm:inline">Xuất sổ</span>
+              </Button>
+            )}
+            {canCreate && (
+              <Button size="sm" onClick={() => setForm({ open: true, existing: null })} aria-label="Vào sổ văn bản đến" title="Vào sổ văn bản đến">
+                <Plus className="h-3.5 w-3.5 sm:mr-1" />
+                <span className="hidden sm:inline">Vào sổ</span>
+              </Button>
+            )}
+          </div>
         ) : undefined
       }
     >
@@ -221,7 +240,7 @@ export function IncomingDocumentsPage() {
         errorMessage={(list.error as { message?: string } | null)?.message ?? 'Không tải được danh sách văn bản đến.'}
         onRetry={() => void list.refetch()}
         emptyText={
-          mine && !status && !bookId && !year && !search
+          mine && !status && !bookId && !year && !search && !hasExtraFilters(extra)
             ? 'Không có văn bản nào đang chờ bạn xử lý.'
             : filtered
             ? 'Không có văn bản nào khớp bộ lọc.'
@@ -234,7 +253,7 @@ export function IncomingDocumentsPage() {
         fitViewport
         className="min-h-[360px] short:min-h-[240px]"
         toolbarExtraLeft={
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button
               size="sm"
               variant={mine ? 'default' : 'outline'}
@@ -251,18 +270,21 @@ export function IncomingDocumentsPage() {
               value={searchText}
               onChange={setSearchText}
               placeholder="Tìm số ký hiệu, trích yếu, cơ quan…"
-              className="w-44 sm:w-64"
+              className="w-44 min-w-[10rem] sm:w-64"
               aria-label="Tìm văn bản đến"
             />
             <CustomSelect
               size="sm"
               isClearable
               ariaLabel="Trạng thái"
-              placeholder="Mọi trạng thái"
-              containerClassName="w-32 sm:w-40 shrink-0"
+              placeholder={counts.data ? `Mọi trạng thái (${countTotal})` : 'Mọi trạng thái'}
+              containerClassName="w-36 sm:w-44 shrink-0"
               value={status}
               onChange={(v) => update({ status: v || null, page: null })}
-              options={STATUS_FILTERS.map((s) => ({ value: s, label: INCOMING_STATUS_FILTER_LABEL[s] }))}
+              options={STATUS_FILTERS.map((s) => ({
+                value: s,
+                label: counts.data ? `${INCOMING_STATUS_FILTER_LABEL[s]} (${countOf(s)})` : INCOMING_STATUS_FILTER_LABEL[s],
+              }))}
             />
             <CustomSelect
               size="sm"
@@ -280,12 +302,23 @@ export function IncomingDocumentsPage() {
                 isClearable
                 ariaLabel="Sổ"
                 placeholder="Mọi sổ"
-                containerClassName="hidden w-40 shrink-0 lg:block xl:w-52"
+                containerClassName="hidden w-44 shrink-0 xl:block 2xl:w-52"
                 value={bookId}
                 onChange={(v) => update({ book: v || null, page: null })}
                 options={incomingBooks.map((b) => ({ value: b.id, label: multiEntity ? `${b.name} · ${b.legalEntityName}` : b.name }))}
               />
             )}
+            <DocumentListFilters
+              direction="incoming"
+              dateLabel="Ngày đến"
+              value={extra}
+              onChange={(patch) =>
+                update({
+                  ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [EXTRA_FILTER_PARAM[k as keyof typeof EXTRA_FILTER_PARAM], v])),
+                  page: null,
+                })
+              }
+            />
           </div>
         }
         footerSummary={() => (
@@ -301,6 +334,16 @@ export function IncomingDocumentsPage() {
         )}
       />
 
+      {exportOpen && (
+        <ExportRegisterDialog
+          isOpen
+          onClose={() => setExportOpen(false)}
+          books={incomingBooks}
+          title="Xuất sổ văn bản đến"
+          dateLabel="Ngày đến"
+          onExport={incomingDocumentService.exportRegister}
+        />
+      )}
       <IncomingDocumentFormDrawer
         isOpen={form.open}
         existing={form.existing}

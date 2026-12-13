@@ -21,17 +21,35 @@ public class EOfficeOutgoingDocumentsController : EOfficeAttachmentControllerBas
 
     private readonly IOutgoingDocumentService _documents;
     private readonly IOutgoingDocumentIssueService _issue;
+    private readonly IDocumentRegisterService _registers;
 
-    public EOfficeOutgoingDocumentsController(IOutgoingDocumentService documents, IOutgoingDocumentIssueService issue, IEOfficeFileService files) : base(files)
+    public EOfficeOutgoingDocumentsController(IOutgoingDocumentService documents, IOutgoingDocumentIssueService issue, IDocumentRegisterService registers,
+        IEOfficeFileService files) : base(files)
     {
         _documents = documents;
         _issue = issue;
+        _registers = registers;
     }
 
     [HttpGet]
     [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
     public async Task<IActionResult> GetPaged([FromQuery] OutgoingDocumentQuery query, CancellationToken ct)
         => FromResult(await _documents.GetPagedAsync(query, ct));
+
+    /// <summary>Ô đếm theo trạng thái với cùng bộ lọc danh sách (trừ trạng thái), chỉ văn bản tôi được thấy (EO-07).</summary>
+    [HttpGet("status-counts")]
+    [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
+    public async Task<IActionResult> GetStatusCounts([FromQuery] OutgoingDocumentQuery query, CancellationToken ct)
+        => FromResult(await _registers.GetOutgoingStatusCountsAsync(query, ct));
+
+    /// <summary>Xuất sổ văn bản đi / nội bộ (đã phát hành) ra Excel theo khoảng ngày ban hành (VT-L04; cần eoffice.outgoing_doc.export).</summary>
+    [HttpGet("register/export")]
+    [Authorize(Policy = "Permission:eoffice.outgoing_doc.export")]
+    public async Task<IActionResult> ExportRegister([FromQuery] DocumentRegisterQuery query, CancellationToken ct)
+    {
+        var result = await _registers.ExportOutgoingAsync(query, ct);
+        return result.Success ? File(result.Data!.Content, result.Data.ContentType, result.Data.FileName) : FromResult(result);
+    }
 
     [HttpGet("{id:guid}")]
     [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]

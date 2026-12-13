@@ -83,6 +83,7 @@ describe('Văn bản đến (EO-03)', () => {
     vi.spyOn(documentService, 'getBooks').mockResolvedValue([book]);
     vi.spyOn(documentService, 'getTypes').mockResolvedValue([type]);
     vi.spyOn(apiClient, 'post').mockResolvedValue([] as never); // mã xem tệp
+    vi.spyOn(incomingDocumentService, 'getStatusCounts').mockResolvedValue([]);
   });
 
   it('danh sách: số đến/năm, quá hạn hiện thay trạng thái, văn bản mật có khoá', async () => {
@@ -222,5 +223,33 @@ describe('Văn bản đến (EO-03)', () => {
     expect(await screen.findByText('Không có văn bản nào đang chờ bạn xử lý.')).toBeInTheDocument();
     expect(paged).toHaveBeenCalledWith(expect.objectContaining({ mine: true }));
     expect(screen.getByRole('button', { name: 'Cần tôi xử lý' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('EO-07: ô đếm hiện trong ô trạng thái; bộ lọc nâng cao đọc từ URL, gửi cho danh sách lẫn ô đếm, hiện chip', async () => {
+    const paged = vi.spyOn(incomingDocumentService, 'getPaged').mockResolvedValue({ items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 } as any);
+    const counts = vi.spyOn(incomingDocumentService, 'getStatusCounts').mockResolvedValue([
+      { status: 'AwaitingAssignment', count: 3 }, { status: 'InProgress', count: 2 }, { status: 'Overdue', count: 1 },
+    ]);
+    renderAt('/eoffice/incoming?urgency=Flash&from=2026-12-01&type=t1');
+
+    expect(await screen.findByText('Mọi trạng thái (5)')).toBeInTheDocument();
+    await waitFor(() => expect(paged).toHaveBeenCalledWith(expect.objectContaining({ urgency: 'Flash', fromDate: '2026-12-01', documentTypeId: 't1' })));
+    expect(counts).toHaveBeenCalledWith(expect.not.objectContaining({ status: expect.anything() }));
+    expect(counts).toHaveBeenCalledWith(expect.objectContaining({ urgency: 'Flash', fromDate: '2026-12-01' }));
+    expect(screen.getByText('Hỏa tốc')).toBeInTheDocument();
+    expect(await screen.findByText('Quyết định')).toBeInTheDocument();
+    expect(screen.getByText(/Ngày đến: Từ 01\/12\/2026/)).toBeInTheDocument();
+  });
+
+  it('EO-07: xuất sổ mặc định từ đầu năm tới hôm nay, sổ duy nhất chọn sẵn', async () => {
+    vi.spyOn(incomingDocumentService, 'getPaged').mockResolvedValue({ items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 } as any);
+    const exportRegister = vi.spyOn(incomingDocumentService, 'exportRegister').mockResolvedValue(undefined as never);
+    renderAt('/eoffice/incoming');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất sổ văn bản đến' }));
+    const modal = await screen.findByRole('dialog', { name: 'Xuất sổ văn bản đến' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Tải Excel' }));
+    const now = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+    await waitFor(() => expect(exportRegister).toHaveBeenCalledWith({ bookId: 'b1', fromDate: `${now.slice(0, 4)}-01-01`, toDate: expect.any(String) }));
   });
 });

@@ -209,3 +209,18 @@ public class EOfficeOutgoingDocumentLogConfiguration : IEntityTypeConfiguration<
         builder.HasOne<EOfficeOutgoingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class EOfficeIncomingDocumentReminderConfiguration : IEntityTypeConfiguration<EOfficeIncomingDocumentReminder>
+{
+    public void Configure(EntityTypeBuilder<EOfficeIncomingDocumentReminder> builder)
+    {
+        builder.ToTable("EOffice_IncomingDocumentReminders");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.Kind).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.HasIndex(x => new { x.DocumentId, x.Kind, x.DueDate }).IsUnique().HasDatabaseName("UX_EOffice_IncomingDocumentReminders_DocKindDue");
+        builder.HasOne<EOfficeIncomingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        builder.Ignore(x => x.DomainEvents);
+    }
+}

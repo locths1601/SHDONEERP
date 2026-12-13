@@ -80,6 +80,7 @@ describe('Văn bản đi (EO-05)', () => {
     vi.spyOn(documentService, 'getBooks').mockResolvedValue([book]);
     vi.spyOn(documentService, 'getTypes').mockResolvedValue([type]);
     vi.spyOn(apiClient, 'post').mockResolvedValue([] as never);
+    vi.spyOn(outgoingDocumentService, 'getStatusCounts').mockResolvedValue([]);
   });
 
   it('danh sách: trạng thái và người đang đến lượt duyệt; "Việc chờ tôi" gửi mine', async () => {

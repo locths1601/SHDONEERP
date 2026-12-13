@@ -294,6 +294,45 @@ public class OutgoingDocumentSqlIntegrationTests
         }
     }
 
+    /// <summary>EO-07: ô đếm và sổ xuất Excel chỉ gồm văn bản người dùng được thấy (VT-S01: 0 rò rỉ qua ô đếm, qua tệp xuất).</summary>
+    [OutgoingFact]
+    public async Task Status_counts_and_register_only_include_visible_documents()
+    {
+        await using var f = await Fixture.CreateAsync();
+        var today = DateTime.UtcNow.AddHours(7).Date;
+        await f.Connection.ExecuteAsync(
+            @"UPDATE [dbo].[EOffice_OutgoingDocuments] SET [Status] = N'Issued', [Year] = YEAR(@Today), [OutgoingNumber] = 7, [Symbol] = N'07/QĐ-' + @Tag,
+                  [IssuedDate] = @Today, [IssuedAtUtc] = SYSUTCDATETIME(), [IssuedByUserId] = @Clerk WHERE [Id] = @Doc",
+            new { Today = today, f.Tag, f.Clerk, f.Doc }, f.Transaction);
+
+        async Task<Dictionary<string, int>> Counts(Guid user, string? urgency = null)
+            => (await f.Connection.QueryAsync<(string Status, int Count)>("dbo.sp_EOffice_OutgoingDocument_StatusCounts",
+                    new { CurrentUserId = user, LegalEntityId = f.Le, Urgency = urgency }, f.Transaction, commandType: CommandType.StoredProcedure))
+                .ToDictionary(x => x.Status, x => x.Count);
+        async Task<List<Guid>> Register(Guid user)
+            => (await f.Connection.QueryAsync<Guid>("dbo.sp_EOffice_OutgoingDocument_Register",
+                    new { CurrentUserId = user, BookId = f.Book, FromDate = today.AddDays(-1), ToDate = today }, f.Transaction,
+                    commandType: CommandType.StoredProcedure)).ToList();
+
+        (await Counts(f.Recipient)).Should().Equal(new Dictionary<string, int> { ["Issued"] = 1 });
+        (await Counts(f.Bystander)).Should().BeEmpty("người ngoài không được biết có văn bản qua ô đếm");
+        (await Counts(f.Recipient, urgency: "Flash")).Should().BeEmpty("ô đếm theo cùng bộ lọc danh sách");
+
+        (await Register(f.Clerk)).Should().Equal(f.Doc);
+        (await Register(f.Recipient)).Should().Equal(f.Doc);
+        (await Register(f.Bystander)).Should().BeEmpty();
+
+        // Lọc danh sách mới (0215): năm cấp số, khoảng ngày.
+        var p = new DynamicParameters(new { CurrentUserId = f.Recipient, Year = today.Year - 1, PageNumber = 1, PageSize = 200 });
+        p.Add("TotalCount", dbType: DbType.Int32, direction: ParameterDirection.Output);
+        (await f.Connection.QueryAsync<Guid>("dbo.sp_EOffice_OutgoingDocument_GetPaged", p, f.Transaction, commandType: CommandType.StoredProcedure))
+            .Should().NotContain(f.Doc);
+        p = new DynamicParameters(new { CurrentUserId = f.Recipient, FromDate = today, ToDate = today, PageNumber = 1, PageSize = 200 });
+        p.Add("TotalCount", dbType: DbType.Int32, direction: ParameterDirection.Output);
+        (await f.Connection.QueryAsync<Guid>("dbo.sp_EOffice_OutgoingDocument_GetPaged", p, f.Transaction, commandType: CommandType.StoredProcedure))
+            .Should().Contain(f.Doc);
+    }
+
     /// <summary>EO-06: ba văn thư phát hành cùng lúc ba văn bản của một sổ: số 1, 2, 3 khác nhau, số ký hiệu đúng, chỉ mục (sổ, năm, số) giữ.</summary>
     [OutgoingFact]
     public async Task Concurrent_issues_get_distinct_consecutive_numbers()

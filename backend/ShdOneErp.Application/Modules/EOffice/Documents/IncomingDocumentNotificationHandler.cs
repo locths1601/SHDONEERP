@@ -16,6 +16,10 @@ public static class IncomingDocumentNotificationCodes
     public const string Returned = "NTF-EO-VB-03";
     public const string DueChanged = "NTF-EO-VB-04";
     public const string Completed = "NTF-EO-VB-05";
+    /// <summary>EO-08: sắp đến hạn (từ ngày làm việc liền trước hạn).</summary>
+    public const string DueSoon = "NTF-EO-VB-06";
+    /// <summary>EO-08: quá hạn, chưa hoàn thành.</summary>
+    public const string Overdue = "NTF-EO-VB-07";
 }
 
 /// <summary>

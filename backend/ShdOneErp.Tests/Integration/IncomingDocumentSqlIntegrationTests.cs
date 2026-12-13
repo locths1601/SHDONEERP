@@ -175,6 +175,33 @@ public class IncomingDocumentSqlIntegrationTests
         (await f.DuplicatesAsync(f.OtherClerk, key, authority)).Should().BeEmpty("văn thư pháp nhân khác không tra trùng được sổ của Le");
     }
 
+    /// <summary>EO-07: ô đếm (Quá hạn đếm chồng) và sổ xuất Excel chỉ gồm văn bản người dùng được thấy; pháp nhân khác không thấy gì.</summary>
+    [IncomingFact]
+    public async Task Status_counts_and_register_only_include_visible_documents()
+    {
+        await using var f = await Fixture.CreateAsync();
+        var today = DateTime.UtcNow.AddHours(7).Date;
+
+        async Task<Dictionary<string, int>> Counts(Guid user)
+            => (await f.Connection.QueryAsync<(string Status, int Count)>("dbo.sp_EOffice_IncomingDocument_StatusCounts",
+                    new { CurrentUserId = user, BookId = f.Book }, f.Transaction, commandType: CommandType.StoredProcedure))
+                .ToDictionary(x => x.Status, x => x.Count);
+        async Task<List<Guid>> Register(Guid user)
+            => (await f.Connection.QueryAsync<Guid>("dbo.sp_EOffice_IncomingDocument_Register",
+                    new { CurrentUserId = user, BookId = f.Book, FromDate = today.AddDays(-10), ToDate = today }, f.Transaction,
+                    commandType: CommandType.StoredProcedure)).ToList();
+
+        (await Counts(f.Clerk)).Should().Equal(new Dictionary<string, int> { ["AwaitingAssignment"] = 2, ["Overdue"] = 1 });
+        (await Counts(f.OtherClerk)).Should().BeEmpty();
+        (await Counts(f.Viewer)).Should().BeEmpty();
+
+        (await Register(f.Clerk)).Should().Equal(f.NormalDoc, f.SecretDoc);
+        (await Register(f.OtherClerk)).Should().BeEmpty();
+        (await f.Connection.QueryAsync<Guid>("dbo.sp_EOffice_IncomingDocument_Register",
+                new { CurrentUserId = f.Clerk, BookId = f.Book, FromDate = today.AddDays(-2), ToDate = today }, f.Transaction,
+                commandType: CommandType.StoredProcedure)).Should().BeEmpty("ngoài khoảng ngày đến");
+    }
+
     /// <summary>Ba văn thư vào sổ cùng lúc vào một sổ mới: nhận ba số đến khác nhau 1, 2, 3 (bộ đếm có RowVersion + thử lại).</summary>
     [IncomingFact]
     public async Task Concurrent_registrations_get_distinct_consecutive_numbers()

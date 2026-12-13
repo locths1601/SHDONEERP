@@ -13,6 +13,7 @@ public partial interface IShdOneErpDbContext
     DbSet<EOfficeIncomingDocumentLog> EOfficeIncomingDocumentLogs { get; }
     DbSet<EOfficeIncomingDocumentAssignment> EOfficeIncomingDocumentAssignments { get; }
     DbSet<EOfficeIncomingDocumentCoordinator> EOfficeIncomingDocumentCoordinators { get; }
+    DbSet<EOfficeIncomingDocumentReminder> EOfficeIncomingDocumentReminders { get; }
     DbSet<EOfficeOutgoingDocument> EOfficeOutgoingDocuments { get; }
     DbSet<EOfficeOutgoingDocumentApprover> EOfficeOutgoingDocumentApprovers { get; }
     DbSet<EOfficeOutgoingDocumentRecipient> EOfficeOutgoingDocumentRecipients { get; }

@@ -232,6 +232,13 @@ export type OutgoingApproverStatus = 'Waiting' | 'Pending' | 'Approved' | 'Retur
 export interface OutgoingDocumentQuery {
   bookId?: string;
   status?: OutgoingDocumentStatus;
+  /** Năm cấp số (văn bản đã phát hành). */
+  year?: number;
+  urgency?: DocumentUrgency;
+  documentTypeId?: string;
+  /** Khoảng ngày: ngày ban hành nếu đã phát hành, ngày tạo dự thảo nếu chưa. */
+  fromDate?: string;
+  toDate?: string;
   searchTerm?: string;
   /** "Việc chờ tôi": đến lượt tôi duyệt, hoặc dự thảo của tôi đang Dự thảo / Bị trả lại. */
   mine?: boolean;
@@ -341,3 +348,17 @@ export interface SaveOutgoingDocumentRequest {
 
 export type OutgoingPeopleRole = 'Approver' | 'Recipient' | 'Signer';
 
+
+/** Ô đếm theo trạng thái (EO-07). Văn bản đến có thêm "Overdue" đếm chồng lên trạng thái gốc. */
+export interface DocumentStatusCount {
+  status: string;
+  count: number;
+}
+
+/** Bộ lọc nâng cao dùng chung cho danh sách văn bản đến / đi (EO-07). */
+export interface DocumentExtraFilters {
+  documentTypeId?: string;
+  urgency?: DocumentUrgency;
+  fromDate?: string;
+  toDate?: string;
+}

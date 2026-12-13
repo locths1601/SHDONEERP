@@ -23,6 +23,15 @@ export const useOutgoingDocuments = (q: OutgoingDocumentQuery) =>
     retry: noRetryOn4xx,
   });
 
+/** Ô đếm theo trạng thái (EO-07): cùng bộ lọc danh sách, trừ trạng thái và trang. */
+export const useOutgoingStatusCounts = (q: Omit<OutgoingDocumentQuery, 'status' | 'pageNumber' | 'pageSize'>) =>
+  useQuery({
+    queryKey: [...OUTGOING_KEYS.all, 'status-counts', q] as const,
+    queryFn: () => outgoingDocumentService.getStatusCounts(q),
+    placeholderData: keepPreviousData,
+    retry: noRetryOn4xx,
+  });
+
 export const useOutgoingDocument = (id: string | null) =>
   useQuery({
     queryKey: OUTGOING_KEYS.detail(id ?? ''),

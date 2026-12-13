@@ -17,6 +17,13 @@ public sealed class OutgoingDocumentQuery
     public Guid? LegalEntityId { get; set; }
     public Guid? BookId { get; set; }
     public string? Status { get; set; }
+    /// <summary>Năm cấp số (chỉ văn bản đã phát hành).</summary>
+    public int? Year { get; set; }
+    public string? Urgency { get; set; }
+    public Guid? DocumentTypeId { get; set; }
+    /// <summary>Khoảng ngày: ngày ban hành nếu đã phát hành, ngày tạo dự thảo nếu chưa.</summary>
+    public DateOnly? FromDate { get; set; }
+    public DateOnly? ToDate { get; set; }
     public string? SearchTerm { get; set; }
     /// <summary>"Việc chờ tôi": đến lượt tôi duyệt, hoặc dự thảo của tôi đang Dự thảo / Bị trả lại.</summary>
     public bool Mine { get; set; }
