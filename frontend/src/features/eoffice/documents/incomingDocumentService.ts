@@ -1,6 +1,8 @@
 import { apiClient } from '@/lib/apiClient';
 import type { PagedResult } from '../newsfeed/types';
 import type {
+  IncomingAssigneeCandidate,
+  IncomingAssignRequest,
   IncomingDocument,
   IncomingDocumentDuplicate,
   IncomingDocumentListItem,
@@ -11,6 +13,8 @@ import type {
 
 /** Gốc API văn bản đến; cũng là `basePath` cho tệp đính kèm (EO-M1). */
 export const INCOMING_BASE = '/eoffice/incoming-documents';
+/** `basePath` cho tệp kết quả xử lý (EO-04). */
+export const INCOMING_RESULT_BASE = `${INCOMING_BASE}/results`;
 
 const clean = (params: object) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
@@ -22,4 +26,19 @@ export const incomingDocumentService = {
     apiClient.get<IncomingDocumentDuplicate[]>(`${INCOMING_BASE}/duplicates`, clean(q)),
   register: (payload: SaveIncomingDocumentRequest) => apiClient.post<IncomingDocumentSaved>(INCOMING_BASE, payload),
   update: (id: string, payload: SaveIncomingDocumentRequest) => apiClient.put<IncomingDocumentSaved>(`${INCOMING_BASE}/${id}`, payload),
+
+  // EO-04 — phân công và xử lý
+  searchAssignees: (id: string, search: string) =>
+    apiClient.get<IncomingAssigneeCandidate[]>(`${INCOMING_BASE}/${id}/assignees`, clean({ search })),
+  assign: (id: string, payload: IncomingAssignRequest) => apiClient.post<void>(`${INCOMING_BASE}/${id}/assign`, payload),
+  reassign: (id: string, payload: IncomingAssignRequest) => apiClient.post<void>(`${INCOMING_BASE}/${id}/reassign`, payload),
+  delegate: (id: string, payload: IncomingAssignRequest) => apiClient.post<void>(`${INCOMING_BASE}/${id}/delegate`, payload),
+  changeDue: (id: string, payload: { dueDate: string; reason: string; rowVersionBase64: string | null }) =>
+    apiClient.post<void>(`${INCOMING_BASE}/${id}/due`, payload),
+  returnBack: (id: string, payload: { reason: string; rowVersionBase64: string | null }) =>
+    apiClient.post<void>(`${INCOMING_BASE}/${id}/return`, payload),
+  addProgress: (id: string, payload: { note: string; resultAttachmentIds: string[] | null; rowVersionBase64: string | null }) =>
+    apiClient.post<void>(`${INCOMING_BASE}/${id}/progress`, payload),
+  complete: (id: string, payload: { resultNote: string; resultAttachmentIds: string[]; rowVersionBase64: string | null }) =>
+    apiClient.post<void>(`${INCOMING_BASE}/${id}/complete`, payload),
 };

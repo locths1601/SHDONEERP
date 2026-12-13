@@ -162,5 +162,20 @@ internal sealed class EOfficeDocumentRegistration : IEOfficeAreaRegistration
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IIncomingDocumentReader, IncomingDocumentReader>();
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IIncomingDocumentService, ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentService>();
         services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentAttachmentOwner>();
+
+        // EO-04: phân công và xử lý văn bản đến, tệp kết quả, thông báo qua outbox.
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IIncomingDocumentWorkflowService,
+            ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentWorkflowService>();
+        services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentResultAttachmentOwner>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentNotificationHandler>();
+        AddHandler<ShdOneErp.Domain.Events.IncomingDocumentAssignedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.IncomingDocumentReturnedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.IncomingDocumentDueChangedEvent>(services);
+        AddHandler<ShdOneErp.Domain.Events.IncomingDocumentCompletedEvent>(services);
     }
+
+    private static void AddHandler<TEvent>(IServiceCollection services) where TEvent : ShdOneErp.Domain.Common.IDomainEvent
+        => services.AddScoped<ShdOneErp.Application.Common.Events.IEventHandler<TEvent>>(sp =>
+            (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
+            sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentNotificationHandler>());
 }

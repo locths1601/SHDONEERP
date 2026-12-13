@@ -11,4 +11,6 @@ public partial class ShdOneErpDbContext
     public DbSet<EOfficeDocumentBookCounter> EOfficeDocumentBookCounters => Set<EOfficeDocumentBookCounter>();
     public DbSet<EOfficeIncomingDocument> EOfficeIncomingDocuments => Set<EOfficeIncomingDocument>();
     public DbSet<EOfficeIncomingDocumentLog> EOfficeIncomingDocumentLogs => Set<EOfficeIncomingDocumentLog>();
+    public DbSet<EOfficeIncomingDocumentAssignment> EOfficeIncomingDocumentAssignments => Set<EOfficeIncomingDocumentAssignment>();
+    public DbSet<EOfficeIncomingDocumentCoordinator> EOfficeIncomingDocumentCoordinators => Set<EOfficeIncomingDocumentCoordinator>();
 }

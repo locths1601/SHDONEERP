@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Lock, Paperclip, Plus } from 'lucide-react';
+import { Inbox, Lock, Paperclip, Plus } from 'lucide-react';
 import { Button, CustomSelect, PageContainer, SearchInput, ServerPagination, StatusBadge } from '@/components/common';
 import { BaseDataGrid, type DataGridColumn } from '@/components/common/datagrid/index';
 import { useAuthStore } from '@/stores/authStore';
+import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { useDocumentBooks } from '../hooks/useDocumentSetup';
 import { useIncomingDocument, useIncomingDocuments } from '../hooks/useIncomingDocuments';
 import { IncomingDocumentDetailDrawer } from '../components/IncomingDocumentDetailDrawer';
@@ -50,6 +51,7 @@ export function IncomingDocumentsPage() {
   const pageNumber = Number(params.get('page') ?? '1') || 1;
   const pageSize = Number(params.get('size') ?? '25') || 25;
   const openId = params.get('doc');
+  const mine = params.get('mine') === '1';
 
   const [searchText, setSearchText] = useState(search);
   useEffect(() => {
@@ -64,6 +66,7 @@ export function IncomingDocumentsPage() {
     bookId: bookId || undefined,
     year: year ? Number(year) : undefined,
     searchTerm: search || undefined,
+    mine: mine || undefined,
     pageNumber,
     pageSize,
   };
@@ -151,6 +154,18 @@ export function IncomingDocumentsPage() {
           ),
       },
       {
+        id: 'lead',
+        header: 'Chủ trì',
+        accessorKey: 'leadName',
+        minWidth: 150,
+        cell: ({ row }) =>
+          row.leadUserId ? (
+            <EmployeeNameTag userId={row.leadUserId} name={row.leadName ?? '—'} />
+          ) : (
+            <span className="text-xs text-slate-400">—</span>
+          ),
+      },
+      {
         id: 'files',
         header: 'Tệp',
         accessorKey: 'attachmentCount',
@@ -176,7 +191,7 @@ export function IncomingDocumentsPage() {
     [multiEntity],
   );
 
-  const filtered = !!(status || bookId || year || search);
+  const filtered = !!(status || bookId || year || search || mine);
 
   return (
     <PageContainer
@@ -206,7 +221,9 @@ export function IncomingDocumentsPage() {
         errorMessage={(list.error as { message?: string } | null)?.message ?? 'Không tải được danh sách văn bản đến.'}
         onRetry={() => void list.refetch()}
         emptyText={
-          filtered
+          mine && !status && !bookId && !year && !search
+            ? 'Không có văn bản nào đang chờ bạn xử lý.'
+            : filtered
             ? 'Không có văn bản nào khớp bộ lọc.'
             : canCreate
               ? 'Chưa có văn bản đến nào. Bấm "Vào sổ" để vào sổ văn bản đầu tiên.'
@@ -218,6 +235,18 @@ export function IncomingDocumentsPage() {
         className="min-h-[360px] short:min-h-[240px]"
         toolbarExtraLeft={
           <div className="flex min-w-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant={mine ? 'default' : 'outline'}
+              className="shrink-0"
+              aria-pressed={mine}
+              title="Văn bản tôi đang chủ trì hoặc phối hợp, chưa hoàn thành"
+              aria-label="Cần tôi xử lý"
+              onClick={() => update({ mine: mine ? null : '1', page: null })}
+            >
+              <Inbox className="h-3.5 w-3.5 sm:mr-1" />
+              <span className="hidden sm:inline">Cần tôi xử lý</span>
+            </Button>
             <SearchInput
               value={searchText}
               onChange={setSearchText}

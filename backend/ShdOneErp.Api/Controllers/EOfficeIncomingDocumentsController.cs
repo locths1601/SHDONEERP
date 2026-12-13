@@ -6,7 +6,7 @@ using ShdOneErp.Application.Modules.EOffice.Files;
 namespace ShdOneErp.Api.Controllers;
 
 /// <summary>
-/// Văn phòng số — Văn thư: văn bản đến (EO-03). Policy trên từng action là cổng ngoài; service kiểm lại quyền tại pháp nhân của sổ,
+/// Văn phòng số — Văn thư: văn bản đến (EO-03 vào sổ, EO-04 phân công và xử lý). Policy trên từng action là cổng ngoài; service kiểm lại quyền tại pháp nhân của sổ,
 /// SP đọc chỉ trả văn bản người dùng được thấy (văn thư của pháp nhân, người vào sổ; EO-04 thêm người phân công, chủ trì, phối hợp).
 /// </summary>
 [Route("api/v1/eoffice/incoming-documents")]
@@ -17,17 +17,26 @@ public class EOfficeIncomingDocumentsController : EOfficeAttachmentControllerBas
     private const string EditPolicy = "Permission:eoffice.incoming_doc.edit";
     private const string Files_ = IncomingDocumentService.AttachmentOwnerType;
 
-    private readonly IIncomingDocumentService _documents;
+    private const string Results_ = IncomingDocumentWorkflowService.ResultOwnerType;
+    private const string ApprovePolicy = "Permission:eoffice.incoming_doc.approve";
 
-    public EOfficeIncomingDocumentsController(IIncomingDocumentService documents, IEOfficeFileService files) : base(files) => _documents = documents;
+    private readonly IIncomingDocumentService _documents;
+    private readonly IIncomingDocumentWorkflowService _workflow;
+
+    public EOfficeIncomingDocumentsController(IIncomingDocumentService documents, IIncomingDocumentWorkflowService workflow, IEOfficeFileService files)
+        : base(files)
+    {
+        _documents = documents;
+        _workflow = workflow;
+    }
 
     [HttpGet]
-    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
     public async Task<IActionResult> GetPaged([FromQuery] IncomingDocumentQuery query, CancellationToken ct)
         => FromResult(await _documents.GetPagedAsync(query, ct));
 
     [HttpGet("{id:guid}")]
-    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct) => FromResult(await _documents.GetByIdAsync(id, ct));
 
     /// <summary>Văn bản đã vào sổ trùng số ký hiệu + cơ quan ban hành trong năm (VT-I02).</summary>
@@ -45,6 +54,82 @@ public class EOfficeIncomingDocumentsController : EOfficeAttachmentControllerBas
     [Authorize(Policy = EditPolicy)]
     public async Task<IActionResult> Update(Guid id, [FromBody] SaveIncomingDocumentRequest request, CancellationToken ct)
         => FromResult(await _documents.UpdateAsync(id, request, ct));
+
+    // ---------------------------------------------------------------- Phân công và xử lý (EO-04)
+    // Service kiểm vai trò trên từng văn bản (lãnh đạo pháp nhân, người giao, người chủ trì, người phối hợp).
+
+    /// <summary>Người nhận việc: có quyền xem văn bản đến tại pháp nhân của văn bản.</summary>
+    [HttpGet("{id:guid}/assignees")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> SearchAssignees(Guid id, [FromQuery] string? search, CancellationToken ct)
+        => FromResult(await _workflow.SearchAssigneesAsync(id, search, ct));
+
+    [HttpPost("{id:guid}/assign")]
+    [Authorize(Policy = ApprovePolicy)]
+    public async Task<IActionResult> Assign(Guid id, [FromBody] IncomingAssignRequest request, CancellationToken ct)
+        => FromResult(await _workflow.AssignAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/reassign")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> Reassign(Guid id, [FromBody] IncomingAssignRequest request, CancellationToken ct)
+        => FromResult(await _workflow.ReassignAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/due")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> ChangeDue(Guid id, [FromBody] IncomingDueChangeRequest request, CancellationToken ct)
+        => FromResult(await _workflow.ChangeDueAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/delegate")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> Delegate(Guid id, [FromBody] IncomingAssignRequest request, CancellationToken ct)
+        => FromResult(await _workflow.DelegateAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/return")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> Return(Guid id, [FromBody] IncomingReturnRequest request, CancellationToken ct)
+        => FromResult(await _workflow.ReturnAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/progress")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> AddProgress(Guid id, [FromBody] IncomingProgressRequest request, CancellationToken ct)
+        => FromResult(await _workflow.AddProgressAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/complete")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> Complete(Guid id, [FromBody] IncomingCompleteRequest request, CancellationToken ct)
+        => FromResult(await _workflow.CompleteAsync(id, request, ct));
+
+    // ---------------------------------------------------------------- Tệp kết quả xử lý (EO-04)
+    [HttpPost("results/uploads")]
+    [RequireAnyPermission("eoffice.incoming_doc.view")]
+    public Task<IActionResult> CreateResultUpload([FromBody] CreateEOfficeUploadRequest request, CancellationToken ct) => CreateUploadCore(Results_, request, ct);
+
+    [HttpGet("results/uploads/{uploadId:guid}")]
+    [RequireAnyPermission("eoffice.incoming_doc.view")]
+    public Task<IActionResult> GetResultUpload(Guid uploadId, CancellationToken ct) => GetUploadCore(Results_, uploadId, ct);
+
+    [HttpPut("results/uploads/{uploadId:guid}/chunks/{index:int}")]
+    [RequireAnyPermission("eoffice.incoming_doc.view")]
+    [RequestSizeLimit(ChunkRequestLimit)]
+    public Task<IActionResult> UploadResultChunk(Guid uploadId, int index, CancellationToken ct) => UploadChunkCore(Results_, uploadId, index, ct);
+
+    [HttpPost("results/uploads/{uploadId:guid}/complete")]
+    [RequireAnyPermission("eoffice.incoming_doc.view")]
+    public Task<IActionResult> CompleteResultUpload(Guid uploadId, CancellationToken ct) => CompleteUploadCore(Results_, uploadId, ct);
+
+    [HttpDelete("results/uploads/{uploadId:guid}")]
+    [RequireAnyPermission("eoffice.incoming_doc.view")]
+    public Task<IActionResult> CancelResultUpload(Guid uploadId, CancellationToken ct) => CancelUploadCore(Results_, uploadId, ct);
+
+    [HttpPost("results/attachments/media-tokens")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
+    public Task<IActionResult> ResultMediaTokens([FromBody] IssueEOfficeMediaTokensRequest request, CancellationToken ct) => MediaTokensCore(Results_, request, ct);
+
+    [HttpGet("results/attachments/{attachmentId:guid}/content")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
+    public Task<IActionResult> ResultFileContent(Guid attachmentId, [FromQuery] EOfficeFileVariant variant = EOfficeFileVariant.Original,
+        [FromQuery] bool download = false, CancellationToken ct = default)
+        => ContentCore(Results_, attachmentId, variant, download, ct);
 
     // ---------------------------------------------------------------- Tệp của văn bản (EO-M1)
     [HttpPost("uploads")]
@@ -69,11 +154,11 @@ public class EOfficeIncomingDocumentsController : EOfficeAttachmentControllerBas
     public Task<IActionResult> CancelUpload(Guid uploadId, CancellationToken ct) => CancelUploadCore(Files_, uploadId, ct);
 
     [HttpPost("attachments/media-tokens")]
-    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
     public Task<IActionResult> MediaTokens([FromBody] IssueEOfficeMediaTokensRequest request, CancellationToken ct) => MediaTokensCore(Files_, request, ct);
 
     [HttpGet("attachments/{attachmentId:guid}/content")]
-    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
     public Task<IActionResult> FileContent(Guid attachmentId, [FromQuery] EOfficeFileVariant variant = EOfficeFileVariant.Original,
         [FromQuery] bool download = false, CancellationToken ct = default)
         => ContentCore(Files_, attachmentId, variant, download, ct);

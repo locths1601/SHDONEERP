@@ -17,6 +17,15 @@ public static class IncomingDocumentLogActions
 {
     public const string Registered = "Registered";
     public const string Updated = "Updated";
+    // EO-04 — phân công và xử lý (VT-I03..I05)
+    public const string Assigned = "Assigned";
+    public const string Reassigned = "Reassigned";
+    public const string DueChanged = "DueChanged";
+    public const string Delegated = "Delegated";
+    public const string Returned = "Returned";
+    public const string Progress = "Progress";
+    public const string Opinion = "Opinion";
+    public const string Completed = "Completed";
 }
 
 /// <summary>
@@ -90,6 +99,12 @@ public class EOfficeIncomingDocument : BaseEntity
     public string Status { get; private set; } = IncomingDocumentStatuses.AwaitingAssignment;
     public Guid CreatedByUserId { get; private set; }
     public Guid? UpdatedByUserId { get; private set; }
+    public DateTime? CompletedAtUtc { get; private set; }
+    public Guid? CompletedByUserId { get; private set; }
+    /// <summary>Kết quả xử lý người chủ trì ghi khi bấm Hoàn thành (VT-I04).</summary>
+    public string? ResultNote { get; private set; }
+
+    public const int ResultNoteMaxLength = 2000;
 
     private EOfficeIncomingDocument() { }
 
@@ -115,6 +130,57 @@ public class EOfficeIncomingDocument : BaseEntity
         Apply(values);
         UpdatedByUserId = userId;
         MarkUpdated();
+    }
+
+    /// <summary>Lãnh đạo phân công (VT-I03): văn bản chuyển "Đang xử lý"; hạn của lượt giao (nếu có) thành hạn xử lý của văn bản.</summary>
+    public void StartProcessing(DateOnly? dueDate)
+    {
+        if (Status != IncomingDocumentStatuses.AwaitingAssignment)
+            throw new BusinessRuleViolationException("DOCUMENT_NOT_AWAITING", "Văn bản không ở trạng thái Chờ phân công.");
+        if (dueDate is { } due) ChangeDue(due);
+        Status = IncomingDocumentStatuses.InProgress;
+        MarkUpdated();
+    }
+
+    /// <summary>Đổi hạn xử lý (gia hạn hoặc đặt khi đổi phân công). Không trước ngày đến.</summary>
+    public void ChangeDue(DateOnly dueDate)
+    {
+        if (dueDate < ReceivedDate)
+            throw new BusinessRuleViolationException("DOCUMENT_DUE_BEFORE_RECEIVED", "Hạn xử lý không được trước ngày đến.");
+        DueDate = dueDate;
+        MarkUpdated();
+    }
+
+    /// <summary>Người chủ trì cấp 1 chuyển lại (VT-I05): văn bản quay về "Chờ phân công".</summary>
+    public void BackToAwaiting()
+    {
+        EnsureInProgress();
+        Status = IncomingDocumentStatuses.AwaitingAssignment;
+        MarkUpdated();
+    }
+
+    /// <summary>Người chủ trì bấm Hoàn thành, kèm kết quả xử lý (VT-I04).</summary>
+    public void Complete(Guid userId, string resultNote)
+    {
+        EnsureInProgress();
+        var note = (resultNote ?? string.Empty).Trim();
+        if (note.Length is 0 or > ResultNoteMaxLength)
+            throw new BusinessRuleViolationException("DOCUMENT_RESULT_REQUIRED", $"Ghi kết quả xử lý (tối đa {ResultNoteMaxLength} ký tự).");
+        Status = IncomingDocumentStatuses.Completed;
+        CompletedAtUtc = DateTime.UtcNow;
+        CompletedByUserId = userId;
+        ResultNote = note;
+        MarkUpdated();
+    }
+
+    /// <summary>Đánh dấu văn bản đã đổi (thao tác xử lý không đổi trường nào) để RowVersion tăng: hai thao tác đồng thời không cùng qua.</summary>
+    public void Touch() => MarkUpdated();
+
+    public void EnsureInProgress()
+    {
+        if (Status != IncomingDocumentStatuses.InProgress)
+            throw new BusinessRuleViolationException("DOCUMENT_NOT_IN_PROGRESS",
+                Status == IncomingDocumentStatuses.Completed ? "Văn bản đã hoàn thành." : "Văn bản chưa được phân công.");
     }
 
     private void Apply(IncomingDocumentValues v)

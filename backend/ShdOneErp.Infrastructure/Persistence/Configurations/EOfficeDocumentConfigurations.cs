@@ -72,6 +72,7 @@ public class EOfficeIncomingDocumentConfiguration : IEntityTypeConfiguration<EOf
         builder.Property(x => x.Urgency).HasMaxLength(20).IsRequired();
         builder.Property(x => x.Confidentiality).HasMaxLength(20).IsRequired();
         builder.Property(x => x.Status).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.ResultNote).HasMaxLength(EOfficeIncomingDocument.ResultNoteMaxLength);
         builder.Ignore(x => x.DomainEvents);
         builder.HasIndex(x => new { x.BookId, x.Year, x.IncomingNumber }).IsUnique();
         builder.HasIndex(x => new { x.LegalEntityId, x.Year, x.SymbolKey });
@@ -92,5 +93,36 @@ public class EOfficeIncomingDocumentLogConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(x => x.DocumentId);
         // Khai báo khoá ngoại để EF ghi văn bản trước dòng lịch sử khi lưu cùng một lần (FK_EOffice_IncomingDocumentLogs_Document).
         builder.HasOne<EOfficeIncomingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class EOfficeIncomingDocumentAssignmentConfiguration : IEntityTypeConfiguration<EOfficeIncomingDocumentAssignment>
+{
+    public void Configure(EntityTypeBuilder<EOfficeIncomingDocumentAssignment> builder)
+    {
+        builder.ToTable("EOffice_IncomingDocumentAssignments");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Direction).HasMaxLength(EOfficeIncomingDocumentAssignment.DirectionMaxLength);
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => x.DocumentId);
+        builder.HasOne<EOfficeIncomingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<EOfficeIncomingDocumentAssignment>().WithMany().HasForeignKey(x => x.ParentAssignmentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class EOfficeIncomingDocumentCoordinatorConfiguration : IEntityTypeConfiguration<EOfficeIncomingDocumentCoordinator>
+{
+    public void Configure(EntityTypeBuilder<EOfficeIncomingDocumentCoordinator> builder)
+    {
+        builder.ToTable("EOffice_IncomingDocumentCoordinators");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.AssignmentId, x.UserId }).IsUnique();
+        builder.HasOne<EOfficeIncomingDocumentAssignment>().WithMany().HasForeignKey(x => x.AssignmentId).OnDelete(DeleteBehavior.Restrict);
     }
 }

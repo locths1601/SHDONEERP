@@ -8,6 +8,7 @@ export const INCOMING_KEYS = {
   list: (q: IncomingDocumentQuery) => ['eoffice-incoming', 'list', q] as const,
   detail: (id: string) => ['eoffice-incoming', 'detail', id] as const,
   duplicates: (q: object) => ['eoffice-incoming', 'duplicates', q] as const,
+  assignees: (id: string, search: string) => ['eoffice-incoming', 'assignees', id, search] as const,
 };
 
 const noRetryOn4xx = (count: number, err: unknown) => {
@@ -51,6 +52,56 @@ export const useSaveIncomingDocument = () => {
     onSuccess: (saved, { id }) => {
       void qc.invalidateQueries({ queryKey: INCOMING_KEYS.all });
       toast.success(id ? 'Đã lưu thông tin sổ.' : `Đã vào sổ: số đến ${saved.incomingNumber}/${saved.year}.`);
+    },
+  });
+};
+
+/** Người nhận việc cho một văn bản (có quyền xem văn bản đến tại pháp nhân). */
+export const useIncomingAssignees = (documentId: string | null, search: string, enabled: boolean) =>
+  useQuery({
+    queryKey: INCOMING_KEYS.assignees(documentId ?? '', search),
+    queryFn: () => incomingDocumentService.searchAssignees(documentId!, search),
+    enabled: enabled && !!documentId,
+    staleTime: 30_000,
+    retry: noRetryOn4xx,
+  });
+
+export type IncomingWorkflowAction =
+  | { kind: 'assign' | 'reassign' | 'delegate'; payload: import('../types').IncomingAssignRequest }
+  | { kind: 'due'; payload: { dueDate: string; reason: string; rowVersionBase64: string | null } }
+  | { kind: 'return'; payload: { reason: string; rowVersionBase64: string | null } }
+  | { kind: 'progress'; payload: { note: string; resultAttachmentIds: string[] | null; rowVersionBase64: string | null } }
+  | { kind: 'complete'; payload: { resultNote: string; resultAttachmentIds: string[]; rowVersionBase64: string | null } };
+
+const WORKFLOW_TOAST: Record<IncomingWorkflowAction['kind'], string> = {
+  assign: 'Đã phân công.',
+  reassign: 'Đã đổi phân công.',
+  delegate: 'Đã giao tiếp.',
+  due: 'Đã đổi hạn xử lý.',
+  return: 'Đã chuyển lại.',
+  progress: 'Đã ghi.',
+  complete: 'Đã hoàn thành xử lý văn bản.',
+};
+
+/** Một mutation cho mọi thao tác xử lý (EO-04); xong thì tải lại danh sách và chi tiết. */
+export const useIncomingWorkflow = (documentId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (action: IncomingWorkflowAction) => {
+      const s = incomingDocumentService;
+      switch (action.kind) {
+        case 'assign': return s.assign(documentId, action.payload);
+        case 'reassign': return s.reassign(documentId, action.payload);
+        case 'delegate': return s.delegate(documentId, action.payload);
+        case 'due': return s.changeDue(documentId, action.payload);
+        case 'return': return s.returnBack(documentId, action.payload);
+        case 'progress': return s.addProgress(documentId, action.payload);
+        case 'complete': return s.complete(documentId, action.payload);
+      }
+    },
+    onSuccess: (_, action) => {
+      void qc.invalidateQueries({ queryKey: INCOMING_KEYS.all });
+      toast.success(WORKFLOW_TOAST[action.kind]);
     },
   });
 };

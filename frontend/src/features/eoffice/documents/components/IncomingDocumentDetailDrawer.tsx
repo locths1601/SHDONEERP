@@ -7,6 +7,7 @@ import { formatUtcDate } from '@/lib/utils';
 import { AttachmentGallery } from '../../files';
 import { useIncomingDocument } from '../hooks/useIncomingDocuments';
 import { INCOMING_BASE } from '../incomingDocumentService';
+import { AssignmentSection, WorkflowActions } from './IncomingWorkflow';
 import {
   CONFIDENTIALITY_LABEL,
   formatDay,
@@ -27,6 +28,14 @@ interface Props {
 const LOG_LABEL: Record<string, string> = {
   Registered: 'Vào sổ',
   Updated: 'Sửa thông tin sổ',
+  Assigned: 'Phân công',
+  Reassigned: 'Đổi phân công',
+  DueChanged: 'Gia hạn',
+  Delegated: 'Giao tiếp',
+  Returned: 'Chuyển lại',
+  Progress: 'Cập nhật tiến độ',
+  Opinion: 'Ý kiến phối hợp',
+  Completed: 'Hoàn thành',
 };
 
 /** Chi tiết văn bản đến (VT-L02): thông tin sổ, tệp (văn bản mật chỉ người có quyền xem mật mở được — VT-S02), lịch sử. */
@@ -40,13 +49,16 @@ export function IncomingDocumentDetailDrawer({ documentId, onClose, onEdit }: Pr
       onClose={onClose}
       title={doc ? `Văn bản đến số ${doc.incomingNumber}/${doc.year}` : 'Văn bản đến'}
       footer={
-        doc?.canEdit ? (
-          <div className="flex w-full items-center justify-end gap-3">
-            <Button variant="outline" onClick={onClose}>Đóng</Button>
-            <Button onClick={() => onEdit(doc)}>
-              <Pencil className="mr-1 h-3.5 w-3.5" />
-              Sửa thông tin sổ
-            </Button>
+        doc && (doc.canEdit || doc.canAssign || doc.canManage || doc.isLead || doc.isCoordinator) ? (
+          <div className="flex w-full min-w-0 items-center justify-end gap-2 overflow-x-auto">
+            <Button variant="outline" className="mr-auto" onClick={onClose}>Đóng</Button>
+            {doc.canEdit && (
+              <Button variant="outline" onClick={() => onEdit(doc)} title="Sửa thông tin sổ" aria-label="Sửa thông tin sổ">
+                <Pencil className="h-3.5 w-3.5" />
+                <span className="ml-1 hidden lg:inline">Sửa thông tin sổ</span>
+              </Button>
+            )}
+            <WorkflowActions doc={doc} />
           </div>
         ) : undefined
       }
@@ -94,6 +106,8 @@ function DetailBody({ doc }: { doc: IncomingDocument }) {
           </dd>
         </dl>
       </section>
+
+      <AssignmentSection doc={doc} />
 
       <section className={FORM_SECTION} aria-label="Tệp văn bản">
         <span className={FIELD_LABEL}>Tệp văn bản</span>

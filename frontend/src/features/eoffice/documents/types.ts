@@ -69,6 +69,8 @@ export interface IncomingDocumentQuery {
   fromDate?: string;
   toDate?: string;
   searchTerm?: string;
+  /** "Cần tôi xử lý": tôi là chủ trì hoặc phối hợp của lượt đang xử lý. */
+  mine?: boolean;
   sortBy?: 'Received' | 'Number' | 'Due';
   sortOrder?: 'ASC' | 'DESC';
   pageNumber: number;
@@ -99,6 +101,9 @@ export interface IncomingDocumentListItem {
   /** false: văn bản mật, người xem không có quyền xem nội dung tệp (chỉ thấy thông tin sổ). */
   canViewContent: boolean;
   attachmentCount: number;
+  /** Người chủ trì đang giữ việc (EO-04). */
+  leadUserId: string | null;
+  leadName: string | null;
 }
 
 export interface IncomingDocumentLog {
@@ -112,9 +117,65 @@ export interface IncomingDocumentLog {
   createdAtUtc: string;
 }
 
-export interface IncomingDocument extends Omit<IncomingDocumentListItem, 'attachmentCount'> {
+// ---------------------------------------------------------------- Phân công và xử lý (EO-04)
+
+export type IncomingAssignmentStatus = 'Active' | 'Delegated' | 'Returned' | 'Replaced' | 'Completed';
+
+export interface IncomingAssignmentPerson {
+  assignmentId: string;
+  userId: string;
+  fullName: string | null;
+  employeeCode: string | null;
+}
+
+export interface IncomingAssignment {
+  id: string;
+  parentAssignmentId: string | null;
+  /** 1 = lãnh đạo giao; 2+ = người chủ trì giao tiếp. */
+  level: number;
+  assignerUserId: string;
+  assignerName: string | null;
+  leadUserId: string;
+  leadName: string | null;
+  leadEmployeeCode: string | null;
+  dueDate: string | null;
+  direction: string | null;
+  status: IncomingAssignmentStatus;
+  createdAtUtc: string;
+  closedAtUtc: string | null;
+  coordinators: IncomingAssignmentPerson[];
+}
+
+export interface IncomingAssigneeCandidate {
+  userId: string;
+  fullName: string;
+  employeeCode: string | null;
+  orgUnitName: string | null;
+  jobTitle: string | null;
+}
+
+export interface IncomingAssignRequest {
+  leadUserId: string;
+  coordinatorUserIds: string[];
+  dueDate: string | null;
+  direction: string | null;
+  reason?: string | null;
+  rowVersionBase64: string | null;
+}
+
+export interface IncomingDocument extends Omit<IncomingDocumentListItem, 'attachmentCount' | 'leadUserId' | 'leadName'> {
   signerName: string | null;
   canEdit: boolean;
+  /** Lãnh đạo pháp nhân, văn bản Chờ phân công. */
+  canAssign: boolean;
+  /** Đổi phân công / gia hạn: lãnh đạo pháp nhân hoặc người giao lượt đang xử lý. */
+  canManage: boolean;
+  isLead: boolean;
+  isCoordinator: boolean;
+  completedAtUtc: string | null;
+  completedByUserId: string | null;
+  completedByName: string | null;
+  resultNote: string | null;
   createdByUserId: string;
   createdByName: string | null;
   createdAtUtc: string;
@@ -122,6 +183,9 @@ export interface IncomingDocument extends Omit<IncomingDocumentListItem, 'attach
   rowVersionBase64: string | null;
   attachments: import('../files').EOfficeAttachment[];
   logs: IncomingDocumentLog[];
+  assignments: IncomingAssignment[];
+  /** Tệp kết quả xử lý (người chủ trì đính kèm). */
+  resultAttachments: import('../files').EOfficeAttachment[];
 }
 
 export interface IncomingDocumentDuplicate {

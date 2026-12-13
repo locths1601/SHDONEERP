@@ -23,6 +23,8 @@ public sealed class IncomingDocumentQuery
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
     public string? SearchTerm { get; set; }
+    /// <summary>"Cần tôi xử lý": tôi là chủ trì hoặc phối hợp của lượt đang xử lý (SPEC §2.1).</summary>
+    public bool Mine { get; set; }
     public string? SortBy { get; set; }
     public string? SortOrder { get; set; }
     public int PageNumber { get; set; } = 1;
@@ -52,6 +54,36 @@ public sealed class IncomingDocumentListItemDto
     public bool IsOverdue { get; set; }
     public bool CanViewContent { get; set; }
     public int AttachmentCount { get; set; }
+    /// <summary>Người chủ trì đang giữ việc (EO-04).</summary>
+    public Guid? LeadUserId { get; set; }
+    public string? LeadName { get; set; }
+}
+
+public sealed class IncomingAssignmentPersonDto
+{
+    public Guid AssignmentId { get; set; }
+    public Guid UserId { get; set; }
+    public string? FullName { get; set; }
+    public string? EmployeeCode { get; set; }
+}
+
+public sealed class IncomingAssignmentDto
+{
+    public Guid Id { get; set; }
+    public Guid? ParentAssignmentId { get; set; }
+    public int Level { get; set; }
+    public Guid AssignerUserId { get; set; }
+    public string? AssignerName { get; set; }
+    public Guid LeadUserId { get; set; }
+    public string? LeadName { get; set; }
+    public string? LeadEmployeeCode { get; set; }
+    public DateTime? DueDate { get; set; }
+    public string? Direction { get; set; }
+    public string Status { get; set; } = IncomingAssignmentStatuses.Active;
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? ClosedAtUtc { get; set; }
+    public byte[]? RowVersion { get; set; }
+    public List<IncomingAssignmentPersonDto> Coordinators { get; set; } = new();
 }
 
 public sealed class IncomingDocumentLogDto
@@ -89,6 +121,16 @@ public sealed class IncomingDocumentDto
     public bool IsOverdue { get; set; }
     public bool CanViewContent { get; set; }
     public bool CanEdit { get; set; }
+    /// <summary>Lãnh đạo pháp nhân, văn bản Chờ phân công.</summary>
+    public bool CanAssign { get; set; }
+    /// <summary>Đổi phân công / gia hạn: lãnh đạo pháp nhân hoặc người giao lượt đang xử lý.</summary>
+    public bool CanManage { get; set; }
+    public bool IsLead { get; set; }
+    public bool IsCoordinator { get; set; }
+    public DateTime? CompletedAtUtc { get; set; }
+    public Guid? CompletedByUserId { get; set; }
+    public string? CompletedByName { get; set; }
+    public string? ResultNote { get; set; }
     public Guid CreatedByUserId { get; set; }
     public string? CreatedByName { get; set; }
     public DateTime CreatedAtUtc { get; set; }
@@ -98,6 +140,9 @@ public sealed class IncomingDocumentDto
     /// <summary>Rỗng khi người xem không được xem nội dung (độ mật — VT-S02).</summary>
     public List<EOfficeAttachmentDto> Attachments { get; set; } = new();
     public List<IncomingDocumentLogDto> Logs { get; set; } = new();
+    public List<IncomingAssignmentDto> Assignments { get; set; } = new();
+    /// <summary>Tệp kết quả xử lý (người chủ trì đính kèm); cùng điều kiện xem như tệp văn bản.</summary>
+    public List<EOfficeAttachmentDto> ResultAttachments { get; set; } = new();
 }
 
 public sealed class IncomingDocumentDuplicateDto
@@ -157,7 +202,17 @@ public sealed class IncomingDocumentAccessRow
 {
     public Guid DocumentId { get; set; }
     public bool IsClerk { get; set; }
+    public bool IsLeader { get; set; }
     public bool CanViewContent { get; set; }
+}
+
+public sealed class IncomingAssigneeCandidateDto
+{
+    public Guid UserId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string? EmployeeCode { get; set; }
+    public string? OrgUnitName { get; set; }
+    public string? JobTitle { get; set; }
 }
 
 // ------------------------------------------------------------------ hợp đồng
@@ -169,6 +224,7 @@ public interface IIncomingDocumentReader
     Task<IReadOnlyList<IncomingDocumentDuplicateDto>> FindDuplicatesAsync(Guid userId, Guid legalEntityId, int year, string symbolKey,
         string authorityKey, Guid? excludeId, CancellationToken ct = default);
     Task<IncomingDocumentAccessRow?> GetAccessAsync(Guid id, Guid userId, CancellationToken ct = default);
+    Task<IReadOnlyList<IncomingAssigneeCandidateDto>> SearchAssigneesAsync(Guid documentId, Guid userId, string? search, CancellationToken ct = default);
 }
 
 public interface IIncomingDocumentService
@@ -225,7 +281,10 @@ public sealed class IncomingDocumentService : IIncomingDocumentService
         var dto = await _reader.GetByIdAsync(id, me, ct);
         if (dto == null) return Result<IncomingDocumentDto>.Fail("NOT_FOUND", "Không tìm thấy văn bản hoặc bạn không có quyền xem.");
         if (dto.CanViewContent)
+        {
             dto.Attachments = (await _files.GetAttachmentsByOwnerAsync(AttachmentOwnerType, id, ct)).ToList();
+            dto.ResultAttachments = (await _files.GetAttachmentsByOwnerAsync(IncomingDocumentWorkflowService.ResultOwnerType, id, ct)).ToList();
+        }
         return Result<IncomingDocumentDto>.Ok(dto);
     }
 

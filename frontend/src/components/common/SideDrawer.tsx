@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDrawerScaleStore } from '@/stores/drawerScaleStore';
 import { ConfirmDialog } from './ConfirmDialog';
+import { deferEscapeToModal } from './Modal';
 
 export interface SideDrawerProps {
   isOpen: boolean;
@@ -86,6 +87,7 @@ export function SideDrawer({
   const widthCls = SCALE_CLASSES[scale] ?? SCALE_CLASSES['70'];
   const shouldHideClose = hideDefaultClose || Boolean(customHeader);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const requestClose = () => {
     if (isDirty) {
@@ -99,6 +101,9 @@ export function SideDrawer({
     <>
       <Sheet open={isOpen} onOpenChange={(open) => !open && requestClose()}>
         <SheetContent
+          ref={contentRef}
+          // Modal mở bên trong ngăn kéo nhận Esc trước: Esc chỉ đóng lớp trên cùng (Modal), ngăn kéo giữ nguyên.
+          onEscapeKeyDown={(e) => { deferEscapeToModal(e, contentRef.current); }}
           side="right"
           className={cn(
             'w-full h-[100dvh] max-h-[100dvh] overflow-hidden p-0 flex flex-col bg-background border-l border-border shadow-2xl z-50 transition-[width,max-width] duration-200 ease-out',

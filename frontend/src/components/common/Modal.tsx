@@ -12,6 +12,24 @@ let openModalLockCount = 0;
 /** Ngăn xếp các khung dialog của Modal đang mở — chỉ lớp trên cùng giữ focus (Tab) và nhận Esc. */
 const openModalStack: HTMLElement[] = [];
 
+/**
+ * Esc mà một lớp Radix bên ngoài (SideDrawer) đã chặn để nhường cho Modal nằm bên trong nó: Modal vẫn xử lý dù
+ * `defaultPrevented`. Radix nghe Esc ở pha capture nên chạy trước Modal; chặn là cách duy nhất để nó không tự đóng.
+ */
+const escapeDeferredToModal = new WeakSet<Event>();
+
+/**
+ * Gọi từ `onEscapeKeyDown` của lớp Radix chứa Modal (SideDrawer): nếu Modal trên cùng nằm trong `container`, chặn lớp
+ * đó đóng và để Modal nhận Esc. Trả `true` khi đã nhường.
+ */
+export function deferEscapeToModal(event: KeyboardEvent, container: HTMLElement | null): boolean {
+  const top = getTopModal();
+  if (!top || !container || !container.contains(top)) return false;
+  event.preventDefault();
+  escapeDeferredToModal.add(event);
+  return true;
+}
+
 /** Modal trên cùng: mở sau cùng; nếu một Modal nằm lồng trong DOM của Modal khác thì Modal con ở trên. */
 function getTopModal(): HTMLElement | undefined {
   let top = openModalStack[openModalStack.length - 1];
@@ -196,7 +214,7 @@ export function Modal({
     const handleKeyDown = (e: KeyboardEvent) => {
       // Esc already handled by a nested layer (popover, confirm dialog, editor menu) must not also close the modal
       // Modal chồng nhau: chỉ Modal trên cùng đóng theo Esc.
-      if (e.key === 'Escape' && !e.defaultPrevented && !confirmDiscardOpen) {
+      if (e.key === 'Escape' && (!e.defaultPrevented || escapeDeferredToModal.has(e)) && !confirmDiscardOpen) {
         if (dialogRef.current && getTopModal() !== dialogRef.current) return;
         e.preventDefault();
         requestClose();
