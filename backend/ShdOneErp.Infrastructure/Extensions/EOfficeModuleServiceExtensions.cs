@@ -159,5 +159,8 @@ internal sealed class EOfficeDocumentRegistration : IEOfficeAreaRegistration
     {
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IDocumentSetupReader, DocumentSetupReader>();
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IDocumentSetupService, ShdOneErp.Application.Modules.EOffice.Documents.DocumentSetupService>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IIncomingDocumentReader, IncomingDocumentReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IIncomingDocumentService, ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentService>();
+        services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Documents.IncomingDocumentAttachmentOwner>();
     }
 }

@@ -122,6 +122,7 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
       ['/eoffice/newsfeed', 'eoffice.newsfeed_post.view'],
       ['/eoffice/newsfeed/review', null],
       ['/eoffice/calendar', 'eoffice.meeting.view'],
+      ['/eoffice/incoming', null],
       ['/eoffice/stationery', 'eoffice.stationery_request.view'],
       ['/eoffice/settings', 'eoffice.setting.manage'],
     ]);
@@ -132,6 +133,11 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     expect(overview.anyPermissions).toEqual(['eoffice.meeting.view', 'eoffice.newsfeed_post.view', 'eoffice.stationery_request.view']);
     expect(canSeeNavItem(overview, false, (code) => code === 'eoffice.stationery_request.view')).toBe(true);
     expect(canSeeNavItem(overview, false, () => false)).toBe(false);
+    // Văn bản đến (EO-03): văn thư (vào sổ / sửa sổ) hoặc người được xem văn bản đến.
+    const incoming = eoffice.items.find((i) => i.href === '/eoffice/incoming')!;
+    expect(incoming.anyPermissions).toEqual(['eoffice.incoming_doc.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.edit']);
+    expect(canSeeNavItem(incoming, false, (code) => code === 'eoffice.incoming_doc.create')).toBe(true);
+    expect(canSeeNavItem(incoming, false, () => false)).toBe(false);
   });
 });
 

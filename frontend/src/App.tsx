@@ -52,7 +52,7 @@ import { WorkloadPage } from './features/workTasks/pages/WorkloadPage';
 import { TaskReportPage } from './features/workTasks/pages/TaskReportPage';
 import { ReviewRulePage } from './features/workTasks/pages/ReviewRulePage';
 import { AssetClearancesPage, AssetRequestsPage, AssetsPage, MyAssetsPage } from './features/assets';
-import { CalendarPage, EOfficeOverviewPage, EOfficeSettingsPage, NewsfeedPage, NewsfeedReviewPage, StationeryPage } from './features/eoffice';
+import { CalendarPage, EOfficeOverviewPage, EOfficeSettingsPage, IncomingDocumentsPage, NewsfeedPage, NewsfeedReviewPage, StationeryPage } from './features/eoffice';
 import { RequireAuth as RequireAnyPermission } from './components/common/RequireAuth';
 import { CrmChecklistTemplateListPage, CrmSlaPage, LeadDetailPage, LeadListPage, OpportunityDetailPage, OpportunityWorkspacePage, PipelineDesignerPage, PipelineListPage, ProgramAdminPage } from './features/crm';
 import { CrmTourProvider } from './features/crm/onboarding';
@@ -551,6 +551,7 @@ export const App: React.FC = () => {
             <Route path="eoffice/calendar" element={<RequireAuth permission="eoffice.meeting.view"><CalendarPage /></RequireAuth>} />
             {/* EO-13, EO-14: Hành chính — văn phòng phẩm */}
             <Route path="eoffice/stationery" element={<RequireAuth permission="eoffice.stationery_request.view"><StationeryPage /></RequireAuth>} />
+            <Route path="eoffice/incoming" element={<RequireAnyPermission requireAnyPermission={['eoffice.incoming_doc.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.edit']}><IncomingDocumentsPage /></RequireAnyPermission>} />
             <Route
               path="eoffice/newsfeed/review"
               element={<RequireAnyPermission requireAnyPermission={['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage']}><NewsfeedReviewPage /></RequireAnyPermission>}

@@ -8,4 +8,7 @@ public partial interface IShdOneErpDbContext
 {
     DbSet<EOfficeDocumentType> EOfficeDocumentTypes { get; }
     DbSet<EOfficeDocumentBook> EOfficeDocumentBooks { get; }
+    DbSet<EOfficeDocumentBookCounter> EOfficeDocumentBookCounters { get; }
+    DbSet<EOfficeIncomingDocument> EOfficeIncomingDocuments { get; }
+    DbSet<EOfficeIncomingDocumentLog> EOfficeIncomingDocumentLogs { get; }
 }

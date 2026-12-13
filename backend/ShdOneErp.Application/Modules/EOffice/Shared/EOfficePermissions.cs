@@ -34,6 +34,14 @@ public static class EOfficePermissions
     public const string StationeryImport = "eoffice.stationery.import";
     public const string StationeryExport = "eoffice.stationery.export";
 
+    // Văn thư (EO-02..08)
+    public const string IncomingDocView = "eoffice.incoming_doc.view";
+    public const string IncomingDocCreate = "eoffice.incoming_doc.create";
+    public const string IncomingDocEdit = "eoffice.incoming_doc.edit";
+    public const string IncomingDocApprove = "eoffice.incoming_doc.approve";
+    public const string IncomingDocExport = "eoffice.incoming_doc.export";
+    public const string ConfidentialDocView = "eoffice.confidential_doc.view";
+
     /// <summary>
     /// Fail-closed: chưa đăng nhập → không có quyền. Có <paramref name="legalEntityId"/> → cần quyền tại pháp nhân đó;
     /// <c>null</c> → cần quyền ở phạm vi toàn hệ thống (Global).

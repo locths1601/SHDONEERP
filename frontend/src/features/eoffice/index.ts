@@ -4,4 +4,5 @@ export { NewsfeedPage } from './newsfeed/pages/NewsfeedPage';
 export { NewsfeedReviewPage } from './newsfeed/pages/NewsfeedReviewPage';
 export { CalendarPage } from './calendar/pages/CalendarPage';
 export { StationeryPage } from './stationery/pages/StationeryPage';
+export { IncomingDocumentsPage } from './documents/pages/IncomingDocumentsPage';
 export { EOfficeOverviewPage } from './overview/pages/EOfficeOverviewPage';

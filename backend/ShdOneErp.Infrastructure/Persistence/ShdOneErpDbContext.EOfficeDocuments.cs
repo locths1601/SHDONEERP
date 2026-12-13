@@ -8,4 +8,7 @@ public partial class ShdOneErpDbContext
 {
     public DbSet<EOfficeDocumentType> EOfficeDocumentTypes => Set<EOfficeDocumentType>();
     public DbSet<EOfficeDocumentBook> EOfficeDocumentBooks => Set<EOfficeDocumentBook>();
+    public DbSet<EOfficeDocumentBookCounter> EOfficeDocumentBookCounters => Set<EOfficeDocumentBookCounter>();
+    public DbSet<EOfficeIncomingDocument> EOfficeIncomingDocuments => Set<EOfficeIncomingDocument>();
+    public DbSet<EOfficeIncomingDocumentLog> EOfficeIncomingDocumentLogs => Set<EOfficeIncomingDocumentLog>();
 }

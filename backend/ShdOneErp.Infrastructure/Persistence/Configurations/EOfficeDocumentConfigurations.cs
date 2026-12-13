@@ -38,3 +38,59 @@ public class EOfficeDocumentBookConfiguration : IEntityTypeConfiguration<EOffice
         builder.HasIndex(x => new { x.LegalEntityId, x.Kind }).IsUnique().HasFilter("[IsDefault] = 1");
     }
 }
+
+// Văn bản đến (EO-03): bảng tạo ở migration 20261213_0211.
+
+public class EOfficeDocumentBookCounterConfiguration : IEntityTypeConfiguration<EOfficeDocumentBookCounter>
+{
+    public void Configure(EntityTypeBuilder<EOfficeDocumentBookCounter> builder)
+    {
+        builder.ToTable("EOffice_DocumentBookCounters");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.BookId, x.Year }).IsUnique();
+        builder.HasOne<EOfficeDocumentBook>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class EOfficeIncomingDocumentConfiguration : IEntityTypeConfiguration<EOfficeIncomingDocument>
+{
+    public void Configure(EntityTypeBuilder<EOfficeIncomingDocument> builder)
+    {
+        builder.ToTable("EOffice_IncomingDocuments");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Symbol).HasMaxLength(EOfficeIncomingDocument.SymbolMaxLength).IsRequired();
+        builder.Property(x => x.SymbolKey).HasMaxLength(EOfficeIncomingDocument.SymbolMaxLength).IsRequired();
+        builder.Property(x => x.Summary).HasMaxLength(EOfficeIncomingDocument.SummaryMaxLength).IsRequired();
+        builder.Property(x => x.IssuingAuthority).HasMaxLength(EOfficeIncomingDocument.AuthorityMaxLength).IsRequired();
+        builder.Property(x => x.AuthorityKey).HasMaxLength(EOfficeIncomingDocument.AuthorityMaxLength).IsRequired();
+        builder.Property(x => x.SignerName).HasMaxLength(EOfficeIncomingDocument.SignerMaxLength);
+        builder.Property(x => x.Urgency).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Confidentiality).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(30).IsRequired();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.BookId, x.Year, x.IncomingNumber }).IsUnique();
+        builder.HasIndex(x => new { x.LegalEntityId, x.Year, x.SymbolKey });
+    }
+}
+
+public class EOfficeIncomingDocumentLogConfiguration : IEntityTypeConfiguration<EOfficeIncomingDocumentLog>
+{
+    public void Configure(EntityTypeBuilder<EOfficeIncomingDocumentLog> builder)
+    {
+        builder.ToTable("EOffice_IncomingDocumentLogs");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.Action).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Note).HasMaxLength(EOfficeIncomingDocumentLog.NoteMaxLength);
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => x.DocumentId);
+        // Khai báo khoá ngoại để EF ghi văn bản trước dòng lịch sử khi lưu cùng một lần (FK_EOffice_IncomingDocumentLogs_Document).
+        builder.HasOne<EOfficeIncomingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

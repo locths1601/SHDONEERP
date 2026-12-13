@@ -320,6 +320,14 @@ export const NAV_GROUPS: NavGroup[] = [
         keywords: 'lich cong tac lich hop phong hop tiep khach gap khach hang di cong tac dat phong lich tuan calendar meeting',
       },
       {
+        label: 'Văn bản đến',
+        href: '/eoffice/incoming',
+        icon: <Inbox className={ic} />,
+        permission: null,
+        anyPermissions: ['eoffice.incoming_doc.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.edit'],
+        keywords: 'van ban den van thu vao so cong van den so ky hieu trich yeu co quan ban hanh incoming document',
+      },
+      {
         label: 'Văn phòng phẩm',
         href: '/eoffice/stationery',
         icon: <PenLine className={ic} />,

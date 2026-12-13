@@ -1,4 +1,4 @@
-import type { DocumentBookKind, DocumentConfidentiality, DocumentUrgency } from './types';
+import type { DocumentBookKind, DocumentConfidentiality, DocumentUrgency, IncomingDocumentStatus, IncomingDocumentStatusFilter } from './types';
 
 export const BOOK_KIND_LABEL: Record<DocumentBookKind, string> = {
   Incoming: 'Văn bản đến',
@@ -46,3 +46,34 @@ export const formatDocumentSymbol = (number: number, typeAbbreviation: string | 
   const unit = unitAbbreviation ?? '…';
   return typeAbbreviation ? `${n}/${typeAbbreviation}-${unit}` : `${n}/${unit}`;
 };
+
+export const INCOMING_STATUS_LABEL: Record<IncomingDocumentStatus, string> = {
+  AwaitingAssignment: 'Chờ phân công',
+  InProgress: 'Đang xử lý',
+  Completed: 'Hoàn thành',
+};
+
+export const INCOMING_STATUS_TONE: Record<IncomingDocumentStatus, 'warning' | 'info' | 'success'> = {
+  AwaitingAssignment: 'warning',
+  InProgress: 'info',
+  Completed: 'success',
+};
+
+export const INCOMING_STATUS_FILTER_LABEL: Record<IncomingDocumentStatusFilter, string> = {
+  ...INCOMING_STATUS_LABEL,
+  Overdue: 'Quá hạn',
+};
+
+/** Ngày (cột DATE) từ API `yyyy-MM-ddT00:00:00` → `dd/MM/yyyy`. */
+export const formatDay = (value: string | null | undefined) => {
+  if (!value) return '';
+  const [y, m, d] = value.slice(0, 10).split('-');
+  return y && m && d ? `${d}/${m}/${y}` : value;
+};
+
+/** `yyyy-MM-dd` của một ngày từ API. */
+export const dayKey = (value: string | null | undefined) => (value ? value.slice(0, 10) : '');
+
+/** Mức khẩn cần làm nổi (khác "Thường"). */
+export const isUrgent = (u: DocumentUrgency) => u !== 'Normal';
+export const isConfidential = (c: DocumentConfidentiality) => c !== 'Normal';
