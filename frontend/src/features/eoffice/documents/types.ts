@@ -317,6 +317,8 @@ export interface OutgoingDocument extends Omit<OutgoingDocumentListItem, 'attach
   canApprove: boolean;
   rowVersionBase64: string | null;
   attachments: import('../files').EOfficeAttachment[];
+  /** Bản đã ký (EO-06), có khi đã phát hành. */
+  signedAttachments: import('../files').EOfficeAttachment[];
   logs: OutgoingDocumentLog[];
   approvers: OutgoingApprover[];
   recipients: OutgoingPerson[];

@@ -169,6 +169,8 @@ public class OutgoingDocumentSqlIntegrationTests
         await using var f = await Fixture.CreateAsync();
         await f.SetAsync("Status", OutgoingDocumentStatuses.AwaitingIssue);
         (await f.SeesAsync(f.Clerk)).Should().BeTrue();
+        (await f.SeesAsync(f.Clerk, mine: true)).Should().BeTrue("EO-06: chờ phát hành là việc của văn thư");
+        (await f.SeesAsync(f.Drafter, mine: true)).Should().BeFalse();
         (await f.SeesAsync(f.Recipient)).Should().BeFalse();
 
         await f.SetAsync("Status", OutgoingDocumentStatuses.Issued);
@@ -289,6 +291,74 @@ public class OutgoingDocumentSqlIntegrationTests
             }
             await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[EOffice_DocumentBooks] WHERE [Id] = {book.Id}");
             await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[Identity_Users] WHERE [Id] IN ({drafter.Id}, {head.Id}, {director.Id})");
+        }
+    }
+
+    /// <summary>EO-06: ba văn thư phát hành cùng lúc ba văn bản của một sổ: số 1, 2, 3 khác nhau, số ký hiệu đúng, chỉ mục (sổ, năm, số) giữ.</summary>
+    [OutgoingFact]
+    public async Task Concurrent_issues_get_distinct_consecutive_numbers()
+    {
+        var le = Guid.NewGuid();
+        var tag = "IS" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        await using var setup = NewContext();
+        await setup.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO [dbo].[Org_LegalEntities] ([Id],[Code],[Name]) VALUES ({le}, {tag}, {"PN phát hành " + tag})");
+        var type = await setup.EOfficeDocumentTypes.Where(t => t.Code == "QD").Select(t => new { t.Id, t.Abbreviation }).FirstAsync();
+        var clerk = new User("it-vt-" + tag, $"vt-{tag}@di.test", "x", "Văn thư thử");
+        var book = new EOfficeDocumentBook(le, DocumentBookKinds.Outgoing, "IT-" + tag, new DocumentBookValues("Sổ thử phát hành", 99, true), null);
+        setup.Users.Add(clerk);
+        setup.EOfficeDocumentBooks.Add(book);
+        setup.EOfficeLegalEntitySettings.Add(new EOfficeLegalEntitySetting(le, new EOfficeLegalEntitySettingValues("SHD", 480, 1080), null));
+        var docs = Enumerable.Range(1, 3).Select(i =>
+        {
+            var d = new EOfficeOutgoingDocument(le, book.Id, new OutgoingDocumentValues(type.Id, $"Văn bản {i} " + tag, "Nội dung", "Sở thử", clerk.Id,
+                DocumentUrgencies.Normal, DocumentConfidentialities.Normal), clerk.Id);
+            d.Submit(hasApprovers: false);
+            return d;
+        }).ToList();
+        setup.EOfficeOutgoingDocuments.AddRange(docs);
+        await setup.SaveChangesAsync();
+        try
+        {
+            var user = new Mock<ICurrentUser>();
+            user.Setup(u => u.UserId).Returns(clerk.Id);
+            var permissions = new Mock<IPermissionResolver>();
+            permissions.Setup(p => p.HasPermissionAsync(clerk.Id, It.IsAny<string>(), le, It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+            var reader = new Mock<IOutgoingDocumentReader>();
+            reader.Setup(r => r.GetAccessAsync(It.IsAny<Guid>(), clerk.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Guid id, Guid _, CancellationToken _) => new OutgoingDocumentAccessRow { DocumentId = id, IsClerk = true, CanViewContent = true });
+            var linker = new Mock<IEOfficeAttachmentLinker>();
+            linker.Setup(l => l.SyncAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Result.Ok());
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+
+            var results = await Task.WhenAll(docs.Select(async d =>
+            {
+                await using var ctx = NewContext();
+                var rv = Convert.ToBase64String((await ctx.EOfficeOutgoingDocuments.AsNoTracking().SingleAsync(x => x.Id == d.Id)).RowVersion);
+                return await new OutgoingDocumentIssueService(ctx, user.Object, permissions.Object, reader.Object, linker.Object)
+                    .IssueAsync(d.Id, new OutgoingIssueRequest { IssuedDate = today, SignedAttachmentIds = new() { Guid.NewGuid() }, RowVersionBase64 = rv });
+            }));
+
+            results.Should().OnlyContain(r => r.Success, string.Join("; ", results.Select(r => r.Message)));
+            results.Select(r => r.Data!.OutgoingNumber).Should().BeEquivalentTo(new[] { 1, 2, 3 });
+            results.Select(r => r.Data!.Symbol).Should().Contain(OutgoingDocumentSymbol.Format(1, type.Abbreviation, "SHD"));
+            await using var check = NewContext();
+            (await check.EOfficeOutgoingDocuments.CountAsync(d => d.BookId == book.Id && d.Status == OutgoingDocumentStatuses.Issued)).Should().Be(3);
+        }
+        finally
+        {
+            await using var cleanup = NewContext();
+            foreach (var d in docs)
+                await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[System_OutboxMessages] WHERE [PayloadJson] LIKE {"%" + d.Id + "%"}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE l FROM [dbo].[EOffice_OutgoingDocumentLogs] l JOIN [dbo].[EOffice_OutgoingDocuments] d ON d.[Id] = l.[DocumentId] WHERE d.[BookId] = {book.Id}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[EOffice_OutgoingDocuments] WHERE [BookId] = {book.Id}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[EOffice_DocumentBookCounters] WHERE [BookId] = {book.Id}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[EOffice_DocumentBooks] WHERE [Id] = {book.Id}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[EOffice_LegalEntitySettings] WHERE [LegalEntityId] = {le}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[Identity_Users] WHERE [Id] = {clerk.Id}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [dbo].[Org_LegalEntities] WHERE [Id] = {le}");
         }
     }
 

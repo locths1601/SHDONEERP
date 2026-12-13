@@ -11,6 +11,8 @@ import type {
 
 /** Gốc API văn bản đi; cũng là `basePath` cho tệp dự thảo (EO-M1). */
 export const OUTGOING_BASE = '/eoffice/outgoing-documents';
+/** `basePath` cho bản đã ký văn thư tải lên khi phát hành (EO-06). */
+export const OUTGOING_SIGNED_BASE = `${OUTGOING_BASE}/signed`;
 
 const clean = (params: object) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
@@ -30,4 +32,10 @@ export const outgoingDocumentService = {
     apiClient.post<void>(`${OUTGOING_BASE}/${id}/return`, payload),
   recall: (id: string, payload: { comment: string | null; rowVersionBase64: string | null }) =>
     apiClient.post<void>(`${OUTGOING_BASE}/${id}/recall`, payload),
+
+  // EO-06 — văn thư
+  issue: (id: string, payload: { issuedDate: string; signedAttachmentIds: string[]; rowVersionBase64: string | null }) =>
+    apiClient.post<{ id: string; year: number; outgoingNumber: number; symbol: string }>(`${OUTGOING_BASE}/${id}/issue`, payload),
+  clerkReturn: (id: string, payload: { reason: string; rowVersionBase64: string | null }) =>
+    apiClient.post<void>(`${OUTGOING_BASE}/${id}/clerk-return`, payload),
 };

@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { Check, Lock, Pencil, Send, Undo2, X } from 'lucide-react';
-import { Button, Modal, SideDrawer, StatusBadge, Textarea } from '@/components/common';
+import { Check, Lock, Paperclip, Pencil, Send, Stamp, Undo2, X } from 'lucide-react';
+import { Button, DatePicker, Modal, SideDrawer, StatusBadge, Textarea } from '@/components/common';
 import { MutationErrorBanner, QueryErrorState } from '@/components/common/QueryState';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { FIELD_ERROR, FIELD_LABEL, FORM_SECTION } from '@/lib/controlSize';
 import { formatUtcDate } from '@/lib/utils';
-import { AttachmentGallery } from '../../files';
+import { todayIso } from '@/lib/hrmFormat';
+import { AttachmentGallery, AttachmentUploader, useAttachmentUpload } from '../../files';
 import { OUTGOING_KEYS, useOutgoingAction, useOutgoingDocument } from '../hooks/useOutgoingDocuments';
-import { OUTGOING_BASE, outgoingDocumentService } from '../outgoingDocumentService';
+import { OUTGOING_BASE, OUTGOING_SIGNED_BASE, outgoingDocumentService } from '../outgoingDocumentService';
 import {
   APPROVER_STATUS_LABEL,
   APPROVER_STATUS_TONE,
   BOOK_KIND_LABEL,
   CONFIDENTIALITY_LABEL,
+  formatDay,
   isConfidential,
   isUrgent,
   OUTGOING_STATUS_LABEL,
@@ -32,7 +34,11 @@ const LOG_LABEL: Record<string, string> = {
   Approved: 'Duyệt',
   Returned: 'Trả lại',
   Recalled: 'Thu hồi',
+  Issued: 'Cấp số, phát hành',
+  ClerkReturned: 'Văn thư trả lại',
 };
+
+const MAX_SIGNED_FILES = 10;
 
 interface Props {
   documentId: string | null;
@@ -40,14 +46,15 @@ interface Props {
   onEdit: (doc: OutgoingDocument) => void;
 }
 
-type Dialog = 'submit' | 'approve' | 'return' | 'recall' | null;
+type Dialog = 'submit' | 'approve' | 'return' | 'recall' | 'issue' | 'clerkReturn' | null;
 
 /** Chi tiết văn bản đi / nội bộ (EO-05): thông tin, chuỗi duyệt theo vòng, tệp, lịch sử; thao tác theo vai trò. */
 export function OutgoingDocumentDetailDrawer({ documentId, onClose, onEdit }: Props) {
   const detail = useOutgoingDocument(documentId);
   const doc = detail.data;
   const [dialog, setDialog] = useState<Dialog>(null);
-  const hasActions = !!doc && (doc.canEdit || doc.canRecall || doc.canApprove);
+  const canIssue = !!doc && doc.isClerk && doc.status === 'AwaitingIssue';
+  const hasActions = !!doc && (doc.canEdit || doc.canRecall || doc.canApprove || canIssue);
 
   return (
     <SideDrawer
@@ -76,6 +83,18 @@ export function OutgoingDocumentDetailDrawer({ documentId, onClose, onEdit }: Pr
                 </Button>
               </>
             )}
+            {canIssue && (
+              <>
+                <Button variant="outline" onClick={() => setDialog('clerkReturn')} title="Trả lại người soạn" aria-label="Trả lại người soạn">
+                  <X className="h-3.5 w-3.5" />
+                  <span className="ml-1 hidden sm:inline">Trả lại</span>
+                </Button>
+                <Button onClick={() => setDialog('issue')}>
+                  <Stamp className="mr-1 h-3.5 w-3.5" />
+                  Cấp số và phát hành
+                </Button>
+              </>
+            )}
             {doc.canApprove && (
               <>
                 <Button variant="outline" onClick={() => setDialog('return')}>
@@ -96,7 +115,8 @@ export function OutgoingDocumentDetailDrawer({ documentId, onClose, onEdit }: Pr
       {detail.isError && <QueryErrorState error={detail.error} onRetry={() => void detail.refetch()} title="Không mở được văn bản" />}
       {doc && <DetailBody doc={doc} />}
       {doc && dialog === 'submit' && <SubmitDialog doc={doc} onClose={() => setDialog(null)} />}
-      {doc && (dialog === 'approve' || dialog === 'return' || dialog === 'recall') && (
+      {doc && dialog === 'issue' && <IssueDialog doc={doc} onClose={() => setDialog(null)} />}
+      {doc && (dialog === 'approve' || dialog === 'return' || dialog === 'recall' || dialog === 'clerkReturn') && (
         <DecisionDialog doc={doc} mode={dialog} onClose={() => setDialog(null)} />
       )}
     </SideDrawer>
@@ -117,6 +137,14 @@ function DetailBody({ doc }: { doc: OutgoingDocument }) {
         </div>
         <p className="text-[15px] font-semibold leading-snug text-slate-900 dark:text-slate-100">{doc.summary}</p>
         <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-[13px]">
+          {doc.symbol && (
+            <>
+              <dt className="text-muted-foreground">Số ký hiệu</dt>
+              <dd className="min-w-0 font-semibold tabular-nums">{doc.symbol}</dd>
+              <dt className="text-muted-foreground">Ngày ban hành</dt>
+              <dd className="min-w-0 tabular-nums">{formatDay(doc.issuedDate)}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">Loại văn bản</dt>
           <dd className="min-w-0">{doc.documentTypeName}</dd>
           <dt className="text-muted-foreground">Sổ</dt>
@@ -159,6 +187,17 @@ function DetailBody({ doc }: { doc: OutgoingDocument }) {
       )}
       {doc.noApproverConfirmed && doc.approvers.every((a) => a.round !== doc.round) && (
         <p className="text-[13px] text-muted-foreground">Lần gửi này không qua duyệt — người soạn đã xác nhận chuyển thẳng văn thư.</p>
+      )}
+
+      {doc.status === 'Issued' && doc.canViewContent && (
+        <section className={FORM_SECTION} aria-label="Bản đã ký">
+          <span className={FIELD_LABEL}>Bản đã ký</span>
+          {doc.signedAttachments.length > 0 ? (
+            <AttachmentGallery basePath={OUTGOING_SIGNED_BASE} attachments={doc.signedAttachments} />
+          ) : (
+            <p className="text-[13px] text-muted-foreground">Chưa có tệp.</p>
+          )}
+        </section>
       )}
 
       <section className={FORM_SECTION} aria-label="Nội dung">
@@ -283,9 +322,10 @@ const DECISION_COPY = {
   approve: { title: 'Duyệt dự thảo', button: 'Duyệt', label: 'Ý kiến', required: false },
   return: { title: 'Trả lại dự thảo', button: 'Trả lại', label: 'Lý do trả lại', required: true },
   recall: { title: 'Thu hồi dự thảo', button: 'Thu hồi', label: 'Ghi chú', required: false },
+  clerkReturn: { title: 'Trả lại người soạn', button: 'Trả lại', label: 'Lý do trả lại', required: true },
 } as const;
 
-function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: 'approve' | 'return' | 'recall'; onClose: () => void }) {
+function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: 'approve' | 'return' | 'recall' | 'clerkReturn'; onClose: () => void }) {
   const run = useOutgoingAction(doc.id);
   const copy = DECISION_COPY[mode];
   const [comment, setComment] = useState('');
@@ -299,6 +339,7 @@ function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: '
     const payload = { comment: comment.trim() || null, rowVersionBase64: doc.rowVersionBase64 };
     try {
       if (mode === 'return') await run.mutateAsync({ kind: 'return', payload: { ...payload, comment: comment.trim() } });
+      else if (mode === 'clerkReturn') await run.mutateAsync({ kind: 'clerkReturn', payload: { reason: comment.trim(), rowVersionBase64: doc.rowVersionBase64 } });
       else await run.mutateAsync({ kind: mode, payload });
       onClose();
     } catch {
@@ -311,6 +352,8 @@ function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: '
       ? pendingAfter > 0 ? `Dự thảo chuyển tiếp cho người duyệt kế tiếp (còn ${pendingAfter} người).` : 'Bạn là người duyệt cuối: dự thảo chuyển văn thư cấp số.'
       : mode === 'return'
         ? 'Dự thảo về lại người soạn để sửa; những người duyệt sau bạn không còn phải duyệt lần này.'
+        : mode === 'clerkReturn'
+          ? 'Văn bản chưa cấp số, về lại người soạn để sửa và gửi duyệt lại.'
         : 'Dự thảo về lại trạng thái Dự thảo để bạn sửa và gửi lại.';
 
   return (
@@ -318,7 +361,7 @@ function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: '
       footer={
         <div className="flex w-full items-center justify-end gap-3">
           <Button variant="outline" onClick={onClose} disabled={run.isPending}>Hủy</Button>
-          <Button variant={mode === 'return' ? 'destructive' : 'default'} onClick={() => void submit()} isLoading={run.isPending}>{copy.button}</Button>
+          <Button variant={mode === 'return' || mode === 'clerkReturn' ? 'destructive' : 'default'} onClick={() => void submit()} isLoading={run.isPending}>{copy.button}</Button>
         </div>
       }>
       <div className="space-y-3">
@@ -326,6 +369,73 @@ function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: '
         <Textarea id={`vbdi-${mode}`} label={copy.label} required={copy.required} rows={3} maxLength={COMMENT_MAX}
           value={comment} onChange={(e) => setComment(e.target.value)}
           error={tried && missing ? 'Nhập lý do trả lại.' : undefined} />
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Văn thư cấp số và phát hành (EO-06): ngày ban hành (không sau hôm nay), tải bản đã ký (Q11: ký giấy / hệ thống khác).
+ * Số và số ký hiệu do máy chủ cấp theo sổ và năm của ngày ban hành.
+ */
+function IssueDialog({ doc, onClose }: { doc: OutgoingDocument; onClose: () => void }) {
+  const run = useOutgoingAction(doc.id);
+  const uploads = useAttachmentUpload(OUTGOING_SIGNED_BASE, doc.legalEntityId);
+  const today = todayIso();
+  const [issuedDate, setIssuedDate] = useState(today);
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  const [tried, setTried] = useState(false);
+  const fileMissing = uploads.attachments.length === 0;
+  const busy = uploads.isUploading || uploads.hasPending;
+  const minDate = `${Number(today.slice(0, 4)) - 1}-01-01`;
+
+  const submit = async () => {
+    setTried(true);
+    if (fileMissing || !issuedDate || busy) return;
+    try {
+      await run.mutateAsync({
+        kind: 'issue',
+        payload: { issuedDate, signedAttachmentIds: uploads.attachments.map((a) => a.id), rowVersionBase64: doc.rowVersionBase64 },
+      });
+      onClose();
+    } catch {
+      // MutationErrorBanner hiện lỗi (thiếu chữ viết tắt đơn vị, 409…).
+    }
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} size="lg" title="Cấp số và phát hành"
+      description={`Số tự cấp theo ${doc.bookName}, đánh lại từ 1 mỗi năm. Sau khi phát hành, văn bản không sửa và không thu hồi được.`}
+      isDirty={uploads.items.length > 0}
+      footer={
+        <div className="flex w-full items-center justify-end gap-3">
+          <Button variant="outline" onClick={onClose} disabled={run.isPending}>Hủy</Button>
+          <Button onClick={() => void submit()} isLoading={run.isPending} disabled={busy}>Phát hành</Button>
+        </div>
+      }>
+      <div className="space-y-3">
+        <MutationErrorBanner error={run.error} onReloadLatest={() => { run.reset(); onClose(); }} />
+        <DatePicker label="Ngày ban hành" required value={issuedDate} onChange={(v) => setIssuedDate(v ?? '')} maxDate={today} minDate={minDate}
+          error={tried && !issuedDate ? 'Chọn ngày ban hành.' : undefined} />
+        <div>
+          <span className={FIELD_LABEL}>Bản đã ký<span className="text-rose-500"> *</span></span>
+          <AttachmentUploader
+            items={uploads.items}
+            addFiles={(files) => {
+              const room = MAX_SIGNED_FILES - uploads.items.length;
+              const list = Array.from(files);
+              const rejected = uploads.addFiles(list.slice(0, Math.max(0, room)));
+              if (list.length > room) rejected.push(`Tối đa ${MAX_SIGNED_FILES} tệp.`);
+              setUploadErrors(rejected);
+              return rejected;
+            }}
+            retry={uploads.retry}
+            remove={uploads.remove}
+            disabled={uploads.items.length >= MAX_SIGNED_FILES}
+          />
+          {tried && fileMissing && !busy && <p className={FIELD_ERROR}>Tải lên bản đã ký (bản scan có chữ ký, dấu).</p>}
+          {uploadErrors.map((e) => <p key={e} className={FIELD_ERROR}><Paperclip className="mr-1 inline h-3 w-3" />{e}</p>)}
+        </div>
       </div>
     </Modal>
   );

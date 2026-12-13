@@ -48,6 +48,7 @@ const detail = (over: Partial<OutgoingDocument> = {}): OutgoingDocument => {
     canApprove: false,
     rowVersionBase64: 'rv-doc',
     attachments: [],
+    signedAttachments: [],
     logs: [{ id: 'l1', action: 'Submitted', actorUserId: 'u-draft', actorName: 'Người soạn', round: 1, note: null, createdAtUtc: '2026-12-13T02:00:00Z' }],
     approvers: [
       { id: 'p1', round: 1, stepOrder: 1, userId: 'u-head', fullName: 'Trưởng phòng', employeeCode: 'NV01', status: 'Pending', actedAtUtc: null, comment: null },
@@ -171,5 +172,50 @@ describe('Văn bản đi (EO-05)', () => {
     const drawer = await screen.findByRole('dialog');
     expect(await within(drawer).findByText(/bạn không có quyền xem nội dung/)).toBeInTheDocument();
     expect(within(drawer).queryByText('Nội dung công văn')).not.toBeInTheDocument();
+  });
+
+  it('văn thư: chờ phát hành có Cấp số và phát hành; thiếu bản đã ký thì chặn, không gọi máy chủ', async () => {
+    vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
+    vi.spyOn(outgoingDocumentService, 'getById').mockResolvedValue(detail({ status: 'AwaitingIssue', isClerk: true }));
+    const issue = vi.spyOn(outgoingDocumentService, 'issue');
+    renderAt('/eoffice/outgoing?doc=d1');
+
+    const drawer = await screen.findByRole('dialog');
+    fireEvent.click(await within(drawer).findByRole('button', { name: /Cấp số và phát hành/ }));
+    const modal = await screen.findByRole('dialog', { name: 'Cấp số và phát hành' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Phát hành' }));
+    expect(await within(modal).findByText(/Tải lên bản đã ký/)).toBeInTheDocument();
+    expect(issue).not.toHaveBeenCalled();
+  });
+
+  it('văn thư trả lại người soạn: bắt buộc lý do, gửi đúng phiên bản', async () => {
+    vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
+    vi.spyOn(outgoingDocumentService, 'getById').mockResolvedValue(detail({ status: 'AwaitingIssue', isClerk: true }));
+    const clerkReturn = vi.spyOn(outgoingDocumentService, 'clerkReturn').mockResolvedValue(undefined);
+    renderAt('/eoffice/outgoing?doc=d1');
+
+    const drawer = await screen.findByRole('dialog');
+    fireEvent.click(await within(drawer).findByRole('button', { name: 'Trả lại người soạn' }));
+    const modal = await screen.findByRole('dialog', { name: 'Trả lại người soạn' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Trả lại' }));
+    expect(await within(modal).findByText('Nhập lý do trả lại.')).toBeInTheDocument();
+    fireEvent.change(within(modal).getByLabelText(/Lý do trả lại/), { target: { value: 'Thiếu nơi nhận' } });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Trả lại' }));
+    await waitFor(() => expect(clerkReturn).toHaveBeenCalledWith('d1', { reason: 'Thiếu nơi nhận', rowVersionBase64: 'rv-doc' }));
+  });
+
+  it('đã phát hành: hiện số ký hiệu, ngày ban hành và bản đã ký; không còn nút thao tác', async () => {
+    vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
+    vi.spyOn(outgoingDocumentService, 'getById').mockResolvedValue(detail({
+      status: 'Issued', isClerk: true, symbol: '05/QĐ-SHD', issuedDate: '2026-12-13T00:00:00', year: 2026, outgoingNumber: 5,
+      signedAttachments: [{ id: 's1', fileName: 'QD-05-da-ky.pdf', extension: '.pdf', kind: 'Document', sizeBytes: 100 } as never],
+    }));
+    renderAt('/eoffice/outgoing?doc=d1');
+
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findAllByText('05/QĐ-SHD')).not.toHaveLength(0);
+    expect(within(drawer).getByText('13/12/2026')).toBeInTheDocument();
+    expect(within(drawer).getByRole('region', { name: 'Bản đã ký' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: /Cấp số và phát hành/ })).not.toBeInTheDocument();
   });
 });

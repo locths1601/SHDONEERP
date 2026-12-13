@@ -13,6 +13,8 @@ public static class OutgoingDocumentNotificationCodes
     public const string ApprovalRequested = "NTF-EO-VBDI-01";
     public const string Returned = "NTF-EO-VBDI-02";
     public const string Approved = "NTF-EO-VBDI-03";
+    /// <summary>EO-06, seed migration 20261213_0214.</summary>
+    public const string Issued = "NTF-EO-VBDI-04";
 }
 
 /// <summary>
@@ -22,7 +24,8 @@ public static class OutgoingDocumentNotificationCodes
 public sealed class OutgoingDocumentNotificationHandler :
     IEventHandler<OutgoingDocumentApprovalRequestedEvent>,
     IEventHandler<OutgoingDocumentReturnedEvent>,
-    IEventHandler<OutgoingDocumentApprovedEvent>
+    IEventHandler<OutgoingDocumentApprovedEvent>,
+    IEventHandler<OutgoingDocumentIssuedEvent>
 {
     private const string EntityType = "EOfficeOutgoingDocument";
 
@@ -60,6 +63,26 @@ public sealed class OutgoingDocumentNotificationHandler :
         if (doc is null) return;
         var model = await ModelAsync(doc, e.ActorUserId, ct);
         await PublishAsync(OutgoingDocumentNotificationCodes.Approved, e.DrafterUserId, e.ActorUserId, model, doc.Id, e.EventId, ct);
+    }
+
+    /// <summary>Phát hành (EO-06): người nhận nội bộ và người soạn, trừ văn thư vừa phát hành.</summary>
+    public async Task HandleAsync(OutgoingDocumentIssuedEvent e, CancellationToken ct = default)
+    {
+        var doc = await DocumentAsync(e.DocumentId, ct);
+        if (doc is null || doc.Status != OutgoingDocumentStatuses.Issued) return;
+        var model = await ModelAsync(doc, e.ActorUserId, ct);
+        model["symbol"] = doc.Symbol;
+        var recipients = e.RecipientUserIds.Append(e.DrafterUserId).Where(u => u != e.ActorUserId).Distinct().ToArray();
+        if (recipients.Length == 0) return;
+        await _notifications.PublishAsync(new NotificationRequest
+        {
+            EventCode = OutgoingDocumentNotificationCodes.Issued,
+            RecipientUserIds = recipients,
+            Model = model,
+            EntityType = EntityType,
+            EntityId = doc.Id,
+            CorrelationKey = $"{OutgoingDocumentNotificationCodes.Issued}:{e.EventId}",
+        }, ct);
     }
 
     private Task<EOfficeOutgoingDocument?> DocumentAsync(Guid id, CancellationToken ct)

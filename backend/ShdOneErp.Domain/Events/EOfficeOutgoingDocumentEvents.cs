@@ -32,3 +32,10 @@ public sealed record OutgoingDocumentApprovedEvent : OutgoingDocumentDomainEvent
 {
     public Guid DrafterUserId { get; init; }
 }
+
+/// <summary>Văn thư cấp số và phát hành (EO-06): báo người soạn và người nhận nội bộ.</summary>
+public sealed record OutgoingDocumentIssuedEvent : OutgoingDocumentDomainEvent
+{
+    public Guid DrafterUserId { get; init; }
+    public IReadOnlyList<Guid> RecipientUserIds { get; init; } = Array.Empty<Guid>();
+}

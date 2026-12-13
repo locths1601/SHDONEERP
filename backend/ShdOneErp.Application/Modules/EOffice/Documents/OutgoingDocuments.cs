@@ -133,6 +133,8 @@ public sealed class OutgoingDocumentDto
     public byte[]? RowVersion { get; set; }
     public string? RowVersionBase64 => RowVersion != null ? Convert.ToBase64String(RowVersion) : null;
     public List<EOfficeAttachmentDto> Attachments { get; set; } = new();
+    /// <summary>Bản đã ký văn thư tải lên khi phát hành (EO-06). Rỗng khi người xem không được xem nội dung.</summary>
+    public List<EOfficeAttachmentDto> SignedAttachments { get; set; } = new();
     public List<OutgoingDocumentLogDto> Logs { get; set; } = new();
     public List<OutgoingApproverDto> Approvers { get; set; } = new();
     public List<OutgoingPersonDto> Recipients { get; set; } = new();
@@ -261,7 +263,11 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
         var dto = await _reader.GetByIdAsync(id, me, ct);
         if (dto == null) return Result<OutgoingDocumentDto>.Fail("NOT_FOUND", "Không tìm thấy văn bản hoặc bạn không có quyền xem.");
         if (dto.CanViewContent)
+        {
             dto.Attachments = (await _files.GetAttachmentsByOwnerAsync(AttachmentOwnerType, id, ct)).ToList();
+            if (dto.Status == OutgoingDocumentStatuses.Issued)
+                dto.SignedAttachments = (await _files.GetAttachmentsByOwnerAsync(OutgoingDocumentIssueService.SignedOwnerType, id, ct)).ToList();
+        }
         return Result<OutgoingDocumentDto>.Ok(dto);
     }
 

@@ -47,31 +47,41 @@ export type OutgoingAction =
   | { kind: 'submit'; payload: { approverUserIds: string[]; confirmNoApprover: boolean; rowVersionBase64: string | null } }
   | { kind: 'approve'; payload: { comment: string | null; rowVersionBase64: string | null } }
   | { kind: 'return'; payload: { comment: string; rowVersionBase64: string | null } }
-  | { kind: 'recall'; payload: { comment: string | null; rowVersionBase64: string | null } };
+  | { kind: 'recall'; payload: { comment: string | null; rowVersionBase64: string | null } }
+  | { kind: 'issue'; payload: { issuedDate: string; signedAttachmentIds: string[]; rowVersionBase64: string | null } }
+  | { kind: 'clerkReturn'; payload: { reason: string; rowVersionBase64: string | null } };
 
 const TOAST: Record<OutgoingAction['kind'], string> = {
   submit: 'Đã gửi dự thảo.',
   approve: 'Đã duyệt.',
   return: 'Đã trả lại dự thảo cho người soạn.',
   recall: 'Đã thu hồi dự thảo.',
+  issue: 'Đã phát hành.',
+  clerkReturn: 'Đã trả lại người soạn.',
 };
 
 /** Gửi duyệt, duyệt, trả lại, thu hồi (EO-05); xong thì tải lại danh sách và chi tiết. */
 export const useOutgoingAction = (documentId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (action: OutgoingAction) => {
+    mutationFn: (action: OutgoingAction): Promise<unknown> => {
       const s = outgoingDocumentService;
       switch (action.kind) {
         case 'submit': return s.submit(documentId, action.payload);
         case 'approve': return s.approve(documentId, action.payload);
         case 'return': return s.returnBack(documentId, action.payload);
         case 'recall': return s.recall(documentId, action.payload);
+        case 'issue': return s.issue(documentId, action.payload);
+        case 'clerkReturn': return s.clerkReturn(documentId, action.payload);
       }
     },
-    onSuccess: (_, action) => {
+    onSuccess: (result, action) => {
       void qc.invalidateQueries({ queryKey: OUTGOING_KEYS.all });
-      toast.success(action.kind === 'submit' && action.payload.approverUserIds.length === 0 ? 'Đã chuyển văn thư cấp số.' : TOAST[action.kind]);
+      const issued = action.kind === 'issue' ? (result as { symbol?: string } | undefined)?.symbol : undefined;
+      toast.success(
+        issued ? `Đã phát hành: số ${issued}.`
+          : action.kind === 'submit' && action.payload.approverUserIds.length === 0 ? 'Đã chuyển văn thư cấp số.' : TOAST[action.kind],
+      );
     },
   });
 };

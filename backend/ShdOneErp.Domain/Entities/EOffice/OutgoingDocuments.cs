@@ -34,6 +34,10 @@ public static class OutgoingDocumentLogActions
     public const string Approved = "Approved";
     public const string Returned = "Returned";
     public const string Recalled = "Recalled";
+    /// <summary>EO-06: văn thư cấp số và phát hành.</summary>
+    public const string Issued = "Issued";
+    /// <summary>EO-06: văn thư trả lại người soạn (thiếu / sai thông tin) trước khi cấp số.</summary>
+    public const string ClerkReturned = "ClerkReturned";
 }
 
 /// <summary>Thông tin dự thảo người soạn nhập và sửa được (VT-O01). Sổ không đổi sau khi tạo.</summary>
@@ -55,6 +59,7 @@ public class EOfficeOutgoingDocument : BaseEntity
     public const int SummaryMaxLength = 1000;
     public const int ContentMaxLength = 4000;
     public const int ExternalRecipientsMaxLength = 1000;
+    public const int SymbolMaxLength = 50;
     public const int MaxApprovers = 10;
     public const int MaxRecipients = 200;
 
@@ -137,6 +142,42 @@ public class EOfficeOutgoingDocument : BaseEntity
         EnsurePending();
         Status = OutgoingDocumentStatuses.Draft;
         MarkUpdated();
+    }
+
+    /// <summary>
+    /// Văn thư cấp số và phát hành (EO-06, VT-O04): số theo sổ và năm của ngày ban hành, số ký hiệu dựng ở tầng dịch vụ.
+    /// Sau khi phát hành không sửa, không thu hồi được.
+    /// </summary>
+    public void Issue(int year, int number, string symbol, DateOnly issuedDate, Guid userId)
+    {
+        EnsureAwaitingIssue();
+        if (number <= 0) throw new BusinessRuleViolationException("DOCUMENT_INVALID_NUMBER", "Số văn bản không hợp lệ.");
+        if (issuedDate.Year != year) throw new BusinessRuleViolationException("DOCUMENT_INVALID_ISSUED_DATE", "Ngày ban hành phải thuộc năm của số.");
+        var s = (symbol ?? string.Empty).Trim();
+        if (s.Length is 0 or > SymbolMaxLength)
+            throw new BusinessRuleViolationException("DOCUMENT_INVALID_SYMBOL", $"Số ký hiệu tối đa {SymbolMaxLength} ký tự.");
+        Year = year;
+        OutgoingNumber = number;
+        Symbol = s;
+        IssuedDate = issuedDate;
+        IssuedAtUtc = DateTime.UtcNow;
+        IssuedByUserId = userId;
+        Status = OutgoingDocumentStatuses.Issued;
+        MarkUpdated();
+    }
+
+    /// <summary>Văn thư trả lại người soạn trước khi cấp số (EO-06) → "Bị trả lại"; người soạn sửa và gửi duyệt lại.</summary>
+    public void ReturnFromClerk()
+    {
+        EnsureAwaitingIssue();
+        Status = OutgoingDocumentStatuses.Returned;
+        MarkUpdated();
+    }
+
+    private void EnsureAwaitingIssue()
+    {
+        if (Status != OutgoingDocumentStatuses.AwaitingIssue)
+            throw new BusinessRuleViolationException("DOCUMENT_NOT_AWAITING_ISSUE", "Văn bản không ở trạng thái Chờ phát hành.");
     }
 
     /// <summary>Thao tác không đổi trường nào của văn bản (duyệt một bước): tăng RowVersion để hai người không cùng qua.</summary>

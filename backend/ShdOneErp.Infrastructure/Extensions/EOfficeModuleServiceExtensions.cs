@@ -182,6 +182,12 @@ internal sealed class EOfficeDocumentRegistration : IEOfficeAreaRegistration
         AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentApprovalRequestedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
         AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentReturnedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
         AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentApprovedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
+
+        // EO-06: văn thư cấp số, phát hành, trả lại người soạn.
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IOutgoingDocumentIssueService,
+            ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentIssueService>();
+        services.AddScoped<IEOfficeAttachmentOwner, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentSignedAttachmentOwner>();
+        AddHandler<ShdOneErp.Domain.Events.OutgoingDocumentIssuedEvent, ShdOneErp.Application.Modules.EOffice.Documents.OutgoingDocumentNotificationHandler>(services);
     }
 
     private static void AddHandler<TEvent>(IServiceCollection services) where TEvent : ShdOneErp.Domain.Common.IDomainEvent

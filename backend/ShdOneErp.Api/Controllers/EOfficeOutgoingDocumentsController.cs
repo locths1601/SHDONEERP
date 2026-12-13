@@ -6,7 +6,7 @@ using ShdOneErp.Application.Modules.EOffice.Files;
 namespace ShdOneErp.Api.Controllers;
 
 /// <summary>
-/// Văn phòng số — Văn thư: văn bản đi và nội bộ (EO-05 dự thảo, duyệt tuần tự). Policy trên từng action là cổng ngoài; service kiểm lại
+/// Văn phòng số — Văn thư: văn bản đi và nội bộ (EO-05 dự thảo, duyệt tuần tự; EO-06 văn thư cấp số, phát hành). Policy trên từng action là cổng ngoài; service kiểm lại
 /// quyền tại pháp nhân của sổ và vai trò trên từng văn bản (người soạn, người duyệt đến lượt). SP đọc chỉ trả văn bản người dùng được thấy.
 /// </summary>
 [Route("api/v1/eoffice/outgoing-documents")]
@@ -14,12 +14,19 @@ namespace ShdOneErp.Api.Controllers;
 public class EOfficeOutgoingDocumentsController : EOfficeAttachmentControllerBase
 {
     private const string CreatePolicy = "Permission:eoffice.outgoing_doc.create";
+    private const string ManagePolicy = "Permission:eoffice.outgoing_doc.manage";
+    private const string AnyView = "eoffice.outgoing_doc.view";
     private const string Files_ = OutgoingDocumentService.AttachmentOwnerType;
+    private const string Signed_ = OutgoingDocumentIssueService.SignedOwnerType;
 
     private readonly IOutgoingDocumentService _documents;
+    private readonly IOutgoingDocumentIssueService _issue;
 
-    public EOfficeOutgoingDocumentsController(IOutgoingDocumentService documents, IEOfficeFileService files) : base(files)
-        => _documents = documents;
+    public EOfficeOutgoingDocumentsController(IOutgoingDocumentService documents, IOutgoingDocumentIssueService issue, IEOfficeFileService files) : base(files)
+    {
+        _documents = documents;
+        _issue = issue;
+    }
 
     [HttpGet]
     [RequireAnyPermission("eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
@@ -65,6 +72,48 @@ public class EOfficeOutgoingDocumentsController : EOfficeAttachmentControllerBas
     [Authorize(Policy = "Permission:eoffice.outgoing_doc.approve")]
     public async Task<IActionResult> Return(Guid id, [FromBody] OutgoingDecisionRequest request, CancellationToken ct)
         => FromResult(await _documents.ReturnAsync(id, request, ct));
+
+    // ---------------------------------------------------------------- Văn thư cấp số, phát hành (EO-06)
+    [HttpPost("{id:guid}/issue")]
+    [Authorize(Policy = ManagePolicy)]
+    public async Task<IActionResult> Issue(Guid id, [FromBody] OutgoingIssueRequest request, CancellationToken ct)
+        => FromResult(await _issue.IssueAsync(id, request, ct));
+
+    [HttpPost("{id:guid}/clerk-return")]
+    [Authorize(Policy = ManagePolicy)]
+    public async Task<IActionResult> ClerkReturn(Guid id, [FromBody] OutgoingClerkReturnRequest request, CancellationToken ct)
+        => FromResult(await _issue.ReturnAsync(id, request, ct));
+
+    [HttpPost("signed/uploads")]
+    [Authorize(Policy = ManagePolicy)]
+    public Task<IActionResult> CreateSignedUpload([FromBody] CreateEOfficeUploadRequest request, CancellationToken ct) => CreateUploadCore(Signed_, request, ct);
+
+    [HttpGet("signed/uploads/{uploadId:guid}")]
+    [Authorize(Policy = ManagePolicy)]
+    public Task<IActionResult> GetSignedUpload(Guid uploadId, CancellationToken ct) => GetUploadCore(Signed_, uploadId, ct);
+
+    [HttpPut("signed/uploads/{uploadId:guid}/chunks/{index:int}")]
+    [Authorize(Policy = ManagePolicy)]
+    [RequestSizeLimit(ChunkRequestLimit)]
+    public Task<IActionResult> UploadSignedChunk(Guid uploadId, int index, CancellationToken ct) => UploadChunkCore(Signed_, uploadId, index, ct);
+
+    [HttpPost("signed/uploads/{uploadId:guid}/complete")]
+    [Authorize(Policy = ManagePolicy)]
+    public Task<IActionResult> CompleteSignedUpload(Guid uploadId, CancellationToken ct) => CompleteUploadCore(Signed_, uploadId, ct);
+
+    [HttpDelete("signed/uploads/{uploadId:guid}")]
+    [Authorize(Policy = ManagePolicy)]
+    public Task<IActionResult> CancelSignedUpload(Guid uploadId, CancellationToken ct) => CancelUploadCore(Signed_, uploadId, ct);
+
+    [HttpPost("signed/attachments/media-tokens")]
+    [RequireAnyPermission(AnyView, "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
+    public Task<IActionResult> SignedMediaTokens([FromBody] IssueEOfficeMediaTokensRequest request, CancellationToken ct) => MediaTokensCore(Signed_, request, ct);
+
+    [HttpGet("signed/attachments/{attachmentId:guid}/content")]
+    [RequireAnyPermission(AnyView, "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
+    public Task<IActionResult> SignedFileContent(Guid attachmentId, [FromQuery] EOfficeFileVariant variant = EOfficeFileVariant.Original,
+        [FromQuery] bool download = false, CancellationToken ct = default)
+        => ContentCore(Signed_, attachmentId, variant, download, ct);
 
     // ---------------------------------------------------------------- Tệp dự thảo (EO-M1)
     [HttpPost("uploads")]
