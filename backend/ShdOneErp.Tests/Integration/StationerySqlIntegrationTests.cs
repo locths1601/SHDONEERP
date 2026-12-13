@@ -26,6 +26,11 @@ public class StationerySqlIntegrationTests
     private static ShdOneErpDbContext NewContext()
         => new(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
 
+    private static SpExecutor Sp() => new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["ConnectionStrings:DefaultConnection"] = TestDatabase.ConnectionString,
+    }).Build(), NullLogger<SpExecutor>.Instance);
+
     private static StationeryReader Reader() => new(new SpExecutor(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["ConnectionStrings:DefaultConnection"] = TestDatabase.ConnectionString,
@@ -118,6 +123,19 @@ public class StationerySqlIntegrationTests
             {
                 (StationeryMovementKinds.Issue, -4, 1), (StationeryMovementKinds.Receipt, 5, 5),
             }, o => o.WithStrictOrdering());
+
+            // HC-V06: báo cáo cấp phát (migration 0209) — số thực cấp × đơn giá hiện tại, theo tháng cấp; người ngoài không thấy gì.
+            var month = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ShdOneErp.Application.Modules.EOffice.Calendar.CalendarService.BusinessTimeZone));
+            month = new DateOnly(month.Year, month.Month, 1);
+            var reports = new StationeryReportReader(Sp());
+            var report = await reports.GetIssueReportAsync(admin, le, month, month);
+            var line = report.Should().ContainSingle(r => r.ItemId == itemId).Subject;
+            line.Quantity.Should().Be(4);
+            line.Amount.Should().Be(4000);
+            line.RequestCount.Should().Be(1);
+            line.Month.Should().Be(month.ToString("yyyy-MM"));
+            (await reports.GetIssueReportAsync(Guid.NewGuid(), le, month, month)).Should().BeEmpty();
+            (await reports.GetIssueReportAsync(admin, le, month.AddMonths(-12), month)).Should().BeEmpty("quá 12 tháng thì SP không trả");
         }
         finally
         {

@@ -21,12 +21,16 @@ public class EOfficeStationeryController : ApiControllerBase
     private const long ImportRequestBytes = 6 * 1024 * 1024;
 
     private readonly IStationeryService _stationery;
-    private readonly IStationeryItemImportService _import;
+    private const string ExportPolicy = "Permission:eoffice.stationery.export";
 
-    public EOfficeStationeryController(IStationeryService stationery, IStationeryItemImportService import)
+    private readonly IStationeryItemImportService _import;
+    private readonly IStationeryReportService _reports;
+
+    public EOfficeStationeryController(IStationeryService stationery, IStationeryItemImportService import, IStationeryReportService reports)
     {
         _stationery = stationery;
         _import = import;
+        _reports = reports;
     }
 
     // ---------------------------------------------------------------- Ô chọn
@@ -131,6 +135,22 @@ public class EOfficeStationeryController : ApiControllerBase
         => file is null || file.Length == 0
             ? ApiError("INVALID_FILE", "Không có tệp nào được tải lên.")
             : FromResult(await _import.CommitAsync(legalEntityId, new FormFileUpload(file), ct));
+
+    // ---------------------------------------------------------------- HC-V06 báo cáo cấp phát
+    /// <summary>Số lượng thực cấp theo tháng × phòng ban × mặt hàng (tối đa 12 tháng). SP lọc quyền tại pháp nhân.</summary>
+    [HttpGet("reports/issues")]
+    [Authorize(Policy = ViewPolicy)]
+    public async Task<IActionResult> GetIssueReport([FromQuery] StationeryIssueReportQuery query, CancellationToken ct)
+        => FromResult(await _reports.GetIssueReportAsync(query, ct));
+
+    /// <summary>Xuất báo cáo cấp phát ra Excel (cần eoffice.stationery.export tại pháp nhân).</summary>
+    [HttpGet("reports/issues/export")]
+    [Authorize(Policy = ExportPolicy)]
+    public async Task<IActionResult> ExportIssueReport([FromQuery] StationeryIssueReportQuery query, CancellationToken ct)
+    {
+        var result = await _reports.ExportIssueReportAsync(query, ct);
+        return result.Success ? File(result.Data!.Content, result.Data.ContentType, result.Data.FileName) : FromResult(result);
+    }
 
     private sealed class FormFileUpload : ShdOneErp.Application.Modules.Hrm.Legal.IUploadedFile
     {

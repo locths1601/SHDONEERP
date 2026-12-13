@@ -77,7 +77,7 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **H
 | EO-11c | Lịch công tác | **TẠM DỪNG** (PO 10/12/2026). Gặp khách hàng → nút "Đặt xe" tạo phiếu xe liên kết | EO-10, EO-12 |
 | EO-12 | Hành chính | **TẠM DỪNG** (PO 10/12/2026: hold chức năng Đặt xe). Thiết lập xe công + phiếu đặt xe + duyệt/điều xe, chặn trùng chuyến | EO-01 |
 | EO-13 | Hành chính | **XONG** (13/12/2026; nhập Excel hoãn). Danh mục VPP (nhóm, ĐVT, đơn giá), tồn kho, mức tồn tối thiểu, nhập kho | EO-01 |
-| EO-14 | Hành chính | **XONG** (13/12/2026; báo cáo HC-V06 hoãn). Đề nghị VPP → duyệt và cấp phát (trừ tồn), cảnh báo vượt tồn | EO-13 |
+| EO-14 | Hành chính | **XONG** (13/12/2026; nhập Excel HC-V01 và báo cáo HC-V06 xong cùng ngày). Đề nghị VPP → duyệt và cấp phát (trừ tồn), cảnh báo vượt tồn | EO-13 |
 | EO-M1 | Nền tảng tệp | Tải tệp nhiều phần, danh sách định dạng/dung lượng, endpoint phát theo Range có kiểm quyền (dùng `IDocumentStorageService`) | EO-01 |
 | EO-M2 | Nền tảng tệp | Tiến trình nền chuyển Office → PDF, video → MP4 + ảnh bìa; ADR LibreOffice/FFmpeg | EO-M1 |
 | EO-M3 | Nền tảng tệp | Bộ xem tệp FE dùng chung: ảnh, PDF, video, Office | EO-M1 |

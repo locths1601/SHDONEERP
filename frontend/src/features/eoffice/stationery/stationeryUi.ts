@@ -6,6 +6,7 @@ export const STATIONERY_PERMISSIONS = {
   approve: 'eoffice.stationery_request.approve',
   manage: 'eoffice.stationery.manage',
   import: 'eoffice.stationery.import',
+  export: 'eoffice.stationery.export',
 } as const;
 
 export const REQUEST_STATUS_LABEL: Record<StationeryRequestStatus, string> = {

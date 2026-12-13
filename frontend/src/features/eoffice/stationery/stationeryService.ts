@@ -2,6 +2,8 @@ import { apiClient } from '@/lib/apiClient';
 import { downloadApiFile } from '@/features/hrm-offboarding/api';
 import type {
   StationeryImportCommitResult,
+  StationeryIssueReportQuery,
+  StationeryIssueReportRow,
   StationeryImportPreview,
   CreateStationeryRequestRequest,
   CreateStationeryRequestResult,
@@ -66,4 +68,11 @@ export const stationeryService = {
     apiClient.upload<StationeryImportPreview>(`${STATIONERY_BASE}/items/import/preview?legalEntityId=${encodeURIComponent(legalEntityId)}`, fileForm(file)),
   commitImport: (legalEntityId: string, file: File) =>
     apiClient.upload<StationeryImportCommitResult>(`${STATIONERY_BASE}/items/import/commit?legalEntityId=${encodeURIComponent(legalEntityId)}`, fileForm(file)),
+  // HC-V06: báo cáo cấp phát (xem: quản lý kho / duyệt cấp / xuất; xuất Excel: eoffice.stationery.export).
+  getIssueReport: (q: StationeryIssueReportQuery) => apiClient.get<StationeryIssueReportRow[]>(`${STATIONERY_BASE}/reports/issues`, { ...q }),
+  exportIssueReport: (q: StationeryIssueReportQuery) =>
+    downloadApiFile(
+      `${STATIONERY_BASE}/reports/issues/export?${new URLSearchParams({ ...q }).toString()}`,
+      `Bao_cao_cap_phat_VPP_${q.fromMonth}_${q.toMonth}.xlsx`,
+    ),
 };

@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { stationeryService } from '../stationeryService';
 import type {
+  StationeryIssueReportQuery,
   CreateStationeryRequestRequest,
   IssueStationeryRequestRequest,
   SaveStationeryItemRequest,
@@ -20,6 +21,7 @@ export const STATIONERY_KEYS = {
   movements: (itemId: string) => ['eoffice-stationery', 'movements', itemId] as const,
   requests: (q: StationeryRequestQuery) => ['eoffice-stationery', 'requests', q] as const,
   request: (id: string) => ['eoffice-stationery', 'request', id] as const,
+  issueReport: (q: StationeryIssueReportQuery) => ['eoffice-stationery', 'issue-report', q] as const,
 };
 
 const noRetryOn4xx = (count: number, err: unknown) => {
@@ -193,3 +195,20 @@ export const useCommitStationeryImport = () => {
     },
   });
 };
+
+// ------------------------------------------------------------------ HC-V06 báo cáo cấp phát
+
+export const useStationeryIssueReport = (q: StationeryIssueReportQuery | null) =>
+  useQuery({
+    queryKey: STATIONERY_KEYS.issueReport(q ?? { legalEntityId: '', fromMonth: '', toMonth: '' }),
+    queryFn: () => stationeryService.getIssueReport(q!),
+    enabled: !!q,
+    placeholderData: keepPreviousData,
+    retry: noRetryOn4xx,
+  });
+
+export const useExportStationeryIssueReport = () =>
+  useMutation({
+    mutationFn: (q: StationeryIssueReportQuery) => stationeryService.exportIssueReport(q),
+    onError: (e) => toast.error((e as { message?: string })?.message ?? 'Không xuất được báo cáo.'),
+  });

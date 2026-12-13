@@ -187,3 +187,25 @@ export interface StationeryImportCommitResult {
   created: number;
   updated: number;
 }
+
+// ---------------------------------------------------------------- HC-V06 báo cáo cấp phát
+export interface StationeryIssueReportRow {
+  /** yyyy-MM */
+  month: string;
+  orgUnitName: string | null;
+  itemId: string;
+  itemCode: string;
+  itemName: string;
+  unit: string;
+  groupName: string | null;
+  quantity: number;
+  /** Số lượng × đơn giá hiện tại của mặt hàng. */
+  amount: number;
+  requestCount: number;
+}
+
+export interface StationeryIssueReportQuery {
+  legalEntityId: string;
+  fromMonth: string;
+  toMonth: string;
+}

@@ -96,7 +96,7 @@ Nhân viên lập đề nghị ──► Chờ cấp ──► Hành chính cấ
 | HC-V03 | Đã làm |
 | HC-V04 | Đã làm |
 | HC-V05 | Một phần (xem bảng §3.2) |
-| HC-V06 | **Hoãn** (báo cáo và xuất Excel, `eoffice.stationery.export`) |
+| HC-V06 | Đã làm (13/12/2026, migration 0209): tab "Báo cáo" trên màn Văn phòng phẩm, cho người quản lý kho, duyệt cấp hoặc có quyền xuất tại pháp nhân. Số lượng thực cấp theo tháng × phòng ban × mặt hàng, một pháp nhân, tối đa 12 tháng; pháp nhân và khoảng tháng giữ trên URL. Phòng ban = đơn vị chính của người lập tại ngày cấp (không có hồ sơ nhân sự → "Chưa xác định"). Giá trị = số lượng × đơn giá hiện tại của mặt hàng, vì phiếu cấp không lưu giá — TBD: PO xác nhận có cần giá tại thời điểm cấp không. Xuất Excel cần `eoffice.stationery.export`. |
 | Số hiệu đề nghị | TBD: hiện chưa đánh số, nhận diện theo người lập và thời điểm |
 
 Màn hình: `/eoffice/stationery`, ba tab theo quyền: Đề nghị của tôi, Duyệt cấp, Danh mục & tồn kho. Đề nghị chờ cấp cũng hiện ở hộp "Chờ tôi duyệt" (`/approvals?tab=eoffice-stationery`). Migration `20261213_0206_EOfficeStationery.sql`.

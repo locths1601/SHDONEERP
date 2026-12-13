@@ -8,11 +8,12 @@ import { RequestDetailDrawer } from '../components/RequestDetailDrawer';
 import { RequestFormDrawer } from '../components/RequestFormDrawer';
 import { RequestsPanel } from '../components/RequestsPanel';
 import { StockPanel } from '../components/StockPanel';
+import { ReportPanel } from '../components/ReportPanel';
 import { useStationeryLegalEntities } from '../hooks/useStationery';
 import { STATIONERY_PERMISSIONS } from '../stationeryUi';
 import type { StationeryRequestStatus } from '../types';
 
-type Tab = 'mine' | 'approve' | 'stock';
+type Tab = 'mine' | 'approve' | 'stock' | 'report';
 
 /**
  * Hành chính — văn phòng phẩm (EO-13, EO-14). Ba tab theo quyền tại pháp nhân:
@@ -30,7 +31,12 @@ export function StationeryPage() {
   const [formOpen, setFormOpen] = useState(false);
 
   const requested = (params.get('tab') ?? 'mine') as Tab;
-  const tab: Tab = requested === 'approve' && canApprove ? 'approve' : requested === 'stock' && canManage ? 'stock' : 'mine';
+  const reportEntities = legalEntities.filter((l) => l.canManage || l.canApprove);
+  const tab: Tab =
+    requested === 'approve' && canApprove ? 'approve'
+      : requested === 'stock' && canManage ? 'stock'
+        : requested === 'report' && reportEntities.length > 0 ? 'report'
+          : 'mine';
   const status = (params.get('status') ?? '') as StationeryRequestStatus | '';
   const requestId = params.get('request');
 
@@ -60,6 +66,7 @@ export function StationeryPage() {
                 { id: 'mine', label: 'Đề nghị của tôi', shortLabel: 'Của tôi' },
                 ...(canApprove ? [{ id: 'approve', label: 'Duyệt cấp' }] : []),
                 ...(canManage ? [{ id: 'stock', label: 'Danh mục & tồn kho', shortLabel: 'Tồn kho' }] : []),
+                ...(reportEntities.length > 0 ? [{ id: 'report', label: 'Báo cáo' }] : []),
               ]}
             />
           </div>
@@ -74,6 +81,8 @@ export function StationeryPage() {
     >
       {options.isError ? (
         <QueryErrorState error={options.error} onRetry={() => void options.refetch()} title="Không tải được quyền văn phòng phẩm" />
+      ) : tab === 'report' ? (
+        <ReportPanel legalEntities={reportEntities} />
       ) : tab === 'stock' ? (
         <StockPanel legalEntities={legalEntities} initialLowStockOnly={params.get('low') === '1'} />
       ) : (

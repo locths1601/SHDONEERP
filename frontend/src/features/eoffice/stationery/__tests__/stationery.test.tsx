@@ -243,6 +243,39 @@ describe('Nhập danh mục VPP từ Excel (HC-V01)', () => {
   });
 });
 
+describe('Báo cáo cấp phát VPP (HC-V06)', () => {
+  it('khoảng tháng trên URL gửi đúng lên máy chủ; tổng ở chân lưới; nút Xuất Excel chỉ khi có quyền export', async () => {
+    login(ADMIN);
+    vi.spyOn(stationeryService, 'getLegalEntityOptions').mockResolvedValue([le({ canManage: true })]);
+    const getReport = vi.spyOn(stationeryService, 'getIssueReport').mockResolvedValue([
+      { month: '2027-03', orgUnitName: 'Kế toán', itemId: 'i1', itemCode: 'BUT-BI', itemName: 'Bút bi xanh', unit: 'cây', groupName: null, quantity: 4, amount: 20000, requestCount: 2 },
+      { month: '2027-03', orgUnitName: null, itemId: 'i2', itemCode: 'GIAY', itemName: 'Giấy A4', unit: 'ram', groupName: null, quantity: 3, amount: 210000, requestCount: 1 },
+    ]);
+    renderAt('/eoffice/stationery?tab=report&from=2027-01&to=2027-03');
+
+    expect(await screen.findByText('Bút bi xanh')).toBeInTheDocument();
+    expect(getReport).toHaveBeenCalledWith({ legalEntityId: 'le1', fromMonth: '2027-01', toMonth: '2027-03' });
+    expect(screen.getByText('Chưa xác định')).toBeInTheDocument();
+    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument();
+  });
+
+  it('quá 12 tháng thì không gọi máy chủ và báo lỗi; có quyền export thì xuất đúng khoảng', async () => {
+    login([...ADMIN, 'eoffice.stationery.export']);
+    vi.spyOn(stationeryService, 'getLegalEntityOptions').mockResolvedValue([le({ canManage: true })]);
+    const getReport = vi.spyOn(stationeryService, 'getIssueReport').mockResolvedValue([]);
+    const exportReport = vi.spyOn(stationeryService, 'exportIssueReport').mockResolvedValue(undefined);
+    const view = renderAt('/eoffice/stationery?tab=report&from=2026-01&to=2027-03');
+    expect(await screen.findByText('Báo cáo tối đa 12 tháng.')).toBeInTheDocument();
+    expect(getReport).not.toHaveBeenCalled();
+    view.unmount();
+
+    renderAt('/eoffice/stationery?tab=report&from=2027-02&to=2027-03');
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất Excel' }));
+    await waitFor(() => expect(exportReport).toHaveBeenCalledWith({ legalEntityId: 'le1', fromMonth: '2027-02', toMonth: '2027-03' }));
+  });
+});
+
 describe('Hộp "Chờ tôi duyệt" — tab Văn phòng phẩm', () => {
   const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
 
