@@ -292,11 +292,11 @@ function StockDrawer({ item, onClose, onEdit }: { item: StationeryItem | null; o
 // =====================================================================
 
 /** Danh mục VPP và tồn kho của một đơn vị (quyền eoffice.stationery.manage). Một kho mỗi pháp nhân (PO 13/12/2026). */
-export function StockPanel({ legalEntities }: { legalEntities: StationeryLegalEntityOption[] }) {
+export function StockPanel({ legalEntities, initialLowStockOnly = false }: { legalEntities: StationeryLegalEntityOption[]; initialLowStockOnly?: boolean }) {
   const manageable = legalEntities.filter((l) => l.canManage);
   const [legalEntityId, setLegalEntityId] = useState(() => (manageable.find((l) => l.isHome) ?? manageable[0])?.id ?? '');
   const [searchText, setSearchText] = useState('');
-  const [query, setQuery] = useState<StationeryItemQuery>({ pageNumber: 1, pageSize: 50, status: 'Active' });
+  const [query, setQuery] = useState<StationeryItemQuery>({ pageNumber: 1, pageSize: 50, status: 'Active', lowStockOnly: initialLowStockOnly || undefined });
   const [editing, setEditing] = useState<{ open: boolean; item: StationeryItem | null }>({ open: false, item: null });
   const [stockItemId, setStockItemId] = useState<string | null>(null);
 

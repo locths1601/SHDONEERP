@@ -138,3 +138,13 @@ internal sealed class EOfficeStationeryRegistration : IEOfficeAreaRegistration
             (ShdOneErp.Application.Common.Events.IEventHandler<TEvent>)(object)
             sp.GetRequiredService<ShdOneErp.Application.Modules.EOffice.Stationery.StationeryNotificationHandler>());
 }
+
+/// <summary>Tổng quan Văn phòng số (EO-15): ô đếm qua một SP.</summary>
+internal sealed class EOfficeOverviewRegistration : IEOfficeAreaRegistration
+{
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Overview.IEOfficeOverviewReader, EOfficeOverviewReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Overview.IEOfficeOverviewService, ShdOneErp.Application.Modules.EOffice.Overview.EOfficeOverviewService>();
+    }
+}

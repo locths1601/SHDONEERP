@@ -290,6 +290,14 @@ export const NAV_GROUPS: NavGroup[] = [
     accent: 'bg-sky-400',
     items: [
       {
+        label: 'Tổng quan',
+        href: '/eoffice/overview',
+        icon: <LayoutDashboard className={ic} />,
+        permission: null,
+        anyPermissions: ['eoffice.meeting.view', 'eoffice.newsfeed_post.view', 'eoffice.stationery_request.view'],
+        keywords: 'tong quan van phong so viec cua toi hom nay lich bai can xac nhan de nghi cho cap',
+      },
+      {
         label: 'Bảng tin',
         href: '/eoffice/newsfeed',
         icon: <Megaphone className={ic} />,

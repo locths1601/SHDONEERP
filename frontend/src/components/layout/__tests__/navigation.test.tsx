@@ -118,6 +118,7 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     const eoffice = NAV_GROUPS.find((g) => g.key === 'eoffice')!;
     expect(eoffice.label).toBe('Văn phòng số');
     expect(eoffice.items.map((i) => [i.href, i.permission])).toEqual([
+      ['/eoffice/overview', null],
       ['/eoffice/newsfeed', 'eoffice.newsfeed_post.view'],
       ['/eoffice/newsfeed/review', null],
       ['/eoffice/calendar', 'eoffice.meeting.view'],
@@ -127,6 +128,10 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     const review = eoffice.items.find((i) => i.href === '/eoffice/newsfeed/review')!;
     expect(review.anyPermissions).toEqual(['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage']);
     expect(canSeeNavItem(review, false, () => false)).toBe(false);
+    const overview = eoffice.items.find((i) => i.href === '/eoffice/overview')!;
+    expect(overview.anyPermissions).toEqual(['eoffice.meeting.view', 'eoffice.newsfeed_post.view', 'eoffice.stationery_request.view']);
+    expect(canSeeNavItem(overview, false, (code) => code === 'eoffice.stationery_request.view')).toBe(true);
+    expect(canSeeNavItem(overview, false, () => false)).toBe(false);
   });
 });
 

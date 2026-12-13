@@ -75,7 +75,7 @@ export function StationeryPage() {
       {options.isError ? (
         <QueryErrorState error={options.error} onRetry={() => void options.refetch()} title="Không tải được quyền văn phòng phẩm" />
       ) : tab === 'stock' ? (
-        <StockPanel legalEntities={legalEntities} />
+        <StockPanel legalEntities={legalEntities} initialLowStockOnly={params.get('low') === '1'} />
       ) : (
         <RequestsPanel
           key={tab}

@@ -11,6 +11,7 @@ export const EOFFICE_PERMISSIONS = {
 } as const;
 
 export const EOFFICE_ROUTES = {
+  overview: '/eoffice/overview',
   settings: '/eoffice/settings',
   newsfeed: '/eoffice/newsfeed',
   newsfeedReview: '/eoffice/newsfeed/review',

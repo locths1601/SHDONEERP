@@ -40,3 +40,22 @@ Quyền: `eoffice.setting.manage`, riêng các danh mục có quyền `.manage` 
 Cân nhắc tích hợp với MyWork và approval-inbox có sẵn để không tạo hai nơi "việc của tôi" (quyết định khi làm EO-15).
 
 Đã áp dụng (13/12/2026): phiếu chờ duyệt của Văn phòng số đi vào hộp "Chờ tôi duyệt" có sẵn (`/approvals`) qua tab mở rộng `approvalInboxTab.tsx`, không dựng hộp duyệt riêng. Đã có tab **Văn phòng phẩm** (`?tab=eoffice-stationery`, đề nghị chờ cấp, ẩn khi không có việc). Tổng quan EO-15 sẽ đếm và dẫn sang đúng tab này; Văn thư và Đặt xe thêm tab theo cùng cách khi làm.
+
+Đã làm (13/12/2026), phần dùng được với các phân hệ đã có:
+- Màn `/eoffice/overview`, mục menu đầu nhóm Văn phòng số; mở cho người có ít nhất một quyền xem lịch, Bảng tin hoặc VPP.
+- TQ-01 và TQ-04: một SP `sp_EOffice_Overview_GetCounts` (migration 0208). Ô hiện theo quyền; mỗi ô mở đúng danh sách nó đếm:
+
+| Ô | Đếm | Mở |
+|---|---|---|
+| Lịch hôm nay | Lịch của tôi trong ngày (giờ Việt Nam), bỏ lịch tôi đã từ chối | Lịch công tác, chế độ Ngày |
+| Lời mời chưa trả lời | Lời mời họp sắp tới tôi chưa trả lời | Lịch công tác |
+| Bài cần xác nhận đọc | Bài yêu cầu xác nhận đọc tôi chưa xác nhận | Bảng tin, lọc "chưa xác nhận" |
+| Bài chờ duyệt | Bài chờ duyệt ở đơn vị tôi duyệt/quản trị | Duyệt Bảng tin |
+| VPP tôi xin, chờ cấp | Đề nghị của tôi trạng thái Đã gửi | Văn phòng phẩm, lọc Đã gửi |
+| VPP chờ tôi cấp | Đề nghị Đã gửi ở đơn vị tôi được duyệt cấp | Chờ tôi duyệt, tab Văn phòng phẩm |
+| VPP dưới tồn tối thiểu | Mặt hàng đang dùng dưới tồn tối thiểu ở đơn vị tôi quản lý kho | Danh mục & tồn kho, bật "Cần nhập" |
+
+- TQ-02: danh sách lịch hôm nay (bấm mở chi tiết). Văn bản đến hạn thêm khi có Văn thư.
+- TQ-03: 5 bài mới nhất của Bảng tin, bài ghim lên đầu, đánh dấu bài cần xác nhận.
+- Chưa làm: ô Văn thư (văn bản cần xử lý, dự thảo chờ duyệt — chờ EO-04) và phiếu chờ điều xe (EO-12 đang tạm dừng).
+- Ô "VPP dưới tồn tối thiểu" đếm mọi đơn vị tôi quản lý kho; màn kho mở ở đơn vị mặc định, nên khi quản lý nhiều đơn vị cần đổi đơn vị trên màn kho.
