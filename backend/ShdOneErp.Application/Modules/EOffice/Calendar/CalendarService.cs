@@ -318,12 +318,16 @@ public sealed class CalendarService : ICalendarService
         var conflict = EOfficeConcurrency.Check(entity!.RowVersion, request.RowVersionBase64);
         if (conflict != null) return Fail<CalendarSaveResultDto>(conflict);
 
-        var prepared = await PrepareAsync(me, entity.HostUserId, entity.LegalEntityId, request, entity.Id, ct);
+        var following = request.SeriesScope == CalendarSeriesScopes.Following && entity.SeriesId is { } seriesId
+            ? await FollowingAsync(seriesId, entity.StartUtc, ct)
+            : null;
+        var moving = following?.Select(o => o.Id).Append(entity.Id).ToHashSet();
+        var prepared = await PrepareAsync(me, entity.HostUserId, entity.LegalEntityId, request, entity.Id, ct, moving);
         if (!prepared.Success) return Fail<CalendarSaveResultDto>(prepared);
         var (type, content, warnings) = prepared.Data!;
 
-        if (request.SeriesScope == CalendarSeriesScopes.Following && entity.SeriesId != null)
-            return await UpdateFollowingAsync(me, actingFor, entity, request, type, content, warnings, ct);
+        if (following != null)
+            return await UpdateFollowingAsync(me, actingFor, entity, following, moving!, request, type, content, warnings, ct);
 
         return await Guard(async () =>
         {
@@ -408,13 +412,14 @@ public sealed class CalendarService : ICalendarService
 
     /// <summary>Các lần không lưu được (lỗi khung giờ / phòng, trùng phòng). Trùng người tham gia chỉ cảnh báo nên không tính.</summary>
     private async Task<List<CalendarSeriesConflictDto>> SeriesConflictsAsync(Guid me, Guid legalEntityId, IEnumerable<(DateTime StartUtc, DateTime EndUtc)> occurrences,
-        bool isAllDay, Guid? roomId, int guestHeadcount, Func<DateTime, Guid?> excludeFor, CancellationToken ct)
+        bool isAllDay, Guid? roomId, int guestHeadcount, Func<DateTime, Guid?> excludeFor, CancellationToken ct,
+        IReadOnlySet<Guid>? movingEventIds = null)
     {
         var conflicts = new List<CalendarSeriesConflictDto>();
         foreach (var (s, e) in occurrences)
         {
             var check = await EvaluateAsync(me, legalEntityId, s, e, isAllDay, roomId, Array.Empty<Guid>(), guestHeadcount, excludeFor(s),
-                withSuggestions: false, ct);
+                withSuggestions: false, ct, movingEventIds);
             var reason = check.Errors.FirstOrDefault() ?? (check.RoomConflicts.Count > 0 ? "Phòng đã có người đặt." : null);
             if (reason != null) conflicts.Add(new CalendarSeriesConflictDto { StartUtc = s, EndUtc = e, Reason = reason });
         }
@@ -477,17 +482,16 @@ public sealed class CalendarService : ICalendarService
     /// Lần nào không đặt được thì từ chối cả thao tác kèm danh sách (không bỏ qua khi sửa).
     /// </summary>
     private async Task<Result<CalendarSaveResultDto>> UpdateFollowingAsync(Guid me, Guid? actingFor, EOfficeCalendarEvent entity,
+        List<EOfficeCalendarEvent> following, IReadOnlySet<Guid> moving,
         SaveCalendarEventRequest request, EOfficeCalendarEventType type, CalendarEventContent content, List<string> warnings, CancellationToken ct)
     {
-        var following = await FollowingAsync(entity.SeriesId!.Value, entity.StartUtc, ct);
         var shift = content.StartUtc - entity.StartUtc;
         var duration = content.EndUtc - content.StartUtc;
         var planned = following.Select(o => (Event: o, Start: o.StartUtc + shift, End: o.StartUtc + shift + duration)).ToList();
         var guestHeadcount = content.Guests.Where(g => !string.IsNullOrWhiteSpace(g.FullName) || !string.IsNullOrWhiteSpace(g.Organization))
             .Sum(g => 1 + Math.Max(0, g.Companions));
-        var byStart = planned.ToDictionary(p => p.Start, p => (Guid?)p.Event.Id);
         var conflicts = await SeriesConflictsAsync(me, entity.LegalEntityId, planned.Select(p => (p.Start, p.End)), content.IsAllDay, content.RoomId,
-            guestHeadcount, s => byStart.GetValueOrDefault(s), ct);
+            guestHeadcount, _ => null, ct, moving);
         if (conflicts.Count > 0)
             return SeriesConflictFail<CalendarSaveResultDto>(conflicts, $"{conflicts.Count} lần sau không đổi được (trùng phòng hoặc ngoài khung giờ).");
 
@@ -631,7 +635,8 @@ public sealed class CalendarService : ICalendarService
 
     /// <summary>Kiểm tra đầu vào theo cấu hình loại và giờ đặt phòng; trả nội dung sẵn để ghi và các cảnh báo không chặn.</summary>
     private async Task<Result<(EOfficeCalendarEventType Type, CalendarEventContent Content, List<string> Warnings)>> PrepareAsync(Guid me,
-        Guid defaultHostUserId, Guid legalEntityId, SaveCalendarEventRequest request, Guid? excludeEventId, CancellationToken ct)
+        Guid defaultHostUserId, Guid legalEntityId, SaveCalendarEventRequest request, Guid? excludeEventId, CancellationToken ct,
+        IReadOnlySet<Guid>? movingEventIds = null)
     {
         var type = await _context.EOfficeCalendarEventTypes.FirstOrDefaultAsync(t => t.Id == request.EventTypeId, ct);
         if (type == null) return PrepareFail("CALENDAR_TYPE_NOT_FOUND", "Chọn loại sự kiện.");
@@ -659,7 +664,7 @@ public sealed class CalendarService : ICalendarService
             .Sum(g => 1 + Math.Max(0, g.Companions));
 
         var check = await EvaluateAsync(me, legalEntityId, startUtc, endUtc, request.IsAllDay, roomId, everyone, guestHeadcount, excludeEventId,
-            withSuggestions: false, ct);
+            withSuggestions: false, ct, movingEventIds);
         if (check.Errors.Count > 0) return PrepareFail("CALENDAR_INVALID_BOOKING", check.Errors[0]);
         if (check.RoomConflicts.Count > 0) return PrepareFail(RoomConflictCode, RoomConflictMessage);
 
@@ -679,8 +684,11 @@ public sealed class CalendarService : ICalendarService
 
     /// <summary>Lỗi chặn (giờ, phòng, khung giờ), trùng phòng, trùng người, sức chứa và — nếu cần — gợi ý khung giờ (LCT-04..06).</summary>
     private async Task<CalendarCheckResultDto> EvaluateAsync(Guid me, Guid legalEntityId, DateTime startUtc, DateTime endUtc, bool isAllDay, Guid? roomId,
-        IReadOnlyList<Guid> users, int guestHeadcount, Guid? excludeEventId, bool withSuggestions, CancellationToken ct)
+        IReadOnlyList<Guid> users, int guestHeadcount, Guid? excludeEventId, bool withSuggestions, CancellationToken ct,
+        IReadOnlySet<Guid>? movingEventIds = null)
     {
+        // Các lần cùng chuỗi đang được dời cùng lúc: chỗ cũ của chúng sắp trống, không tính là trùng.
+        bool Moving(Guid eventId) => movingEventIds?.Contains(eventId) == true;
         var result = new CalendarCheckResultDto();
         if (endUtc <= startUtc)
         {
@@ -721,6 +729,7 @@ public sealed class CalendarService : ICalendarService
         {
             var roomBusy = await _reader.GetRoomBusyAsync(me, room.Id, startUtc, endUtc, excludeEventId, ct);
             result.RoomConflicts = roomBusy
+                .Where(b => !Moving(b.EventId))
                 .Select(b => new CalendarIntervalDto { StartUtc = b.StartUtc, EndUtc = b.EndUtc, Label = b.HostName is null ? b.Title : $"{b.Title} · {b.HostName}" })
                 .ToList();
             var headcount = users.Count + guestHeadcount;
@@ -730,6 +739,7 @@ public sealed class CalendarService : ICalendarService
 
         var busy = await _reader.GetBusyAsync(me, users, startUtc, endUtc, excludeEventId, ct);
         result.BusyParticipants = busy
+            .Where(b => !Moving(b.EventId))
             .GroupBy(b => (b.UserId, b.FullName))
             .Select(g => new CalendarBusyPersonDto
             {

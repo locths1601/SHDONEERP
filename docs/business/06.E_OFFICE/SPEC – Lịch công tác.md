@@ -19,7 +19,7 @@ Dec 10, 2026 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` �
     - Kết thúc sau 2–100 lần hoặc vào một ngày, trong vòng 366 ngày. Chỉ cho sự kiện trong một ngày.
     - Mỗi lần là một sự kiện riêng (phòng, trả lời, điểm danh riêng); tệp đính kèm gắn với lần đầu.
     - Trước khi lưu báo các lần trùng phòng / ngoài khung giờ. Người dùng đổi giờ, đổi phòng, hoặc chọn bỏ qua các lần đó. Trùng người tham gia chỉ cảnh báo ở lần đầu.
-    - Sửa / hủy: "chỉ lần này" hoặc "lần này và các lần sau". Sửa các lần sau dời theo độ lệch giờ của lần đang sửa; lần nào trùng phòng thì từ chối cả thao tác.
+    - Sửa / hủy: "chỉ lần này" hoặc "lần này và các lần sau". Sửa các lần sau dời theo độ lệch giờ của lần đang sửa; lần nào trùng phòng thì từ chối cả thao tác (chỗ cũ của các lần cùng chuỗi đang dời đi không tính là trùng; lần không dời vẫn tính).
     - Cả chuỗi chỉ gửi một thông báo (mời, đổi, hủy), mô tả chuỗi thay cho giờ.
 
 - PO đồng ý (10/12/2026) gộp **Lịch họp** và **lịch làm việc** (tiếp khách, gặp khách hàng, đi công tác, việc riêng) thành một chức năng **"Lịch công tác"**. Mỗi mục trên lịch là một **sự kiện** có **loại**; loại là **danh mục cấu hình** (PO chốt 10/12/2026, §2).

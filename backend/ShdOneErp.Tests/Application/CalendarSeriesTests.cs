@@ -38,6 +38,8 @@ public sealed class CalendarSeriesTests
     private readonly Guid _type = Guid.NewGuid();
     private readonly Guid _room = Guid.NewGuid();
     private readonly HashSet<DateTime> _roomBusyStarts = new();
+    /// <summary>Giờ bắt đầu → sự kiện đang giữ phòng ở giờ đó (để thử các lần cùng chuỗi).</summary>
+    private readonly Dictionary<DateTime, Guid> _roomHeldBy = new();
 
     public CalendarSeriesTests()
     {
@@ -51,9 +53,11 @@ public sealed class CalendarSeriesTests
             It.IsAny<Guid?>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<CalendarBusyRow>());
         _reader.Setup(r => r.GetRoomBusyAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid _, Guid _, DateTime s, DateTime e, Guid? _, CancellationToken _) => _roomBusyStarts.Contains(s)
+            .ReturnsAsync((Guid _, Guid _, DateTime s, DateTime e, Guid? exclude, CancellationToken _) => _roomBusyStarts.Contains(s)
                 ? new[] { new CalendarRoomBusyRow { EventId = Guid.NewGuid(), StartUtc = s, EndUtc = e, Title = "Họp khác" } }
-                : Array.Empty<CalendarRoomBusyRow>());
+                : _roomHeldBy.TryGetValue(s, out var holder) && holder != exclude
+                    ? new[] { new CalendarRoomBusyRow { EventId = holder, StartUtc = s, EndUtc = e, Title = "Giao ban tuần" } }
+                    : Array.Empty<CalendarRoomBusyRow>());
         _reader.Setup(r => r.GetAccessAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid id, Guid _, CancellationToken _) => new CalendarAccessRow { EventId = id, AccessLevel = CalendarAccessLevels.Full, IsHost = true });
     }
@@ -283,6 +287,39 @@ public sealed class CalendarSeriesTests
         result.Success.Should().BeFalse();
         result.ErrorCode.Should().Be(CalendarService.SeriesConflictCode);
         events[3].StartUtc.Should().Be(Start.AddDays(21));
+    }
+
+    [Fact]
+    public async Task Edit_following_does_not_clash_with_the_old_slots_of_occurrences_that_move_too()
+    {
+        await using var c = CreateContext();
+        var events = await SeriesAsync(c);
+        foreach (var e in events) _roomHeldBy[e.StartUtc] = e.Id; // phòng đang do chính chuỗi giữ ở mọi lần
+
+        // Lùi lần 2 và các lần sau một tuần: lần 2 rơi vào chỗ cũ của lần 3, lần 3 vào chỗ cũ của lần 4 — các chỗ đó cũng đang dời đi.
+        var request = EditOf(events[1], events[1].StartUtc.AddDays(7), CalendarSeriesScopes.Following);
+        request.EndUtc = request.StartUtc.AddHours(1);
+        var result = await Calendar(c).UpdateEventAsync(events[1].Id, request);
+
+        result.Success.Should().BeTrue(result.Message);
+        events.Skip(1).Select(e => e.StartUtc).Should().Equal(Start.AddDays(14), Start.AddDays(21), Start.AddDays(28));
+        events[0].StartUtc.Should().Be(Start);
+    }
+
+    [Fact]
+    public async Task Edit_following_still_clashes_with_an_occurrence_of_the_series_that_stays_put()
+    {
+        await using var c = CreateContext();
+        var events = await SeriesAsync(c);
+        foreach (var e in events) _roomHeldBy[e.StartUtc] = e.Id;
+
+        // Kéo lần 2 và các lần sau lùi về trước một tuần: lần 2 rơi vào chỗ của lần 1, lần này không dời.
+        var request = EditOf(events[1], events[1].StartUtc.AddDays(-7), CalendarSeriesScopes.Following);
+        request.EndUtc = request.StartUtc.AddHours(1);
+        var result = await Calendar(c).UpdateEventAsync(events[1].Id, request);
+
+        result.Success.Should().BeFalse();
+        result.ErrorCode.Should().Be(CalendarService.RoomConflictCode);
     }
 
     [Fact]
