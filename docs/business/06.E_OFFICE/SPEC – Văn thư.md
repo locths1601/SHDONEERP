@@ -1,6 +1,17 @@
-# SPEC – Văn thư (E-Office) · v0.1 dự thảo
+# SPEC – Văn thư (E-Office) · v0.2 đã duyệt
 
 Dec 6, 2026 · Thuộc Phase 1 của `PLAN – Văn phòng số (2 phase).md` · Trường form lấy từ BRD AI §8.2
+
+## 0. Quyết định của PO (13/12/2026)
+
+| Câu | Quyết định |
+| --- | --- |
+| Duyệt SPEC | **Duyệt v0.1**, bắt đầu làm EO-02..08. |
+| Q2, Q4 | Không chờ dữ liệu: mã viết tắt đơn vị (theo pháp nhân) và danh mục loại văn bản (mã loại) là **danh mục cấu hình** trong Thiết lập, Hành chính tự nhập. Bộ mẫu thể thức văn bản đi: ngoài phạm vi đợt này. |
+| Q5 | **Một lãnh đạo phân công, giao nhiều cấp**: lãnh đạo pháp nhân (`eoffice.incoming_doc.approve`) giao phòng ban chủ trì; Trưởng phòng giao tiếp cho chuyên viên. |
+| Q11 | **Ký giấy hoặc ký ở hệ thống khác.** Văn thư tải bản đã ký (scan) lên khi phát hành. Không tích hợp ký số. |
+| Câu 4 (sổ) | Mặc định đã chọn, chờ PO xác nhận (TBD): **mỗi pháp nhân có sổ riêng**, như kho VPP. |
+| Q8 (văn bản mật) | Mặc định đã chọn, chờ PO xác nhận (TBD): cần `eoffice.confidential_doc.view` tại pháp nhân, cộng điều kiện VT-S01. |
 
 ## 1. Mục tiêu
 
@@ -91,6 +102,12 @@ Chuyên viên tạo dự thảo ──► Người duyệt 1 ──► … ─�
 5. (Q8) Ai được xem nội dung văn bản Mật / Tối mật?
 6. (Q11) Ký số có ở hệ thống nào không? Nếu không, văn thư tải bản scan đã ký lên khi phát hành?
 7. Văn bản đi gửi ra ngoài thì gửi bằng gì (bưu điện, email ngoài hệ thống)? Hệ thống chỉ cần ghi nhận "đã gửi" và ngày gửi?
+
+## 6a. Đã làm
+
+| Ticket | Kết quả |
+| --- | --- |
+| EO-02 (13/12/2026, migration 0210) | Thiết lập Văn phòng số có thêm tab **Sổ văn bản** và **Loại văn bản**. Loại văn bản dùng chung toàn SHD (cần `eoffice.setting.manage` toàn hệ thống), seed 29 loại theo NĐ 30/2020 Phụ lục III; mỗi loại có mã nội bộ không dấu và chữ viết tắt dùng trong số ký hiệu (Công văn, Thư công không có chữ viết tắt → `12/SHD`). Sổ theo pháp nhân, nhóm Đến / Đi / Nội bộ; mỗi nhóm đúng một sổ mặc định (không bỏ mặc định hay ngừng dùng sổ mặc định được, phải đặt sổ khác thay); nhóm và mã sổ không đổi sau khi tạo. Seed 3 sổ mặc định cho mọi pháp nhân đang có; pháp nhân tạo sau dùng nút "Tạo sổ mặc định". Độ khẩn (Thường, Khẩn, Thượng khẩn, Hỏa tốc) và độ mật (Thường, Mật, Tối mật, Tuyệt mật) là giá trị cố định, không có danh mục. Mã viết tắt đơn vị (Q2) đã có ở cài đặt pháp nhân từ EO-01. |
 
 ## 7. Ticket
 

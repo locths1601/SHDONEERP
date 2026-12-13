@@ -151,3 +151,13 @@ internal sealed class EOfficeOverviewRegistration : IEOfficeAreaRegistration
         services.AddScoped<ShdOneErp.Application.Modules.EOffice.Overview.IEOfficeOverviewService, ShdOneErp.Application.Modules.EOffice.Overview.EOfficeOverviewService>();
     }
 }
+
+/// <summary>Văn phòng số — Văn thư (EO-02..08): thiết lập sổ và loại văn bản.</summary>
+internal sealed class EOfficeDocumentRegistration : IEOfficeAreaRegistration
+{
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IDocumentSetupReader, DocumentSetupReader>();
+        services.AddScoped<ShdOneErp.Application.Modules.EOffice.Documents.IDocumentSetupService, ShdOneErp.Application.Modules.EOffice.Documents.DocumentSetupService>();
+    }
+}

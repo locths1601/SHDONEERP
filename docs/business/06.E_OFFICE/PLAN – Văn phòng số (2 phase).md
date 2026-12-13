@@ -53,7 +53,7 @@ BRD hiện tại là BRD cho AI và chỉ mô tả các trường form. Phase 1 
 - Quy tắc cấp số theo sổ, đánh lại từ 01 mỗi năm (NĐ 30/2020/NĐ-CP); sổ riêng cho từng pháp nhân hay dùng chung (TBD).
 - Ma trận quyền `eoffice.*` (mục 2.4).
 - Luồng duyệt: dự thảo đi, đặt xe, VPP.
-- Câu hỏi SHD cần trả lời trước: Q2, Q4, Q5, Q9, Q11 của BRD.
+- Câu hỏi SHD cần trả lời trước: Q2, Q4, Q5, Q9, Q11 của BRD. **PO đã quyết 13/12/2026** (xem SPEC – Văn thư §0).
 
 ### 2.3 Ticket Phase 1A
 
@@ -63,7 +63,7 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **H
 | Mã | Lane | Nội dung | Phụ thuộc |
 | --- | --- | --- | --- |
 | EO-01 | Nền | Khung module `EOffice` (BE + FE), menu "Văn phòng số" 8 tab, seed mã quyền, Thiết lập chung (mã viết tắt đơn vị, khung giờ đặt phòng) | – |
-| EO-02 | Văn thư | Thiết lập: sổ văn bản (VBDEN/VBDI/VBNB), loại văn bản, độ khẩn, độ mật | EO-01 |
+| EO-02 | Văn thư | **XONG** (13/12/2026, migration 0210). Thiết lập: sổ văn bản (VBDEN/VBDI/VBNB), loại văn bản, độ khẩn, độ mật | EO-01 |
 | EO-03 | Văn thư | Vào sổ văn bản đến: form đủ trường BR-VT-01, đính kèm tệp (≤ 20 MB), cảnh báo trùng số ký hiệu + cơ quan ban hành trong năm (BR-VT-02, làm bằng quy tắc, không cần AI) | EO-02 |
 | EO-04 | Văn thư | Phân công và xử lý văn bản đến: chủ trì, phối hợp, hạn xử lý, cập nhật tiến độ, hoàn thành | EO-03 |
 | EO-05 | Văn thư | Dự thảo văn bản đi/nội bộ: form BR-VT-05, người duyệt theo thứ tự qua Workflow, trả lại; cảnh báo khi không chọn người duyệt (BR-VT-07) | EO-02 |

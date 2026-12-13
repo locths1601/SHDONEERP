@@ -1,0 +1,11 @@
+using Microsoft.EntityFrameworkCore;
+using ShdOneErp.Domain.Entities.EOffice;
+
+namespace ShdOneErp.Application.Common.Interfaces;
+
+// DbSet của Văn phòng số — Văn thư (EO-02..08).
+public partial interface IShdOneErpDbContext
+{
+    DbSet<EOfficeDocumentType> EOfficeDocumentTypes { get; }
+    DbSet<EOfficeDocumentBook> EOfficeDocumentBooks { get; }
+}

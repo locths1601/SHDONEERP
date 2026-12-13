@@ -11,6 +11,7 @@ import type { EOfficeLegalEntitySetting } from '../types';
 import { minutesToTime } from '../utils/time';
 import { NewsfeedCategoriesPanel } from '../newsfeed/components/NewsfeedCategoriesPanel';
 import { CalendarEventTypesPanel } from '../calendar/components/CalendarSettingsPanels';
+import { DocumentBooksPanel, DocumentTypesPanel } from '../documents/components/DocumentSettingsPanels';
 
 const norm = (s: string | null | undefined) =>
   (s ?? '')
@@ -29,7 +30,9 @@ export const EOfficeSettingsPage: React.FC = () => {
   const { data = [], isLoading, isFetching, isError, error, refetch } = useEOfficeLegalEntitySettings();
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('tab');
-  const tab = requestedTab === 'newsfeed-categories' || requestedTab === 'calendar-event-types' ? requestedTab : 'legal-entities';
+  const tab = requestedTab === 'newsfeed-categories' || requestedTab === 'calendar-event-types' || requestedTab === 'document-books' || requestedTab === 'document-types'
+    ? requestedTab
+    : 'legal-entities';
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -135,9 +138,11 @@ export const EOfficeSettingsPage: React.FC = () => {
     <PageContainer
       compact
       title="Thiết lập Văn phòng số"
-      subtitle="Cài đặt chung theo pháp nhân (mã viết tắt đơn vị, khung giờ đặt phòng họp, duyệt và bình luận Bảng tin) danh mục Bảng tin và loại sự kiện của Lịch công tác"
+      subtitle="Cài đặt chung theo pháp nhân (mã viết tắt đơn vị, khung giờ đặt phòng họp, duyệt và bình luận Bảng tin), danh mục Bảng tin, loại sự kiện của Lịch công tác, sổ và loại văn bản của Văn thư"
       breadcrumbs={[{ label: 'Văn phòng số' }, { label: 'Thiết lập' }]}
       actions={
+        // Khung min-w-0: dãy tab tự cuộn ngang trên màn hẹp thay vì đẩy rộng cả trang.
+        <div className="min-w-0 max-w-full">
         <Tabs
           size="sm"
           activeTab={tab}
@@ -146,11 +151,15 @@ export const EOfficeSettingsPage: React.FC = () => {
             { id: 'legal-entities', label: 'Theo pháp nhân', shortLabel: 'Pháp nhân' },
             { id: 'newsfeed-categories', label: 'Danh mục Bảng tin', shortLabel: 'Danh mục' },
             { id: 'calendar-event-types', label: 'Loại sự kiện lịch', shortLabel: 'Loại lịch' },
+            { id: 'document-books', label: 'Sổ văn bản', shortLabel: 'Sổ VB' },
+            { id: 'document-types', label: 'Loại văn bản', shortLabel: 'Loại VB' },
           ]}
         />
+        </div>
       }
     >
-      {tab === 'newsfeed-categories' ? <NewsfeedCategoriesPanel /> : tab === 'calendar-event-types' ? <CalendarEventTypesPanel /> : (
+      {tab === 'newsfeed-categories' ? <NewsfeedCategoriesPanel /> : tab === 'calendar-event-types' ? <CalendarEventTypesPanel />
+        : tab === 'document-books' ? <DocumentBooksPanel /> : tab === 'document-types' ? <DocumentTypesPanel /> : (
       <DataGrid
         columns={columns}
         data={rows}
