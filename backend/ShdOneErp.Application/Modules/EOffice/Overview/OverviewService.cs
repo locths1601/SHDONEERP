@@ -5,7 +5,7 @@ namespace ShdOneErp.Application.Modules.EOffice.Overview;
 
 /// <summary>
 /// Ô đếm của Tổng quan Văn phòng số (EO-15 TQ-01, TQ-04). Mỗi số chỉ tính khi người dùng có quyền tương ứng; cờ <c>Can*</c>
-/// cho giao diện biết ô nào hiện. Văn thư và Đặt xe thêm vào khi các phân hệ đó có màn hình.
+/// cho giao diện biết ô nào hiện. Đặt xe thêm vào khi phân hệ đó có màn hình (EO-12 đang tạm dừng).
 /// </summary>
 public sealed record EOfficeOverviewCountsDto
 {
@@ -15,6 +15,9 @@ public sealed record EOfficeOverviewCountsDto
     public bool CanStationery { get; init; }
     public bool CanIssueStationery { get; init; }
     public bool CanManageStationery { get; init; }
+    public bool CanIncoming { get; init; }
+    public bool CanAssignIncoming { get; init; }
+    public bool CanOutgoing { get; init; }
     public int MeetingsToday { get; init; }
     public int PendingInvitations { get; init; }
     public int UnconfirmedPosts { get; init; }
@@ -22,6 +25,13 @@ public sealed record EOfficeOverviewCountsDto
     public int StationeryMyPending { get; init; }
     public int StationeryToIssue { get; init; }
     public int StationeryLowStock { get; init; }
+    /// <summary>Văn bản đến "Cần tôi xử lý" (chủ trì / phối hợp lượt đang xử lý).</summary>
+    public int IncomingMine { get; init; }
+    public int IncomingMineOverdue { get; init; }
+    /// <summary>Văn bản đến chờ phân công ở pháp nhân tôi là lãnh đạo phân công.</summary>
+    public int IncomingToAssign { get; init; }
+    /// <summary>Văn bản đi "Cần tôi xử lý": dự thảo / bị trả lại của tôi, chờ tôi duyệt, chờ tôi phát hành.</summary>
+    public int OutgoingMine { get; init; }
     /// <summary>Ngày (giờ Việt Nam) mà ô "Lịch hôm nay" đếm.</summary>
     public DateOnly Today { get; init; }
 }

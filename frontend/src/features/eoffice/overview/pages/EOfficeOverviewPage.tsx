@@ -29,6 +29,15 @@ export function overviewTiles(c: EOfficeOverviewCounts): Tile[] {
     tiles.push({ key: 'unconfirmed', label: 'Bài cần xác nhận đọc', value: c.unconfirmedPosts, href: `${EOFFICE_ROUTES.newsfeed}?unconfirmed=1`, title: 'Bài Bảng tin yêu cầu xác nhận đã đọc mà bạn chưa xác nhận', warning: c.unconfirmedPosts > 0 });
   if (c.canReviewNewsfeed)
     tiles.push({ key: 'review', label: 'Bài chờ duyệt', value: c.newsfeedReviewPending, href: EOFFICE_ROUTES.newsfeedReview, title: 'Bài Bảng tin đang chờ duyệt ở đơn vị bạn duyệt' });
+  if (c.canIncoming) {
+    tiles.push({ key: 'incoming-mine', label: 'Văn bản đến cần xử lý', value: c.incomingMine, href: `${EOFFICE_ROUTES.incoming}?mine=1`, title: 'Văn bản đến bạn đang chủ trì hoặc phối hợp xử lý' });
+    if (c.incomingMineOverdue > 0)
+      tiles.push({ key: 'incoming-overdue', label: 'Văn bản đến quá hạn', value: c.incomingMineOverdue, href: `${EOFFICE_ROUTES.incoming}?mine=1&status=Overdue`, title: 'Văn bản đến bạn đang xử lý đã quá hạn', warning: true });
+  }
+  if (c.canAssignIncoming)
+    tiles.push({ key: 'incoming-assign', label: 'Văn bản đến chờ phân công', value: c.incomingToAssign, href: `${EOFFICE_ROUTES.incoming}?status=AwaitingAssignment`, title: 'Văn bản đến chờ bạn phân công xử lý', warning: c.incomingToAssign > 0 });
+  if (c.canOutgoing)
+    tiles.push({ key: 'outgoing-mine', label: 'Văn bản đi cần xử lý', value: c.outgoingMine, href: `${EOFFICE_ROUTES.outgoing}?mine=1`, title: 'Dự thảo của bạn, văn bản chờ bạn duyệt hoặc phát hành' });
   if (c.canStationery)
     tiles.push({ key: 'vpp-mine', label: 'VPP tôi xin, chờ cấp', value: c.stationeryMyPending, href: `${EOFFICE_ROUTES.stationery}?status=Submitted`, title: 'Đề nghị văn phòng phẩm bạn đã gửi, chưa được cấp' });
   if (c.canIssueStationery)
@@ -118,7 +127,7 @@ function LatestPosts() {
   );
 }
 
-/** EO-15 Tổng quan Văn phòng số: việc của tôi hôm nay. Văn thư và Đặt xe thêm ô khi các phân hệ đó có màn hình. */
+/** EO-15 Tổng quan Văn phòng số: việc của tôi hôm nay. Đặt xe thêm ô khi phân hệ đó có màn hình (EO-12 đang tạm dừng). */
 export function EOfficeOverviewPage() {
   const navigate = useNavigate();
   const counts = useEOfficeOverviewCounts();
@@ -129,7 +138,7 @@ export function EOfficeOverviewPage() {
     <PageContainer
       compact
       title="Tổng quan"
-      subtitle="Việc của bạn trong Văn phòng số hôm nay: lịch, bài cần xác nhận đọc, đề nghị chờ xử lý."
+      subtitle="Việc của bạn trong Văn phòng số hôm nay: lịch, văn bản, bài cần xác nhận đọc, đề nghị chờ xử lý."
       breadcrumbs={[{ label: 'Văn phòng số' }, { label: 'Tổng quan' }]}
       headerMeta={today ? <span className="text-sm text-muted-foreground">{weekdayLabel(today)}, {fullDate(today)}</span> : undefined}
     >

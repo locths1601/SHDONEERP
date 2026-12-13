@@ -3,9 +3,9 @@ import { overviewTiles, timeLabel } from '../pages/EOfficeOverviewPage';
 import type { EOfficeOverviewCounts } from '../types';
 
 const none: EOfficeOverviewCounts = {
-  canMeeting: false, canNewsfeed: false, canReviewNewsfeed: false, canStationery: false, canIssueStationery: false, canManageStationery: false,
+  canMeeting: false, canNewsfeed: false, canReviewNewsfeed: false, canStationery: false, canIssueStationery: false, canManageStationery: false, canIncoming: false, canAssignIncoming: false, canOutgoing: false,
   meetingsToday: 0, pendingInvitations: 0, unconfirmedPosts: 0, newsfeedReviewPending: 0, stationeryMyPending: 0, stationeryToIssue: 0,
-  stationeryLowStock: 0, today: '2026-12-13',
+  stationeryLowStock: 0, incomingMine: 0, incomingMineOverdue: 0, incomingToAssign: 0, outgoingMine: 0, today: '2026-12-13',
 };
 
 describe('Tổng quan Văn phòng số (EO-15)', () => {
@@ -33,6 +33,20 @@ describe('Tổng quan Văn phòng số (EO-15)', () => {
     ]);
     expect(tiles.find((t) => t.key === 'vpp-low')?.warning).toBe(true);
     expect(tiles.find((t) => t.key === 'unconfirmed')?.warning).toBe(false);
+  });
+
+  it('ô Văn thư: văn bản tôi xử lý, quá hạn (chỉ khi có), chờ phân công, văn bản đi; dẫn tới đúng bộ lọc', () => {
+    const quiet = overviewTiles({ ...none, canIncoming: true, canOutgoing: true, incomingMine: 2 });
+    expect(quiet.map((t) => [t.key, t.href])).toEqual([
+      ['incoming-mine', '/eoffice/incoming?mine=1'],
+      ['outgoing-mine', '/eoffice/outgoing?mine=1'],
+    ]);
+    const busy = overviewTiles({ ...none, canIncoming: true, canAssignIncoming: true, incomingMine: 3, incomingMineOverdue: 1, incomingToAssign: 4 });
+    expect(busy.map((t) => [t.key, t.href, t.value, !!t.warning])).toEqual([
+      ['incoming-mine', '/eoffice/incoming?mine=1', 3, false],
+      ['incoming-overdue', '/eoffice/incoming?mine=1&status=Overdue', 1, true],
+      ['incoming-assign', '/eoffice/incoming?status=AwaitingAssignment', 4, true],
+    ]);
   });
 
   it('nhãn giờ theo giờ Việt Nam, sự kiện vắt qua ngày hiện "…"', () => {

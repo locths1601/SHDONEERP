@@ -6,6 +6,9 @@ export interface EOfficeOverviewCounts {
   canStationery: boolean;
   canIssueStationery: boolean;
   canManageStationery: boolean;
+  canIncoming: boolean;
+  canAssignIncoming: boolean;
+  canOutgoing: boolean;
   meetingsToday: number;
   pendingInvitations: number;
   unconfirmedPosts: number;
@@ -13,6 +16,10 @@ export interface EOfficeOverviewCounts {
   stationeryMyPending: number;
   stationeryToIssue: number;
   stationeryLowStock: number;
+  incomingMine: number;
+  incomingMineOverdue: number;
+  incomingToAssign: number;
+  outgoingMine: number;
   /** yyyy-MM-dd theo giờ Việt Nam. */
   today: string;
 }

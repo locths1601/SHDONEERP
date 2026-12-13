@@ -82,7 +82,7 @@ Sau EO-01 có 4 lane chạy song song: **Văn thư**, **Lịch công tác**, **H
 | EO-M2 | Nền tảng tệp | Tiến trình nền chuyển Office → PDF, video → MP4 + ảnh bìa; ADR LibreOffice/FFmpeg | EO-M1 |
 | EO-M3 | Nền tảng tệp | Bộ xem tệp FE dùng chung: ảnh, PDF, video, Office | EO-M1 |
 | EO-19..25 | Bảng tin | Thiết lập, soạn bài, duyệt, feed, cảm xúc/bình luận, xác nhận đã đọc, kiểm duyệt nội dung (xem `SPEC – Bảng tin.md` §7) | EO-01, EO-M1, EO-M3 |
-| EO-15 | Tổng quan | **XONG một phần** (13/12/2026): `/eoffice/overview` với ô đếm qua một SP (migration 0208) cho lịch, Bảng tin, VPP; lịch hôm nay; bài mới. Còn ô Văn thư (chờ EO-04) và Đặt xe (EO-12 đang tạm dừng). Trang Tổng quan: lịch hôm nay, văn bản cần xử lý, thông báo chưa xác nhận, phiếu chờ duyệt (ô đếm qua SP) | EO-04, EO-10, EO-12, EO-14, EO-24 |
+| EO-15 | Tổng quan | **XONG một phần** (13/12/2026): `/eoffice/overview` với ô đếm qua một SP (migration 0208) cho lịch, Bảng tin, VPP; lịch hôm nay; bài mới. Ô Văn thư xong cùng ngày (migration 0217): văn bản đến cần xử lý, quá hạn, chờ phân công; văn bản đi cần xử lý. Còn ô Đặt xe (EO-12 đang tạm dừng). Trang Tổng quan: lịch hôm nay, văn bản cần xử lý, thông báo chưa xác nhận, phiếu chờ duyệt (ô đếm qua SP) | EO-04, EO-10, EO-12, EO-14, EO-24 |
 
 Phase 1B (chi tiết hóa sau khi 1A chạy): EO-16 Tài liệu (thư mục, phân quyền, phiên bản, dùng lại EO-M1..M3), EO-17 Danh bạ (cây phòng ban, ẩn/hiện số điện thoại).
 

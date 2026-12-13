@@ -203,6 +203,31 @@ public class IncomingDocumentSqlIntegrationTests
     }
 
     /// <summary>Ba văn thư vào sổ cùng lúc vào một sổ mới: nhận ba số đến khác nhau 1, 2, 3 (bộ đếm có RowVersion + thử lại).</summary>
+    /// <summary>EO-15: ô Văn thư ở Tổng quan khớp danh sách "Cần tôi xử lý" (kể cả quá hạn); văn thư không phải lãnh đạo không có ô "chờ phân công".</summary>
+    [IncomingFact]
+    public async Task Overview_counts_documents_i_handle_and_overdue_ones()
+    {
+        await using var f = await Fixture.CreateAsync();
+        await f.Connection.ExecuteAsync(
+            @"UPDATE [dbo].[EOffice_IncomingDocuments] SET [Status] = N'InProgress' WHERE [Id] = @NormalDoc;
+              INSERT INTO [dbo].[EOffice_IncomingDocumentAssignments] ([DocumentId],[Level],[AssignerUserId],[LeadUserId],[DueDate],[Status])
+              SELECT @NormalDoc, 1, @Clerk, @Viewer, [DueDate], N'Active' FROM [dbo].[EOffice_IncomingDocuments] WHERE [Id] = @NormalDoc;",
+            new { f.NormalDoc, f.Clerk, f.Viewer }, f.Transaction);
+
+        async Task<(bool CanIncoming, bool CanAssignIncoming, int IncomingMine, int IncomingMineOverdue, int IncomingToAssign)> Overview(Guid user)
+        {
+            var today = DateTime.UtcNow.AddHours(7).Date;
+            var row = await f.Connection.QuerySingleAsync("dbo.sp_EOffice_Overview_GetCounts",
+                new { CurrentUserId = user, TodayFromUtc = today.AddHours(-7), TodayToUtc = today.AddHours(17) }, f.Transaction,
+                commandType: CommandType.StoredProcedure);
+            return ((bool)row.CanIncoming, (bool)row.CanAssignIncoming, (int)row.IncomingMine, (int)row.IncomingMineOverdue, (int)row.IncomingToAssign);
+        }
+
+        (await Overview(f.Viewer)).Should().Be((true, false, 1, 1, 0), "người chủ trì: 1 văn bản cần xử lý, đã quá hạn");
+        (await Overview(f.Clerk)).Should().Be((true, false, 0, 0, 0), "văn thư phân công hộ không phải người xử lý; không có quyền phân công");
+        (await Overview(f.OtherClerk)).IncomingMine.Should().Be(0);
+    }
+
     [IncomingFact]
     public async Task Concurrent_registrations_get_distinct_consecutive_numbers()
     {

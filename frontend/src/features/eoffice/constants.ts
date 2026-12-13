@@ -17,6 +17,8 @@ export const EOFFICE_ROUTES = {
   newsfeedReview: '/eoffice/newsfeed/review',
   calendar: '/eoffice/calendar',
   stationery: '/eoffice/stationery',
+  incoming: '/eoffice/incoming',
+  outgoing: '/eoffice/outgoing',
 } as const;
 
 export const DEFAULT_ROOM_BOOKING_START_MINUTES = 7 * 60;
