@@ -660,4 +660,25 @@
     inset: 0 auto auto 0;
     width: 100%;
   }
+  /* Khối cha của vùng in thường là khung cuộn đo chiều cao (useViewportFitHeight, overflow-auto, relative):
+     giữ nguyên thì bản in bắt đầu ở giữa trang và bị cắt theo chiều cao khung. Bỏ hết để vùng in neo đầu trang
+     và kéo dài đủ nội dung. */
+  body.print-scope :has([data-print-root]) {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    transform: none !important;
+  }
+  /* In từ nền tối: giấy trắng chữ đen. */
+  .dark body.print-scope [data-print-root],
+  .dark body.print-scope [data-print-root] * {
+    color: #000 !important;
+    background-color: transparent !important;
+    border-color: #94a3b8 !important;
+  }
+  .dark body.print-scope [data-print-root] {
+    background-color: #fff !important;
+  }
 }

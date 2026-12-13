@@ -227,7 +227,7 @@ export const CalendarPage: React.FC = () => {
       ) : (
         <div className="space-y-2">
           <div className="flex items-center gap-2" role="toolbar" aria-label="Điều hướng lịch">
-            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto no-scrollbar">
               <div className="w-36 shrink-0 sm:w-40">
                 <CustomSelect size="sm" ariaLabel="Chế độ xem" value={view} onChange={(v) => update({ view: v === 'Mine' ? null : v })}
                   options={VIEWS.map((v) => ({ value: v.value, label: v.label }))} />

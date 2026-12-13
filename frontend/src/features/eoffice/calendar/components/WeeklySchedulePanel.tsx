@@ -203,7 +203,7 @@ export function WeeklySchedulePanel({ weekStart, legalEntityId, onChange, onOpen
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2" role="toolbar" aria-label="Lịch công tác tuần">
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto no-scrollbar">
           <div className="w-44 shrink-0 sm:w-60">
             <CustomSelect size="sm" searchable ariaLabel="Đơn vị" value={leId ?? ''} onChange={(v) => onChange({ le: v })}
               options={(les.data ?? []).map((l) => ({ value: l.id, label: l.name }))}
