@@ -91,6 +91,7 @@ export const OUTGOING_STATUS_LABEL: Record<OutgoingDocumentStatus, string> = {
   Returned: 'Bị trả lại',
   PendingApproval: 'Chờ duyệt',
   AwaitingIssue: 'Chờ phát hành',
+  Numbered: 'Đã cấp số',
   Issued: 'Đã phát hành',
 };
 
@@ -99,6 +100,7 @@ export const OUTGOING_STATUS_TONE: Record<OutgoingDocumentStatus, 'neutral' | 'd
   Returned: 'danger',
   PendingApproval: 'warning',
   AwaitingIssue: 'info',
+  Numbered: 'warning',
   Issued: 'success',
 };
 

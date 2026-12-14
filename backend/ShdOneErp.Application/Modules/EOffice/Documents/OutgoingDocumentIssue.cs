@@ -21,6 +21,13 @@ public sealed class OutgoingIssueRequest
     public string? RowVersionBase64 { get; set; }
 }
 
+public sealed class OutgoingPublishRequest
+{
+    /// <summary>Bản đã ký của văn bản đã cấp số trước: ít nhất 1 tệp.</summary>
+    public List<Guid> SignedAttachmentIds { get; set; } = new();
+    public string? RowVersionBase64 { get; set; }
+}
+
 public sealed class OutgoingClerkReturnRequest
 {
     public string Reason { get; set; } = string.Empty;
@@ -37,7 +44,12 @@ public sealed class OutgoingIssuedDto
 
 public interface IOutgoingDocumentIssueService
 {
+    /// <summary>Cấp số và phát hành một lần (đã có bản ký).</summary>
     Task<Result<OutgoingIssuedDto>> IssueAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default);
+    /// <summary>Cấp số trước, chưa cần bản ký (PO 15/12/2026) → "Đã cấp số".</summary>
+    Task<Result<OutgoingIssuedDto>> AssignNumberAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default);
+    /// <summary>Phát hành văn bản "Đã cấp số" khi có bản ký.</summary>
+    Task<Result<OutgoingIssuedDto>> PublishAsync(Guid id, OutgoingPublishRequest request, CancellationToken ct = default);
     Task<Result> ReturnAsync(Guid id, OutgoingClerkReturnRequest request, CancellationToken ct = default);
 }
 
@@ -55,7 +67,7 @@ public static class OutgoingDocumentSymbol
 /// Văn thư cấp số và phát hành văn bản đi / nội bộ (EO-06, VT-O04, VT-O05). Văn thư là người có <c>eoffice.outgoing_doc.manage</c>
 /// tại pháp nhân của văn bản. Số cấp theo sổ và năm của ngày ban hành bằng bộ đếm dùng chung với văn bản đến
 /// (<see cref="EOfficeDocumentBookCounter"/>, RowVersion + thử lại; chỉ mục duy nhất (sổ, năm, số) là chốt cuối).
-/// Phát hành bắt buộc tải bản đã ký (Q11: ký giấy / hệ thống khác). Văn thư cũng trả lại được người soạn trước khi cấp số.
+/// Phát hành bắt buộc tải bản đã ký (Q11: ký giấy / hệ thống khác); văn thư có thể cấp số trước rồi tải bản ký sau (PO 15/12/2026). Văn thư cũng trả lại được người soạn trước khi cấp số.
 /// </summary>
 public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
 {
@@ -80,7 +92,46 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
         _attachments = attachments;
     }
 
-    public async Task<Result<OutgoingIssuedDto>> IssueAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default)
+    public Task<Result<OutgoingIssuedDto>> IssueAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default)
+        => NumberAndMaybePublishAsync(id, request, publish: true, ct);
+
+    public Task<Result<OutgoingIssuedDto>> AssignNumberAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default)
+        => NumberAndMaybePublishAsync(id, request, publish: false, ct);
+
+    /// <summary>Phát hành văn bản đã cấp số trước (PO 15/12/2026): chỉ cần bản đã ký; số và ngày ban hành giữ nguyên.</summary>
+    public async Task<Result<OutgoingIssuedDto>> PublishAsync(Guid id, OutgoingPublishRequest request, CancellationToken ct = default)
+    {
+        var (me, doc, error) = await LoadAsync(id, request.RowVersionBase64, ct);
+        if (doc is null) return Fail(error!);
+        if (doc.Status != OutgoingDocumentStatuses.Numbered || doc.IssuedDate is not { } issuedDate)
+            return Result<OutgoingIssuedDto>.Fail("DOCUMENT_NOT_NUMBERED", "Văn bản không ở trạng thái Đã cấp số. Tải lại để xem trạng thái mới nhất.");
+        var signed = request.SignedAttachmentIds ?? new List<Guid>();
+        var signedError = CheckSigned(signed);
+        if (signedError != null) return signedError;
+        var (recipients, unitMembers) = await RecipientsAsync(doc, issuedDate, ct);
+        var rowVersion = doc.RowVersion;
+        try
+        {
+            return await InTransactionAsync(async () =>
+            {
+                var current = await _context.EOfficeOutgoingDocuments.FirstAsync(d => d.Id == id, ct);
+                if (!current.RowVersion.SequenceEqual(rowVersion))
+                    return Result<OutgoingIssuedDto>.Fail(EOfficeConcurrency.ConflictCode, EOfficeConcurrency.ConflictMessage);
+                current.Publish(me);
+                var done = await FinishPublishAsync(current, me, signed, recipients, unitMembers, ct);
+                if (!done.Success) return done;
+                await _context.SaveChangesAsync(ct);
+                return Result<OutgoingIssuedDto>.Ok(Issued(current), $"Đã phát hành: số {current.Symbol}.");
+            }, ct);
+        }
+        catch (Exception ex) when (Translate(ex) is { } e)
+        {
+            _context.ChangeTracker.Clear();
+            return Result<OutgoingIssuedDto>.Fail(e.Code, e.Message);
+        }
+    }
+
+    private async Task<Result<OutgoingIssuedDto>> NumberAndMaybePublishAsync(Guid id, OutgoingIssueRequest request, bool publish, CancellationToken ct)
     {
         var (me, doc, error) = await LoadAsync(id, request.RowVersionBase64, ct);
         if (doc is null) return Fail(error!);
@@ -93,8 +144,11 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
         if (request.IssuedDate.Year != today.Year && request.IssuedDate.Year != today.Year - 1)
             return Result<OutgoingIssuedDto>.Fail("DOCUMENT_INVALID_ISSUED_DATE", "Ngày ban hành chỉ được trong năm nay hoặc năm trước.");
         var signed = request.SignedAttachmentIds ?? new List<Guid>();
-        if (signed.Count == 0) return Result<OutgoingIssuedDto>.Fail("DOCUMENT_SIGNED_FILE_REQUIRED", "Tải lên bản đã ký trước khi phát hành.");
-        if (signed.Count > MaxSignedFiles) return Result<OutgoingIssuedDto>.Fail("DOCUMENT_TOO_MANY_FILES", $"Tối đa {MaxSignedFiles} tệp bản đã ký.");
+        if (publish)
+        {
+            var signedError = CheckSigned(signed);
+            if (signedError != null) return signedError;
+        }
 
         var book = await _context.EOfficeDocumentBooks.AsNoTracking().FirstAsync(b => b.Id == doc.BookId, ct);
         if (!book.IsActive) return Result<OutgoingIssuedDto>.Fail("DOCUMENT_BOOK_INACTIVE", "Sổ văn bản đang ngừng dùng. Nhờ quản trị bật lại sổ.");
@@ -105,14 +159,8 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
                 "Pháp nhân chưa khai báo chữ viết tắt đơn vị (Thiết lập Văn phòng số → Pháp nhân): chưa dựng được số ký hiệu.");
         var typeAbbreviation = await _context.EOfficeDocumentTypes.AsNoTracking().Where(t => t.Id == doc.DocumentTypeId)
             .Select(t => t.Abbreviation).FirstOrDefaultAsync(ct);
-        var recipients = await _context.EOfficeOutgoingDocumentRecipients.AsNoTracking().Where(r => r.DocumentId == id && r.SourceOrgUnitId == null)
-            .Select(r => r.UserId).ToListAsync(ct);
-        // Phòng ban nơi nhận: chốt danh sách người tại ngày phát hành (người chọn đích danh giữ nguyên, không lặp).
-        var units = await _context.EOfficeOutgoingDocumentRecipientUnits.AsNoTracking().Where(r => r.DocumentId == id)
-            .Select(r => r.OrgUnitId).ToListAsync(ct);
-        var unitMembers = units.Count == 0 ? new List<OutgoingRecipientUnitMemberRow>()
-            : ((await _reader.GetRecipientUnitMembersAsync(doc.LegalEntityId, units, request.IssuedDate, ct)) ?? Array.Empty<OutgoingRecipientUnitMemberRow>())
-                .Where(m => !recipients.Contains(m.UserId)).GroupBy(m => m.UserId).Select(g => g.First()).ToList();
+        var (recipients, unitMembers) = publish ? await RecipientsAsync(doc, request.IssuedDate, ct)
+            : (new List<Guid>(), new List<OutgoingRecipientUnitMemberRow>());
 
         var year = request.IssuedDate.Year;
         var rowVersion = doc.RowVersion;
@@ -134,22 +182,21 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
                     }
                     var number = counter.Next();
                     var symbol = OutgoingDocumentSymbol.Format(number, typeAbbreviation, unit.Trim());
-                    current.Issue(year, number, symbol, request.IssuedDate, me);
-                    var linked = await _attachments.SyncAsync(SignedOwnerType, id, current.LegalEntityId, signed, ct);
-                    if (!linked.Success) return Fail(linked);
-                    var stale = await _context.EOfficeOutgoingDocumentRecipients.Where(r => r.DocumentId == id && r.SourceOrgUnitId != null).ToListAsync(ct);
-                    _context.EOfficeOutgoingDocumentRecipients.RemoveRange(stale);
-                    foreach (var m in unitMembers)
-                        _context.EOfficeOutgoingDocumentRecipients.Add(new EOfficeOutgoingDocumentRecipient(id, m.UserId, m.OrgUnitId));
-                    _context.EOfficeOutgoingDocumentLogs.Add(new EOfficeOutgoingDocumentLog(id, OutgoingDocumentLogActions.Issued, me, current.Round,
-                        string.Create(CultureInfo.InvariantCulture, $"Số {symbol}, ngày {request.IssuedDate:dd/MM/yyyy}.")));
-                    current.AddDomainEvent(new OutgoingDocumentIssuedEvent
+                    current.AssignNumber(year, number, symbol, request.IssuedDate);
+                    if (publish)
                     {
-                        DocumentId = id, ActorUserId = me, DrafterUserId = current.CreatedByUserId, RecipientUserIds = recipients.Concat(unitMembers.Select(m => m.UserId)).ToList(),
-                    });
+                        current.Publish(me);
+                        var done = await FinishPublishAsync(current, me, signed, recipients, unitMembers, ct);
+                        if (!done.Success) return done;
+                    }
+                    else
+                    {
+                        _context.EOfficeOutgoingDocumentLogs.Add(new EOfficeOutgoingDocumentLog(id, OutgoingDocumentLogActions.Numbered, me, current.Round,
+                            string.Create(CultureInfo.InvariantCulture, $"Số {symbol}, ngày {request.IssuedDate:dd/MM/yyyy}. Chờ bản đã ký.")));
+                    }
                     await _context.SaveChangesAsync(ct);
-                    return Result<OutgoingIssuedDto>.Ok(new OutgoingIssuedDto { Id = id, Year = year, OutgoingNumber = number, Symbol = symbol },
-                        $"Đã phát hành: số {symbol}.");
+                    return Result<OutgoingIssuedDto>.Ok(Issued(current),
+                        publish ? $"Đã phát hành: số {symbol}." : $"Đã cấp số {symbol}. Tải bản đã ký lên để phát hành.");
                 }, ct);
                 return result;
             }
@@ -164,6 +211,50 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
                 return Result<OutgoingIssuedDto>.Fail(e.Code, e.Message);
             }
         }
+    }
+
+    private static Result<OutgoingIssuedDto>? CheckSigned(List<Guid> signed)
+    {
+        if (signed.Count == 0) return Result<OutgoingIssuedDto>.Fail("DOCUMENT_SIGNED_FILE_REQUIRED", "Tải lên bản đã ký trước khi phát hành.");
+        if (signed.Count > MaxSignedFiles) return Result<OutgoingIssuedDto>.Fail("DOCUMENT_TOO_MANY_FILES", $"Tối đa {MaxSignedFiles} tệp bản đã ký.");
+        return null;
+    }
+
+    private static OutgoingIssuedDto Issued(EOfficeOutgoingDocument d)
+        => new() { Id = d.Id, Year = d.Year ?? 0, OutgoingNumber = d.OutgoingNumber ?? 0, Symbol = d.Symbol ?? string.Empty };
+
+    /// <summary>Người nhận đích danh, và người của phòng ban nơi nhận chốt tại ngày ban hành (không lặp với người đích danh).</summary>
+    private async Task<(List<Guid> Recipients, List<OutgoingRecipientUnitMemberRow> UnitMembers)> RecipientsAsync(
+        EOfficeOutgoingDocument doc, DateOnly issuedDate, CancellationToken ct)
+    {
+        var recipients = await _context.EOfficeOutgoingDocumentRecipients.AsNoTracking().Where(r => r.DocumentId == doc.Id && r.SourceOrgUnitId == null)
+            .Select(r => r.UserId).ToListAsync(ct);
+        var units = await _context.EOfficeOutgoingDocumentRecipientUnits.AsNoTracking().Where(r => r.DocumentId == doc.Id)
+            .Select(r => r.OrgUnitId).ToListAsync(ct);
+        var unitMembers = units.Count == 0 ? new List<OutgoingRecipientUnitMemberRow>()
+            : ((await _reader.GetRecipientUnitMembersAsync(doc.LegalEntityId, units, issuedDate, ct)) ?? Array.Empty<OutgoingRecipientUnitMemberRow>())
+                .Where(m => !recipients.Contains(m.UserId)).GroupBy(m => m.UserId).Select(g => g.First()).ToList();
+        return (recipients, unitMembers);
+    }
+
+    /// <summary>Phần chung của phát hành: gắn bản ký, chốt người nhận theo phòng ban, ghi lịch sử, phát sự kiện thông báo.</summary>
+    private async Task<Result<OutgoingIssuedDto>> FinishPublishAsync(EOfficeOutgoingDocument current, Guid me, List<Guid> signed,
+        List<Guid> recipients, List<OutgoingRecipientUnitMemberRow> unitMembers, CancellationToken ct)
+    {
+        var id = current.Id;
+        var linked = await _attachments.SyncAsync(SignedOwnerType, id, current.LegalEntityId, signed, ct);
+        if (!linked.Success) return Fail(linked);
+        var stale = await _context.EOfficeOutgoingDocumentRecipients.Where(r => r.DocumentId == id && r.SourceOrgUnitId != null).ToListAsync(ct);
+        _context.EOfficeOutgoingDocumentRecipients.RemoveRange(stale);
+        foreach (var m in unitMembers)
+            _context.EOfficeOutgoingDocumentRecipients.Add(new EOfficeOutgoingDocumentRecipient(id, m.UserId, m.OrgUnitId));
+        _context.EOfficeOutgoingDocumentLogs.Add(new EOfficeOutgoingDocumentLog(id, OutgoingDocumentLogActions.Issued, me, current.Round,
+            string.Create(CultureInfo.InvariantCulture, $"Số {current.Symbol}, ngày {current.IssuedDate:dd/MM/yyyy}.")));
+        current.AddDomainEvent(new OutgoingDocumentIssuedEvent
+        {
+            DocumentId = id, ActorUserId = me, DrafterUserId = current.CreatedByUserId, RecipientUserIds = recipients.Concat(unitMembers.Select(m => m.UserId)).ToList(),
+        });
+        return Result<OutgoingIssuedDto>.Ok(Issued(current));
     }
 
     public async Task<Result> ReturnAsync(Guid id, OutgoingClerkReturnRequest request, CancellationToken ct = default)

@@ -49,6 +49,12 @@ export const outgoingDocumentService = {
   // EO-06 — văn thư
   issue: (id: string, payload: { issuedDate: string; signedAttachmentIds: string[]; rowVersionBase64: string | null }) =>
     apiClient.post<{ id: string; year: number; outgoingNumber: number; symbol: string }>(`${OUTGOING_BASE}/${id}/issue`, payload),
+  /** Cấp số trước, chưa cần bản ký (PO 15/12/2026). */
+  assignNumber: (id: string, payload: { issuedDate: string; signedAttachmentIds: string[]; rowVersionBase64: string | null }) =>
+    apiClient.post<{ id: string; year: number; outgoingNumber: number; symbol: string }>(`${OUTGOING_BASE}/${id}/assign-number`, payload),
+  /** Phát hành văn bản đã cấp số khi có bản ký. */
+  publish: (id: string, payload: { signedAttachmentIds: string[]; rowVersionBase64: string | null }) =>
+    apiClient.post<{ id: string; year: number; outgoingNumber: number; symbol: string }>(`${OUTGOING_BASE}/${id}/publish`, payload),
   clerkReturn: (id: string, payload: { reason: string; rowVersionBase64: string | null }) =>
     apiClient.post<void>(`${OUTGOING_BASE}/${id}/clerk-return`, payload),
 };

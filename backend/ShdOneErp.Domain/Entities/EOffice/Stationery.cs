@@ -115,13 +115,13 @@ public class EOfficeStationeryItem : BaseEntity
         return Move(StationeryMovementKinds.Adjustment, countedQuantity - OnHand, null, occurredOn, reason, null, userId);
     }
 
-    /// <summary>Cấp phát theo đề nghị (HC-V04): không cấp quá tồn.</summary>
+    /// <summary>Cấp phát theo đề nghị (HC-V04): không cấp quá tồn. Phiếu ghi đơn giá lúc cấp (PO 15/12/2026) để báo cáo không đổi khi sửa giá.</summary>
     public EOfficeStationeryMovement Issue(int quantity, Guid requestId, DateOnly occurredOn, Guid? userId)
     {
         EnsureQuantity(quantity, "Số lượng cấp");
         if (quantity > OnHand)
             throw new BusinessRuleViolationException("STATIONERY_INSUFFICIENT_STOCK", $"{Name}: tồn còn {OnHand} {Unit}, không cấp được {quantity}.");
-        return Move(StationeryMovementKinds.Issue, -quantity, null, occurredOn, null, requestId, userId);
+        return Move(StationeryMovementKinds.Issue, -quantity, UnitPrice, occurredOn, null, requestId, userId);
     }
 
     private EOfficeStationeryMovement Move(string kind, int delta, decimal? unitPrice, DateOnly occurredOn, string? note, Guid? requestId, Guid? userId)

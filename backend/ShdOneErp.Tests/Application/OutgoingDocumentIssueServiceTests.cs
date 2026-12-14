@@ -112,6 +112,52 @@ public sealed class OutgoingDocumentIssueServiceTests
     }
 
     /// <summary>
+    /// PO 15/12/2026: văn thư cấp số trước (chưa cần bản ký) → "Đã cấp số", số đã chiếm trong sổ; phát hành sau khi có bản ký,
+    /// giữ nguyên số và ngày ban hành. Văn bản chưa phát hành chưa gửi thông báo, chưa trả lại được nữa.
+    /// </summary>
+    [Fact]
+    public async Task Clerk_can_take_the_number_first_and_publish_when_the_signed_copy_arrives()
+    {
+        await using var c = Context();
+        var first = await AwaitingIssueAsync(c);
+        var second = await AwaitingIssueAsync(c, _typeCv);
+        _current = _clerk.Id;
+
+        var numbered = await Issue(c).AssignNumberAsync(first, new OutgoingIssueRequest { IssuedDate = Today });
+        numbered.Success.Should().BeTrue(numbered.Message);
+        numbered.Data!.Symbol.Should().Be("01/QĐ-SHD");
+        c.ChangeTracker.Clear();
+        var doc = await c.EOfficeOutgoingDocuments.AsNoTracking().SingleAsync(d => d.Id == first);
+        (doc.Status, doc.OutgoingNumber, doc.IssuedByUserId).Should().Be((OutgoingDocumentStatuses.Numbered, 1, (Guid?)null));
+        (await c.EOfficeOutgoingDocumentLogs.AsNoTracking().AnyAsync(l => l.DocumentId == first && l.Action == OutgoingDocumentLogActions.Numbered))
+            .Should().BeTrue();
+        _linker.Verify(l => l.SyncAsync(OutgoingDocumentIssueService.SignedOwnerType, first, It.IsAny<Guid>(), It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        // Số đã chiếm: văn bản sau lấy số kế tiếp.
+        (await Issue(c).IssueAsync(second, Signed())).Data!.OutgoingNumber.Should().Be(2);
+        c.ChangeTracker.Clear();
+
+        // Không cấp số lần hai, không trả lại sau khi đã cấp số; phát hành cần bản ký.
+        var rv = Convert.ToBase64String(doc.RowVersion);
+        (await Issue(c).AssignNumberAsync(first, new OutgoingIssueRequest { IssuedDate = Today, RowVersionBase64 = rv })).ErrorCode
+            .Should().Be("DOCUMENT_NOT_AWAITING_ISSUE");
+        (await Issue(c).ReturnAsync(first, new OutgoingClerkReturnRequest { Reason = "Sai", RowVersionBase64 = rv })).ErrorCode
+            .Should().Be("DOCUMENT_NOT_AWAITING_ISSUE");
+        c.ChangeTracker.Clear();
+        (await Issue(c).PublishAsync(first, new OutgoingPublishRequest { RowVersionBase64 = rv })).ErrorCode.Should().Be("DOCUMENT_SIGNED_FILE_REQUIRED");
+        (await Issue(c).PublishAsync(second, new OutgoingPublishRequest { SignedAttachmentIds = new() { Guid.NewGuid() } })).ErrorCode
+            .Should().Be("DOCUMENT_NOT_NUMBERED");
+        c.ChangeTracker.Clear();
+
+        var published = await Issue(c).PublishAsync(first, new OutgoingPublishRequest { SignedAttachmentIds = new() { Guid.NewGuid() }, RowVersionBase64 = rv });
+        published.Success.Should().BeTrue(published.Message);
+        doc = await c.EOfficeOutgoingDocuments.AsNoTracking().SingleAsync(d => d.Id == first);
+        (doc.Status, doc.OutgoingNumber, doc.Symbol, doc.IssuedDate, doc.IssuedByUserId)
+            .Should().Be((OutgoingDocumentStatuses.Issued, 1, "01/QĐ-SHD", Today, _clerk.Id));
+        _linker.Verify(l => l.SyncAsync(OutgoingDocumentIssueService.SignedOwnerType, first, _le, It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()));
+    }
+
+    /// <summary>
     /// PO 14/12/2026: phòng ban làm nơi nhận. Dự thảo chỉ nhận phòng ban đang hoạt động của pháp nhân; khi phát hành, người thuộc phòng ban
     /// tại ngày phát hành được thêm thành người nhận (ghi phòng ban nguồn), người đã chọn đích danh không lặp.
     /// </summary>

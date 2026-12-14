@@ -34,7 +34,8 @@ const LOG_LABEL: Record<string, string> = {
   Approved: 'Duyệt',
   Returned: 'Trả lại',
   Recalled: 'Thu hồi',
-  Issued: 'Cấp số, phát hành',
+  Numbered: 'Cấp số',
+  Issued: 'Phát hành',
   ClerkReturned: 'Văn thư trả lại',
 };
 
@@ -54,7 +55,8 @@ export function OutgoingDocumentDetailDrawer({ documentId, onClose, onEdit }: Pr
   const doc = detail.data;
   const [dialog, setDialog] = useState<Dialog>(null);
   const canIssue = !!doc && doc.isClerk && doc.status === 'AwaitingIssue';
-  const hasActions = !!doc && (doc.canEdit || doc.canRecall || doc.canApprove || canIssue);
+  const canPublish = !!doc && doc.isClerk && doc.status === 'Numbered';
+  const hasActions = !!doc && (doc.canEdit || doc.canRecall || doc.canApprove || canIssue || canPublish);
 
   return (
     <SideDrawer
@@ -91,9 +93,15 @@ export function OutgoingDocumentDetailDrawer({ documentId, onClose, onEdit }: Pr
                 </Button>
                 <Button onClick={() => setDialog('issue')}>
                   <Stamp className="mr-1 h-3.5 w-3.5" />
-                  Cấp số và phát hành
+                  Cấp số
                 </Button>
               </>
+            )}
+            {canPublish && (
+              <Button onClick={() => setDialog('issue')}>
+                <Stamp className="mr-1 h-3.5 w-3.5" />
+                Phát hành
+              </Button>
             )}
             {doc.canApprove && (
               <>
@@ -397,6 +405,8 @@ function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: '
 function IssueDialog({ doc, onClose }: { doc: OutgoingDocument; onClose: () => void }) {
   const run = useOutgoingAction(doc.id);
   const uploads = useAttachmentUpload(OUTGOING_SIGNED_BASE, doc.legalEntityId);
+  /** Đã cấp số trước (PO 15/12/2026): chỉ còn tải bản ký và phát hành; số, ngày ban hành giữ nguyên. */
+  const numbered = doc.status === 'Numbered';
   const today = todayIso();
   const [issuedDate, setIssuedDate] = useState(today);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
@@ -404,15 +414,18 @@ function IssueDialog({ doc, onClose }: { doc: OutgoingDocument; onClose: () => v
   const fileMissing = uploads.attachments.length === 0;
   const busy = uploads.isUploading || uploads.hasPending;
   const minDate = `${Number(today.slice(0, 4)) - 1}-01-01`;
+  const signedAttachmentIds = uploads.attachments.map((a) => a.id);
 
-  const submit = async () => {
+  const submit = async (mode: 'issue' | 'assignNumber') => {
     setTried(true);
-    if (fileMissing || !issuedDate || busy) return;
+    if (busy || (!numbered && !issuedDate)) return;
+    if (mode === 'issue' && fileMissing) return;
     try {
-      await run.mutateAsync({
-        kind: 'issue',
-        payload: { issuedDate, signedAttachmentIds: uploads.attachments.map((a) => a.id), rowVersionBase64: doc.rowVersionBase64 },
-      });
+      if (numbered) {
+        await run.mutateAsync({ kind: 'publish', payload: { signedAttachmentIds, rowVersionBase64: doc.rowVersionBase64 } });
+      } else {
+        await run.mutateAsync({ kind: mode, payload: { issuedDate, signedAttachmentIds, rowVersionBase64: doc.rowVersionBase64 } });
+      }
       onClose();
     } catch {
       // MutationErrorBanner hiện lỗi (thiếu chữ viết tắt đơn vị, 409…).
@@ -420,21 +433,40 @@ function IssueDialog({ doc, onClose }: { doc: OutgoingDocument; onClose: () => v
   };
 
   return (
-    <Modal isOpen onClose={onClose} size="lg" title="Cấp số và phát hành"
-      description={`Số tự cấp theo ${doc.bookName}, đánh lại từ 1 mỗi năm. Sau khi phát hành, văn bản không sửa và không thu hồi được.`}
+    <Modal isOpen onClose={onClose} size="lg" title={numbered ? `Phát hành văn bản ${doc.symbol ?? ''}` : 'Cấp số'}
+      description={numbered
+        ? 'Tải bản đã ký lên để phát hành. Sau khi phát hành, văn bản không sửa và không thu hồi được.'
+        : `Số tự cấp theo ${doc.bookName}, đánh lại từ 1 mỗi năm. Có thể cấp số trước để ghi lên bản trình ký, tải bản đã ký sau. Sau khi phát hành, văn bản không sửa và không thu hồi được.`}
       isDirty={uploads.items.length > 0}
       footer={
         <div className="flex w-full items-center justify-end gap-3">
           <Button variant="outline" onClick={onClose} disabled={run.isPending}>Hủy</Button>
-          <Button onClick={() => void submit()} isLoading={run.isPending} disabled={busy}>Phát hành</Button>
+          {!numbered && (
+            <Button variant="outline" onClick={() => void submit('assignNumber')} isLoading={run.isPending && run.variables?.kind === 'assignNumber'}
+              disabled={busy || run.isPending} title="Lấy số ngay, tải bản đã ký và phát hành sau">
+              Chỉ cấp số
+            </Button>
+          )}
+          <Button onClick={() => void submit('issue')} isLoading={run.isPending && run.variables?.kind !== 'assignNumber'} disabled={busy || run.isPending}>
+            {numbered ? 'Phát hành' : 'Cấp số và phát hành'}
+          </Button>
         </div>
       }>
       <div className="space-y-3">
         <MutationErrorBanner error={run.error} onReloadLatest={() => { run.reset(); onClose(); }} />
-        <DatePicker label="Ngày ban hành" required value={issuedDate} onChange={(v) => setIssuedDate(v ?? '')} maxDate={today} minDate={minDate}
-          error={tried && !issuedDate ? 'Chọn ngày ban hành.' : undefined} />
+        {numbered ? (
+          <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Số ký hiệu</dt>
+            <dd className="font-semibold tabular-nums">{doc.symbol}</dd>
+            <dt className="text-muted-foreground">Ngày ban hành</dt>
+            <dd className="tabular-nums">{formatDay(doc.issuedDate)}</dd>
+          </dl>
+        ) : (
+          <DatePicker label="Ngày ban hành" required value={issuedDate} onChange={(v) => setIssuedDate(v ?? '')} maxDate={today} minDate={minDate}
+            error={tried && !issuedDate ? 'Chọn ngày ban hành.' : undefined} />
+        )}
         <div>
-          <span className={FIELD_LABEL}>Bản đã ký<span className="text-rose-500"> *</span></span>
+          <span className={FIELD_LABEL}>Bản đã ký{numbered && <span className="text-rose-500"> *</span>}</span>
           <AttachmentUploader
             items={uploads.items}
             addFiles={(files) => {
@@ -449,7 +481,9 @@ function IssueDialog({ doc, onClose }: { doc: OutgoingDocument; onClose: () => v
             remove={uploads.remove}
             disabled={uploads.items.length >= MAX_SIGNED_FILES}
           />
-          {tried && fileMissing && !busy && <p className={FIELD_ERROR}>Tải lên bản đã ký (bản scan có chữ ký, dấu).</p>}
+          {tried && fileMissing && !busy && run.variables?.kind !== 'assignNumber' && (
+            <p className={FIELD_ERROR}>Tải lên bản đã ký (bản scan có chữ ký, dấu) để phát hành.</p>
+          )}
           {uploadErrors.map((e) => <p key={e} className={FIELD_ERROR}><Paperclip className="mr-1 inline h-3 w-3" />{e}</p>)}
         </div>
       </div>

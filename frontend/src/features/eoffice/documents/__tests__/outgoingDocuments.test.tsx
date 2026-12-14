@@ -176,18 +176,49 @@ describe('Văn bản đi (EO-05)', () => {
     expect(within(drawer).queryByText('Nội dung công văn')).not.toBeInTheDocument();
   });
 
-  it('văn thư: chờ phát hành có Cấp số và phát hành; thiếu bản đã ký thì chặn, không gọi máy chủ', async () => {
+  it('văn thư: chờ phát hành có Cấp số; phát hành thiếu bản đã ký thì chặn, không gọi máy chủ', async () => {
     vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
     vi.spyOn(outgoingDocumentService, 'getById').mockResolvedValue(detail({ status: 'AwaitingIssue', isClerk: true }));
     const issue = vi.spyOn(outgoingDocumentService, 'issue');
     renderAt('/eoffice/outgoing?doc=d1');
 
     const drawer = await screen.findByRole('dialog');
-    fireEvent.click(await within(drawer).findByRole('button', { name: /Cấp số và phát hành/ }));
-    const modal = await screen.findByRole('dialog', { name: 'Cấp số và phát hành' });
-    fireEvent.click(within(modal).getByRole('button', { name: 'Phát hành' }));
+    fireEvent.click(await within(drawer).findByRole('button', { name: /^Cấp số$/ }));
+    const modal = await screen.findByRole('dialog', { name: 'Cấp số' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cấp số và phát hành' }));
     expect(await within(modal).findByText(/Tải lên bản đã ký/)).toBeInTheDocument();
     expect(issue).not.toHaveBeenCalled();
+  });
+
+  it('PO 15/12/2026: văn thư chỉ cấp số trước, không cần bản đã ký', async () => {
+    vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
+    vi.spyOn(outgoingDocumentService, 'getById').mockResolvedValue(detail({ status: 'AwaitingIssue', isClerk: true }));
+    const assign = vi.spyOn(outgoingDocumentService, 'assignNumber')
+      .mockResolvedValue({ id: 'd1', year: 2026, outgoingNumber: 3, symbol: '03/QĐ-SHD' });
+    renderAt('/eoffice/outgoing?doc=d1');
+
+    const drawer = await screen.findByRole('dialog');
+    fireEvent.click(await within(drawer).findByRole('button', { name: /^Cấp số$/ }));
+    const modal = await screen.findByRole('dialog', { name: 'Cấp số' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'Chỉ cấp số' }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('d1', expect.objectContaining({ signedAttachmentIds: [], rowVersionBase64: 'rv-doc' })));
+  });
+
+  it('đã cấp số: văn thư phát hành cần bản đã ký, số giữ nguyên', async () => {
+    vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
+    vi.spyOn(outgoingDocumentService, 'getById')
+      .mockResolvedValue(detail({ status: 'Numbered', isClerk: true, symbol: '03/QĐ-SHD', issuedDate: '2026-12-15' }));
+    const publish = vi.spyOn(outgoingDocumentService, 'publish');
+    renderAt('/eoffice/outgoing?doc=d1');
+
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).queryByRole('button', { name: 'Trả lại người soạn' })).not.toBeInTheDocument();
+    fireEvent.click(await within(drawer).findByRole('button', { name: /^Phát hành$/ }));
+    const modal = await screen.findByRole('dialog', { name: /Phát hành văn bản 03\/QĐ-SHD/ });
+    expect(within(modal).queryByRole('button', { name: 'Chỉ cấp số' })).not.toBeInTheDocument();
+    fireEvent.click(within(modal).getByRole('button', { name: 'Phát hành' }));
+    expect(await within(modal).findByText(/Tải lên bản đã ký/)).toBeInTheDocument();
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it('văn thư trả lại người soạn: bắt buộc lý do, gửi đúng phiên bản', async () => {

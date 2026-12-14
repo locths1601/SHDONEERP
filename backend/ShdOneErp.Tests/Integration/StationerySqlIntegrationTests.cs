@@ -133,6 +133,10 @@ public class StationerySqlIntegrationTests
             line.Quantity.Should().Be(4);
             line.Amount.Should().Be(4000);
             line.RequestCount.Should().Be(1);
+            // Đổi đơn giá sau khi cấp: báo cáo vẫn theo giá lúc cấp (migration 0219).
+            await using (var raise = NewContext())
+                await raise.Database.ExecuteSqlRawAsync("UPDATE [dbo].[EOffice_StationeryItems] SET [UnitPrice] = 2500 WHERE [Id] = {0}", itemId);
+            (await reports.GetIssueReportAsync(admin, le, month, month)).Single(r => r.ItemId == itemId).Amount.Should().Be(4000);
             line.Month.Should().Be(month.ToString("yyyy-MM"));
             (await reports.GetIssueReportAsync(Guid.NewGuid(), le, month, month)).Should().BeEmpty();
             (await reports.GetIssueReportAsync(admin, le, month.AddMonths(-12), month)).Should().BeEmpty("quá 12 tháng thì SP không trả");

@@ -59,6 +59,8 @@ public sealed class OutgoingRegisterRowDto
     public string Urgency { get; set; } = DocumentUrgencies.Normal;
     public string Confidentiality { get; set; } = DocumentConfidentialities.Normal;
     public string? CreatedByName { get; set; }
+    /// <summary>Issued, hoặc Numbered: đã cấp số, chưa có bản ký (PO 15/12/2026).</summary>
+    public string Status { get; set; } = OutgoingDocumentStatuses.Issued;
 }
 
 public interface IDocumentRegisterReader
@@ -141,11 +143,12 @@ public sealed class DocumentRegisterService : IDocumentRegisterService
             S(r.SignerName), S(r.ExternalRecipients),
             r.InternalRecipientCount > 0 ? r.InternalRecipientCount.ToString(CultureInfo.InvariantCulture) : null,
             UrgencyLabel(r.Urgency), ConfidentialityLabel(r.Confidentiality), S(r.CreatedByName),
+            r.Status == OutgoingDocumentStatuses.Numbered ? "Đã cấp số, chưa phát hành" : null,
         }).ToList();
         var sheet = book.Kind == DocumentBookKinds.Internal ? "Sổ văn bản nội bộ" : "Sổ văn bản đi";
         var bytes = StudentExcelPackageHelper.BuildXlsx(new StudentExcelPackageHelper.ExcelSheetInput(sheet,
             new[] { "Số", "Số ký hiệu", "Ngày ban hành", "Loại văn bản", "Trích yếu", "Người ký", "Nơi nhận ngoài", "Số người nhận nội bộ",
-                "Độ khẩn", "Độ mật", "Người soạn" }, data));
+                "Độ khẩn", "Độ mật", "Người soạn", "Ghi chú" }, data));
         var prefix = book.Kind == DocumentBookKinds.Internal ? "So_van_ban_noi_bo" : "So_van_ban_di";
         return File(bytes, $"{prefix}_{book.Code}_{from:yyyyMMdd}_{to:yyyyMMdd}.xlsx");
     }

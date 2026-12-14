@@ -283,6 +283,7 @@ public sealed class StationeryServiceTests
         movement.Quantity.Should().Be(-3);
         movement.BalanceAfter.Should().Be(17);
         movement.RequestId.Should().Be(id);
+        movement.UnitPrice.Should().Be((await c.EOfficeStationeryItems.SingleAsync(i => i.Id == _pen)).UnitPrice, "phiếu cấp giữ đơn giá lúc cấp");
         var saved = await c.EOfficeStationeryRequests.Include(r => r.Lines).SingleAsync(r => r.Id == id);
         saved.Status.Should().Be(StationeryRequestStatuses.Issued);
         saved.DecidedByUserId.Should().Be(_admin);

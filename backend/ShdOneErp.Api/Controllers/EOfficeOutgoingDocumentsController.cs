@@ -102,6 +102,18 @@ public class EOfficeOutgoingDocumentsController : EOfficeAttachmentControllerBas
     public async Task<IActionResult> Issue(Guid id, [FromBody] OutgoingIssueRequest request, CancellationToken ct)
         => FromResult(await _issue.IssueAsync(id, request, ct));
 
+    /// <summary>Cấp số trước, chưa cần bản ký (PO 15/12/2026).</summary>
+    [HttpPost("{id:guid}/assign-number")]
+    [Authorize(Policy = ManagePolicy)]
+    public async Task<IActionResult> AssignNumber(Guid id, [FromBody] OutgoingIssueRequest request, CancellationToken ct)
+        => FromResult(await _issue.AssignNumberAsync(id, request, ct));
+
+    /// <summary>Phát hành văn bản đã cấp số khi có bản ký.</summary>
+    [HttpPost("{id:guid}/publish")]
+    [Authorize(Policy = ManagePolicy)]
+    public async Task<IActionResult> Publish(Guid id, [FromBody] OutgoingPublishRequest request, CancellationToken ct)
+        => FromResult(await _issue.PublishAsync(id, request, ct));
+
     [HttpPost("{id:guid}/clerk-return")]
     [Authorize(Policy = ManagePolicy)]
     public async Task<IActionResult> ClerkReturn(Guid id, [FromBody] OutgoingClerkReturnRequest request, CancellationToken ct)

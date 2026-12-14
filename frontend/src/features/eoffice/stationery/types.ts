@@ -199,7 +199,7 @@ export interface StationeryIssueReportRow {
   unit: string;
   groupName: string | null;
   quantity: number;
-  /** Số lượng × đơn giá hiện tại của mặt hàng. */
+  /** Số lượng × đơn giá lúc cấp (phiếu cũ chưa có giá: đơn giá hiện tại). */
   amount: number;
   requestCount: number;
 }

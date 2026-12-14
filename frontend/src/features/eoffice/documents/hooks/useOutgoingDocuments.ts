@@ -68,6 +68,8 @@ export type OutgoingAction =
   | { kind: 'return'; payload: { comment: string; rowVersionBase64: string | null } }
   | { kind: 'recall'; payload: { comment: string | null; rowVersionBase64: string | null } }
   | { kind: 'issue'; payload: { issuedDate: string; signedAttachmentIds: string[]; rowVersionBase64: string | null } }
+  | { kind: 'assignNumber'; payload: { issuedDate: string; signedAttachmentIds: string[]; rowVersionBase64: string | null } }
+  | { kind: 'publish'; payload: { signedAttachmentIds: string[]; rowVersionBase64: string | null } }
   | { kind: 'clerkReturn'; payload: { reason: string; rowVersionBase64: string | null } };
 
 const TOAST: Record<OutgoingAction['kind'], string> = {
@@ -76,6 +78,8 @@ const TOAST: Record<OutgoingAction['kind'], string> = {
   return: 'Đã trả lại dự thảo cho người soạn.',
   recall: 'Đã thu hồi dự thảo.',
   issue: 'Đã phát hành.',
+  assignNumber: 'Đã cấp số.',
+  publish: 'Đã phát hành.',
   clerkReturn: 'Đã trả lại người soạn.',
 };
 
@@ -91,14 +95,17 @@ export const useOutgoingAction = (documentId: string) => {
         case 'return': return s.returnBack(documentId, action.payload);
         case 'recall': return s.recall(documentId, action.payload);
         case 'issue': return s.issue(documentId, action.payload);
+        case 'assignNumber': return s.assignNumber(documentId, action.payload);
+        case 'publish': return s.publish(documentId, action.payload);
         case 'clerkReturn': return s.clerkReturn(documentId, action.payload);
       }
     },
     onSuccess: (result, action) => {
       void qc.invalidateQueries({ queryKey: OUTGOING_KEYS.all });
-      const issued = action.kind === 'issue' ? (result as { symbol?: string } | undefined)?.symbol : undefined;
+      const symbol = (result as { symbol?: string } | undefined)?.symbol;
       toast.success(
-        issued ? `Đã phát hành: số ${issued}.`
+        action.kind === 'assignNumber' && symbol ? `Đã cấp số ${symbol}. Tải bản đã ký lên để phát hành.`
+          : (action.kind === 'issue' || action.kind === 'publish') && symbol ? `Đã phát hành: số ${symbol}.`
           : action.kind === 'submit' && action.payload.approverUserIds.length === 0 ? 'Đã chuyển văn thư cấp số.' : TOAST[action.kind],
       );
     },

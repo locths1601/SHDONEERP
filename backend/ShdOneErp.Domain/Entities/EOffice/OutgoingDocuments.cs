@@ -9,8 +9,10 @@ public static class OutgoingDocumentStatuses
     public const string Returned = "Returned";
     public const string PendingApproval = "PendingApproval";
     public const string AwaitingIssue = "AwaitingIssue";
+    /// <summary>Văn thư đã cấp số (PO 15/12/2026), chờ bản đã ký để phát hành. Số đã chiếm trong sổ.</summary>
+    public const string Numbered = "Numbered";
     public const string Issued = "Issued";
-    public static readonly IReadOnlyList<string> All = new[] { Draft, Returned, PendingApproval, AwaitingIssue, Issued };
+    public static readonly IReadOnlyList<string> All = new[] { Draft, Returned, PendingApproval, AwaitingIssue, Numbered, Issued };
 }
 
 /// <summary>Trạng thái một người duyệt trong một vòng.</summary>
@@ -35,6 +37,7 @@ public static class OutgoingDocumentLogActions
     public const string Returned = "Returned";
     public const string Recalled = "Recalled";
     /// <summary>EO-06: văn thư cấp số và phát hành.</summary>
+    public const string Numbered = "Numbered";
     public const string Issued = "Issued";
     /// <summary>EO-06: văn thư trả lại người soạn (thiếu / sai thông tin) trước khi cấp số.</summary>
     public const string ClerkReturned = "ClerkReturned";
@@ -151,6 +154,13 @@ public class EOfficeOutgoingDocument : BaseEntity
     /// </summary>
     public void Issue(int year, int number, string symbol, DateOnly issuedDate, Guid userId)
     {
+        AssignNumber(year, number, symbol, issuedDate);
+        Publish(userId);
+    }
+
+    /// <summary>Cấp số trước, chưa phát hành (PO 15/12/2026): văn thư lấy số để ghi lên bản trình ký → "Đã cấp số".</summary>
+    public void AssignNumber(int year, int number, string symbol, DateOnly issuedDate)
+    {
         EnsureAwaitingIssue();
         if (number <= 0) throw new BusinessRuleViolationException("DOCUMENT_INVALID_NUMBER", "Số văn bản không hợp lệ.");
         if (issuedDate.Year != year) throw new BusinessRuleViolationException("DOCUMENT_INVALID_ISSUED_DATE", "Ngày ban hành phải thuộc năm của số.");
@@ -161,6 +171,15 @@ public class EOfficeOutgoingDocument : BaseEntity
         OutgoingNumber = number;
         Symbol = s;
         IssuedDate = issuedDate;
+        Status = OutgoingDocumentStatuses.Numbered;
+        MarkUpdated();
+    }
+
+    /// <summary>Phát hành văn bản đã cấp số (đã có bản ký) → "Đã phát hành".</summary>
+    public void Publish(Guid userId)
+    {
+        if (Status != OutgoingDocumentStatuses.Numbered || OutgoingNumber is null)
+            throw new BusinessRuleViolationException("DOCUMENT_NOT_NUMBERED", "Văn bản chưa được cấp số.");
         IssuedAtUtc = DateTime.UtcNow;
         IssuedByUserId = userId;
         Status = OutgoingDocumentStatuses.Issued;

@@ -226,7 +226,7 @@ export interface IncomingDocumentSaved {
 
 // ---------------------------------------------------------------- Văn bản đi / nội bộ (EO-05)
 
-export type OutgoingDocumentStatus = 'Draft' | 'Returned' | 'PendingApproval' | 'AwaitingIssue' | 'Issued';
+export type OutgoingDocumentStatus = 'Draft' | 'Returned' | 'PendingApproval' | 'AwaitingIssue' | 'Numbered' | 'Issued';
 export type OutgoingApproverStatus = 'Waiting' | 'Pending' | 'Approved' | 'Returned' | 'Recalled';
 
 export interface OutgoingDocumentQuery {
