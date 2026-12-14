@@ -334,6 +334,50 @@ public class OutgoingDocumentSqlIntegrationTests
     }
 
     /// <summary>EO-06: ba văn thư phát hành cùng lúc ba văn bản của một sổ: số 1, 2, 3 khác nhau, số ký hiệu đúng, chỉ mục (sổ, năm, số) giữ.</summary>
+    /// <summary>Phòng ban nơi nhận: người thuộc phòng ban hoặc phòng con, đang hoạt động, có quyền xem văn bản đi của pháp nhân.</summary>
+    [OutgoingFact]
+    public async Task Recipient_unit_members_include_child_units_and_need_the_view_permission()
+    {
+        await using var f = await Fixture.CreateAsync();
+        Guid parent = Guid.NewGuid(), child = Guid.NewGuid(), inParent = Guid.NewGuid(), inChild = Guid.NewGuid(), noPermission = Guid.NewGuid();
+        await f.Connection.ExecuteAsync(
+            @"INSERT INTO [dbo].[Org_Units] ([Id],[LegalEntityId],[ParentOrgUnitId],[Code],[Name]) VALUES
+                  (@Parent, @Le, NULL, @Tag + 'P', N'Phòng cha'), (@Child, @Le, @Parent, @Tag + 'C', N'Tổ con');
+              INSERT INTO [dbo].[Identity_Users] ([Id],[Username],[Email],[PasswordHash],[FullName],[IsActive]) VALUES
+                  (@InParent, @Tag + '_p1', @Tag + '_p1@vd.test', N'x', N'Người phòng cha', 1),
+                  (@InChild, @Tag + '_p2', @Tag + '_p2@vd.test', N'x', N'Người tổ con', 1),
+                  (@NoPermission, @Tag + '_p3', @Tag + '_p3@vd.test', N'x', N'Không có quyền', 1);
+              DECLARE @ViewGroup UNIQUEIDENTIFIER = NEWID();
+              INSERT INTO [dbo].[Identity_UserGroups] ([Id],[Code],[Name],[ScopeType]) VALUES (@ViewGroup, @Tag + '_RV', N'Xem VB đi', 'LegalEntity');
+              INSERT INTO [dbo].[Identity_UserGroupPermissions] ([UserGroupId],[PermissionId])
+              SELECT @ViewGroup, p.[Id] FROM [dbo].[Identity_Permissions] p WHERE p.[Code] = N'eoffice.outgoing_doc.view';
+              INSERT INTO [dbo].[Identity_UserGroupMembers] ([UserId],[UserGroupId],[ScopeLegalEntityId]) VALUES
+                  (@InParent, @ViewGroup, @Le), (@InChild, @ViewGroup, @Le);",
+            new { f.Le, f.Tag, Parent = parent, Child = child, InParent = inParent, InChild = inChild, NoPermission = noPermission }, f.Transaction);
+        var seq = 0;
+        foreach (var (user, unit) in new[] { (inParent, parent), (inChild, child), (noPermission, parent) })
+            await f.Connection.ExecuteAsync(
+                @"DECLARE @Party UNIQUEIDENTIFIER = NEWID(), @Emp UNIQUEIDENTIFIER = NEWID(), @Employment UNIQUEIDENTIFIER = NEWID();
+                  DECLARE @Code NVARCHAR(50) = @Tag + 'E' + @Seq;
+                  INSERT INTO [dbo].[Party_Parties] ([Id],[PartyType],[Code]) VALUES (@Party, 'Person', @Code);
+                  INSERT INTO [dbo].[Party_Persons] ([PartyId],[FirstName],[LastName]) VALUES (@Party, N'VB', @Code);
+                  INSERT INTO [dbo].[Hrm_Employees] ([Id],[EmployeeCode],[PartyId],[LegalEntityId],[Department],[JobTitle],[Status],[UserId])
+                  VALUES (@Emp, @Code, @Party, @Le, N'Thử', N'NV', 'Active', @UserId);
+                  INSERT INTO [dbo].[Hrm_Employments] ([Id],[EmployeeId],[LegalEntityId],[StartDate],[IsPrimary]) VALUES (@Employment, @Emp, @Le, '2020-01-01', 1);
+                  INSERT INTO [dbo].[Hrm_WorkAssignments] ([EmploymentId],[EmployeeId],[OrgUnitId],[DepartmentName],[PositionTitle],[IsPrimary],[EffectiveFrom])
+                  VALUES (@Employment, @Emp, @Unit, N'Phòng', N'NV', 1, '2020-01-01');",
+                new { f.Tag, Seq = (++seq).ToString(), UserId = user, f.Le, Unit = unit }, f.Transaction);
+
+        var members = (await f.Connection.QueryAsync<(Guid UserId, Guid OrgUnitId)>("dbo.sp_EOffice_OutgoingDocument_RecipientUnitMembers",
+            new { LegalEntityId = f.Le, OrgUnitIds = $"[\"{parent}\"]", AsOfDate = DateTime.UtcNow.Date }, f.Transaction,
+            commandType: CommandType.StoredProcedure)).ToList();
+        members.Should().BeEquivalentTo(new[] { (inParent, parent), (inChild, parent) }, "tổ con thuộc phòng cha; người không có quyền xem không nhận");
+
+        (await f.Connection.QueryAsync<Guid>("dbo.sp_EOffice_OutgoingDocument_RecipientUnitMembers",
+            new { LegalEntityId = Guid.NewGuid(), OrgUnitIds = $"[\"{parent}\"]", AsOfDate = DateTime.UtcNow.Date }, f.Transaction,
+            commandType: CommandType.StoredProcedure)).Should().BeEmpty("phòng ban không thuộc pháp nhân của văn bản");
+    }
+
     [OutgoingFact]
     public async Task Concurrent_issues_get_distinct_consecutive_numbers()
     {

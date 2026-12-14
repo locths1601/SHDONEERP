@@ -17,6 +17,7 @@ public partial class ShdOneErpDbContext
     public DbSet<EOfficeOutgoingDocument> EOfficeOutgoingDocuments => Set<EOfficeOutgoingDocument>();
     public DbSet<EOfficeOutgoingDocumentApprover> EOfficeOutgoingDocumentApprovers => Set<EOfficeOutgoingDocumentApprover>();
     public DbSet<EOfficeOutgoingDocumentRecipient> EOfficeOutgoingDocumentRecipients => Set<EOfficeOutgoingDocumentRecipient>();
+    public DbSet<EOfficeOutgoingDocumentRecipientUnit> EOfficeOutgoingDocumentRecipientUnits => Set<EOfficeOutgoingDocumentRecipientUnit>();
     public DbSet<EOfficeOutgoingDocumentVersion> EOfficeOutgoingDocumentVersions => Set<EOfficeOutgoingDocumentVersion>();
     public DbSet<EOfficeOutgoingDocumentLog> EOfficeOutgoingDocumentLogs => Set<EOfficeOutgoingDocumentLog>();
 }

@@ -224,3 +224,17 @@ public class EOfficeIncomingDocumentReminderConfiguration : IEntityTypeConfigura
         builder.Ignore(x => x.DomainEvents);
     }
 }
+
+public class EOfficeOutgoingDocumentRecipientUnitConfiguration : IEntityTypeConfiguration<EOfficeOutgoingDocumentRecipientUnit>
+{
+    public void Configure(EntityTypeBuilder<EOfficeOutgoingDocumentRecipientUnit> builder)
+    {
+        builder.ToTable("EOffice_OutgoingDocumentRecipientUnits");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Ignore(x => x.DomainEvents);
+        builder.HasIndex(x => new { x.DocumentId, x.OrgUnitId }).IsUnique();
+        builder.HasOne<EOfficeOutgoingDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

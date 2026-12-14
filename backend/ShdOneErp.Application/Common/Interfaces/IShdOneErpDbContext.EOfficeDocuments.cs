@@ -17,6 +17,7 @@ public partial interface IShdOneErpDbContext
     DbSet<EOfficeOutgoingDocument> EOfficeOutgoingDocuments { get; }
     DbSet<EOfficeOutgoingDocumentApprover> EOfficeOutgoingDocumentApprovers { get; }
     DbSet<EOfficeOutgoingDocumentRecipient> EOfficeOutgoingDocumentRecipients { get; }
+    DbSet<EOfficeOutgoingDocumentRecipientUnit> EOfficeOutgoingDocumentRecipientUnits { get; }
     DbSet<EOfficeOutgoingDocumentVersion> EOfficeOutgoingDocumentVersions { get; }
     DbSet<EOfficeOutgoingDocumentLog> EOfficeOutgoingDocumentLogs { get; }
 }

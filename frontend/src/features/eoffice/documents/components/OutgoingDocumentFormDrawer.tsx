@@ -8,7 +8,8 @@ import { MutationErrorBanner } from '@/components/common/QueryState';
 import { FIELD_ERROR, FORM_GRID, FORM_SECTION } from '@/lib/controlSize';
 import { AttachmentIcon, AttachmentUploader, useAttachmentUpload } from '../../files';
 import { useDocumentBooks, useDocumentTypes } from '../hooks/useDocumentSetup';
-import { OUTGOING_KEYS, useSaveOutgoingDocument } from '../hooks/useOutgoingDocuments';
+import { OUTGOING_KEYS, useOutgoingOrgUnitOptions, useSaveOutgoingDocument } from '../hooks/useOutgoingDocuments';
+import { OrgUnitMultiPicker } from './OrgUnitMultiPicker';
 import { OUTGOING_BASE, outgoingDocumentService } from '../outgoingDocumentService';
 import { BOOK_KIND_LABEL, CONFIDENTIALITY_LABEL, URGENCY_LABEL } from '../documentUi';
 import { PersonPicker, type PickedPerson } from './PersonPicker';
@@ -16,6 +17,7 @@ import type { DocumentConfidentiality, DocumentType, DocumentUrgency, OutgoingDo
 
 const MAX_ATTACHMENTS = 20;
 const MAX_RECIPIENTS = 200;
+const MAX_RECIPIENT_UNITS = 50;
 const URGENCIES = Object.keys(URGENCY_LABEL) as DocumentUrgency[];
 const CONFIDENTIALITIES = Object.keys(CONFIDENTIALITY_LABEL) as DocumentConfidentiality[];
 
@@ -86,6 +88,8 @@ export function OutgoingDocumentFormDrawer({ isOpen, onClose, existing, onSaved 
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [signer, setSigner] = useState<PickedPerson[]>([]);
   const [recipients, setRecipients] = useState<PickedPerson[]>([]);
+  const [recipientUnits, setRecipientUnits] = useState<string[]>([]);
+  const orgUnits = useOutgoingOrgUnitOptions(legalEntityId);
   const [peopleTouched, setPeopleTouched] = useState(false);
 
   useEffect(() => {
@@ -96,7 +100,8 @@ export function OutgoingDocumentFormDrawer({ isOpen, onClose, existing, onSaved 
     setPeopleTouched(false);
     setKeptAttachmentIds(existing?.attachments.map((a) => a.id) ?? []);
     setSigner(existing ? [toPicked({ userId: existing.signerUserId, fullName: existing.signerName, employeeCode: null })] : []);
-    setRecipients(existing?.recipients.map(toPicked) ?? []);
+    setRecipients(existing?.recipients.filter((r) => !r.sourceOrgUnitId).map(toPicked) ?? []);
+    setRecipientUnits(existing?.recipientUnits.map((u) => u.orgUnitId) ?? []);
     reset(existing ? fromDocument(existing) : empty());
   }, [isOpen, existing?.id, defaultBook?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -105,6 +110,7 @@ export function OutgoingDocumentFormDrawer({ isOpen, onClose, existing, onSaved 
     if (existing) return;
     setSigner([]);
     setRecipients([]);
+    setRecipientUnits([]);
   }, [legalEntityId, existing]);
 
   const typeOptions = useMemo(() => {
@@ -137,6 +143,7 @@ export function OutgoingDocumentFormDrawer({ isOpen, onClose, existing, onSaved 
           content: v.content.trim() || null,
           externalRecipients: v.externalRecipients.trim() || null,
           recipientUserIds: recipients.map((r) => r.userId),
+          recipientOrgUnitIds: recipientUnits,
           signerUserId: signer[0].userId,
           urgency: v.urgency,
           confidentiality: v.confidentiality,
@@ -240,6 +247,17 @@ export function OutgoingDocumentFormDrawer({ isOpen, onClose, existing, onSaved 
             max={MAX_RECIPIENTS}
             disabled={!legalEntityId}
           />
+          {legalEntityId && (
+            <OrgUnitMultiPicker
+              label={isInternal ? 'Phòng ban nhận' : 'Phòng ban nhận trong hệ thống'}
+              options={orgUnits.data ?? []}
+              isLoading={orgUnits.isLoading}
+              value={recipientUnits}
+              knownNames={Object.fromEntries((existing?.recipientUnits ?? []).map((u) => [u.orgUnitId, u.name ?? '']))}
+              onChange={(ids) => { setRecipientUnits(ids); setPeopleTouched(true); }}
+              max={MAX_RECIPIENT_UNITS}
+            />
+          )}
         </section>
 
         <section className={FORM_SECTION} aria-label="Độ khẩn và độ mật">

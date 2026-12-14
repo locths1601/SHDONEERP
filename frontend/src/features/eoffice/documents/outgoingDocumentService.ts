@@ -6,6 +6,7 @@ import type {
   OutgoingDocument,
   OutgoingDocumentListItem,
   OutgoingDocumentQuery,
+  OutgoingOrgUnitOption,
   OutgoingPeopleRole,
   SaveOutgoingDocumentRequest,
   DocumentStatusCount,
@@ -32,6 +33,8 @@ export const outgoingDocumentService = {
   getById: (id: string) => apiClient.get<OutgoingDocument>(`${OUTGOING_BASE}/${id}`),
   searchPeople: (legalEntityId: string, role: OutgoingPeopleRole, search: string) =>
     apiClient.get<IncomingAssigneeCandidate[]>(`${OUTGOING_BASE}/people`, clean({ legalEntityId, role, search })),
+  getOrgUnitOptions: (legalEntityId: string) =>
+    apiClient.get<OutgoingOrgUnitOption[]>(`${OUTGOING_BASE}/org-units`, { legalEntityId }),
   create: (payload: SaveOutgoingDocumentRequest) => apiClient.post<{ id: string }>(OUTGOING_BASE, payload),
   update: (id: string, payload: SaveOutgoingDocumentRequest) => apiClient.put<{ id: string }>(`${OUTGOING_BASE}/${id}`, payload),
   submit: (id: string, payload: { approverUserIds: string[]; confirmNoApprover: boolean; rowVersionBase64: string | null }) =>

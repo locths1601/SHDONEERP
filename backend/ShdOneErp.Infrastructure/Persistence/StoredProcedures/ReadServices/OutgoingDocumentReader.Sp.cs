@@ -38,12 +38,14 @@ public sealed class OutgoingDocumentReader : IOutgoingDocumentReader
             var approvers = await reader.ReadListAsync<OutgoingApproverDto>();
             var recipients = await reader.ReadListAsync<OutgoingPersonDto>();
             var versions = await reader.ReadListAsync<OutgoingDocumentVersionDto>();
+            var units = await reader.ReadListAsync<OutgoingRecipientUnitDto>();
             var dto = headers.FirstOrDefault();
             if (dto == null) return null;
             dto.Logs = logs.ToList();
             dto.Approvers = approvers.ToList();
             dto.Recipients = recipients.ToList();
             dto.Versions = versions.ToList();
+            dto.RecipientUnits = units.ToList();
             return dto;
         }, new { Id = id, CurrentUserId = userId }, ct);
 
@@ -55,4 +57,13 @@ public sealed class OutgoingDocumentReader : IOutgoingDocumentReader
         CancellationToken ct = default)
         => _sp.ExecuteStoredProcedureListAsync<IncomingAssigneeCandidateDto>("sp_EOffice_OutgoingDocument_People_Search",
             new { LegalEntityId = legalEntityId, CurrentUserId = userId, Role = role, SearchTerm = search }, ct);
+
+    public Task<IReadOnlyList<OutgoingOrgUnitOptionDto>> GetOrgUnitOptionsAsync(Guid legalEntityId, Guid userId, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureListAsync<OutgoingOrgUnitOptionDto>("sp_EOffice_OutgoingDocument_OrgUnitOptions",
+            new { LegalEntityId = legalEntityId, CurrentUserId = userId }, ct);
+
+    public Task<IReadOnlyList<OutgoingRecipientUnitMemberRow>> GetRecipientUnitMembersAsync(Guid legalEntityId, IReadOnlyCollection<Guid> orgUnitIds,
+        DateOnly asOf, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureListAsync<OutgoingRecipientUnitMemberRow>("sp_EOffice_OutgoingDocument_RecipientUnitMembers",
+            new { LegalEntityId = legalEntityId, OrgUnitIds = System.Text.Json.JsonSerializer.Serialize(orgUnitIds), AsOfDate = asOf.ToDateTime(TimeOnly.MinValue) }, ct);
 }

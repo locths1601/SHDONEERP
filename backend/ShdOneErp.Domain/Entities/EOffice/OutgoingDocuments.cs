@@ -62,6 +62,7 @@ public class EOfficeOutgoingDocument : BaseEntity
     public const int SymbolMaxLength = 50;
     public const int MaxApprovers = 10;
     public const int MaxRecipients = 200;
+    public const int MaxRecipientUnits = 50;
 
     public Guid LegalEntityId { get; private set; }
     public Guid BookId { get; private set; }
@@ -293,18 +294,42 @@ public class EOfficeOutgoingDocumentApprover : BaseEntity
     }
 }
 
-/// <summary>Nơi nhận nội bộ: người dùng nhận văn bản khi phát hành (EO-06).</summary>
+/// <summary>
+/// Nơi nhận nội bộ: người dùng nhận văn bản khi phát hành (EO-06). <see cref="SourceOrgUnitId"/> khác null: người này có mặt vì thuộc
+/// phòng ban nơi nhận tại ngày phát hành (thêm khi phát hành); null: người soạn chọn đích danh.
+/// </summary>
 public class EOfficeOutgoingDocumentRecipient : BaseEntity
 {
     public Guid DocumentId { get; private set; }
     public Guid UserId { get; private set; }
+    public Guid? SourceOrgUnitId { get; private set; }
 
     private EOfficeOutgoingDocumentRecipient() { }
 
-    public EOfficeOutgoingDocumentRecipient(Guid documentId, Guid userId)
+    public EOfficeOutgoingDocumentRecipient(Guid documentId, Guid userId, Guid? sourceOrgUnitId = null)
     {
         DocumentId = documentId;
         UserId = userId;
+        SourceOrgUnitId = sourceOrgUnitId;
+    }
+}
+
+/// <summary>
+/// Phòng ban nơi nhận nội bộ (PO 14/12/2026). Khi phát hành, mọi người đang thuộc phòng ban (gồm phòng con) và có quyền xem văn bản đi
+/// của pháp nhân được thêm vào <see cref="EOfficeOutgoingDocumentRecipient"/>: người vào phòng sau ngày phát hành không tự nhận.
+/// </summary>
+public class EOfficeOutgoingDocumentRecipientUnit : BaseEntity
+{
+    public Guid DocumentId { get; private set; }
+    public Guid OrgUnitId { get; private set; }
+
+    private EOfficeOutgoingDocumentRecipientUnit() { }
+
+    public EOfficeOutgoingDocumentRecipientUnit(Guid documentId, Guid orgUnitId)
+    {
+        if (orgUnitId == Guid.Empty) throw new BusinessRuleViolationException("DOCUMENT_INVALID_RECIPIENTS", "Phòng ban nơi nhận không hợp lệ.");
+        DocumentId = documentId;
+        OrgUnitId = orgUnitId;
     }
 }
 

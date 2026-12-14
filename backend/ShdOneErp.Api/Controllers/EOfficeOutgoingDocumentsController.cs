@@ -56,6 +56,11 @@ public class EOfficeOutgoingDocumentsController : EOfficeAttachmentControllerBas
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct) => FromResult(await _documents.GetByIdAsync(id, ct));
 
     /// <summary>Tìm người ký / người duyệt / nơi nhận nội bộ cho form dự thảo tại một pháp nhân.</summary>
+    [HttpGet("org-units")]
+    [RequireAnyPermission("eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit")]
+    public async Task<IActionResult> GetOrgUnitOptions([FromQuery] Guid legalEntityId, CancellationToken ct)
+        => FromResult(await _documents.GetOrgUnitOptionsAsync(legalEntityId, ct));
+
     [HttpGet("people")]
     [RequireAnyPermission("eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit")]
     public async Task<IActionResult> SearchPeople([FromQuery] Guid legalEntityId, [FromQuery] string role, [FromQuery] string? search, CancellationToken ct)

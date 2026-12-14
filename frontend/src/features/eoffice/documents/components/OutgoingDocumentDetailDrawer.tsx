@@ -124,6 +124,7 @@ export function OutgoingDocumentDetailDrawer({ documentId, onClose, onEdit }: Pr
 }
 
 function DetailBody({ doc }: { doc: OutgoingDocument }) {
+  const named = doc.recipients.filter((r) => !r.sourceOrgUnitId);
   const rounds = [...new Set(doc.approvers.map((a) => a.round))].sort((a, b) => b - a);
   return (
     <div className="space-y-3">
@@ -159,12 +160,27 @@ function DetailBody({ doc }: { doc: OutgoingDocument }) {
               <dd className="min-w-0 whitespace-pre-line">{doc.externalRecipients}</dd>
             </>
           )}
-          {doc.recipients.length > 0 && (
+          {named.length > 0 && (
             <>
               <dt className="text-muted-foreground">Người nhận</dt>
               <dd className="min-w-0">
                 <ul className="flex flex-wrap gap-x-3 gap-y-1">
-                  {doc.recipients.map((r) => <li key={r.userId}><EmployeeNameTag userId={r.userId} name={r.fullName ?? '—'} /></li>)}
+                  {named.map((r) => <li key={r.userId}><EmployeeNameTag userId={r.userId} name={r.fullName ?? '—'} /></li>)}
+                </ul>
+              </dd>
+            </>
+          )}
+          {doc.recipientUnits.length > 0 && (
+            <>
+              <dt className="text-muted-foreground">Phòng ban nhận</dt>
+              <dd className="min-w-0">
+                <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                  {doc.recipientUnits.map((u) => (
+                    <li key={u.orgUnitId} title={doc.status === 'Issued' ? 'Số người nhận tại ngày phát hành, gồm cả phòng con' : 'Mọi người trong phòng ban (gồm phòng con) sẽ nhận khi phát hành'}>
+                      {u.name ?? 'Phòng ban không còn hoạt động'}
+                      {doc.status === 'Issued' && <span className="text-muted-foreground"> · {u.memberCount} người</span>}
+                    </li>
+                  ))}
                 </ul>
               </dd>
             </>

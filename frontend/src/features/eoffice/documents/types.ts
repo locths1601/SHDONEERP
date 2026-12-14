@@ -291,6 +291,22 @@ export interface OutgoingPerson {
   userId: string;
   fullName: string | null;
   employeeCode: string | null;
+  /** Có mặt vì thuộc phòng ban nơi nhận khi phát hành; null/không có: chọn đích danh. */
+  sourceOrgUnitId?: string | null;
+}
+
+/** Phòng ban nơi nhận; memberCount = số người đã nhận qua phòng ban (0 khi chưa phát hành). */
+export interface OutgoingRecipientUnit {
+  orgUnitId: string;
+  name: string | null;
+  memberCount: number;
+}
+
+export interface OutgoingOrgUnitOption {
+  id: string;
+  name: string;
+  code: string | null;
+  parentOrgUnitId: string | null;
 }
 
 export interface OutgoingDocumentLog {
@@ -329,6 +345,7 @@ export interface OutgoingDocument extends Omit<OutgoingDocumentListItem, 'attach
   logs: OutgoingDocumentLog[];
   approvers: OutgoingApprover[];
   recipients: OutgoingPerson[];
+  recipientUnits: OutgoingRecipientUnit[];
   versions: OutgoingDocumentVersion[];
 }
 
@@ -339,6 +356,7 @@ export interface SaveOutgoingDocumentRequest {
   content: string | null;
   externalRecipients: string | null;
   recipientUserIds: string[];
+  recipientOrgUnitIds: string[];
   signerUserId: string;
   urgency: DocumentUrgency;
   confidentiality: DocumentConfidentiality;

@@ -55,6 +55,7 @@ const detail = (over: Partial<OutgoingDocument> = {}): OutgoingDocument => {
       { id: 'p2', round: 1, stepOrder: 2, userId: 'u-dir', fullName: 'Giám đốc', employeeCode: 'NV02', status: 'Waiting', actedAtUtc: null, comment: null },
     ],
     recipients: [],
+    recipientUnits: [],
     versions: [],
     ...over,
   };
@@ -218,5 +219,25 @@ describe('Văn bản đi (EO-05)', () => {
     expect(within(drawer).getByText('13/12/2026')).toBeInTheDocument();
     expect(within(drawer).getByRole('region', { name: 'Bản đã ký' })).toBeInTheDocument();
     expect(within(drawer).queryByRole('button', { name: /Cấp số và phát hành/ })).not.toBeInTheDocument();
+  });
+
+  it('phòng ban nhận: người nhận qua phòng ban không lặp ở "Người nhận"; đã phát hành hiện số người mỗi phòng', async () => {
+    vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
+    vi.spyOn(outgoingDocumentService, 'getById').mockResolvedValue(detail({
+      status: 'Issued', symbol: '06/QĐ-SHD', issuedDate: '2026-12-14T00:00:00',
+      recipients: [
+        { userId: 'u1', fullName: 'Người chọn riêng', employeeCode: 'NV1', sourceOrgUnitId: null },
+        { userId: 'u2', fullName: 'Người phòng đào tạo', employeeCode: 'NV2', sourceOrgUnitId: 'ou1' },
+      ],
+      recipientUnits: [{ orgUnitId: 'ou1', name: 'Phòng Đào tạo', memberCount: 12 }],
+    }));
+    renderAt('/eoffice/outgoing?doc=d1');
+
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('Phòng ban nhận')).toBeInTheDocument();
+    expect(within(drawer).getByText(/Phòng Đào tạo/)).toBeInTheDocument();
+    expect(within(drawer).getByText(/12 người/)).toBeInTheDocument();
+    expect(within(drawer).getByText('Người chọn riêng')).toBeInTheDocument();
+    expect(within(drawer).queryByText('Người phòng đào tạo')).not.toBeInTheDocument();
   });
 });

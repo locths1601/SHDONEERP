@@ -8,7 +8,17 @@ export const OUTGOING_KEYS = {
   list: (q: OutgoingDocumentQuery) => ['eoffice-outgoing', 'list', q] as const,
   detail: (id: string) => ['eoffice-outgoing', 'detail', id] as const,
   people: (legalEntityId: string, role: string) => ['eoffice-outgoing', 'people', legalEntityId, role] as const,
+  orgUnits: (legalEntityId: string) => ['eoffice-outgoing', 'org-units', legalEntityId] as const,
 };
+
+/** Phòng ban chọn được làm nơi nhận ở pháp nhân của dự thảo. */
+export const useOutgoingOrgUnitOptions = (legalEntityId: string | null) =>
+  useQuery({
+    queryKey: OUTGOING_KEYS.orgUnits(legalEntityId ?? ''),
+    queryFn: () => outgoingDocumentService.getOrgUnitOptions(legalEntityId!),
+    enabled: !!legalEntityId,
+    staleTime: 5 * 60_000,
+  });
 
 const noRetryOn4xx = (count: number, err: unknown) => {
   const s = (err as { status?: number })?.status;

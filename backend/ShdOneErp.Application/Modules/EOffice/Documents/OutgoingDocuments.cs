@@ -80,6 +80,32 @@ public sealed class OutgoingPersonDto
     public Guid UserId { get; set; }
     public string? FullName { get; set; }
     public string? EmployeeCode { get; set; }
+    /// <summary>Nơi nhận có mặt vì thuộc phòng ban này khi phát hành; null: chọn đích danh.</summary>
+    public Guid? SourceOrgUnitId { get; set; }
+}
+
+/// <summary>Phòng ban nơi nhận. <see cref="MemberCount"/>: số người nhận qua phòng ban này (0 khi chưa phát hành).</summary>
+public sealed class OutgoingRecipientUnitDto
+{
+    public Guid OrgUnitId { get; set; }
+    public string? Name { get; set; }
+    public int MemberCount { get; set; }
+}
+
+/// <summary>Phòng ban chọn được làm nơi nhận ở một pháp nhân.</summary>
+public sealed class OutgoingOrgUnitOptionDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Code { get; set; }
+    public Guid? ParentOrgUnitId { get; set; }
+}
+
+/// <summary>Một người thuộc phòng ban nơi nhận (tính cả phòng con) tại ngày phát hành.</summary>
+public sealed class OutgoingRecipientUnitMemberRow
+{
+    public Guid UserId { get; set; }
+    public Guid OrgUnitId { get; set; }
 }
 
 public sealed class OutgoingDocumentLogDto
@@ -145,6 +171,7 @@ public sealed class OutgoingDocumentDto
     public List<OutgoingDocumentLogDto> Logs { get; set; } = new();
     public List<OutgoingApproverDto> Approvers { get; set; } = new();
     public List<OutgoingPersonDto> Recipients { get; set; } = new();
+    public List<OutgoingRecipientUnitDto> RecipientUnits { get; set; } = new();
     public List<OutgoingDocumentVersionDto> Versions { get; set; } = new();
 }
 
@@ -157,6 +184,8 @@ public sealed class SaveOutgoingDocumentRequest
     public string? Content { get; set; }
     public string? ExternalRecipients { get; set; }
     public List<Guid> RecipientUserIds { get; set; } = new();
+    /// <summary>Phòng ban nơi nhận nội bộ (gồm phòng con), mở rộng thành từng người khi phát hành.</summary>
+    public List<Guid> RecipientOrgUnitIds { get; set; } = new();
     public Guid SignerUserId { get; set; }
     public string Urgency { get; set; } = DocumentUrgencies.Normal;
     public string Confidentiality { get; set; } = DocumentConfidentialities.Normal;
@@ -210,6 +239,10 @@ public interface IOutgoingDocumentReader
     Task<OutgoingDocumentAccessRow?> GetAccessAsync(Guid id, Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<IncomingAssigneeCandidateDto>> SearchPeopleAsync(Guid legalEntityId, Guid userId, string role, string? search,
         CancellationToken ct = default);
+    Task<IReadOnlyList<OutgoingOrgUnitOptionDto>> GetOrgUnitOptionsAsync(Guid legalEntityId, Guid userId, CancellationToken ct = default);
+    /// <summary>Người dùng đang hoạt động thuộc các phòng ban (gồm phòng con) tại <paramref name="asOf"/>, có quyền xem văn bản đi của pháp nhân.</summary>
+    Task<IReadOnlyList<OutgoingRecipientUnitMemberRow>> GetRecipientUnitMembersAsync(Guid legalEntityId, IReadOnlyCollection<Guid> orgUnitIds,
+        DateOnly asOf, CancellationToken ct = default);
 }
 
 public interface IOutgoingDocumentService
@@ -217,6 +250,7 @@ public interface IOutgoingDocumentService
     Task<Result<PagedResult<OutgoingDocumentListItemDto>>> GetPagedAsync(OutgoingDocumentQuery query, CancellationToken ct = default);
     Task<Result<OutgoingDocumentDto>> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<Result<IReadOnlyList<IncomingAssigneeCandidateDto>>> SearchPeopleAsync(Guid legalEntityId, string role, string? search, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<OutgoingOrgUnitOptionDto>>> GetOrgUnitOptionsAsync(Guid legalEntityId, CancellationToken ct = default);
     Task<Result<OutgoingDocumentSavedDto>> CreateAsync(SaveOutgoingDocumentRequest request, CancellationToken ct = default);
     Task<Result<OutgoingDocumentSavedDto>> UpdateAsync(Guid id, SaveOutgoingDocumentRequest request, CancellationToken ct = default);
     Task<Result> SubmitAsync(Guid id, OutgoingSubmitRequest request, CancellationToken ct = default);
@@ -288,6 +322,12 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
         return Result<IReadOnlyList<IncomingAssigneeCandidateDto>>.Ok(await _reader.SearchPeopleAsync(legalEntityId, me, role, term, ct));
     }
 
+    public async Task<Result<IReadOnlyList<OutgoingOrgUnitOptionDto>>> GetOrgUnitOptionsAsync(Guid legalEntityId, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } me) return Result<IReadOnlyList<OutgoingOrgUnitOptionDto>>.Fail("UNAUTHORIZED", "Bạn chưa đăng nhập.");
+        return Result<IReadOnlyList<OutgoingOrgUnitOptionDto>>.Ok(await _reader.GetOrgUnitOptionsAsync(legalEntityId, me, ct));
+    }
+
     // ------------------------------------------------------------------ tạo, sửa dự thảo (VT-O01)
 
     public async Task<Result<OutgoingDocumentSavedDto>> CreateAsync(SaveOutgoingDocumentRequest request, CancellationToken ct = default)
@@ -309,6 +349,7 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
                 var document = new EOfficeOutgoingDocument(book.LegalEntityId, book.Id, request.ToValues(), me);
                 _context.EOfficeOutgoingDocuments.Add(document);
                 SetRecipients(document.Id, request.RecipientUserIds, existing: null);
+                SetRecipientUnits(document.Id, request.RecipientOrgUnitIds ?? new List<Guid>(), existing: null);
                 Log(document.Id, OutgoingDocumentLogActions.Created, me, null, null);
                 var linked = await _attachments.SyncAsync(AttachmentOwnerType, document.Id, book.LegalEntityId, request.AttachmentIds, ct);
                 if (!linked.Success) return Fail(linked);
@@ -342,6 +383,8 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
             document.Update(request.ToValues(), me);
             var existing = await _context.EOfficeOutgoingDocumentRecipients.Where(r => r.DocumentId == id).ToListAsync(ct);
             SetRecipients(id, request.RecipientUserIds, existing);
+            var existingUnits = await _context.EOfficeOutgoingDocumentRecipientUnits.Where(r => r.DocumentId == id).ToListAsync(ct);
+            SetRecipientUnits(id, request.RecipientOrgUnitIds ?? new List<Guid>(), existingUnits);
             var linked = await _attachments.SyncAsync(AttachmentOwnerType, id, document.LegalEntityId, request.AttachmentIds, ct);
             if (!linked.Success) return Fail(linked);
             Log(id, OutgoingDocumentLogActions.Updated, me, document.Round == 0 ? null : document.Round, null);
@@ -379,8 +422,10 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
             var book = await _context.EOfficeDocumentBooks.AsNoTracking().FirstAsync(b => b.Id == doc.BookId, ct);
             var recipients = await _context.EOfficeOutgoingDocumentRecipients.AsNoTracking().Where(r => r.DocumentId == doc.Id)
                 .Select(r => r.UserId).ToListAsync(ct);
-            if (book.Kind == DocumentBookKinds.Internal && recipients.Count == 0)
-                return Result.Fail("DOCUMENT_RECIPIENT_REQUIRED", "Văn bản nội bộ cần ít nhất một nơi nhận trong hệ thống.");
+            var units = await _context.EOfficeOutgoingDocumentRecipientUnits.AsNoTracking().Where(r => r.DocumentId == doc.Id)
+                .Select(r => r.OrgUnitId).ToListAsync(ct);
+            if (book.Kind == DocumentBookKinds.Internal && recipients.Count == 0 && units.Count == 0)
+                return Result.Fail("DOCUMENT_RECIPIENT_REQUIRED", "Văn bản nội bộ cần ít nhất một người nhận hoặc phòng ban nhận trong hệ thống.");
             if (book.Kind == DocumentBookKinds.Outgoing && string.IsNullOrWhiteSpace(doc.ExternalRecipients))
                 return Result.Fail("DOCUMENT_RECIPIENT_REQUIRED", "Ghi nơi nhận bên ngoài của văn bản đi.");
             var files = await _files.GetAttachmentsByOwnerAsync(AttachmentOwnerType, doc.Id, ct);
@@ -391,7 +436,7 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
             for (var i = 0; i < approvers.Count; i++)
                 _context.EOfficeOutgoingDocumentApprovers.Add(new EOfficeOutgoingDocumentApprover(doc.Id, round, i + 1, approvers[i]));
             _context.EOfficeOutgoingDocumentVersions.Add(new EOfficeOutgoingDocumentVersion(doc.Id, round,
-                await SnapshotAsync(doc, recipients, approvers, files, ct), me));
+                await SnapshotAsync(doc, recipients, units, approvers, files, ct), me));
             Log(doc.Id, OutgoingDocumentLogActions.Submitted, me, round,
                 approvers.Count == 0 ? "Không có người duyệt (đã xác nhận)." : null);
             if (approvers.Count > 0)
@@ -512,6 +557,18 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
             "Có nơi nhận không còn hoạt động hoặc không có quyền xem văn bản đi của pháp nhân.", ct);
         if (!people.Success) return people;
 
+        var units = request.RecipientOrgUnitIds ?? new List<Guid>();
+        if (units.Distinct().Count() != units.Count) return Result.Fail("DOCUMENT_INVALID_RECIPIENTS", "Phòng ban nơi nhận bị trùng.");
+        if (units.Count > EOfficeOutgoingDocument.MaxRecipientUnits)
+            return Result.Fail("DOCUMENT_INVALID_RECIPIENTS", $"Tối đa {EOfficeOutgoingDocument.MaxRecipientUnits} phòng ban nhận.");
+        if (units.Count > 0)
+        {
+            var valid = await _context.OrgUnits.AsNoTracking()
+                .CountAsync(u => units.Contains(u.Id) && u.LegalEntityId == legalEntityId && u.Status == "Active", ct);
+            if (valid != units.Count)
+                return Result.Fail("DOCUMENT_INVALID_RECIPIENTS", "Có phòng ban nhận không thuộc pháp nhân hoặc đã ngừng hoạt động.");
+        }
+
         if ((request.AttachmentIds?.Count ?? 0) > MaxAttachments) return Result.Fail("DOCUMENT_TOO_MANY_FILES", $"Tối đa {MaxAttachments} tệp đính kèm.");
         return Result.Ok();
     }
@@ -535,9 +592,20 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
             _context.EOfficeOutgoingDocumentRecipients.Add(new EOfficeOutgoingDocumentRecipient(documentId, id));
     }
 
-    private async Task<string> SnapshotAsync(EOfficeOutgoingDocument d, IReadOnlyCollection<Guid> recipients, IReadOnlyList<Guid> approvers,
-        IReadOnlyList<EOfficeAttachmentDto> files, CancellationToken ct)
+    private void SetRecipientUnits(Guid documentId, IReadOnlyCollection<Guid> wanted, List<EOfficeOutgoingDocumentRecipientUnit>? existing)
     {
+        existing ??= new List<EOfficeOutgoingDocumentRecipientUnit>();
+        foreach (var r in existing.Where(r => !wanted.Contains(r.OrgUnitId)))
+            _context.EOfficeOutgoingDocumentRecipientUnits.Remove(r);
+        foreach (var id in wanted.Where(id => existing.All(r => r.OrgUnitId != id)))
+            _context.EOfficeOutgoingDocumentRecipientUnits.Add(new EOfficeOutgoingDocumentRecipientUnit(documentId, id));
+    }
+
+    private async Task<string> SnapshotAsync(EOfficeOutgoingDocument d, IReadOnlyCollection<Guid> recipients, IReadOnlyCollection<Guid> units,
+        IReadOnlyList<Guid> approvers, IReadOnlyList<EOfficeAttachmentDto> files, CancellationToken ct)
+    {
+        var unitNames = units.Count == 0 ? new List<string>()
+            : await _context.OrgUnits.AsNoTracking().Where(u => units.Contains(u.Id)).OrderBy(u => u.Name).Select(u => u.Name).ToListAsync(ct);
         var people = recipients.Concat(approvers).Append(d.SignerUserId).Distinct().ToList();
         var names = await _context.Users.AsNoTracking().Where(u => people.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName, ct);
         var typeName = await _context.EOfficeDocumentTypes.AsNoTracking().Where(t => t.Id == d.DocumentTypeId).Select(t => t.Name).FirstOrDefaultAsync(ct);
@@ -552,6 +620,7 @@ public sealed class OutgoingDocumentService : IOutgoingDocumentService
             urgency = d.Urgency,
             confidentiality = d.Confidentiality,
             recipients = recipients.Select(Name).ToList(),
+            recipientUnits = unitNames,
             approvers = approvers.Select(Name).ToList(),
             files = files.Select(f => new { f.Id, f.FileName, f.SizeBytes }).ToList(),
         }, JsonOptions);

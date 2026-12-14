@@ -111,6 +111,53 @@ public sealed class OutgoingDocumentIssueServiceTests
         _linker.Verify(l => l.SyncAsync(OutgoingDocumentIssueService.SignedOwnerType, first, _le, It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()));
     }
 
+    /// <summary>
+    /// PO 14/12/2026: phòng ban làm nơi nhận. Dự thảo chỉ nhận phòng ban đang hoạt động của pháp nhân; khi phát hành, người thuộc phòng ban
+    /// tại ngày phát hành được thêm thành người nhận (ghi phòng ban nguồn), người đã chọn đích danh không lặp.
+    /// </summary>
+    [Fact]
+    public async Task Recipient_units_are_expanded_to_their_members_when_issued()
+    {
+        await using var c = Context();
+        var unit = new ShdOneErp.Domain.Entities.Organization.OrgUnit(_le, null, "PDT", "Phòng Đào tạo", null, "Department");
+        var foreign = new ShdOneErp.Domain.Entities.Organization.OrgUnit(Guid.NewGuid(), null, "PKT", "Phòng Kế toán khác", null, "Department");
+        var member = new User("nv", "nv@x.vn", "hash", "Nhân viên đào tạo");
+        c.AddRange(unit, foreign, member);
+        await c.SaveChangesAsync();
+        Grant(_director.Id, EOfficePermissions.OutgoingDocView);
+
+        _current = _drafter.Id;
+        var drafts = new OutgoingDocumentService(c, _user.Object, _permissions.Object, _reader.Object, _linker.Object, _files.Object);
+        SaveOutgoingDocumentRequest Request(params Guid[] units) => new()
+        {
+            BookId = _book, DocumentTypeId = _typeQd, Summary = "V/v lịch học", Content = "Nội dung", ExternalRecipients = "Sở GD",
+            SignerUserId = _director.Id, RecipientUserIds = new() { _director.Id }, RecipientOrgUnitIds = units.ToList(),
+        };
+        (await drafts.CreateAsync(Request(foreign.Id))).ErrorCode.Should().Be("DOCUMENT_INVALID_RECIPIENTS", "phòng ban của pháp nhân khác");
+        var created = await drafts.CreateAsync(Request(unit.Id));
+        created.Success.Should().BeTrue(created.Message);
+        var id = created.Data!.Id;
+        (await drafts.SubmitAsync(id, new OutgoingSubmitRequest { ConfirmNoApprover = true })).Success.Should().BeTrue();
+        c.ChangeTracker.Clear();
+
+        _reader.Setup(r => r.GetRecipientUnitMembersAsync(_le, It.Is<IReadOnlyCollection<Guid>>(u => u.Single() == unit.Id), Today, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<OutgoingRecipientUnitMemberRow>
+            {
+                new() { UserId = member.Id, OrgUnitId = unit.Id },
+                new() { UserId = _director.Id, OrgUnitId = unit.Id },
+            });
+        _current = _clerk.Id;
+        (await Issue(c).IssueAsync(id, Signed())).Success.Should().BeTrue();
+
+        var rows = await c.EOfficeOutgoingDocumentRecipients.AsNoTracking().Where(r => r.DocumentId == id)
+            .Select(r => new { r.UserId, r.SourceOrgUnitId }).ToListAsync();
+        rows.Should().BeEquivalentTo(new[]
+        {
+            new { UserId = _director.Id, SourceOrgUnitId = (Guid?)null },
+            new { UserId = member.Id, SourceOrgUnitId = (Guid?)unit.Id },
+        });
+    }
+
     [Fact]
     public async Task Issue_requires_clerk_signed_file_unit_abbreviation_and_awaiting_status()
     {

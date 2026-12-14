@@ -105,8 +105,14 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
                 "Pháp nhân chưa khai báo chữ viết tắt đơn vị (Thiết lập Văn phòng số → Pháp nhân): chưa dựng được số ký hiệu.");
         var typeAbbreviation = await _context.EOfficeDocumentTypes.AsNoTracking().Where(t => t.Id == doc.DocumentTypeId)
             .Select(t => t.Abbreviation).FirstOrDefaultAsync(ct);
-        var recipients = await _context.EOfficeOutgoingDocumentRecipients.AsNoTracking().Where(r => r.DocumentId == id)
+        var recipients = await _context.EOfficeOutgoingDocumentRecipients.AsNoTracking().Where(r => r.DocumentId == id && r.SourceOrgUnitId == null)
             .Select(r => r.UserId).ToListAsync(ct);
+        // Phòng ban nơi nhận: chốt danh sách người tại ngày phát hành (người chọn đích danh giữ nguyên, không lặp).
+        var units = await _context.EOfficeOutgoingDocumentRecipientUnits.AsNoTracking().Where(r => r.DocumentId == id)
+            .Select(r => r.OrgUnitId).ToListAsync(ct);
+        var unitMembers = units.Count == 0 ? new List<OutgoingRecipientUnitMemberRow>()
+            : ((await _reader.GetRecipientUnitMembersAsync(doc.LegalEntityId, units, request.IssuedDate, ct)) ?? Array.Empty<OutgoingRecipientUnitMemberRow>())
+                .Where(m => !recipients.Contains(m.UserId)).GroupBy(m => m.UserId).Select(g => g.First()).ToList();
 
         var year = request.IssuedDate.Year;
         var rowVersion = doc.RowVersion;
@@ -131,11 +137,15 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
                     current.Issue(year, number, symbol, request.IssuedDate, me);
                     var linked = await _attachments.SyncAsync(SignedOwnerType, id, current.LegalEntityId, signed, ct);
                     if (!linked.Success) return Fail(linked);
+                    var stale = await _context.EOfficeOutgoingDocumentRecipients.Where(r => r.DocumentId == id && r.SourceOrgUnitId != null).ToListAsync(ct);
+                    _context.EOfficeOutgoingDocumentRecipients.RemoveRange(stale);
+                    foreach (var m in unitMembers)
+                        _context.EOfficeOutgoingDocumentRecipients.Add(new EOfficeOutgoingDocumentRecipient(id, m.UserId, m.OrgUnitId));
                     _context.EOfficeOutgoingDocumentLogs.Add(new EOfficeOutgoingDocumentLog(id, OutgoingDocumentLogActions.Issued, me, current.Round,
                         string.Create(CultureInfo.InvariantCulture, $"Số {symbol}, ngày {request.IssuedDate:dd/MM/yyyy}.")));
                     current.AddDomainEvent(new OutgoingDocumentIssuedEvent
                     {
-                        DocumentId = id, ActorUserId = me, DrafterUserId = current.CreatedByUserId, RecipientUserIds = recipients,
+                        DocumentId = id, ActorUserId = me, DrafterUserId = current.CreatedByUserId, RecipientUserIds = recipients.Concat(unitMembers.Select(m => m.UserId)).ToList(),
                     });
                     await _context.SaveChangesAsync(ct);
                     return Result<OutgoingIssuedDto>.Ok(new OutgoingIssuedDto { Id = id, Year = year, OutgoingNumber = number, Symbol = symbol },
