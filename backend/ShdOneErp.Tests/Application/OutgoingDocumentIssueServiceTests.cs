@@ -112,7 +112,7 @@ public sealed class OutgoingDocumentIssueServiceTests
     }
 
     /// <summary>
-    /// PO 15/12/2026: văn thư cấp số trước (chưa cần bản ký) → "Đã cấp số", số đã chiếm trong sổ; phát hành sau khi có bản ký,
+    /// PO 14/12/2026: văn thư cấp số trước (chưa cần bản ký) → "Đã cấp số", số đã chiếm trong sổ; phát hành sau khi có bản ký,
     /// giữ nguyên số và ngày ban hành. Văn bản chưa phát hành chưa gửi thông báo, chưa trả lại được nữa.
     /// </summary>
     [Fact]

@@ -102,7 +102,7 @@ public class EOfficeOutgoingDocumentsController : EOfficeAttachmentControllerBas
     public async Task<IActionResult> Issue(Guid id, [FromBody] OutgoingIssueRequest request, CancellationToken ct)
         => FromResult(await _issue.IssueAsync(id, request, ct));
 
-    /// <summary>Cấp số trước, chưa cần bản ký (PO 15/12/2026).</summary>
+    /// <summary>Cấp số trước, chưa cần bản ký (PO 14/12/2026).</summary>
     [HttpPost("{id:guid}/assign-number")]
     [Authorize(Policy = ManagePolicy)]
     public async Task<IActionResult> AssignNumber(Guid id, [FromBody] OutgoingIssueRequest request, CancellationToken ct)

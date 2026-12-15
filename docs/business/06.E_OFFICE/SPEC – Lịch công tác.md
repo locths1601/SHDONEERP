@@ -160,7 +160,7 @@ Mọi thông báo của Lịch công tác gửi qua cổng thông báo chung, n�
 3. **TBD** – Lịch công tác tuần: những ai nằm trong lịch tuần (Ban Giám đốc từng pháp nhân?) và ai được xem (đề xuất: mọi nhân viên của pháp nhân).
 4. **TBD** – Tiếp khách: chỉ thông báo Hành chính/Lễ tân (đề xuất), hay cần họ xác nhận "đã chuẩn bị"?
 5. **TBD** – Gặp khách hàng: chỉ nhập tên khách ở Phase 1 (đề xuất); liên kết Party360/CRM ở Phase sau.
-6. **TBD** – Ủy quyền: một lãnh đạo ủy quyền được cho nhiều trợ lý không? (đề xuất: có).
+6. **Đã chốt** (PO, 15/12/2026) – Ủy quyền: một lãnh đạo ủy quyền được cho nhiều trợ lý cùng lúc.
 7. Phòng lớn hoặc hội trường có cần Hành chính duyệt không? (đề xuất: không ở đợt này).
 8. Lịch có nối với Outlook/Google Calendar không? (đề xuất: không ở Phase 1, rule 50.) Có tự tạo link Teams/Zoom/Meet không? (đề xuất: không, người dùng tự dán link.)
 

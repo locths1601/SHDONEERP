@@ -190,7 +190,7 @@ describe('Văn bản đi (EO-05)', () => {
     expect(issue).not.toHaveBeenCalled();
   });
 
-  it('PO 15/12/2026: văn thư chỉ cấp số trước, không cần bản đã ký', async () => {
+  it('PO 14/12/2026: văn thư chỉ cấp số trước, không cần bản đã ký', async () => {
     vi.spyOn(outgoingDocumentService, 'getPaged').mockResolvedValue(empty);
     vi.spyOn(outgoingDocumentService, 'getById').mockResolvedValue(detail({ status: 'AwaitingIssue', isClerk: true }));
     const assign = vi.spyOn(outgoingDocumentService, 'assignNumber')

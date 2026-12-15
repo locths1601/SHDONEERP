@@ -115,7 +115,7 @@ public class EOfficeStationeryItem : BaseEntity
         return Move(StationeryMovementKinds.Adjustment, countedQuantity - OnHand, null, occurredOn, reason, null, userId);
     }
 
-    /// <summary>Cấp phát theo đề nghị (HC-V04): không cấp quá tồn. Phiếu ghi đơn giá lúc cấp (PO 15/12/2026) để báo cáo không đổi khi sửa giá.</summary>
+    /// <summary>Cấp phát theo đề nghị (HC-V04): không cấp quá tồn. Phiếu ghi đơn giá lúc cấp (PO 14/12/2026) để báo cáo không đổi khi sửa giá.</summary>
     public EOfficeStationeryMovement Issue(int quantity, Guid requestId, DateOnly occurredOn, Guid? userId)
     {
         EnsureQuantity(quantity, "Số lượng cấp");

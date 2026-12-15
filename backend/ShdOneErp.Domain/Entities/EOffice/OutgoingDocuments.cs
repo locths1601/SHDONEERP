@@ -9,7 +9,7 @@ public static class OutgoingDocumentStatuses
     public const string Returned = "Returned";
     public const string PendingApproval = "PendingApproval";
     public const string AwaitingIssue = "AwaitingIssue";
-    /// <summary>Văn thư đã cấp số (PO 15/12/2026), chờ bản đã ký để phát hành. Số đã chiếm trong sổ.</summary>
+    /// <summary>Văn thư đã cấp số (PO 14/12/2026), chờ bản đã ký để phát hành. Số đã chiếm trong sổ.</summary>
     public const string Numbered = "Numbered";
     public const string Issued = "Issued";
     public static readonly IReadOnlyList<string> All = new[] { Draft, Returned, PendingApproval, AwaitingIssue, Numbered, Issued };
@@ -158,7 +158,7 @@ public class EOfficeOutgoingDocument : BaseEntity
         Publish(userId);
     }
 
-    /// <summary>Cấp số trước, chưa phát hành (PO 15/12/2026): văn thư lấy số để ghi lên bản trình ký → "Đã cấp số".</summary>
+    /// <summary>Cấp số trước, chưa phát hành (PO 14/12/2026): văn thư lấy số để ghi lên bản trình ký → "Đã cấp số".</summary>
     public void AssignNumber(int year, int number, string symbol, DateOnly issuedDate)
     {
         EnsureAwaitingIssue();

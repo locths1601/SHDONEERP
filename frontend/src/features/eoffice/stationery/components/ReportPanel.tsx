@@ -66,7 +66,7 @@ export function ReportPanel({ legalEntities }: { legalEntities: StationeryLegalE
       { id: 'unit', header: 'ĐVT', accessorKey: 'unit', width: 80 },
       { id: 'quantity', header: 'SL cấp', accessorKey: 'quantity', width: 90, align: 'right', cell: ({ row }) => <span className="tabular-nums font-semibold">{qty(row.quantity)}</span> },
       { id: 'amount', header: 'Giá trị', accessorKey: 'amount', width: 130, align: 'right',
-        cell: ({ row }) => <span className="tabular-nums" title="Theo đơn giá lúc cấp (phiếu cấp trước 15/12/2026: đơn giá hiện tại)">{hrmMoney(row.amount)}</span> },
+        cell: ({ row }) => <span className="tabular-nums" title="Theo đơn giá lúc cấp (phiếu chưa ghi giá: đơn giá hiện tại)">{hrmMoney(row.amount)}</span> },
       { id: 'requestCount', header: 'Số đề nghị', accessorKey: 'requestCount', width: 100, align: 'right', cell: ({ row }) => <span className="tabular-nums">{row.requestCount}</span> },
     ],
     [],
@@ -115,7 +115,7 @@ export function ReportPanel({ legalEntities }: { legalEntities: StationeryLegalE
         <div className="flex w-full items-center justify-end gap-4 px-3 text-xs tabular-nums">
           <span>{rows.length} dòng</span>
           <span>Tổng SL cấp: <strong>{qty(totalQty)}</strong></span>
-          <span title="Theo đơn giá lúc cấp (phiếu cấp trước 15/12/2026: đơn giá hiện tại)">Giá trị: <strong>{hrmMoney(totalAmount)}</strong></span>
+          <span title="Theo đơn giá lúc cấp (phiếu chưa ghi giá: đơn giá hiện tại)">Giá trị: <strong>{hrmMoney(totalAmount)}</strong></span>
         </div>
       )}
     />

@@ -405,7 +405,7 @@ function DecisionDialog({ doc, mode, onClose }: { doc: OutgoingDocument; mode: '
 function IssueDialog({ doc, onClose }: { doc: OutgoingDocument; onClose: () => void }) {
   const run = useOutgoingAction(doc.id);
   const uploads = useAttachmentUpload(OUTGOING_SIGNED_BASE, doc.legalEntityId);
-  /** Đã cấp số trước (PO 15/12/2026): chỉ còn tải bản ký và phát hành; số, ngày ban hành giữ nguyên. */
+  /** Đã cấp số trước (PO 14/12/2026): chỉ còn tải bản ký và phát hành; số, ngày ban hành giữ nguyên. */
   const numbered = doc.status === 'Numbered';
   const today = todayIso();
   const [issuedDate, setIssuedDate] = useState(today);

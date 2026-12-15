@@ -59,7 +59,7 @@ public sealed class OutgoingRegisterRowDto
     public string Urgency { get; set; } = DocumentUrgencies.Normal;
     public string Confidentiality { get; set; } = DocumentConfidentialities.Normal;
     public string? CreatedByName { get; set; }
-    /// <summary>Issued, hoặc Numbered: đã cấp số, chưa có bản ký (PO 15/12/2026).</summary>
+    /// <summary>Issued, hoặc Numbered: đã cấp số, chưa có bản ký (PO 14/12/2026).</summary>
     public string Status { get; set; } = OutgoingDocumentStatuses.Issued;
 }
 

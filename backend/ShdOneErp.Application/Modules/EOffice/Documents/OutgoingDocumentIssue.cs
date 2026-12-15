@@ -46,7 +46,7 @@ public interface IOutgoingDocumentIssueService
 {
     /// <summary>Cấp số và phát hành một lần (đã có bản ký).</summary>
     Task<Result<OutgoingIssuedDto>> IssueAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default);
-    /// <summary>Cấp số trước, chưa cần bản ký (PO 15/12/2026) → "Đã cấp số".</summary>
+    /// <summary>Cấp số trước, chưa cần bản ký (PO 14/12/2026) → "Đã cấp số".</summary>
     Task<Result<OutgoingIssuedDto>> AssignNumberAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default);
     /// <summary>Phát hành văn bản "Đã cấp số" khi có bản ký.</summary>
     Task<Result<OutgoingIssuedDto>> PublishAsync(Guid id, OutgoingPublishRequest request, CancellationToken ct = default);
@@ -67,7 +67,7 @@ public static class OutgoingDocumentSymbol
 /// Văn thư cấp số và phát hành văn bản đi / nội bộ (EO-06, VT-O04, VT-O05). Văn thư là người có <c>eoffice.outgoing_doc.manage</c>
 /// tại pháp nhân của văn bản. Số cấp theo sổ và năm của ngày ban hành bằng bộ đếm dùng chung với văn bản đến
 /// (<see cref="EOfficeDocumentBookCounter"/>, RowVersion + thử lại; chỉ mục duy nhất (sổ, năm, số) là chốt cuối).
-/// Phát hành bắt buộc tải bản đã ký (Q11: ký giấy / hệ thống khác); văn thư có thể cấp số trước rồi tải bản ký sau (PO 15/12/2026). Văn thư cũng trả lại được người soạn trước khi cấp số.
+/// Phát hành bắt buộc tải bản đã ký (Q11: ký giấy / hệ thống khác); văn thư có thể cấp số trước rồi tải bản ký sau (PO 14/12/2026). Văn thư cũng trả lại được người soạn trước khi cấp số.
 /// </summary>
 public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
 {
@@ -98,7 +98,7 @@ public sealed class OutgoingDocumentIssueService : IOutgoingDocumentIssueService
     public Task<Result<OutgoingIssuedDto>> AssignNumberAsync(Guid id, OutgoingIssueRequest request, CancellationToken ct = default)
         => NumberAndMaybePublishAsync(id, request, publish: false, ct);
 
-    /// <summary>Phát hành văn bản đã cấp số trước (PO 15/12/2026): chỉ cần bản đã ký; số và ngày ban hành giữ nguyên.</summary>
+    /// <summary>Phát hành văn bản đã cấp số trước (PO 14/12/2026): chỉ cần bản đã ký; số và ngày ban hành giữ nguyên.</summary>
     public async Task<Result<OutgoingIssuedDto>> PublishAsync(Guid id, OutgoingPublishRequest request, CancellationToken ct = default)
     {
         var (me, doc, error) = await LoadAsync(id, request.RowVersionBase64, ct);
