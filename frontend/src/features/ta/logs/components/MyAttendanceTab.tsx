@@ -32,12 +32,12 @@ function scheduleText(day: MyTaAttendanceDay): string {
 function logTitle(log: MyTaAttendanceLog): string {
   const parts = [`${logClock(log.logTime)} — ${LOG_SOURCE_LABELS[log.source] ?? log.source}`];
   if (log.deviceName) parts.push(`máy "${log.deviceName}"`);
-  if (log.isOutOfZone) parts.push('ngoài vùng chấm công');
+  if (log.isOutOfZone) parts.push('ngoài vị trí chấm công');
   if (log.status === 'Voided') parts.push(`Đã hủy${log.voidReason ? `: ${log.voidReason}` : ''}`);
   return parts.join(' · ');
 }
 
-/** Giờ của các log trong ngày; log đã hủy gạch ngang, log ngoài vùng tô hổ phách — chi tiết ở tooltip. */
+/** Giờ của các log trong ngày; log đã hủy gạch ngang, log ngoài vị trí tô hổ phách — chi tiết ở tooltip. */
 function LogTimes({ logs }: { logs: MyTaAttendanceLog[] }) {
   if (logs.length === 0) return <span className="text-xs text-slate-400 dark:text-slate-500">—</span>;
   return (

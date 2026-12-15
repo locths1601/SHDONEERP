@@ -158,6 +158,9 @@ export const TaskListPage: React.FC = () => {
   const pageSize = Number(params.get('size') ?? '20');
   const sortBy = params.get('sortBy') ?? 'PlannedDate';
   const sortOrder = (params.get('sortOrder') as 'ASC' | 'DESC') ?? 'DESC';
+  // Lọc theo người thực hiện / đơn vị — đến từ Báo cáo công việc (drill-down); nhãn đi kèm để hiện chip.
+  const assigneeId = params.get('assignee') ?? '';
+  const orgUnitFilter = params.get('org') ?? '';
   const [searchText, setSearchText] = useState(searchTerm);
 
   const [detailId, setDetailId] = useState<string | null>(params.get('id'));
@@ -211,6 +214,8 @@ export const TaskListPage: React.FC = () => {
     priority: priority || undefined,
     relationEntityType: relationType || undefined,
     recurrenceId: params.get('recurrenceId') || undefined,
+    assigneeUserId: assigneeId || undefined,
+    orgUnitId: orgUnitFilter || undefined,
     searchTerm: searchTerm || undefined,
     ...whenRange(when),
     pageNumber: isBoard ? 1 : page,
@@ -328,6 +333,8 @@ export const TaskListPage: React.FC = () => {
     ...(statusChip ? [{ key: 'status', label: statusLabel, clear: () => update({ status: null }) }] : []),
     ...(priority ? [{ key: 'priority', label: `Ưu tiên: ${PRIORITY_LABELS[priority as TaskPriority] ?? priority}`, clear: () => update({ priority: null }) }] : []),
     ...(relationType ? [{ key: 'rel', label: relationOptions.find((o) => o.value === relationType)?.label ?? relationType, clear: () => update({ relationType: null }) }] : []),
+    ...(assigneeId ? [{ key: 'assignee', label: `Người thực hiện: ${params.get('assigneeName') || 'đã chọn'}`, clear: () => update({ assignee: null, assigneeName: null }) }] : []),
+    ...(orgUnitFilter ? [{ key: 'org', label: `Đơn vị: ${params.get('orgName') || 'đã chọn'}`, clear: () => update({ org: null, orgName: null }) }] : []),
   ];
   // Trên điện thoại mốc thời gian & lọc nhanh cũng nằm trong popover → đếm cả chúng vào huy hiệu.
   const filterCount = activeChips.length;
@@ -344,7 +351,7 @@ export const TaskListPage: React.FC = () => {
       ]}
     />
   );
-  const clearAll = () => update({ status: null, priority: null, relationType: null, when: null });
+  const clearAll = () => update({ status: null, priority: null, relationType: null, when: null, assignee: null, assigneeName: null, org: null, orgName: null });
 
   return (
     <PageContainer

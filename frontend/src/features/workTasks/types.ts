@@ -103,6 +103,16 @@ export const TREND_LABELS: Record<string, { label: string; variant: 'success' | 
   NoData: { label: 'Chưa có dữ liệu', variant: 'neutral' },
 };
 
+/** Giải thích nhãn xu hướng (tooltip) — theo TrendReason của báo cáo kỳ. */
+export const TREND_REASON_LABELS: Record<string, string> = {
+  NoActivity: 'Không có việc, nhật ký, quá hạn hay việc vướng trong hai kỳ',
+  OverdueUp: 'Số việc quá hạn tồn cuối kỳ tăng so với kỳ trước',
+  OnTimeDrop: 'Tỷ lệ đúng hạn giảm từ 10 điểm % trở lên',
+  StalledOverdue: 'Còn việc quá hạn nhưng kỳ này chưa hoàn thành việc nào, chưa ghi nhật ký',
+  DoneUp: 'Hoàn thành nhiều việc hơn kỳ trước, tỷ lệ đúng hạn không giảm',
+  Steady: 'Không có thay đổi đáng kể so với kỳ trước',
+};
+
 export const REVIEW_MODE_LABELS: Record<string, string> = {
   None: 'Không yêu cầu',
   DirectManager: 'Quản lý trực tiếp',
@@ -416,29 +426,51 @@ export interface WorkloadRow {
   workingDays: number;
 }
 
+/** Lý do của nhãn xu hướng (migration 0184). */
+export type PeriodTrendReason = 'NoActivity' | 'OverdueUp' | 'OnTimeDrop' | 'StalledOverdue' | 'DoneUp' | 'Steady';
+
+/**
+ * Chỉ số một người, kỳ trước (prev*) và kỳ này (cur*).
+ * Phát sinh trong kỳ: planned, planDone, done, dueDone, onTime, newOverdue, rework, hours, logs, difficulties.
+ * Tồn tại cuối kỳ: overdue. `blockedNow` chỉ có khi kỳ này chứa hôm nay (null với kỳ đã qua).
+ */
 export interface PeriodUserSummary {
+  /** Không có từ API — chỉ để thoả ràng buộc kiểu của DataGrid (rowKey dùng userId). */
+  id?: string;
   userId: string;
   fullName: string;
   employeeCode?: string | null;
+  orgUnitId?: string | null;
   orgUnitName?: string | null;
   prevPlanned: number;
+  prevPlanDone: number;
   prevDone: number;
+  prevDueDone: number;
   prevOnTime: number;
   prevOverdue: number;
+  prevNewOverdue: number;
   prevRework: number;
   prevHours: number;
+  prevLogs: number;
   prevDifficulties: number;
   curPlanned: number;
+  curPlanDone: number;
   curDone: number;
+  curDueDone: number;
   curOnTime: number;
   curOverdue: number;
+  curNewOverdue: number;
   curRework: number;
   curHours: number;
+  curLogs: number;
   curDifficulties: number;
+  prevCompletionRate?: number | null;
+  curCompletionRate?: number | null;
   prevOnTimeRate?: number | null;
   curOnTimeRate?: number | null;
-  blockedNow: number;
+  blockedNow?: number | null;
   trend: string;
+  trendReason: PeriodTrendReason;
 }
 
 export interface PeriodReport {
@@ -449,12 +481,37 @@ export interface PeriodReport {
     currentTo: string;
     previousFrom: string;
     previousTo: string;
+    /** Kỳ Tuần/Tháng đang diễn ra: chỉ số so trên cùng số ngày đã qua của hai kỳ. */
+    isInProgress: boolean;
+    currentEffectiveTo: string;
+    previousEffectiveTo: string;
   };
   users: PeriodUserSummary[];
+}
+
+/** Tổng của cả nhóm trong một kỳ của chuỗi xu hướng (migration 0185). periodIndex 0 = kỳ mới nhất. */
+export interface PeriodTrendPoint {
+  periodIndex: number;
+  fromDate: string;
+  toDate: string;
+  effectiveTo: string;
+  planned: number;
+  planDone: number;
+  done: number;
+  dueDone: number;
+  onTime: number;
+  newOverdue: number;
+  overdue: number;
+  hours: number;
+  completionRate?: number | null;
+  onTimeRate?: number | null;
+}
+
+/** Chi tiết một người trong hai kỳ — tải khi mở dòng. */
+export interface PeriodUserDetail {
   activities: {
     period: 'Previous' | 'Current';
     userId: string;
-    fullName: string;
     logDate: string;
     taskId: string;
     taskCode: string;
@@ -469,7 +526,6 @@ export interface PeriodReport {
   tasks: {
     period: 'Previous' | 'Current';
     userId: string;
-    fullName: string;
     taskId: string;
     taskCode: string;
     taskTitle: string;
@@ -484,7 +540,6 @@ export interface PeriodReport {
   difficulties: {
     kind: 'Blocked' | 'LogDifficulty';
     userId: string;
-    fullName: string;
     taskId: string;
     taskCode: string;
     taskTitle: string;

@@ -16,6 +16,7 @@ export function StatCard({
   isWarning,
   badgeText,
   title,
+  footer,
 }: {
   label: string;
   value: string | number;
@@ -31,6 +32,8 @@ export function StatCard({
   isWarning?: boolean;
   badgeText?: string;
   title?: string;
+  /** Dòng dưới số chính (vd. chênh lệch so kỳ trước + đường xu hướng nhỏ). */
+  footer?: React.ReactNode;
 }) {
   void trend; void iconBg; // giữ trong API, bản này chưa dùng
   const colorMap = {
@@ -122,6 +125,7 @@ export function StatCard({
           </div>
         )}
       </div>
+      {footer && <div className="mt-1 min-w-0">{footer}</div>}
     </div>
   );
 }

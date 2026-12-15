@@ -1,11 +1,10 @@
-import React, { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Skeleton } from '@/components/common';
 import { EmployeeNameTag } from '@/features/hrm-shared/EmployeeNameTag';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
 import type { TaRosterDay, TaRosterRequest, TaRosterRow, TaRosterSummary } from '../types';
-import { RequestStatusBadge } from '../../requests';
 import { formatNumberVi, excelCellTooltip, excelHeaderTooltip, formatOffsetRange } from '../../shared';
 import {
   describeRosterCell,
@@ -21,15 +20,18 @@ import {
   type RosterView,
 } from '../utils/roster';
 import {
-  ROSTER_OT_COMPENSATION_LABELS,
   describeRosterRequests,
+  rosterLeaveCellTooltip,
   formatHoursShort,
   rosterDayDots,
   rosterDayHours,
   rosterDayMarkers,
+  rosterLeaveCellText,
   rosterModeRequests,
+  rosterCompactShiftRange,
   rosterMarker,
-  rosterOtAmount,
+  rosterOtChipLabel,
+  rosterOtIsCompOff,
   rosterPersonTotals,
   rosterRequestKey,
   ROSTER_TOTAL_MEASURE,
@@ -71,6 +73,12 @@ interface RosterGridProps {
   stale?: boolean;
   active: RosterActiveCell | null;
   onCellClick: (employeeId: string, date: string, element: HTMLElement) => void;
+  /**
+   * Gán phép nhanh (§9 — chỉ chế độ Nghỉ phép, người có `ta.leave_request.create`): bấm ô trống hoặc kéo qua nhiều ô của
+   * CÙNG một dòng gọi `onAssign` với khoảng ngày (nhỏ → lớn); ô đã có phép vẫn mở ngăn chi tiết ngày. Tắt = như hôm nay.
+   */
+  assignEnabled?: boolean;
+  onAssign?: (employeeId: string, fromDate: string, toDate: string) => void;
   sort: ServerSort;
   onSortChange: (next: { field: string; direction: 'asc' | 'desc' }) => void;
   ariaLabel: string;
@@ -125,6 +133,8 @@ const CELL_KIND: Record<RosterCellKind, string> = {
   NotEmployed: cn('border-transparent hover:border-slate-300 dark:hover:border-slate-600', ROSTER_HATCH),
 };
 const CELL_COMPENSATORY = 'border-sky-200 bg-sky-50 hover:border-sky-300 dark:border-sky-900 dark:bg-sky-950/40 dark:hover:border-sky-700';
+/** Ô nằm trong khoảng đang kéo chọn để gán phép (đứng sau lớp loại ô để thắng nền / viền). */
+const CELL_SELECTED = 'border-primary bg-primary/15 hover:border-primary dark:border-primary dark:bg-primary/25';
 
 const headTone = (col: RosterColumn) => (col.isToday ? HEAD_TONE.today : col.isHoliday ? HEAD_TONE.holiday : col.isWeekend ? HEAD_TONE.weekend : HEAD_TONE.normal);
 /** Tô nhẹ cả cột: hôm nay theo màu chủ đạo, cuối tuần xám — ô lễ / chưa gán tự tô ở từng ô. */
@@ -291,7 +301,8 @@ interface CellContentProps {
   isCompensatory: boolean;
   /**
    * Dòng phụ thay cho dòng mặc định (giờ ca / tên ngày lễ) — roster tổng hợp đặt dấu hiệu đơn vào đây để ô vẫn chỉ có
-   * một nhãn chính + một dòng phụ (Rule 25 §6); giờ ca khi đó vẫn có trong tooltip và nhãn đọc được của ô.
+   * hai dòng (cao như ô thường ở 1280×540). Ô tuần có ca khi đó đưa giờ ca gọn lên cùng dòng với chip ("HC 08–17:30"),
+   * đúng phác hoạ spec §6.4: ca + giờ trên, dấu hiệu dưới.
    */
   secondLine?: React.ReactNode;
 }
@@ -343,6 +354,24 @@ function CellContent({ day, kind, view, isCompensatory, secondLine }: CellConten
     );
   }
   const range = formatOffsetRange(day.startOffsetMinutes, day.endOffsetMinutes);
+  if (secondLine) {
+    const compactRange = rosterCompactShiftRange(day.startOffsetMinutes, day.endOffsetMinutes);
+    return (
+      <>
+        <span className="flex w-full min-w-0 items-center gap-1">
+          <ShiftChip code={day.shiftCode} className="shrink-0" title={range ? `${day.shiftCode} · ${range}` : undefined} />
+          {holidayMark}
+          {isCompensatory && <span className="shrink-0 text-2xs font-medium text-sky-700 dark:text-sky-300">Bù</span>}
+          {compactRange && (
+            <span className="min-w-0 truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300" data-testid="ta-roster-cell-range">
+              {compactRange}
+            </span>
+          )}
+        </span>
+        {secondLine}
+      </>
+    );
+  }
   return (
     <>
       <span className="flex w-full min-w-0 items-center gap-1">
@@ -353,7 +382,7 @@ function CellContent({ day, kind, view, isCompensatory, secondLine }: CellConten
           <span className="ml-auto shrink-0 pr-1.5 text-2xs tabular-nums text-slate-500 dark:text-slate-400">{formatNumberVi(day.shiftCardCount)} công</span>
         )}
       </span>
-      {secondLine ?? <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{range || '—'}</span>}
+      <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{range || '—'}</span>
     </>
   );
 }
@@ -363,42 +392,43 @@ const NO_REQUESTS: readonly TaRosterRequest[] = [];
 type ModeCellProps = CellContentProps & { requests: readonly TaRosterRequest[] };
 
 /**
- * Chế độ "Lịch tăng ca": dòng chính = ca + khung giờ / số giờ OT (nét đứt khi chờ duyệt), dòng phụ = Trả lương / Nghỉ bù +
- * trạng thái. Ô hẹp chỉ còn ca + số giờ (trạng thái theo nét, toàn văn ở tooltip). Ngày không có OT hiện như bảng phân ca.
+ * Số dấu hiệu OT tối đa trên dòng dấu hiệu của một ô: tuần 2 (khung giờ gọn), 2 tuần 2 (số giờ "2h"), tháng 1 (cột 44px
+ * chỉ đủ một "2h" + "+N"). Phần còn lại → "+N".
+ */
+const OT_VISIBLE: Record<RosterView, number> = { week: 2, '2weeks': 2, month: 1 };
+
+/**
+ * Chế độ "Lịch tăng ca" (spec §6.4): MỖI đơn OT là một dấu hiệu riêng — chỉ khung giờ gọn ("18–20", ô tuần) hoặc số giờ
+ * ("2h", ô hẹp). Hình thức bù theo MÀU (cam = trả lương, tím = nghỉ bù), trạng thái theo nét viền (liền = đã duyệt,
+ * đứt = chờ duyệt); toàn văn (giờ, hình thức bù, trạng thái) ở tooltip của dấu hiệu và nhãn đọc được của ô.
+ * Bố cục như Lịch tổng hợp: dòng 1 = ô ca (chip + giờ ca gọn ở ô tuần), dòng 2 = các dấu hiệu OT + "+N" (tooltip liệt kê đủ).
+ * Ngày không có OT hiện như phân ca.
  */
 function OtCellContent({ requests, ...base }: ModeCellProps) {
   const ots = rosterModeRequests(requests, 'ot');
   if (ots.length === 0 || base.kind === 'NotEmployed') return <CellContent {...base} />;
-  const first = ots[0];
-  const marker = rosterMarker(first);
-  const more = ots.length > 1 && <span className="shrink-0 text-[10px] font-medium leading-none text-slate-500 dark:text-slate-400">+{ots.length - 1}</span>;
-  if (base.view !== 'week') {
-    return (
-      <>
-        {base.day.shiftCode && <ShiftChip code={base.day.shiftCode} label={base.view === 'month' ? shortShiftLabel(base.day.shiftCode) : undefined} />}
-        <span className="flex max-w-full items-center gap-0.5">
-          <RosterMarkerChip marker={marker}>{formatHoursShort(first.minutes)}</RosterMarkerChip>
-          {more}
+  const wide = base.view === 'week';
+  const visible = ots.slice(0, OT_VISIBLE[base.view]);
+  const hidden = ots.length - visible.length;
+  const markers = (
+    <span className={cn('flex w-full min-w-0 items-center gap-0.5', !wide && 'justify-center')}>
+      {visible.map((r) => (
+        <RosterMarkerChip key={r.requestId} marker={rosterMarker(r)} variant={rosterOtIsCompOff(r) ? 'compOff' : 'default'}>
+          {rosterOtChipLabel(r, wide)}
+        </RosterMarkerChip>
+      ))}
+      {hidden > 0 && (
+        <span
+          className="shrink-0 text-[10px] font-medium leading-none text-slate-500 dark:text-slate-400"
+          title={ots.map((r) => rosterMarker(r).title).join('; ')}
+          data-testid="ta-roster-ot-more"
+        >
+          +{hidden}
         </span>
-      </>
-    );
-  }
-  const compensation = first.compensation ? ROSTER_OT_COMPENSATION_LABELS[first.compensation] ?? first.compensation : null;
-  return (
-    <>
-      <span className="flex w-full min-w-0 items-center gap-1">
-        {base.day.shiftCode && <ShiftChip code={base.day.shiftCode} className="shrink-0" />}
-        <RosterMarkerChip marker={marker}>{rosterOtAmount(first)}</RosterMarkerChip>
-        {more}
-      </span>
-      <span className="flex w-full min-w-0 items-center gap-1">
-        {compensation && <span className="min-w-0 truncate text-2xs text-slate-600 dark:text-slate-300">{compensation}</span>}
-        <span className="ml-auto shrink-0 pr-0.5">
-          <RequestStatusBadge status={first.status} size="sm" />
-        </span>
-      </span>
-    </>
+      )}
+    </span>
   );
+  return <CellContent {...base} secondLine={markers} />;
 }
 
 /**
@@ -427,9 +457,57 @@ function HoursCellContent({ requests, ...base }: ModeCellProps) {
   );
 }
 
-/** Ô theo chế độ: tổng hợp / phép = ô ca + dấu hiệu đơn; tăng ca; giờ làm; phân ca = như trước. */
+/** Số đơn nghỉ vẽ được trên ô chế độ Nghỉ phép khi có nhiều đơn: tuần 2 (mỗi đơn một dòng), 2 tuần 2, tháng 1; còn lại "+N". */
+const LEAVE_VISIBLE: Record<RosterView, number> = { week: 2, '2weeks': 2, month: 1 };
+
+/**
+ * Chế độ "Nghỉ phép" (spec §9): KHÔNG ca, giờ ca, công tác / OT / trễ sớm — chỉ đơn nghỉ. Ô tuần một đơn: dấu hiệu loại phép
+ * (nét liền = đã duyệt, nét đứt = chờ duyệt) + dòng cả ngày / buổi / giờ; nhiều đơn hoặc ô hẹp: dấu hiệu gọn ("Sáng", "2h",
+ * "PM") + "+N". Ô không có phép để trống — ngày nghỉ / lễ / chưa gán chỉ còn nền tô của ô. Toàn văn ở tooltip từng dấu hiệu.
+ */
+function LeaveCellContent({ requests, view }: Pick<ModeCellProps, 'requests' | 'view'>) {
+  const leaves = rosterModeRequests(requests, 'leave');
+  if (leaves.length === 0) return null;
+  const wide = view === 'week';
+  if (wide && leaves.length === 1) {
+    const r = leaves[0];
+    const text = rosterLeaveCellText(r);
+    return (
+      <>
+        <RosterMarkerChip marker={rosterMarker(r, true)}>{text.head}</RosterMarkerChip>
+        <span className="block w-full truncate text-2xs tabular-nums text-slate-600 dark:text-slate-300">{text.detail}</span>
+      </>
+    );
+  }
+  const visible = leaves.slice(0, LEAVE_VISIBLE[view]);
+  const hidden = leaves.length - visible.length;
+  const chip = (r: TaRosterRequest) => {
+    const text = rosterLeaveCellText(r);
+    return wide ? `${text.head} · ${text.short}` : view === '2weeks' ? text.short : text.tiny;
+  };
+  return (
+    <span className={cn('flex w-full min-w-0 gap-0.5', wide ? 'flex-col items-start' : 'items-center justify-center')}>
+      {visible.map((r) => (
+        <RosterMarkerChip key={r.requestId} marker={rosterMarker(r, true)}>
+          {chip(r)}
+        </RosterMarkerChip>
+      ))}
+      {hidden > 0 && (
+        <span
+          className="shrink-0 text-[10px] font-medium leading-none text-slate-500 dark:text-slate-400"
+          title={leaves.map((r) => rosterMarker(r, true).title).join('; ')}
+        >
+          +{hidden}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Ô theo chế độ: tổng hợp = ô ca + dấu hiệu đơn; nghỉ phép = chỉ đơn nghỉ; tăng ca; giờ làm; phân ca = như trước. */
 function ModeCellContent({ mode, requests, ...base }: ModeCellProps & { mode: RosterMode }) {
   if (mode === 'shifts') return <CellContent {...base} />;
+  if (mode === 'leave') return <LeaveCellContent requests={requests} view={base.view} />;
   if (mode === 'hours') return <HoursCellContent {...base} requests={requests} />;
   if (mode === 'ot') return <OtCellContent {...base} requests={requests} />;
   const compact = base.view !== 'week';
@@ -459,13 +537,29 @@ interface RosterRowProps {
   today: string;
   /** Ngày của ô đang mở ngăn chi tiết ngày trên dòng này; null với mọi dòng khác (giữ memo cho các dòng không đổi). */
   activeDate: string | null;
+  /** Khoảng ngày đang kéo chọn để gán phép trên dòng này ("yyyy-MM-dd", from ≤ to); null với mọi dòng khác. */
+  selection: { from: string; to: string } | null;
+  /** Tab Nghỉ phép và người xem được gán phép: tooltip ô trống nói "Bấm để gán phép". */
+  canAssign: boolean;
   /** Màn hẹp: tên nhân viên và mã xếp 2 dòng. */
   stackedName: boolean;
   /** Số dòng trong trang (1, 2, 3…) — dùng cho cột # và địa chỉ ô kiểu Excel trong tooltip. */
   rowNumber: number;
 }
 
-const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByKey, columns, today, activeDate, stackedName, rowNumber }: RosterRowProps) {
+const RosterRowView = memo(function RosterRowView({
+  row,
+  view,
+  mode,
+  requestsByKey,
+  columns,
+  today,
+  activeDate,
+  selection,
+  canAssign,
+  stackedName,
+  rowNumber,
+}: RosterRowProps) {
   const person = useMemo(() => rosterPersonTotals(mode, row, requestsByKey), [mode, row, requestsByKey]);
   const orgTitle = [row.legalEntityName, row.branchName, row.orgUnitName, row.jobTitle].filter(Boolean).join(' · ');
   const totalsText = person.text;
@@ -512,11 +606,21 @@ const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByK
         if (!day) return <td key={col.date} className={tdClass} />;
         const kind = rosterCellKind(day);
         const requests = mode === 'shifts' ? NO_REQUESTS : requestsByKey.get(rosterRequestKey(row.employeeId, col.date)) ?? NO_REQUESTS;
-        const extras = modeCellExtras(mode, day, kind, requests);
-        const label = [describeRosterCell(row, day, today), ...extras].join(' · ');
+        const address = `${rosterDayLetter(index)}${rowNumber}`;
+        const dateTitle = col.title.split(' · ')[0];
+        // Nghỉ phép (§9): tooltip và nhãn đọc được chỉ nói phép của ngày, không nói ca.
+        const leaveText =
+          mode === 'leave'
+            ? rosterLeaveCellTooltip({ address, dateTitle, person: `${row.employeeName ?? ''} (${row.employeeCode})`, day, kind, requests, canAssign })
+            : null;
+        const extras = leaveText ? [] : modeCellExtras(mode, day, kind, requests);
+        const label = leaveText ? leaveText.label : [describeRosterCell(row, day, today), ...extras].join(' · ');
         const employed = kind !== 'NotEmployed';
         const isCompensatory = day.isCompensatoryWorkingDay && (kind === 'Work' || kind === 'Off');
         const isActive = activeDate === col.date;
+        const isSelected = Boolean(selection && col.date >= selection.from && col.date <= selection.to);
+        // Nghỉ phép (§9): ô không nói về ca → không dấu đổi ca / chấm làm bù (nền tô của ngày vẫn giữ).
+        const shiftMarks = mode !== 'leave';
         return (
           <td key={col.date} className={tdClass}>
             <button
@@ -525,19 +629,26 @@ const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByK
               data-emp={row.employeeId}
               data-date={col.date}
               data-kind={kind}
+              data-selected={isSelected ? 'true' : undefined}
               data-testid={`ta-roster-cell-${row.employeeId}-${col.date}`}
               aria-label={label}
               aria-haspopup="dialog"
               aria-expanded={isActive}
               // Tooltip kiểu Excel như DataGrid: "D3: Thứ 4, 09/12/2026" ⏎ "Giá trị: …" ⏎ nguồn lịch ⏎ gợi ý.
-              title={rosterDayCellTooltip(`${rosterDayLetter(index)}${rowNumber}`, col.title.split(' · ')[0], day, extras)}
-              className={cn(CELL_BASE, CELL_BOX[view], isCompensatory ? CELL_COMPENSATORY : CELL_KIND[kind], isActive && 'ring-2 ring-primary/70')}
+              title={leaveText ? leaveText.title : rosterDayCellTooltip(address, dateTitle, day, extras)}
+              className={cn(
+                CELL_BASE,
+                CELL_BOX[view],
+                isCompensatory ? CELL_COMPENSATORY : CELL_KIND[kind],
+                isActive && 'ring-2 ring-primary/70',
+                isSelected && CELL_SELECTED
+              )}
             >
               <ModeCellContent mode={mode} requests={requests} day={day} kind={kind} view={view} isCompensatory={isCompensatory} />
-              {employed && day.source === 'DailyOverride' && (
+              {shiftMarks && employed && day.source === 'DailyOverride' && (
                 <OverrideCorner title={describeRosterOverride(day)} testId={`ta-roster-override-${row.employeeId}-${col.date}`} />
               )}
-              {isCompensatory && view !== 'week' && (
+              {shiftMarks && isCompensatory && view !== 'week' && (
                 <span title="Ngày làm bù" className="absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-400" />
               )}
             </button>
@@ -554,7 +665,11 @@ const RosterRowView = memo(function RosterRowView({ row, view, mode, requestsByK
         data-testid={`ta-roster-total-${row.employeeId}`}
       >
         {/* Nhãn gọn: một nhãn chính + tối đa một dòng phụ (Rule 25 §6); toàn văn ở nhãn đọc được và tooltip. */}
-        <span className="block truncate font-medium" data-testid={`ta-roster-total-main-${row.employeeId}`}>
+        <span
+          className={cn('block truncate font-medium', person.empty && 'font-normal text-slate-400 dark:text-slate-500')}
+          data-empty={person.empty ? 'true' : undefined}
+          data-testid={`ta-roster-total-main-${row.employeeId}`}
+        >
           {person.main}
         </span>
         {totalsSub && (
@@ -597,6 +712,96 @@ function SkeletonRows({ view, columns }: Pick<RosterGridProps, 'view' | 'columns
   );
 }
 
+const cellOf = (target: EventTarget | null): HTMLElement | null =>
+  target instanceof Element ? target.closest<HTMLElement>('button[data-roster-cell]') : null;
+
+interface DragState {
+  employeeId: string;
+  anchor: string;
+  current: string;
+  /** Đã từng sang ô khác (một lần kéo thật, không phải bấm). */
+  moved: boolean;
+}
+
+/**
+ * Kéo chọn khoảng ngày trên MỘT dòng (spec §9): nhấn chuột trái trên một ô bắt đầu, di qua ô khác CÙNG dòng thì mở rộng
+ * (ô dòng khác bỏ qua), thả chuột (ở đâu cũng được) gọi `onAssign` với ngày nhỏ → lớn nếu đã kéo sang ô khác; nhấn rồi thả tại
+ * chỗ là bấm ô (để `click` xử lý). Esc huỷ lần kéo. `consumeClick()` nuốt đúng một `click` phát ra ngay sau lần thả kết thúc kéo.
+ */
+function useRosterDragSelect(enabled: boolean, onAssign: ((employeeId: string, fromDate: string, toDate: string) => void) | undefined) {
+  const [state, setState] = useState<DragState | null>(null);
+  const stateRef = useRef<DragState | null>(null);
+  const suppressClick = useRef(false);
+  const onAssignRef = useRef(onAssign);
+  onAssignRef.current = onAssign;
+  const update = (next: DragState | null) => {
+    stateRef.current = next;
+    setState(next);
+  };
+
+  const dragging = state !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    const finish = () => {
+      const s = stateRef.current;
+      update(null);
+      // Kéo đi rồi quay về đúng ô ban đầu = bấm ô (để `click` xử lý: ô trống gán một ngày, ô có phép mở chi tiết ngày).
+      if (!s?.moved || s.current === s.anchor) return;
+      const [from, to] = s.anchor <= s.current ? [s.anchor, s.current] : [s.current, s.anchor];
+      suppressClick.current = true;
+      // `click` (nếu có) phát ngay sau `mouseup` trong cùng lượt; quá lượt đó thì thôi nuốt.
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 0);
+      onAssignRef.current?.(s.employeeId, from, to);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') update(null);
+    };
+    document.addEventListener('mouseup', finish);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mouseup', finish);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [dragging]);
+
+  // Tắt (đổi chế độ, mất quyền) giữa lúc kéo → bỏ lần kéo.
+  useEffect(() => {
+    if (!enabled && stateRef.current) update(null);
+  }, [enabled]);
+
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (!enabled || e.button !== 0) return;
+    const cell = cellOf(e.target);
+    // Ngày chưa có quá trình công tác không gán phép được: không bắt đầu kéo từ đó.
+    if (!cell?.dataset.emp || !cell.dataset.date || cell.dataset.kind === 'NotEmployed') return;
+    update({ employeeId: cell.dataset.emp, anchor: cell.dataset.date, current: cell.dataset.date, moved: false });
+  };
+  const onMouseOver = (e: React.MouseEvent) => {
+    const s = stateRef.current;
+    if (!s) return;
+    const cell = cellOf(e.target);
+    const date = cell?.dataset.date;
+    // …và không kéo rộng vào đó: khoảng dừng ở ngày cuối còn hợp đồng.
+    if (!date || cell.dataset.emp !== s.employeeId || cell.dataset.kind === 'NotEmployed' || date === s.current) return;
+    update({ ...s, current: date, moved: s.moved || date !== s.anchor });
+  };
+  const consumeClick = () => {
+    if (!suppressClick.current) return false;
+    suppressClick.current = false;
+    return true;
+  };
+
+  const selection = useMemo(() => {
+    if (!state) return null;
+    const [from, to] = state.anchor <= state.current ? [state.anchor, state.current] : [state.current, state.anchor];
+    return { employeeId: state.employeeId, from, to };
+  }, [state]);
+
+  return { selection, onMouseDown, onMouseOver, consumeClick };
+}
+
 /**
  * Lưới phân ca: `<table>` thật trong MỘT vùng cuộn (cuộn ngang chỉ xảy ra ở đây, không ở cấp trang),
  * hàng tiêu đề dính trên, cột nhân viên dính trái, cột tổng dính phải từ lg.
@@ -613,6 +818,8 @@ export function RosterGrid({
   stale,
   active,
   onCellClick,
+  assignEnabled = false,
+  onAssign,
   sort,
   onSortChange,
   ariaLabel,
@@ -625,9 +832,25 @@ export function RosterGrid({
 }: RosterGridProps) {
   // Cùng mốc `md` với độ rộng cột nhân viên (148px → 240px).
   const stackedName = !useMediaQuery('(min-width: 768px)');
+  const canAssign = assignEnabled && Boolean(onAssign) && mode === 'leave';
+  const drag = useRosterDragSelect(canAssign, onAssign);
+
   const handleBodyClick = (e: React.MouseEvent<HTMLTableSectionElement>) => {
-    const cell = (e.target as HTMLElement).closest<HTMLElement>('button[data-roster-cell]');
-    if (cell?.dataset.emp && cell.dataset.date) onCellClick(cell.dataset.emp, cell.dataset.date, cell);
+    const cell = cellOf(e.target);
+    if (!cell?.dataset.emp || !cell.dataset.date) return;
+    // Lần thả chuột vừa kết thúc một lần kéo chọn (đã mở ngăn gán phép) — không coi là bấm ô.
+    if (drag.consumeClick()) return;
+    const { emp, date } = cell.dataset;
+    // Gán phép nhanh: ô trống (không có đơn nghỉ) của ngày có quá trình công tác → ngăn "Gán phép" cho đúng ngày đó.
+    // Enter / Space trên ô cũng đi qua đây (nút bấm bằng bàn phím phát sự kiện click).
+    if (canAssign && cell.dataset.kind !== 'NotEmployed') {
+      const leaves = rosterModeRequests(requestsByKey.get(rosterRequestKey(emp, date)) ?? NO_REQUESTS, 'leave');
+      if (leaves.length === 0) {
+        onAssign!(emp, date, date);
+        return;
+      }
+    }
+    onCellClick(emp, date, cell);
   };
   return (
     // `isolate`: z-index của ô dính (tiêu đề / cột nhân viên) chỉ có nghĩa trong lưới, không đè lên header ứng dụng khi cuộn trang.
@@ -660,7 +883,14 @@ export function RosterGrid({
           </tbody>
         ) : (
           // Chỉ làm mờ thân lưới: dòng tổng (trong `<thead>`) tự mờ theo dữ liệu của nó — không mờ chồng hai lớp.
-          <tbody onClick={handleBodyClick} className={cn('transition-opacity', stale && 'opacity-60')} data-testid="ta-roster-body">
+          <tbody
+            onClick={handleBodyClick}
+            onMouseDown={drag.onMouseDown}
+            onMouseOver={drag.onMouseOver}
+            // Đang cho kéo chọn: chặn bôi đen chữ khi kéo qua các ô.
+            className={cn('transition-opacity', stale && 'opacity-60', canAssign && 'select-none')}
+            data-testid="ta-roster-body"
+          >
 
             {rows.map((row, rowIndex) => (
               <RosterRowView
@@ -673,6 +903,8 @@ export function RosterGrid({
                 columns={columns}
                 today={today}
                 activeDate={active && active.employeeId === row.employeeId ? active.date : null}
+                selection={drag.selection && drag.selection.employeeId === row.employeeId ? drag.selection : null}
+                canAssign={canAssign}
                 stackedName={stackedName}
               />
             ))}

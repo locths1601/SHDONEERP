@@ -63,7 +63,8 @@ public class TaRosterOverlayApiTests
             "POST assignments", "PUT assignments/{id:guid}", "DELETE assignments/{id:guid}",
             "POST daily-overrides/bulk", "PUT daily-overrides/{id:guid}", "DELETE daily-overrides/{id:guid}",
             "POST daily-overrides/import/preview", "POST daily-overrides/import/commit",
-            "POST daily-overrides/import/rows/preview", "POST daily-overrides/import/rows/commit");
+            "POST daily-overrides/import/rows/preview", "POST daily-overrides/import/rows/commit",
+            "POST daily-overrides/grid/preview", "POST daily-overrides/grid/commit");
     }
 
     private void Grant(string permissionCode)

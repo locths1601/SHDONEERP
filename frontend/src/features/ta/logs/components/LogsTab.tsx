@@ -205,7 +205,7 @@ export const LogsTab: React.FC<Props> = ({ params, updateParams, legalEntities }
       header: 'Vị trí',
       width: '110px',
       sortable: false,
-      accessorFn: (r) => (r.isOutOfZone ? 'Ngoài vùng' : ''),
+      accessorFn: (r) => (r.isOutOfZone ? 'Ngoài vị trí' : ''),
       render: (r) => (
         <span data-testid={`ta-log-zone-${r.id}`}>
           <OutOfZoneBadge outOfZone={r.isOutOfZone} />
@@ -369,12 +369,12 @@ export const LogsTab: React.FC<Props> = ({ params, updateParams, legalEntities }
               size="sm"
               className="shrink-0"
               aria-pressed={outOfZoneOnly}
-              aria-label="Chỉ hiện log ngoài vùng"
-              title="Chỉ hiện log chấm ngoài vùng cho phép (để rà soát)"
+              aria-label="Chỉ hiện log ngoài vị trí"
+              title="Chỉ hiện log chấm ngoài bán kính GPS / Wi-Fi cho phép. Log vẫn tính công, ngày đó cần giải trình."
               onClick={() => updateParams({ oz: outOfZoneOnly ? null : '1', page: null })}
             >
               <MapPinOff className="h-3.5 w-3.5 xl:mr-1.5" />
-              <span className="hidden xl:inline">Ngoài vùng</span>
+              <span className="hidden xl:inline">Ngoài vị trí</span>
             </Button>
             {hasChipFilter && (
               <InlineFilterChips onClearAll={clearChipFilters} className="min-w-[96px]">

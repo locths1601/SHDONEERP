@@ -157,7 +157,7 @@ Mọi thông báo của Lịch công tác gửi qua cổng thông báo chung, n�
 
 1. (Q9) Danh sách phòng họp, khu tiếp khách, sức chứa, thiết bị theo từng chi nhánh.
 2. **Đã chốt** (PO, 10/12/2026) – Loại sự kiện dùng chung toàn SHD; không có danh mục riêng theo pháp nhân.
-3. **TBD** – Lịch công tác tuần: những ai nằm trong lịch tuần (Ban Giám đốc từng pháp nhân?) và ai được xem (đề xuất: mọi nhân viên của pháp nhân).
+3. **TBD** – Lịch công tác tuần: những ai nằm trong lịch tuần (Ban Giám đốc từng pháp nhân?). Người xem **đã chốt** (PO, 15/12/2026): mọi nhân viên của pháp nhân (qua quyền `eoffice.meeting.view` tại pháp nhân).
 4. **TBD** – Tiếp khách: chỉ thông báo Hành chính/Lễ tân (đề xuất), hay cần họ xác nhận "đã chuẩn bị"?
 5. **TBD** – Gặp khách hàng: chỉ nhập tên khách ở Phase 1 (đề xuất); liên kết Party360/CRM ở Phase sau.
 6. **Đã chốt** (PO, 15/12/2026) – Ủy quyền: một lãnh đạo ủy quyền được cho nhiều trợ lý cùng lúc.

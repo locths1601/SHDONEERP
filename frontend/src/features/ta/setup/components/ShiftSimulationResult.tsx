@@ -146,7 +146,7 @@ export const ShiftSimulationResult: React.FC<{ result: TaShiftSimulationResult; 
           <StatusBadge status={d.calculationStatus || 'Normal'} label={status?.label ?? 'Bình thường'} tone={status?.tone ?? 'success'} />
         </span>
         {d.holidayName && <StatusBadge status="Holiday" label={d.holidayName} tone="danger" size="sm" />}
-        {d.hasOutOfZoneLog && <StatusBadge status="OutOfZone" label="Có log ngoài vùng" tone="warning" size="sm" />}
+        {d.hasOutOfZoneLog && <StatusBadge status="OutOfZone" label="Có log ngoài vị trí" tone="warning" size="sm" />}
         {d.hasOverlapConflict && <StatusBadge status="Overlap" label="Đơn chồng lấn" tone="warning" size="sm" />}
         {(firstIn || lastOut) && (
           <span data-testid="sim-in-out" className="font-mono text-xs text-slate-600 dark:text-slate-300" title="Giờ vào → giờ ra bộ tính công đã ghép">

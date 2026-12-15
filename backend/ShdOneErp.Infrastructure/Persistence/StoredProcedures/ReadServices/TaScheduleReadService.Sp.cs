@@ -113,4 +113,11 @@ public class TaScheduleReadService : ITaScheduleReadService
         {
             CurrentUserId = _currentUser.UserId
         }, ct);
+
+    /// <summary>Mẫu ngày dùng được khi sửa đổi ca trên lưới của Bảng phân ca (migration 20261207_0190): lọc theo quyền ta.schedule.edit.</summary>
+    public Task<IReadOnlyList<TaDailyOverrideImportPatternDto>> GetGridPatternsAsync(CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureListAsync<TaDailyOverrideImportPatternDto>("sp_Ta_Schedule_GridPattern_GetList", new
+        {
+            CurrentUserId = _currentUser.UserId
+        }, ct);
 }

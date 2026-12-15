@@ -100,12 +100,27 @@ public class WorkTaskReadService : IWorkTaskReadService
             async reader => new PeriodReportDto
             {
                 Period = await reader.ReadFirstOrDefaultAsync<PeriodInfoDto>() ?? new PeriodInfoDto(),
-                Users = (await reader.ReadListAsync<PeriodUserSummaryDto>()).ToList(),
+                Users = (await reader.ReadListAsync<PeriodUserSummaryDto>()).ToList()
+            },
+            new { CurrentUserId = _currentUser.UserId, PeriodType = periodType, AnchorDate = anchorDate?.Date, OrgUnitId = orgUnitId, UserId = userId },
+            cancellationToken);
+
+    public Task<IReadOnlyList<PeriodTrendPointDto>> GetPeriodTrendAsync(string? periodType, DateTime? anchorDate, Guid? orgUnitId, Guid? userId, int? periods, CancellationToken cancellationToken = default) =>
+        _sp.ExecuteStoredProcedureListAsync<PeriodTrendPointDto>(
+            "sp_Task_Report_GetTrend",
+            new { CurrentUserId = _currentUser.UserId, PeriodType = periodType, AnchorDate = anchorDate?.Date, OrgUnitId = orgUnitId, UserId = userId, Periods = periods },
+            cancellationToken);
+
+    public Task<PeriodUserDetailDto> GetPeriodUserDetailAsync(Guid userId, string? periodType, DateTime? anchorDate, CancellationToken cancellationToken = default) =>
+        _sp.ExecuteStoredProcedureMultipleAsync(
+            "sp_Task_Report_GetUserDetail",
+            async reader => new PeriodUserDetailDto
+            {
                 Activities = (await reader.ReadListAsync<PeriodActivityDto>()).ToList(),
                 Tasks = (await reader.ReadListAsync<PeriodTaskDto>()).ToList(),
                 Difficulties = (await reader.ReadListAsync<PeriodDifficultyDto>()).ToList()
             },
-            new { CurrentUserId = _currentUser.UserId, PeriodType = periodType, AnchorDate = anchorDate?.Date, OrgUnitId = orgUnitId, UserId = userId },
+            new { CurrentUserId = _currentUser.UserId, UserId = userId, PeriodType = periodType, AnchorDate = anchorDate?.Date },
             cancellationToken);
 
     public Task<IReadOnlyList<RecurrenceListItemDto>> GetRecurrencesAsync(string? searchTerm, bool? isActive, Guid? assigneeUserId, CancellationToken cancellationToken = default) =>

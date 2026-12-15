@@ -23,7 +23,7 @@ Người đăng soạn bài ──► Gửi duyệt ──► Người duyệt �
 ```
 
 - Thiết lập "Duyệt trước khi hiển thị" có thể tắt. Khi tắt, bài gửi đi là đăng ngay.
-- Người có quyền duyệt tự đăng bài thì bài lên luôn, không cần duyệt (TBD – xác nhận với SHD).
+- Người có quyền duyệt tự đăng bài thì bài lên luôn, không cần duyệt (đã chốt, PO 15/12/2026).
 
 **Trạng thái bài:** Nháp → Chờ duyệt → Trả lại / Từ chối / Đã lên lịch / Đã đăng → Đã gỡ.
 
@@ -49,7 +49,7 @@ Phạm vi duyệt theo scope của nhóm người dùng (Global / LegalEntity / 
 | BT-F02 | Đính kèm ảnh, video, PDF, Word, Excel, PowerPoint, kéo thả nhiều tệp, có thanh tiến độ, tải lại khi mất mạng | Chỉ nhận định dạng trong danh sách cho phép; quá dung lượng thì báo rõ trước khi tải | Must |
 | BT-F03 | Đối tượng xem: toàn SHD, theo pháp nhân, theo phòng ban | Người ngoài đối tượng không thấy bài, kể cả khi gọi thẳng API hay mở link tệp | Must |
 | BT-F04 | Hẹn giờ đăng | Bài tự hiện đúng giờ sau khi đã được duyệt | Should |
-| BT-F05 | Sửa bài đã đăng | Sửa nội dung thì phải duyệt lại (TBD); có lịch sử phiên bản | Should |
+| BT-F05 | Sửa bài đã đăng | Sửa nội dung thì phải duyệt lại (đã chốt, PO 15/12/2026); có lịch sử phiên bản | Should |
 | BT-F06 | Sự kiện: thời gian, địa điểm, nút "Tham gia" | Đếm được số người tham gia | Could |
 
 ### 4.2 Duyệt bài

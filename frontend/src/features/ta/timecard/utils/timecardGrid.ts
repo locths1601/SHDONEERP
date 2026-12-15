@@ -160,7 +160,7 @@ export function timecardCellValue(day: TaTimecardGridDay | undefined): string {
 
 /** Các cờ cảnh báo đi kèm một ngày (ngoài trạng thái tính công). */
 export const timecardDayFlags = (day: Pick<TaTimecardGridDay, 'hasOverlapConflict' | 'hasOutOfZoneLog'>): string[] =>
-  [day.hasOverlapConflict && 'Có dữ liệu chồng giờ', day.hasOutOfZoneLog && 'Có log ngoài vùng chấm công'].filter((x): x is string => Boolean(x));
+  [day.hasOverlapConflict && 'Có dữ liệu chồng giờ', day.hasOutOfZoneLog && 'Có log ngoài vị trí chấm công'].filter((x): x is string => Boolean(x));
 
 /** Tooltip của ô ngày theo định dạng Excel của DataGrid: "C3: Thứ 4, 02/12/2026" ⏎ "Giá trị: …" ⏎ ca, giờ vào / ra ⏎ trạng thái… */
 export function timecardDayCellTooltip(address: string, headerTitle: string, day: TaTimecardGridDay | undefined): string {

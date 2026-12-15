@@ -36,10 +36,11 @@ export const useTask = (id: string | null) =>
     enabled: Boolean(id),
   });
 
-export const useMyDay = (date: string) =>
+export const useMyDay = (date: string, enabled = true) =>
   useQuery({
     queryKey: [...TASKS_KEY, 'my-day', date],
     queryFn: () => workTaskService.getMyDay(date),
+    enabled,
   });
 
 /** Nhắc việc "Cần chú ý" — tự làm mới mỗi 2 phút để không bỏ sót. */
@@ -99,11 +100,27 @@ export const useWorkload = (params: { from?: string; to?: string; searchTerm?: s
     placeholderData: keepPreviousData,
   });
 
-export const usePeriodReport = (params: { periodType: string; anchorDate?: string; userId?: string }) =>
+export const usePeriodReport = (params: { periodType: string; anchorDate?: string; orgUnitId?: string; userId?: string }) =>
   useQuery({
     queryKey: [...TASKS_KEY, 'period-report', params],
     queryFn: () => workTaskService.getPeriodReport(params),
     placeholderData: keepPreviousData,
+  });
+
+/** Chuỗi xu hướng của cả nhóm qua N kỳ gần nhất (tab Tổng quan). */
+export const usePeriodTrend = (params: { periodType: string; anchorDate?: string; orgUnitId?: string; userId?: string; periods?: number }) =>
+  useQuery({
+    queryKey: [...TASKS_KEY, 'period-report', 'trend', params],
+    queryFn: () => workTaskService.getPeriodTrend(params),
+    placeholderData: keepPreviousData,
+  });
+
+/** Chi tiết một người trong hai kỳ — chỉ tải khi dòng được mở. */
+export const usePeriodUserDetail = (userId: string | null, params: { periodType: string; anchorDate?: string }) =>
+  useQuery({
+    queryKey: [...TASKS_KEY, 'period-report', 'user', userId, params],
+    queryFn: () => workTaskService.getPeriodUserDetail(userId as string, params),
+    enabled: Boolean(userId),
   });
 
 // ------------------------------------------------------------------ mutations

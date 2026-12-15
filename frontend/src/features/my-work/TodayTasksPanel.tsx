@@ -74,10 +74,11 @@ export const useTodayTasks = () =>
  * "Việc cần làm hôm nay" (thiết kế E5 mục 4.3) — số việc đang chờ chính người đăng nhập, bấm để mở đúng danh sách đã lọc.
  * Mỗi loại việc chỉ có khi người dùng có quyền (API quyết định). Lỗi tải thì ẩn khối, không làm hỏng trang Tổng quan.
  */
-export const TodayTasksPanel: React.FC<{ className?: string }> = ({ className }) => {
+export const TodayTasksPanel: React.FC<{ className?: string; excludeCodes?: TodayTaskCode[]; hideWhenEmpty?: boolean }> = ({ className, excludeCodes, hideWhenEmpty }) => {
   const { data, isLoading, isError } = useTodayTasks();
   if (isError || (!isLoading && !data)) return null;
-  const tasks = data ? visibleTasks(data.items) : [];
+  const tasks = data ? visibleTasks(data.items).filter((t) => !excludeCodes?.includes(t.code)) : [];
+  if (hideWhenEmpty && !isLoading && tasks.length === 0) return null;
 
   return (
     <section className={cn('glass-panel rounded-2xl', className)}

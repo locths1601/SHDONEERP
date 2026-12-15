@@ -127,6 +127,29 @@ public class TaScheduleController : ApiControllerBase
     public async Task<IActionResult> ImportRowsCommit([FromBody] TaDailyOverrideImportRowsRequest? r, CancellationToken ct)
         => FromResult(await _import.CommitRowsAsync(r ?? new TaDailyOverrideImportRowsRequest(), ct));
 
+    // ---------------------------------------------------------------- Sửa ca trên lưới của Bảng phân ca
+    // Sửa, không phải nhập (rule 40): quyền ta.schedule.edit; service kiểm lại theo pháp nhân của từng nhân viên.
+
+    /// <summary>Mẫu ngày người gọi được dùng khi sửa đổi ca trên lưới (lọc theo ta.schedule.edit).</summary>
+    [HttpGet("daily-overrides/grid/patterns")]
+    [Authorize(Policy = EditPolicy)]
+    public async Task<IActionResult> GridPatterns(CancellationToken ct)
+        => FromResult(await _import.GridPatternsAsync(ct));
+
+    /// <summary>Kiểm tra các ô đã sửa trên lưới; <c>rowNumber</c> của kết quả = vị trí (từ 0) trong <c>rows</c>. Không ghi gì.</summary>
+    [HttpPost("daily-overrides/grid/preview")]
+    [Authorize(Policy = EditPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> GridPreview([FromBody] TaDailyOverrideImportRowsRequest? r, CancellationToken ct)
+        => FromResult(await _import.PreviewGridAsync(r ?? new TaDailyOverrideImportRowsRequest(), ct));
+
+    /// <summary>Lưu các ô đã sửa trên lưới: kiểm tra lại toàn bộ, còn ô lỗi thì không ghi ô nào.</summary>
+    [HttpPost("daily-overrides/grid/commit")]
+    [Authorize(Policy = EditPolicy)]
+    [RequestSizeLimit(ImportRequestBytes)]
+    public async Task<IActionResult> GridCommit([FromBody] TaDailyOverrideImportRowsRequest? r, CancellationToken ct)
+        => FromResult(await _import.CommitGridAsync(r ?? new TaDailyOverrideImportRowsRequest(), ct));
+
     // ---------------------------------------------------------------- Lịch đã resolve
 
     /// <summary>Lịch từng ngày của 1 nhân viên (tối đa 62 ngày) — cùng logic resolve engine tính công dùng.</summary>

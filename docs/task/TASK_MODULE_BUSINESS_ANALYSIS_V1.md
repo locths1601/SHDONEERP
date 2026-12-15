@@ -208,8 +208,31 @@ Kết quả gồm 3 phần:
 1. **Tổng hợp theo người × kỳ**: việc được giao, hoàn thành, đúng hạn, quá hạn, đang khó khăn, giờ thực tế, tỷ lệ đúng hạn,
    **chênh lệch** kỳ này so kỳ trước → nhãn xu hướng `Tiến bộ` / `Ổn định` / `Cần chú ý`.
    - Quy tắc xu hướng V1: `Tiến bộ` nếu số việc hoàn thành tăng và tỷ lệ đúng hạn không giảm; `Cần chú ý` nếu tỷ lệ đúng hạn giảm ≥ 10 điểm % hoặc số việc quá hạn tăng; còn lại `Ổn định`. **TBD** PO tinh chỉnh ngưỡng.
+   - **Định nghĩa chỉ số (migration 0184, 06/12/2026):**
+     - *Phát sinh trong kỳ*: việc kế hoạch (PlannedDate trong kỳ), hoàn thành (CompletedDate trong kỳ),
+       **tỷ lệ hoàn thành kế hoạch** (việc kế hoạch của kỳ đã xong trước cuối kỳ / việc kế hoạch),
+       **tỷ lệ đúng hạn** (xong ≤ hạn / việc xong **có hạn** — việc không hạn không vào mẫu số),
+       việc **mới quá hạn** (chuyển sang quá hạn trong kỳ), giờ & nhật ký (theo người ghi).
+     - *Tồn*: quá hạn tại cuối kỳ (không quá hôm nay); việc đang `Blocked` chỉ tính khi kỳ hiện tại chứa hôm nay.
+     - Kỳ Tuần/Tháng **đang diễn ra** so trên cùng số ngày đã qua của kỳ trước. Kỳ Ngày so với **ngày làm việc
+       trước đó** (T2–T6; ngày lễ chưa xét — **TBD**).
+     - Xu hướng: `Cần chú ý` khi quá hạn tồn tăng, tỷ lệ đúng hạn giảm ≥ 10 điểm (chỉ khi mỗi kỳ có ≥ 3 việc xong
+       có hạn), hoặc còn quá hạn mà kỳ này không xong việc nào và không ghi nhật ký; `Tiến bộ` khi hoàn thành tăng
+       và tỷ lệ đúng hạn không giảm; `Chưa có dữ liệu` chỉ khi không có hoạt động, không quá hạn, không việc vướng.
+     - Tài khoản không có hồ sơ nhân sự chỉ hiện khi có hoạt động. Chi tiết một người tải riêng khi mở dòng.
 2. **Chi tiết hoạt động**: nhật ký (đã làm gì / kế hoạch tiếp) theo người theo kỳ — trả lời "hôm trước/tuần trước làm gì, hôm nay/tuần này làm gì".
 3. **Khó khăn**: việc đang `Blocked` + nhật ký có nội dung khó khăn trong 2 kỳ.
+4. **Xu hướng N kỳ** (migration 0185, 06/12/2026): `sp_Task_Report_GetTrend` trả tổng cả nhóm của N kỳ gần nhất
+   (mặc định 8, giới hạn 2–12) theo đúng định nghĩa chỉ số ở trên; kỳ đang diễn ra chỉ tính tới hôm nay.
+
+**Màn hình (`/tasks/reports`)** — mọi trạng thái lọc nằm trên URL (`tab`, `periodType`, `anchorDate`, `org`, `person`, `focus`, `q`):
+- *Tổng quan*: 6 ô chỉ số cả nhóm (hoàn thành, hoàn thành kế hoạch, đúng hạn, quá hạn tồn, đang vướng, giờ), mỗi ô
+  có chênh lệch so kỳ trước và đường xu hướng N kỳ; biểu đồ N kỳ (bấm một điểm → xem kỳ đó); theo đơn vị (bấm → lọc
+  đơn vị); danh sách "Cần chú ý" / "Tiến bộ". Tỷ lệ cả nhóm tính trên tổng tử / tổng mẫu, không lấy trung bình tỷ lệ.
+- *Theo nhân sự*: lưới so sánh từng người, lọc nhanh (có hoạt động / cần chú ý / tiến bộ / chưa hoạt động / tất cả);
+  bấm tên mở chi tiết người (ngăn kéo, tải khi mở).
+- Đi sâu: "Quá hạn tồn" / "Đang vướng" → danh sách việc lọc sẵn (chỉ khi kỳ chứa hôm nay); "Việc đang mở của người
+  này" → danh sách việc lọc theo người thực hiện.
 
 ---
 
@@ -266,6 +289,8 @@ Chi tiết cột: xem `database/migrations/20261115_0042_TaskManagementModule.sq
 | GET | `/api/v1/tasks/relation-types`, `/api/v1/tasks/relation-targets?entityType=&q=` | task.item.view |
 | GET | `/api/v1/tasks/workload?from=&to=&orgUnitId=` | task.report.view |
 | GET | `/api/v1/tasks/reports/period?periodType=&anchorDate=&orgUnitId=&userId=` | task.report.view |
+| GET | `/api/v1/tasks/reports/period/users/{userId}?periodType=&anchorDate=` (chi tiết một người, fail-closed ngoài phạm vi) | task.report.view |
+| GET | `/api/v1/tasks/reports/trend?periodType=&anchorDate=&orgUnitId=&userId=&periods=` | task.report.view |
 
 ## 11. Màn hình
 

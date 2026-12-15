@@ -95,7 +95,7 @@ export interface TaAttendanceLogQuery {
   toDate?: string;
   source?: TaLogSource;
   status?: TaLogStatus;
-  /** true = chỉ log ngoài vùng. */
+  /** true = chỉ log ngoài vị trí. */
   isOutOfZone?: boolean;
   sortBy?: TaLogSortBy;
   sortOrder?: 'ASC' | 'DESC';

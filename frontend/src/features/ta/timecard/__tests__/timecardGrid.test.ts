@@ -163,7 +163,7 @@ describe('tooltip kiểu Excel', () => {
         'Giá trị: Công hưởng 1 · làm 0,5 · phép 0,5 · trễ 0:12 · OT 1:30',
         'Ca HC · vào 08:12 · ra 17:05',
         'Trạng thái: Bình thường',
-        'Có log ngoài vùng chấm công',
+        'Có log ngoài vị trí chấm công',
         'Có giá trị sửa tay',
         'Bấm để xem chi tiết',
       ].join('\n')

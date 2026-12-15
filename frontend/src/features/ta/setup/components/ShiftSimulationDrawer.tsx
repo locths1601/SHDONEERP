@@ -434,9 +434,9 @@ export const ShiftSimulationDrawer: React.FC<ShiftSimulationDrawerProps> = ({ is
                     name={`punches.${i}.outOfZone`}
                     control={control}
                     render={({ field }) => (
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap pt-1.5 text-xs text-slate-700 dark:text-slate-200" title="Lần chấm ngoài vùng cho phép">
-                        <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label={`Lần chấm ${i + 1} ngoài vùng`} />
-                        Ngoài vùng
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap pt-1.5 text-xs text-slate-700 dark:text-slate-200" title="Giả lập chấm công bằng điện thoại ngoài bán kính GPS / Wi-Fi cho phép. Vẫn tính công, nhưng ngày đó chuyển sang 'Cần giải trình'.">
+                        <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label={`Lần chấm ${i + 1} ngoài vị trí`} />
+                        Ngoài vị trí
                       </label>
                     )}
                   />

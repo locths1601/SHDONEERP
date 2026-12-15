@@ -153,7 +153,7 @@ public sealed class NewsfeedService : INewsfeedService
             var linked = await LinkPostAttachmentsAsync(post, request.AttachmentIds, ct);
             if (!linked.Success) return Fail<NewsfeedSaveResultDto>(linked);
 
-            // BT-F05 (TBD SPEC): sửa bài đã đăng thì phải duyệt lại nếu pháp nhân bật duyệt — bài rời feed tới khi được duyệt.
+            // BT-F05 (PO 15/12/2026): sửa bài đã đăng thì phải duyệt lại nếu pháp nhân bật duyệt — bài rời feed tới khi được duyệt.
             if (post.Status != NewsfeedPostStatuses.Pending && (wasOut || request.Submit)) await SubmitAsync(post, me, request.MentionUserIds, ct);
 
             await _context.SaveChangesAsync(ct);

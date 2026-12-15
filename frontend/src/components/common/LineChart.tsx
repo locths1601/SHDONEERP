@@ -201,9 +201,8 @@ export const LineChart: React.FC<LineChartProps> = ({
             {s.axis === 'right' && <span className="text-slate-400">(trục phải)</span>}
           </span>
         ))}
-        {onPointClick && (
-          <span className="ml-auto hidden text-[10.5px] text-slate-400 sm:inline">Bấm vào một điểm để xem chi tiết</span>
-        )}
+        {/* Rule 25 §6: gợi ý tĩnh không thành dòng chữ — tooltip khi rê chuột đã nói "Bấm để xem danh sách chi tiết". */}
+        {onPointClick && <span className="sr-only">Bấm vào một điểm để xem chi tiết</span>}
       </div>
 
       <div ref={wrapRef} className="relative w-full select-none" style={{ height }}>

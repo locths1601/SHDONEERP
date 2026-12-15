@@ -22,6 +22,8 @@ namespace ShdOneErp.Tests.Integration;
 ///     (sp_Ta_Schedule_GetResolved): ca của mẫu ngày trong tệp, nguồn đổi ca = Import.
 ///  2. sp_Ta_Schedule_ImportPattern_GetList (migration 20261205_0107) chỉ trả mẫu ngày đang dùng mà người gọi được
 ///     nhập: quyền ta.schedule.import theo pháp nhân; chỉ có ta.schedule.edit thì không thấy gì.
+///  3. sp_Ta_Schedule_GridPattern_GetList (migration 20261207_0190, lưới sửa của Bảng phân ca) là bản đối xứng theo
+///     quyền ta.schedule.edit: chỉ có ta.schedule.import thì không thấy gì.
 /// Dữ liệu thử tự tạo (pháp nhân, người dùng, nhóm quyền riêng, năm 2099) trong MỘT transaction và rollback cuối test.
 /// </summary>
 [Collection("SqlServer")]
@@ -34,6 +36,16 @@ public class TaDailyOverrideImportSqlIntegrationTests
             Skip = TestDatabase.SkipReason(
                 "SELECT CASE WHEN OBJECT_ID(N'dbo.sp_Ta_Schedule_ImportPattern_GetList') IS NULL THEN 0 ELSE 1 END",
                 "DB chưa chạy migration 20261205_0107 (sp_Ta_Schedule_ImportPattern_GetList).");
+        }
+    }
+
+    public sealed class GridEditDatabaseFactAttribute : FactAttribute
+    {
+        public GridEditDatabaseFactAttribute()
+        {
+            Skip = TestDatabase.SkipReason(
+                "SELECT CASE WHEN OBJECT_ID(N'dbo.sp_Ta_Schedule_GridPattern_GetList') IS NULL THEN 0 ELSE 1 END",
+                "DB chưa chạy migration 20261207_0190 (sp_Ta_Schedule_GridPattern_GetList).");
         }
     }
 
@@ -222,6 +234,55 @@ public class TaDailyOverrideImportSqlIntegrationTests
         mine[1].EndOffsetMinutes.Should().Be(1020);
 
         (await Patterns(editor)).Should().BeEmpty("chỉ có ta.schedule.edit thì không có gì để nhập, kể cả mẫu dùng chung");
+        (await Patterns(Guid.NewGuid())).Should().BeEmpty();
+        (await Patterns(null)).Should().BeEmpty();
+
+        await efTx.RollbackAsync();
+    }
+
+    [GridEditDatabaseFact]
+    public async Task GridPatternList_ReturnsOnlyActivePatterns_OfLegalEntitiesWhereTheUserMayEdit()
+    {
+        await using var context = new ShdOneErpDbContext(new DbContextOptionsBuilder<ShdOneErpDbContext>().UseSqlServer(TestDatabase.ConnectionString).Options);
+        await using var efTx = await context.Database.BeginTransactionAsync();
+        var conn = context.Database.GetDbConnection();
+        var tx = efTx.GetDbTransaction();
+
+        var tag = $"TG{Guid.NewGuid():N}"[..10].ToUpperInvariant();
+        var ids = new
+        {
+            Tag = tag, LeA = Guid.NewGuid(), LeB = Guid.NewGuid(), Shift = Guid.NewGuid(),
+            Shared = Guid.NewGuid(), OwnA = Guid.NewGuid(), InactiveA = Guid.NewGuid(), OwnB = Guid.NewGuid()
+        };
+        await conn.ExecuteAsync(
+            @"INSERT INTO [dbo].[Org_LegalEntities] ([Id],[Code],[Name]) VALUES (@LeA, @Tag + 'A', N'PN A ' + @Tag), (@LeB, @Tag + 'B', N'PN B ' + @Tag);
+              INSERT INTO [dbo].[Ta_Shifts] ([Id],[LegalEntityId],[Code],[Name]) VALUES (@Shift, @LeA, @Tag + 'S', N'Ca thử');
+              INSERT INTO [dbo].[Ta_ShiftPeriods] ([Id],[ShiftId],[Seq],[StartOffsetMinutes],[EndOffsetMinutes],[IsWorking],[UseForCardCount],[IsRequired]) VALUES
+                  (NEWID(), @Shift, 1, 480, 720, 1, 1, 1), (NEWID(), @Shift, 2, 780, 1020, 1, 1, 1);
+              INSERT INTO [dbo].[Ta_ShiftPeriods] ([Id],[ShiftId],[Seq],[StartOffsetMinutes],[EndOffsetMinutes],[IsWorking],[UseForCardCount],[IsRequired],[OtIndex])
+              VALUES (NEWID(), @Shift, 3, 1020, 1200, 1, 0, 0, 1);
+              INSERT INTO [dbo].[Ta_DailyPatterns] ([Id],[LegalEntityId],[Code],[Name],[ShiftId],[RequiredOneShift],[IsActive]) VALUES
+                  (@Shared, NULL, @Tag + '0', N'Nghỉ dùng chung', NULL, 0, 1),
+                  (@OwnA, @LeA, @Tag + '1', N'Đi làm A', @Shift, 1, 1),
+                  (@InactiveA, @LeA, @Tag + '2', N'Đã ngừng A', NULL, 0, 0),
+                  (@OwnB, @LeB, @Tag + '3', N'Nghỉ B', NULL, 0, 1);",
+            ids, tx);
+        var editor = await AddUserAsync(conn, tx, tag + "E", ids.LeA, "ta.schedule.edit");
+        var importer = await AddUserAsync(conn, tx, tag + "I", ids.LeA, "ta.schedule.import", "ta.schedule.view");
+
+        async Task<List<PatternRow>> Patterns(Guid? userId)
+            => (await conn.QueryAsync<PatternRow>("sp_Ta_Schedule_GridPattern_GetList", new { CurrentUserId = userId }, tx, commandType: CommandType.StoredProcedure))
+                .Where(p => p.Code.StartsWith(tag, StringComparison.Ordinal)).ToList(); // DB có thể có sẵn mẫu dùng chung khác
+
+        var mine = await Patterns(editor);
+        mine.Select(p => p.Code).Should().Equal(new[] { tag + "0", tag + "1" }, "mẫu dùng chung trước, rồi mẫu riêng của pháp nhân được sửa; bỏ mẫu đã ngừng và mẫu của pháp nhân khác");
+        mine[0].LegalEntityId.Should().BeNull();
+        mine[1].LegalEntityName.Should().Be("PN A " + tag);
+        mine[1].ShiftCode.Should().Be(tag + "S");
+        mine[1].StartOffsetMinutes.Should().Be(480);
+        mine[1].EndOffsetMinutes.Should().Be(1020, "khoảng OT không tính vào giờ ca");
+
+        (await Patterns(importer)).Should().BeEmpty("chỉ có ta.schedule.import thì không sửa được trên lưới, kể cả mẫu dùng chung (rule 40)");
         (await Patterns(Guid.NewGuid())).Should().BeEmpty();
         (await Patterns(null)).Should().BeEmpty();
 

@@ -136,6 +136,11 @@ export interface CreateMyLeaveRequestPayload {
 /** HR lập thay nhân viên. */
 export interface CreateLeaveRequestPayload extends CreateMyLeaveRequestPayload {
   employeeId: string;
+  /**
+   * Gán phép nhanh trên bảng phân ca (spec roster overlay §9): lập + gửi + duyệt luôn bằng đúng bước duyệt của đơn
+   * (cần `ta.leave_request.approve`). Chỉ gửi kèm `submit: true` (ngược lại 400 `APPROVE_NOW_REQUIRES_SUBMIT`); bỏ trống = false.
+   */
+  approveNow?: boolean;
 }
 
 export interface TaLeaveRequestResult {
@@ -144,6 +149,12 @@ export interface TaLeaveRequestResult {
   totalMinutes: number;
   totalDays: number;
   approverUserId: string | null;
+  /**
+   * Chỉ đường HR (§9): gửi `approveNow` mà bước duyệt không qua (thiếu quyền duyệt theo pháp nhân, tự duyệt đơn của mình,
+   * kỳ khoá…) → đơn vẫn được lập + gửi (`status = "Submitted"`), đây là thông báo lỗi của bước duyệt; còn lại null.
+   * Đường tự phục vụ (`/me`) không có trường này.
+   */
+  approveNowFailedReason?: string | null;
 }
 
 export interface TaLeaveRequestQuery {

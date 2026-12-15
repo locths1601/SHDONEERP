@@ -455,8 +455,19 @@ public class PeriodInfoDto
     public DateTime CurrentTo { get; set; }
     public DateTime PreviousFrom { get; set; }
     public DateTime PreviousTo { get; set; }
+    /// <summary>Kỳ Tuần/Tháng chứa hôm nay và chưa hết: chỉ số so trên cùng số ngày đã qua của hai kỳ.</summary>
+    public bool IsInProgress { get; set; }
+    /// <summary>Ngày cuối của khoảng tính chỉ số kỳ này (hôm nay khi kỳ đang diễn ra).</summary>
+    public DateTime CurrentEffectiveTo { get; set; }
+    /// <summary>Ngày cuối của khoảng tính chỉ số kỳ trước (cùng số ngày với kỳ này khi kỳ đang diễn ra).</summary>
+    public DateTime PreviousEffectiveTo { get; set; }
 }
 
+/// <summary>
+/// Chỉ số một người, kỳ trước (Prev*) và kỳ này (Cur*). Định nghĩa: migration 0184.
+/// Phát sinh trong kỳ: Planned, PlanDone, Done, DueDone, OnTime, NewOverdue, Rework, Hours, Logs, Difficulties.
+/// Tồn tại cuối kỳ: Overdue. BlockedNow chỉ có khi kỳ này chứa hôm nay (null với kỳ đã qua).
+/// </summary>
 public class PeriodUserSummaryDto
 {
     public Guid UserId { get; set; }
@@ -465,31 +476,42 @@ public class PeriodUserSummaryDto
     public Guid? OrgUnitId { get; set; }
     public string? OrgUnitName { get; set; }
     public int PrevPlanned { get; set; }
+    public int PrevPlanDone { get; set; }
     public int PrevDone { get; set; }
+    public int PrevDueDone { get; set; }
     public int PrevOnTime { get; set; }
     public int PrevOverdue { get; set; }
+    public int PrevNewOverdue { get; set; }
     public int PrevRework { get; set; }
     public decimal PrevHours { get; set; }
+    public int PrevLogs { get; set; }
     public int PrevDifficulties { get; set; }
     public int CurPlanned { get; set; }
+    public int CurPlanDone { get; set; }
     public int CurDone { get; set; }
+    public int CurDueDone { get; set; }
     public int CurOnTime { get; set; }
     public int CurOverdue { get; set; }
+    public int CurNewOverdue { get; set; }
     public int CurRework { get; set; }
     public decimal CurHours { get; set; }
+    public int CurLogs { get; set; }
     public int CurDifficulties { get; set; }
+    public int? PrevCompletionRate { get; set; }
+    public int? CurCompletionRate { get; set; }
     public int? PrevOnTimeRate { get; set; }
     public int? CurOnTimeRate { get; set; }
-    public int BlockedNow { get; set; }
+    public int? BlockedNow { get; set; }
     /// <summary>Improving | Stable | NeedsAttention | NoData</summary>
     public string Trend { get; set; } = string.Empty;
+    /// <summary>NoActivity | OverdueUp | OnTimeDrop | StalledOverdue | DoneUp | Steady</summary>
+    public string TrendReason { get; set; } = string.Empty;
 }
 
 public class PeriodActivityDto
 {
     public string Period { get; set; } = string.Empty;
     public Guid UserId { get; set; }
-    public string FullName { get; set; } = string.Empty;
     public DateTime LogDate { get; set; }
     public Guid TaskId { get; set; }
     public string TaskCode { get; set; } = string.Empty;
@@ -506,7 +528,6 @@ public class PeriodTaskDto
 {
     public string Period { get; set; } = string.Empty;
     public Guid UserId { get; set; }
-    public string FullName { get; set; } = string.Empty;
     public Guid TaskId { get; set; }
     public string TaskCode { get; set; } = string.Empty;
     public string TaskTitle { get; set; } = string.Empty;
@@ -524,7 +545,6 @@ public class PeriodDifficultyDto
     /// <summary>Blocked | LogDifficulty</summary>
     public string Kind { get; set; } = string.Empty;
     public Guid UserId { get; set; }
-    public string FullName { get; set; } = string.Empty;
     public Guid TaskId { get; set; }
     public string TaskCode { get; set; } = string.Empty;
     public string TaskTitle { get; set; } = string.Empty;
@@ -536,6 +556,31 @@ public class PeriodReportDto
 {
     public PeriodInfoDto Period { get; set; } = new();
     public List<PeriodUserSummaryDto> Users { get; set; } = new();
+}
+
+/// <summary>Tổng của cả nhóm trong một kỳ của chuỗi xu hướng (migration 0185). PeriodIndex 0 = kỳ mới nhất.</summary>
+public class PeriodTrendPointDto
+{
+    public int PeriodIndex { get; set; }
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    /// <summary>Ngày cuối tính chỉ số (hôm nay nếu kỳ mới nhất đang diễn ra).</summary>
+    public DateTime EffectiveTo { get; set; }
+    public int Planned { get; set; }
+    public int PlanDone { get; set; }
+    public int Done { get; set; }
+    public int DueDone { get; set; }
+    public int OnTime { get; set; }
+    public int NewOverdue { get; set; }
+    public int Overdue { get; set; }
+    public decimal Hours { get; set; }
+    public int? CompletionRate { get; set; }
+    public int? OnTimeRate { get; set; }
+}
+
+/// <summary>Chi tiết một người trong hai kỳ — tải khi mở dòng trên báo cáo.</summary>
+public class PeriodUserDetailDto
+{
     public List<PeriodActivityDto> Activities { get; set; } = new();
     public List<PeriodTaskDto> Tasks { get; set; } = new();
     public List<PeriodDifficultyDto> Difficulties { get; set; } = new();
