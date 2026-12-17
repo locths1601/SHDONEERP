@@ -31,6 +31,8 @@ export const incomingDocumentService = {
       `So_van_ban_den_${q.fromDate.replace(/-/g, '')}_${q.toDate.replace(/-/g, '')}.xlsx`,
     ),
   getPaged: (q: IncomingDocumentQuery) => apiClient.get<PagedResult<IncomingDocumentListItem>>(INCOMING_BASE, clean(q)),
+  /** Người xử lý của các văn bản tôi được thấy (ô lọc VT-L01). */
+  getHandlers: () => apiClient.get<IncomingAssigneeCandidate[]>(`${INCOMING_BASE}/handlers`),
   getById: (id: string) => apiClient.get<IncomingDocument>(`${INCOMING_BASE}/${id}`),
   findDuplicates: (q: { legalEntityId: string; receivedDate: string; symbol: string; issuingAuthority: string; excludeId?: string }) =>
     apiClient.get<IncomingDocumentDuplicate[]>(`${INCOMING_BASE}/duplicates`, clean(q)),

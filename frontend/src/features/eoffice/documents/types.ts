@@ -71,6 +71,10 @@ export interface IncomingDocumentQuery {
   searchTerm?: string;
   /** "Cần tôi xử lý": tôi là chủ trì hoặc phối hợp của lượt đang xử lý. */
   mine?: boolean;
+  /** Chủ trì hoặc phối hợp của lượt đang xử lý / đã hoàn thành (VT-L01). */
+  handlerUserId?: string;
+  /** Một phần tên cơ quan ban hành (VT-L01). */
+  issuingAuthority?: string;
   sortBy?: 'Received' | 'Number' | 'Due';
   sortOrder?: 'ASC' | 'DESC';
   pageNumber: number;
@@ -375,6 +379,10 @@ export interface DocumentStatusCount {
 
 /** Bộ lọc nâng cao dùng chung cho danh sách văn bản đến / đi (EO-07). */
 export interface DocumentExtraFilters {
+  /** Chỉ văn bản đến. */
+  handlerUserId?: string;
+  /** Chỉ văn bản đến. */
+  issuingAuthority?: string;
   documentTypeId?: string;
   urgency?: DocumentUrgency;
   fromDate?: string;

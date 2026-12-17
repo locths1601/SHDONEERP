@@ -4,7 +4,7 @@ using ShdOneErp.Application.Modules.EOffice.Documents;
 
 namespace ShdOneErp.Infrastructure.Persistence.StoredProcedures.ReadServices;
 
-/// <summary>Đọc văn bản đến qua SP (migration 20261213_0211, 0212). Ai thấy văn bản nào tính trong SQL.</summary>
+/// <summary>Đọc văn bản đến qua SP (migration 20261213_0211, 0212, 20261218_0221). Ai thấy văn bản nào tính trong SQL.</summary>
 public sealed class IncomingDocumentReader : IIncomingDocumentReader
 {
     private readonly ISpExecutor _sp;
@@ -25,6 +25,8 @@ public sealed class IncomingDocumentReader : IIncomingDocumentReader
             ToDate = q.ToDate?.ToDateTime(TimeOnly.MinValue),
             q.SearchTerm,
             q.Mine,
+            q.HandlerUserId,
+            q.IssuingAuthority,
             q.SortBy,
             q.SortOrder,
             PageNumber = Math.Max(1, q.PageNumber),
@@ -61,4 +63,8 @@ public sealed class IncomingDocumentReader : IIncomingDocumentReader
     public Task<IReadOnlyList<IncomingAssigneeCandidateDto>> SearchAssigneesAsync(Guid documentId, Guid userId, string? search, CancellationToken ct = default)
         => _sp.ExecuteStoredProcedureListAsync<IncomingAssigneeCandidateDto>("sp_EOffice_IncomingDocument_Assignee_Search",
             new { DocumentId = documentId, CurrentUserId = userId, SearchTerm = search }, ct);
+
+    public Task<IReadOnlyList<IncomingAssigneeCandidateDto>> GetHandlersAsync(Guid userId, CancellationToken ct = default)
+        => _sp.ExecuteStoredProcedureListAsync<IncomingAssigneeCandidateDto>("sp_EOffice_IncomingDocument_Handler_GetList",
+            new { CurrentUserId = userId }, ct);
 }

@@ -52,6 +52,7 @@ import { WorkloadPage } from './features/workTasks/pages/WorkloadPage';
 import { TaskReportPage } from './features/workTasks/pages/TaskReportPage';
 import { ReviewRulePage } from './features/workTasks/pages/ReviewRulePage';
 import { AssetClearancesPage, AssetRequestsPage, AssetsPage, MyAssetsPage } from './features/assets';
+import { INCOMING_DOC_ACCESS, OUTGOING_DOC_ACCESS, OVERVIEW_ACCESS } from './features/eoffice/constants';
 import { CalendarPage, EOfficeOverviewPage, EOfficeSettingsPage, IncomingDocumentsPage, NewsfeedPage, OutgoingDocumentsPage, NewsfeedReviewPage, StationeryPage } from './features/eoffice';
 import { RequireAuth as RequireAnyPermission } from './components/common/RequireAuth';
 import { CrmChecklistTemplateListPage, CrmSlaPage, LeadDetailPage, LeadListPage, OpportunityDetailPage, OpportunityWorkspacePage, PipelineDesignerPage, PipelineListPage, ProgramAdminPage } from './features/crm';
@@ -543,7 +544,7 @@ export const App: React.FC = () => {
             {/* EO-01: Văn phòng số — Thiết lập chung */}
             <Route
               path="eoffice/overview"
-              element={<RequireAnyPermission requireAnyPermission={['eoffice.meeting.view', 'eoffice.newsfeed_post.view', 'eoffice.stationery_request.view']}><EOfficeOverviewPage /></RequireAnyPermission>}
+              element={<RequireAnyPermission requireAnyPermission={OVERVIEW_ACCESS}><EOfficeOverviewPage /></RequireAnyPermission>}
             />
             <Route path="eoffice/settings" element={<RequireAuth permission="eoffice.setting.manage"><EOfficeSettingsPage /></RequireAuth>} />
             {/* EO-19..25: Bảng tin */}
@@ -551,8 +552,8 @@ export const App: React.FC = () => {
             <Route path="eoffice/calendar" element={<RequireAuth permission="eoffice.meeting.view"><CalendarPage /></RequireAuth>} />
             {/* EO-13, EO-14: Hành chính — văn phòng phẩm */}
             <Route path="eoffice/stationery" element={<RequireAuth permission="eoffice.stationery_request.view"><StationeryPage /></RequireAuth>} />
-            <Route path="eoffice/incoming" element={<RequireAnyPermission requireAnyPermission={['eoffice.incoming_doc.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.edit']}><IncomingDocumentsPage /></RequireAnyPermission>} />
-            <Route path="eoffice/outgoing" element={<RequireAnyPermission requireAnyPermission={['eoffice.outgoing_doc.view', 'eoffice.outgoing_doc.create', 'eoffice.outgoing_doc.edit', 'eoffice.outgoing_doc.approve', 'eoffice.outgoing_doc.manage']}><OutgoingDocumentsPage /></RequireAnyPermission>} />
+            <Route path="eoffice/incoming" element={<RequireAnyPermission requireAnyPermission={INCOMING_DOC_ACCESS}><IncomingDocumentsPage /></RequireAnyPermission>} />
+            <Route path="eoffice/outgoing" element={<RequireAnyPermission requireAnyPermission={OUTGOING_DOC_ACCESS}><OutgoingDocumentsPage /></RequireAnyPermission>} />
             <Route
               path="eoffice/newsfeed/review"
               element={<RequireAnyPermission requireAnyPermission={['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage']}><NewsfeedReviewPage /></RequireAnyPermission>}

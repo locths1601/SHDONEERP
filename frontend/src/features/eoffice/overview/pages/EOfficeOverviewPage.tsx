@@ -6,6 +6,7 @@ import { useCalendarRange } from '../../calendar/hooks/useCalendar';
 import { addDays, chipClass, fullDate, hhmm, vnParts, vnToUtc, weekdayLabel } from '../../calendar/calendarUi';
 import { useNewsfeedFeed } from '../../newsfeed/hooks/useNewsfeed';
 import { EOFFICE_ROUTES } from '../../constants';
+import { DueDocuments } from '../components/DueDocuments';
 import { useEOfficeOverviewCounts } from '../useOverview';
 import type { EOfficeOverviewCounts } from '../types';
 
@@ -158,6 +159,7 @@ export function EOfficeOverviewPage() {
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {counts.data?.canMeeting && today && <TodaySchedule today={today} />}
+            {counts.data?.canIncoming && today && <DueDocuments today={today} />}
             {counts.data?.canNewsfeed && <LatestPosts />}
           </div>
         </div>

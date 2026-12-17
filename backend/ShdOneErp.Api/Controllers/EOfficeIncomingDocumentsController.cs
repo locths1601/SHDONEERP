@@ -44,6 +44,11 @@ public class EOfficeIncomingDocumentsController : EOfficeAttachmentControllerBas
     public async Task<IActionResult> GetStatusCounts([FromQuery] IncomingDocumentQuery query, CancellationToken ct)
         => FromResult(await _registers.GetIncomingStatusCountsAsync(query, ct));
 
+    /// <summary>Người xử lý của các văn bản tôi được thấy, cho ô lọc "Người xử lý" (VT-L01).</summary>
+    [HttpGet("handlers")]
+    [RequireAnyPermission("eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve")]
+    public async Task<IActionResult> GetHandlers(CancellationToken ct) => FromResult(await _documents.GetHandlersAsync(ct));
+
     /// <summary>Xuất sổ văn bản đến ra Excel theo khoảng ngày đến (VT-L04; cần eoffice.incoming_doc.export tại pháp nhân của sổ).</summary>
     [HttpGet("register/export")]
     [Authorize(Policy = "Permission:eoffice.incoming_doc.export")]

@@ -59,6 +59,7 @@ import {
   Wallet,
   CalendarDays,
 } from 'lucide-react';
+import { INCOMING_DOC_ACCESS, OUTGOING_DOC_ACCESS, OVERVIEW_ACCESS } from '../../features/eoffice/constants';
 import { taNavEntries } from '../../features/ta/registry';
 import type { TaNavGroupKey } from '../../features/ta/shared';
 
@@ -294,7 +295,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/eoffice/overview',
         icon: <LayoutDashboard className={ic} />,
         permission: null,
-        anyPermissions: ['eoffice.meeting.view', 'eoffice.newsfeed_post.view', 'eoffice.stationery_request.view'],
+        anyPermissions: OVERVIEW_ACCESS,
         keywords: 'tong quan van phong so viec cua toi hom nay lich bai can xac nhan de nghi cho cap',
       },
       {
@@ -324,7 +325,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/eoffice/incoming',
         icon: <Inbox className={ic} />,
         permission: null,
-        anyPermissions: ['eoffice.incoming_doc.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.edit'],
+        anyPermissions: INCOMING_DOC_ACCESS,
         keywords: 'van ban den van thu vao so cong van den so ky hieu trich yeu co quan ban hanh incoming document',
       },
       {
@@ -332,7 +333,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/eoffice/outgoing',
         icon: <SendHorizontal className={ic} />,
         permission: null,
-        anyPermissions: ['eoffice.outgoing_doc.view', 'eoffice.outgoing_doc.create', 'eoffice.outgoing_doc.edit', 'eoffice.outgoing_doc.approve', 'eoffice.outgoing_doc.manage'],
+        anyPermissions: OUTGOING_DOC_ACCESS,
         keywords: 'van ban di noi bo du thao trinh duyet ky phat hanh cong van di to trinh outgoing document',
       },
       {

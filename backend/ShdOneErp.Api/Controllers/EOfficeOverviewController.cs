@@ -10,7 +10,9 @@ namespace ShdOneErp.Api.Controllers;
 /// </summary>
 [Route("api/v1/eoffice/overview")]
 [Authorize]
-[RequireAnyPermission("eoffice.meeting.view", "eoffice.newsfeed_post.view", "eoffice.stationery_request.view")]
+[RequireAnyPermission("eoffice.meeting.view", "eoffice.newsfeed_post.view", "eoffice.stationery_request.view",
+    "eoffice.incoming_doc.view", "eoffice.incoming_doc.create", "eoffice.incoming_doc.edit", "eoffice.incoming_doc.approve",
+    "eoffice.outgoing_doc.view", "eoffice.outgoing_doc.create", "eoffice.outgoing_doc.edit", "eoffice.outgoing_doc.approve", "eoffice.outgoing_doc.manage")]
 public class EOfficeOverviewController : ApiControllerBase
 {
     private readonly IEOfficeOverviewService _overview;

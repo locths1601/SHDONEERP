@@ -260,7 +260,7 @@ export function OutgoingDocumentsPage() {
                 isClearable
                 ariaLabel="Sổ"
                 placeholder="Mọi sổ"
-                containerClassName="hidden w-44 shrink-0 xl:block 2xl:w-52"
+                containerClassName="hidden w-36 shrink-0 xl:block 2xl:w-44"
                 value={bookId}
                 onChange={(v) => update({ book: v || null, page: null })}
                 options={draftBooks.map((b) => ({ value: b.id, label: multiEntity ? `${b.name} · ${b.legalEntityName}` : b.name }))}

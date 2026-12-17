@@ -114,5 +114,6 @@ re-issue a returned number.
 | 0218 | Văn thư | EOfficeOutgoingRecipientUnits: phòng ban làm nơi nhận | 2026-12-14 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
 | 0219 | VPP | EOfficeStationeryIssuePrice: đơn giá lúc cấp | 2026-12-14 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
 | 0220 | Văn thư | EOfficeOutgoingNumberFirst: cấp số trước, trạng thái Numbered | 2026-12-14 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0221 | Văn thư | EOfficeIncomingHandlerFilter: lọc văn bản đến theo người xử lý, cơ quan | 2026-12-18 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
 
-Next free number on 2026-12-15: **0221** (E-Office owns 0196–0200, 0204–0206, 0208–0220; 0189–0195, 0201–0203, 0207 and 0230–0241 are taken by other branches).
+Next free number on 2026-12-18: **0222** (E-Office owns 0196–0200, 0204–0206, 0208–0221; 0189–0195, 0201–0203, 0207 and 0230–0241 are taken by other branches).

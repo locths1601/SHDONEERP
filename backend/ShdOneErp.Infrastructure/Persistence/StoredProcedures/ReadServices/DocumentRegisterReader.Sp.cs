@@ -25,6 +25,8 @@ public sealed class DocumentRegisterReader : IDocumentRegisterReader
             ToDate = D(q.ToDate),
             q.SearchTerm,
             q.Mine,
+            q.HandlerUserId,
+            q.IssuingAuthority,
         }, ct);
 
     public Task<IReadOnlyList<DocumentStatusCountDto>> GetOutgoingStatusCountsAsync(Guid userId, OutgoingDocumentQuery q, CancellationToken ct = default)

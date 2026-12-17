@@ -1,5 +1,7 @@
+using System.Reflection;
 using FluentAssertions;
 using Moq;
+using ShdOneErp.Api.Controllers;
 using ShdOneErp.Application.Common.Interfaces;
 using ShdOneErp.Application.Modules.EOffice.Overview;
 using Xunit;
@@ -35,6 +37,19 @@ public class EOfficeOverviewServiceTests
         result.MeetingsToday.Should().Be(3);
         result.Today.Should().Be(new DateOnly(2026, 12, 13));
     }
+
+    /// <summary>Văn thư, lãnh đạo chỉ có quyền văn bản cũng mở được Tổng quan (SP đã có ô Văn thư từ migration 0217).</summary>
+    [Theory]
+    [InlineData("eoffice.incoming_doc.view")]
+    [InlineData("eoffice.incoming_doc.create")]
+    [InlineData("eoffice.incoming_doc.edit")]
+    [InlineData("eoffice.incoming_doc.approve")]
+    [InlineData("eoffice.outgoing_doc.view")]
+    [InlineData("eoffice.outgoing_doc.create")]
+    [InlineData("eoffice.outgoing_doc.approve")]
+    [InlineData("eoffice.outgoing_doc.manage")]
+    public void Document_roles_can_open_the_overview(string code)
+        => typeof(EOfficeOverviewController).GetCustomAttribute<RequireAnyPermissionAttribute>()!.PermissionCodes.Should().Contain(code);
 
     [Fact]
     public async Task Anonymous_gets_empty_counts_without_reading()

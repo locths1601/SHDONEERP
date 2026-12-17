@@ -225,7 +225,7 @@ describe('Văn bản đến (EO-03)', () => {
     expect(screen.getByRole('button', { name: 'Cần tôi xử lý' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('EO-07: ô đếm hiện trong ô trạng thái; bộ lọc nâng cao đọc từ URL, gửi cho danh sách lẫn ô đếm, hiện chip', async () => {
+  it('EO-07: ô đếm hiện trong ô trạng thái; bộ lọc nâng cao đọc từ URL, gửi cho danh sách lẫn ô đếm, nút Bộ lọc nêu đủ', async () => {
     const paged = vi.spyOn(incomingDocumentService, 'getPaged').mockResolvedValue({ items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 } as any);
     const counts = vi.spyOn(incomingDocumentService, 'getStatusCounts').mockResolvedValue([
       { status: 'AwaitingAssignment', count: 3 }, { status: 'InProgress', count: 2 }, { status: 'Overdue', count: 1 },
@@ -236,9 +236,40 @@ describe('Văn bản đến (EO-03)', () => {
     await waitFor(() => expect(paged).toHaveBeenCalledWith(expect.objectContaining({ urgency: 'Flash', fromDate: '2026-12-01', documentTypeId: 't1' })));
     expect(counts).toHaveBeenCalledWith(expect.not.objectContaining({ status: expect.anything() }));
     expect(counts).toHaveBeenCalledWith(expect.objectContaining({ urgency: 'Flash', fromDate: '2026-12-01' }));
-    expect(screen.getByText('Hỏa tốc')).toBeInTheDocument();
-    expect(await screen.findByText('Quyết định')).toBeInTheDocument();
-    expect(screen.getByText(/Ngày đến: Từ 01\/12\/2026/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Bộ lọc' }))
+      .toHaveAttribute('title', 'Đang lọc: Quyết định; Hỏa tốc; Ngày đến: Từ 01/12/2026'));
+  });
+
+  it('VT-L01: lọc theo người xử lý và cơ quan từ URL, gửi cho danh sách lẫn ô đếm, nút nêu tên người, xoá được', async () => {
+    const paged = vi.spyOn(incomingDocumentService, 'getPaged').mockResolvedValue({ items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 } as any);
+    const counts = vi.spyOn(incomingDocumentService, 'getStatusCounts').mockResolvedValue([]);
+    vi.spyOn(incomingDocumentService, 'getHandlers').mockResolvedValue([
+      { userId: 'u9', fullName: 'Trần Thị Chủ Trì', employeeCode: 'NV009', orgUnitName: 'Phòng Hành chính', jobTitle: null },
+    ]);
+    renderAt('/eoffice/incoming?handler=u9&authority=N%E1%BB%99i%20v%E1%BB%A5');
+
+    const expected = expect.objectContaining({ handlerUserId: 'u9', issuingAuthority: 'Nội vụ' });
+    await waitFor(() => expect(paged).toHaveBeenCalledWith(expected));
+    expect(counts).toHaveBeenCalledWith(expected);
+    const button = screen.getByRole('button', { name: 'Bộ lọc' });
+    await waitFor(() => expect(button).toHaveAttribute('title', 'Đang lọc: Xử lý: Trần Thị Chủ Trì; Cơ quan: Nội vụ'));
+    expect(await screen.findByText('Không có văn bản nào khớp bộ lọc.')).toBeInTheDocument();
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('button', { name: 'Xoá bộ lọc' }));
+    await waitFor(() => expect(paged).toHaveBeenLastCalledWith(expect.not.objectContaining({ handlerUserId: 'u9' })));
+  });
+
+  it('VT-L01: gõ cơ quan trong Bộ lọc rồi Enter mới lọc', async () => {
+    const paged = vi.spyOn(incomingDocumentService, 'getPaged').mockResolvedValue({ items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 } as any);
+    vi.spyOn(incomingDocumentService, 'getStatusCounts').mockResolvedValue([]);
+    vi.spyOn(incomingDocumentService, 'getHandlers').mockResolvedValue([]);
+    renderAt('/eoffice/incoming');
+    fireEvent.click(await screen.findByRole('button', { name: 'Bộ lọc' }));
+    const input = await screen.findByLabelText('Cơ quan ban hành');
+    fireEvent.change(input, { target: { value: '  Sở Y tế ' } });
+    expect(paged).not.toHaveBeenCalledWith(expect.objectContaining({ issuingAuthority: expect.anything() }));
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(paged).toHaveBeenCalledWith(expect.objectContaining({ issuingAuthority: 'Sở Y tế' })));
   });
 
   it('EO-07: xuất sổ mặc định từ đầu năm tới hôm nay, sổ duy nhất chọn sẵn', async () => {

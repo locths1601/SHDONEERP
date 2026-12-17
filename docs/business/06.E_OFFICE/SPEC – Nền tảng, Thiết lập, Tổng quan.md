@@ -42,7 +42,7 @@ Cân nhắc tích hợp với MyWork và approval-inbox có sẵn để không t
 Đã áp dụng (13/12/2026): phiếu chờ duyệt của Văn phòng số đi vào hộp "Chờ tôi duyệt" có sẵn (`/approvals`) qua tab mở rộng `approvalInboxTab.tsx`, không dựng hộp duyệt riêng. Đã có tab **Văn phòng phẩm** (`?tab=eoffice-stationery`, đề nghị chờ cấp, ẩn khi không có việc). Tổng quan EO-15 sẽ đếm và dẫn sang đúng tab này; Văn thư và Đặt xe thêm tab theo cùng cách khi làm.
 
 Đã làm (13/12/2026), phần dùng được với các phân hệ đã có:
-- Màn `/eoffice/overview`, mục menu đầu nhóm Văn phòng số; mở cho người có ít nhất một quyền xem lịch, Bảng tin hoặc VPP.
+- Màn `/eoffice/overview`, mục menu đầu nhóm Văn phòng số; mở cho người có ít nhất một quyền xem lịch, Bảng tin, VPP hoặc bất kỳ quyền văn bản đến/đi nào (18/12/2026: trước đó văn thư, lãnh đạo chỉ có quyền văn bản bị chặn).
 - TQ-01 và TQ-04: một SP `sp_EOffice_Overview_GetCounts` (migration 0208). Ô hiện theo quyền; mỗi ô mở đúng danh sách nó đếm:
 
 | Ô | Đếm | Mở |
@@ -55,7 +55,7 @@ Cân nhắc tích hợp với MyWork và approval-inbox có sẵn để không t
 | VPP chờ tôi cấp | Đề nghị Đã gửi ở đơn vị tôi được duyệt cấp | Chờ tôi duyệt, tab Văn phòng phẩm |
 | VPP dưới tồn tối thiểu | Mặt hàng đang dùng dưới tồn tối thiểu ở đơn vị tôi quản lý kho | Danh mục & tồn kho, bật "Cần nhập" |
 
-- TQ-02: danh sách lịch hôm nay (bấm mở chi tiết). Văn bản đến hạn thêm khi có Văn thư.
+- TQ-02: danh sách lịch hôm nay (bấm mở chi tiết). Thẻ "Văn bản đến hạn" (18/12/2026): tối đa 5 văn bản đến tôi đang xử lý, hạn gần nhất trước, nêu quá hạn / hôm nay / ngày hạn.
 - TQ-03: 5 bài mới nhất của Bảng tin, bài ghim lên đầu, đánh dấu bài cần xác nhận.
-- Chưa làm: ô Văn thư (văn bản cần xử lý, dự thảo chờ duyệt — chờ EO-04) và phiếu chờ điều xe (EO-12 đang tạm dừng).
+- Ô Văn thư: đã làm (migration 0217). Chưa làm: phiếu chờ điều xe (EO-12 đang tạm dừng).
 - Ô "VPP dưới tồn tối thiểu" đếm mọi đơn vị tôi quản lý kho; màn kho mở ở đơn vị mặc định, nên khi quản lý nhiều đơn vị cần đổi đơn vị trên màn kho.

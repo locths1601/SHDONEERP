@@ -96,7 +96,7 @@ Người tạo chọn Loại ─► điền form (trường hiện theo cấu h�
 | --- | --- | --- | --- |
 | LCT-01 | Thiết lập phòng họp / khu tiếp khách: tên, pháp nhân/chi nhánh, sức chứa, thiết bị (máy chiếu, TV, hội nghị trực tuyến), loại (Phòng họp / Khu tiếp khách), trạng thái | Phòng ngừng hoạt động không hiện khi đặt | Must |
 | LCT-01b | Danh mục loại sự kiện (§2): danh sách, thêm, sửa, ngừng dùng; quyền `eoffice.setting.manage` | Thuộc tính đúng §2.1; seed 5 loại §2.2; không xóa; còn ≥ 1 loại đang dùng; 409 khi sửa đồng thời | Must |
-| LCT-02 | Thiết lập theo pháp nhân: khung giờ đặt phòng (mặc định 7h–20h), nhắc trước (mặc định 15 phút), mở điểm danh trước (mặc định 30 phút), người/nhóm nhận thông báo tiếp khách | Lưu ở Thiết lập E-Office | Must |
+| LCT-02 | Thiết lập theo pháp nhân: khung giờ đặt phòng (mặc định 7h–20h), nhắc trước (mặc định 15 phút), mở điểm danh trước (mặc định 30 phút), người/nhóm nhận thông báo tiếp khách (đã làm: người có `eoffice.meeting_room.manage` tại pháp nhân, không có ô chọn riêng) | Lưu ở Thiết lập E-Office | Must |
 
 ### 4.2 Tạo và sửa sự kiện
 

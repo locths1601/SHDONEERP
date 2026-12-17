@@ -25,6 +25,10 @@ public sealed class IncomingDocumentQuery
     public string? SearchTerm { get; set; }
     /// <summary>"Cần tôi xử lý": tôi là chủ trì hoặc phối hợp của lượt đang xử lý (SPEC §2.1).</summary>
     public bool Mine { get; set; }
+    /// <summary>Người xử lý: chủ trì hoặc phối hợp của lượt đang xử lý, hoặc của lượt đã hoàn thành văn bản (VT-L01).</summary>
+    public Guid? HandlerUserId { get; set; }
+    /// <summary>Một phần tên cơ quan ban hành (VT-L01).</summary>
+    public string? IssuingAuthority { get; set; }
     public string? SortBy { get; set; }
     public string? SortOrder { get; set; }
     public int PageNumber { get; set; } = 1;
@@ -225,12 +229,15 @@ public interface IIncomingDocumentReader
         string authorityKey, Guid? excludeId, CancellationToken ct = default);
     Task<IncomingDocumentAccessRow?> GetAccessAsync(Guid id, Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<IncomingAssigneeCandidateDto>> SearchAssigneesAsync(Guid documentId, Guid userId, string? search, CancellationToken ct = default);
+    /// <summary>Người xử lý của các văn bản người dùng thấy được (cho ô lọc VT-L01).</summary>
+    Task<IReadOnlyList<IncomingAssigneeCandidateDto>> GetHandlersAsync(Guid userId, CancellationToken ct = default);
 }
 
 public interface IIncomingDocumentService
 {
     Task<Result<PagedResult<IncomingDocumentListItemDto>>> GetPagedAsync(IncomingDocumentQuery query, CancellationToken ct = default);
     Task<Result<IncomingDocumentDto>> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<IncomingAssigneeCandidateDto>>> GetHandlersAsync(CancellationToken ct = default);
     Task<Result<IReadOnlyList<IncomingDocumentDuplicateDto>>> FindDuplicatesAsync(IncomingDocumentDuplicateQuery query, CancellationToken ct = default);
     Task<Result<IncomingDocumentSavedDto>> RegisterAsync(SaveIncomingDocumentRequest request, CancellationToken ct = default);
     Task<Result<IncomingDocumentSavedDto>> UpdateAsync(Guid id, SaveIncomingDocumentRequest request, CancellationToken ct = default);
@@ -274,6 +281,11 @@ public sealed class IncomingDocumentService : IIncomingDocumentService
         if (_currentUser.UserId is not { } me) return Result<PagedResult<IncomingDocumentListItemDto>>.Fail("UNAUTHORIZED", "Bạn chưa đăng nhập.");
         return Result<PagedResult<IncomingDocumentListItemDto>>.Ok(await _reader.GetPagedAsync(me, query, ct));
     }
+
+    public async Task<Result<IReadOnlyList<IncomingAssigneeCandidateDto>>> GetHandlersAsync(CancellationToken ct = default)
+        => _currentUser.UserId is { } me
+            ? Result<IReadOnlyList<IncomingAssigneeCandidateDto>>.Ok(await _reader.GetHandlersAsync(me, ct))
+            : Result<IReadOnlyList<IncomingAssigneeCandidateDto>>.Fail("UNAUTHORIZED", "Bạn chưa đăng nhập.");
 
     public async Task<Result<IncomingDocumentDto>> GetByIdAsync(Guid id, CancellationToken ct = default)
     {

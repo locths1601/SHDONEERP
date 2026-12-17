@@ -31,6 +31,14 @@ public class IncomingAssignmentSqlIntegrationTests
         public AssignmentFactAttribute() => Skip = TestDatabase.SkipReason(Requirement, MissingMigration);
     }
 
+    /// <summary>Lọc theo người xử lý / cơ quan (VT-L01, migration 20261218_0221).</summary>
+    public sealed class HandlerFilterFactAttribute : FactAttribute
+    {
+        public HandlerFilterFactAttribute() => Skip = TestDatabase.SkipReason(
+            "SELECT CASE WHEN OBJECT_ID(N'dbo.sp_EOffice_IncomingDocument_Handler_GetList') IS NULL THEN 0 ELSE 1 END",
+            "DB chưa chạy migration 20261218_0221 (EOffice incoming handler filter).");
+    }
+
     public sealed class Detail
     {
         public Guid Id { get; set; }
@@ -114,6 +122,21 @@ public class IncomingAssignmentSqlIntegrationTests
             return ids.Contains(Doc);
         }
 
+        public async Task<bool> FindsAsync(Guid user, Guid? handler = null, string? authority = null)
+        {
+            var p = new DynamicParameters(new { CurrentUserId = user, HandlerUserId = handler, IssuingAuthority = authority, PageNumber = 1, PageSize = 200 });
+            p.Add("TotalCount", dbType: DbType.Int32, direction: ParameterDirection.Output);
+            var ids = await Connection.QueryAsync<Guid>("dbo.sp_EOffice_IncomingDocument_GetPaged", p, Transaction, commandType: CommandType.StoredProcedure);
+            var counts = await Connection.QueryAsync<(string Status, int Count)>("dbo.sp_EOffice_IncomingDocument_StatusCounts",
+                new { CurrentUserId = user, HandlerUserId = handler, IssuingAuthority = authority }, Transaction, commandType: CommandType.StoredProcedure);
+            counts.Where(c => c.Status != "Overdue").Sum(c => c.Count).Should().Be(p.Get<int>("TotalCount"), "ô đếm dùng cùng bộ lọc với danh sách");
+            return ids.Contains(Doc);
+        }
+
+        public Task<IEnumerable<Guid>> HandlersAsync(Guid user)
+            => Connection.QueryAsync<Guid>("dbo.sp_EOffice_IncomingDocument_Handler_GetList", new { CurrentUserId = user }, Transaction,
+                commandType: CommandType.StoredProcedure);
+
         public async Task<Detail?> DetailAsync(Guid user)
         {
             using var grid = await Connection.QueryMultipleAsync("dbo.sp_EOffice_IncomingDocument_GetById", new { Id = Doc, CurrentUserId = user }, Transaction,
@@ -164,6 +187,45 @@ public class IncomingAssignmentSqlIntegrationTests
         var director = (await f.DetailAsync(f.Director))!;
         (director.CanManage, director.CanAssign).Should().Be((true, false));
         (await f.DetailAsync(f.Peer))!.IsCoordinator.Should().BeTrue();
+    }
+
+    [HandlerFilterFact]
+    public async Task Handler_filter_matches_the_current_lead_and_coordinators_only()
+    {
+        await using var f = await Fixture.CreateAsync();
+        (await f.FindsAsync(f.Director, handler: f.Staff)).Should().BeTrue("chuyên viên đang chủ trì");
+        (await f.FindsAsync(f.Director, handler: f.Peer)).Should().BeTrue("người phối hợp của lượt đang xử lý");
+        (await f.FindsAsync(f.Director, handler: f.Head)).Should().BeFalse("trưởng phòng đã giao tiếp, không còn xử lý");
+        (await f.FindsAsync(f.Bystander, handler: f.Staff)).Should().BeFalse("bộ lọc không mở rộng phạm vi xem (VT-S01)");
+    }
+
+    [HandlerFilterFact]
+    public async Task Handler_filter_keeps_finding_completed_documents_by_the_person_who_finished_them()
+    {
+        await using var f = await Fixture.CreateAsync();
+        await f.Connection.ExecuteAsync(
+            @"UPDATE [dbo].[EOffice_IncomingDocumentAssignments] SET [Status] = N'Completed' WHERE [Id] = @Level2;
+              UPDATE [dbo].[EOffice_IncomingDocuments] SET [Status] = N'Completed' WHERE [Id] = @Doc;", new { f.Level2, f.Doc }, f.Transaction);
+        (await f.FindsAsync(f.Director, handler: f.Staff)).Should().BeTrue();
+        (await f.FindsAsync(f.Director, handler: f.Head)).Should().BeFalse();
+    }
+
+    [HandlerFilterFact]
+    public async Task Authority_filter_matches_part_of_the_name_and_treats_wildcards_as_text()
+    {
+        await using var f = await Fixture.CreateAsync();
+        await f.Connection.ExecuteAsync("UPDATE [dbo].[EOffice_IncomingDocuments] SET [IssuingAuthority] = N'Sở Nội vụ TP Hà Nội' WHERE [Id] = @Doc", new { f.Doc }, f.Transaction);
+        (await f.FindsAsync(f.Director, authority: "nội vụ")).Should().BeTrue();
+        (await f.FindsAsync(f.Director, authority: "Sở Y tế")).Should().BeFalse();
+        (await f.FindsAsync(f.Director, authority: "%")).Should().BeFalse("ký tự đại diện là chữ thường, không khớp mọi văn bản");
+    }
+
+    [HandlerFilterFact]
+    public async Task Handler_list_holds_only_people_handling_documents_the_viewer_can_see()
+    {
+        await using var f = await Fixture.CreateAsync();
+        (await f.HandlersAsync(f.Director)).Should().Contain(new[] { f.Staff, f.Peer }).And.NotContain(new[] { f.Head, f.Bystander, f.Clerk });
+        (await f.HandlersAsync(f.Bystander)).Should().BeEmpty("người ngoài không biết ai đang xử lý văn bản nào");
     }
 
     [AssignmentFact]

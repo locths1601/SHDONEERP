@@ -33,6 +33,15 @@ export const useIncomingStatusCounts = (q: Omit<IncomingDocumentQuery, 'status' 
     retry: noRetryOn4xx,
   });
 
+/** Người xử lý cho ô lọc "Người xử lý" (VT-L01). */
+export const useIncomingHandlers = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...INCOMING_KEYS.all, 'handlers'] as const,
+    queryFn: () => incomingDocumentService.getHandlers(),
+    enabled,
+    retry: noRetryOn4xx,
+  });
+
 export const useIncomingDocument = (id: string | null) =>
   useQuery({
     queryKey: INCOMING_KEYS.detail(id ?? ''),
