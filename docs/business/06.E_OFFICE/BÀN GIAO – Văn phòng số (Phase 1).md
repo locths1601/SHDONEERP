@@ -1,6 +1,6 @@
 # BÀN GIAO – Văn phòng số (Phase 1)
 
-Ngày rà soát: 18/12/2026 · Ngày bàn giao dự kiến: Chủ nhật 20/12/2026 · Nhánh: `eoffice/calendar`
+Ngày rà soát: 18/12/2026 · Ngày bàn giao dự kiến: Chủ nhật 20/12/2026 (đã qua; tới 01/01/2027 chưa triển khai, chưa nghiệm thu) · Nhánh: `eoffice/calendar`
 
 ## 1. Phạm vi bàn giao
 
@@ -36,6 +36,12 @@ Ngày rà soát: 18/12/2026 · Ngày bàn giao dự kiến: Chủ nhật 20/12/2
 
 Đã diễn tập ngày 18/12/2026 trên DB tạm cùng collation với DB chính (`Latin1_General_CI_AS`): dựng theo migration của `main` trên máy phát triển (tới 0241), rồi chạy bộ migration đã gộp. Migration không lỗi; 301 test eOffice đạt trên mã đã gộp. Chưa diễn tập trên bản sao dữ liệu thật.
 
+Kiểm các điều kiện trên bằng script chỉ đọc (chạy trên máy chủ API, thêm `-LibreOfficePath`, `-FfmpegPath`, `-UploadTempPath` để kiểm cả máy chủ):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File database\scripts\eoffice-uat-readiness.ps1 -Database ShdOneErpDb
+```
+
 ## 3. Phân quyền đề xuất
 
 Tạo nhóm phạm vi **pháp nhân**, không dùng nhóm toàn hệ thống: quyền cấp ở phạm vi Global mở lịch tuần của mọi pháp nhân, trái quyết định PO 15/12/2026 (lịch tuần cho nhân viên của pháp nhân đó).
@@ -66,6 +72,8 @@ Tạo nhóm phạm vi **pháp nhân**, không dùng nhóm toàn hệ thống: qu
 **Lưu ý số văn bản:** sổ điện tử bắt đầu từ số 01 của năm và chưa có chức năng đặt số bắt đầu. Nên dùng chính thức từ 01/01/2027; từ 20/12 đến 31/12/2026 chỉ dùng thử, và ghi rõ các số cấp trong thời gian này là số thử.
 
 ## 5. Kịch bản nghiệm thu
+
+Ghi kết quả vào `BIÊN BẢN NGHIỆM THU – Văn phòng số (Phase 1).md`.
 
 | # | Vai trò | Việc làm | Kết quả mong đợi |
 | --- | --- | --- | --- |
