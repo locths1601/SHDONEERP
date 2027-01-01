@@ -52,6 +52,8 @@ import { WorkloadPage } from './features/workTasks/pages/WorkloadPage';
 import { TaskReportPage } from './features/workTasks/pages/TaskReportPage';
 import { ReviewRulePage } from './features/workTasks/pages/ReviewRulePage';
 import { AssetClearancesPage, AssetRequestsPage, AssetsPage, MyAssetsPage } from './features/assets';
+import { INCOMING_DOC_ACCESS, OUTGOING_DOC_ACCESS, OVERVIEW_ACCESS } from './features/eoffice/constants';
+import { CalendarPage, EOfficeOverviewPage, EOfficeSettingsPage, IncomingDocumentsPage, NewsfeedPage, OutgoingDocumentsPage, NewsfeedReviewPage, StationeryPage } from './features/eoffice';
 import { RequireAuth as RequireAnyPermission } from './components/common/RequireAuth';
 import { CrmChecklistTemplateListPage, CrmSlaPage, LeadDetailPage, LeadListPage, OpportunityDetailPage, OpportunityWorkspacePage, PipelineDesignerPage, PipelineListPage, ProgramAdminPage } from './features/crm';
 import { CrmTourProvider } from './features/crm/onboarding';
@@ -538,6 +540,24 @@ export const App: React.FC = () => {
             <Route path="assets" element={<RequireAuth permission="asset.item.view"><AssetsPage /></RequireAuth>} />
             <Route path="assets/requests" element={<RequireAuth permission="asset.request.view"><AssetRequestsPage /></RequireAuth>} />
             <Route path="assets/clearances" element={<RequireAuth permission="asset.clearance.manage"><AssetClearancesPage /></RequireAuth>} />
+
+            {/* EO-01: Văn phòng số — Thiết lập chung */}
+            <Route
+              path="eoffice/overview"
+              element={<RequireAnyPermission requireAnyPermission={OVERVIEW_ACCESS}><EOfficeOverviewPage /></RequireAnyPermission>}
+            />
+            <Route path="eoffice/settings" element={<RequireAuth permission="eoffice.setting.manage"><EOfficeSettingsPage /></RequireAuth>} />
+            {/* EO-19..25: Bảng tin */}
+            <Route path="eoffice/newsfeed" element={<RequireAuth permission="eoffice.newsfeed_post.view"><NewsfeedPage /></RequireAuth>} />
+            <Route path="eoffice/calendar" element={<RequireAuth permission="eoffice.meeting.view"><CalendarPage /></RequireAuth>} />
+            {/* EO-13, EO-14: Hành chính — văn phòng phẩm */}
+            <Route path="eoffice/stationery" element={<RequireAuth permission="eoffice.stationery_request.view"><StationeryPage /></RequireAuth>} />
+            <Route path="eoffice/incoming" element={<RequireAnyPermission requireAnyPermission={INCOMING_DOC_ACCESS}><IncomingDocumentsPage /></RequireAnyPermission>} />
+            <Route path="eoffice/outgoing" element={<RequireAnyPermission requireAnyPermission={OUTGOING_DOC_ACCESS}><OutgoingDocumentsPage /></RequireAnyPermission>} />
+            <Route
+              path="eoffice/newsfeed/review"
+              element={<RequireAnyPermission requireAnyPermission={['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage']}><NewsfeedReviewPage /></RequireAnyPermission>}
+            />
 
             {/* SYS-REF-03: Địa lý phân cấp và lịch sử địa giới */}
             <Route

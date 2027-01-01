@@ -595,3 +595,90 @@
     background-color: var(--glass-fill);
   }
 }
+
+@layer components {
+  /* Nội dung bài Bảng tin (đã lọc ở máy chủ: p, b, i, u, s, a, ul, ol, li, blockquote, h3, h4, br). */
+  .newsfeed-content {
+    overflow-wrap: anywhere;
+  }
+  .newsfeed-content p,
+  .newsfeed-content div {
+    margin: 0 0 0.5rem;
+  }
+  .newsfeed-content p:last-child {
+    margin-bottom: 0;
+  }
+  .newsfeed-content h3 {
+    margin: 0.75rem 0 0.375rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .newsfeed-content h4 {
+    margin: 0.5rem 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .newsfeed-content ul,
+  .newsfeed-content ol {
+    margin: 0 0 0.5rem;
+    padding-left: 1.25rem;
+  }
+  .newsfeed-content ul {
+    list-style: disc;
+  }
+  .newsfeed-content ol {
+    list-style: decimal;
+  }
+  .newsfeed-content blockquote {
+    margin: 0 0 0.5rem;
+    border-left: 3px solid hsl(var(--border));
+    padding-left: 0.75rem;
+    color: hsl(var(--muted-foreground));
+  }
+  .newsfeed-content a {
+    color: rgb(2 132 199);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .dark .newsfeed-content a {
+    color: rgb(56 189 248);
+  }
+}
+
+/* In một vùng của trang (vd. Lịch công tác tuần): thêm lớp print-scope vào <body> trước window.print(),
+   chỉ phần tử [data-print-root] được in; gỡ lớp khi afterprint. */
+@media print {
+  body.print-scope * {
+    visibility: hidden;
+  }
+  body.print-scope [data-print-root],
+  body.print-scope [data-print-root] * {
+    visibility: visible;
+  }
+  body.print-scope [data-print-root] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+  /* Khối cha của vùng in thường là khung cuộn đo chiều cao (useViewportFitHeight, overflow-auto, relative):
+     giữ nguyên thì bản in bắt đầu ở giữa trang và bị cắt theo chiều cao khung. Bỏ hết để vùng in neo đầu trang
+     và kéo dài đủ nội dung. */
+  body.print-scope :has([data-print-root]) {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    transform: none !important;
+  }
+  /* In từ nền tối: giấy trắng chữ đen. */
+  .dark body.print-scope [data-print-root],
+  .dark body.print-scope [data-print-root] * {
+    color: #000 !important;
+    background-color: transparent !important;
+    border-color: #94a3b8 !important;
+  }
+  .dark body.print-scope [data-print-root] {
+    background-color: #fff !important;
+  }
+}

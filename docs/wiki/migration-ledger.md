@@ -90,4 +90,30 @@ re-issue a returned number.
 
 | 0185 | Task report phase 2 | `sp_Task_Report_GetTrend` (group totals of the last N periods, same metric definitions as 0184) | 2026-12-06 | merged into `main` from `claude/dazzling-gauss-8ef6b0`; tested on `ShdOneErp_Lane_TaskReport`; applied to `ShdOneErpDb` 2026-12-06 after COPY_ONLY backup `…\MSSQL\Backup\ShdOneErpDb_before_TaskReport_20261206.bak`; locked 2026-12-06 |
 
-Next free number on 2026-12-06: **0186**.
+| 0196 | EO-01 (Văn phòng số) | EOffice foundation: module `EOFFICE`, quyền `eoffice.*`, feature `eoffice.settings`, `EOffice_LegalEntitySettings`, `sp_EOffice_Setting_LegalEntity_GetList` | 2026-12-06 | branch `eoffice/EO-01`; applied only to `ShdOneErp_Lane_EO01`; renumbered 2026-12-10 from 0184–0186, which `main` took for Task report / Home overview |
+
+| 0197 | EO-M1 (Văn phòng số) | tệp đính kèm dùng chung: `EOffice_UploadSessions`, `EOffice_Attachments`, `sp_EOffice_UploadSession_GetById`, `sp_EOffice_Attachment_GetById`, `sp_EOffice_Attachment_GetByOwner` | 2026-12-06 | branch `eoffice/EO-M1`; applied only to `ShdOneErp_Lane_EO01`; renumbered 2026-12-10 from 0184–0186, which `main` took for Task report / Home overview |
+
+| 0198 | EO-19..25 (Bảng tin) | Bảng tin: cột cài đặt `Newsfeed*` trên `EOffice_LegalEntitySettings`, bảng `EOffice_Newsfeed*` (danh mục, bài, đối tượng, phiên bản, cảm xúc, bình luận, lượt xem, xác nhận đã đọc, báo cáo), hàm `fn_EOffice_Newsfeed_InAudience` / `fn_EOffice_Newsfeed_Access`, SP `sp_EOffice_Newsfeed_*`, feature `eoffice.newsfeed` / `eoffice.newsfeed.review`, sự kiện `NTF-EO-NF-01..09` | 2026-12-06 | branch `eoffice/newsfeed`; applied only to `ShdOneErp_Lane_EO01`; renumbered 2026-12-10 from 0184–0186, which `main` took for Task report / Home overview |
+
+| 0199 | EO-09..11 (Lịch công tác) | danh mục loại sự kiện, phòng họp/khu tiếp khách, sự kiện lịch, người tham gia, khách, SP `sp_EOffice_Calendar_*`, đổi tên hiển thị quyền `eoffice.meeting.*`, quyền `eoffice.meeting.publish/delegate` | 2026-12-10 | branch `eoffice/calendar`; applied only to `ShdOneErp_Lane_EO01` |
+| 0200 | EO-11b | EOfficeCalendarWeeklyDelegation: lịch công tác tuần, ủy quyền lịch | 2026-12-10 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0204 | EO-11d | EOfficeCalendarReminderAttendance: nhắc lịch, điểm danh | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0205 | EO-11d (LCT-07) | EOfficeCalendarRecurrence: sự kiện lặp lại | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0206 | EO-13, EO-14 | EOfficeStationery: danh mục, tồn kho, đề nghị và cấp phát VPP | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0208 | EO-15 | EOfficeOverview: trang Tổng quan | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0209 | HC-V06 | EOfficeStationeryIssueReport: báo cáo cấp phát VPP | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0210 | EO-02 | EOfficeDocumentSetup: sổ và loại văn bản | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0211 | EO-03 | EOfficeIncomingDocuments: văn bản đến | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0212 | EO-04 | EOfficeIncomingAssignments: phân công xử lý | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0213 | EO-05 | EOfficeOutgoingDocuments: dự thảo, duyệt văn bản đi | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0214 | EO-06 | EOfficeOutgoingIssue: cấp số, phát hành | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0215 | EO-07 | EOfficeDocumentRegisters: tra cứu, xuất sổ | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0216 | EO-08 | EOfficeIncomingDueReminders: nhắc hạn văn bản đến | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0217 | EO-15 | EOfficeOverviewDocuments: ô Văn thư ở Tổng quan | 2026-12-13 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0218 | Văn thư | EOfficeOutgoingRecipientUnits: phòng ban làm nơi nhận | 2026-12-14 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0219 | VPP | EOfficeStationeryIssuePrice: đơn giá lúc cấp | 2026-12-14 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0220 | Văn thư | EOfficeOutgoingNumberFirst: cấp số trước, trạng thái Numbered | 2026-12-14 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+| 0221 | Văn thư | EOfficeIncomingHandlerFilter: lọc văn bản đến theo người xử lý, cơ quan | 2026-12-18 | branch `eoffice/calendar`; applied only to lane `ShdOneErp_Lane_EO01` |
+
+Next free number on 2026-12-18: **0222** (E-Office owns 0196–0200, 0204–0206, 0208–0221; 0189–0195, 0201–0203, 0207 and 0230–0241 are taken by other branches).

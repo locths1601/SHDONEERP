@@ -110,8 +110,42 @@ describe('Menu Chấm công (TA) — lấy từ đăng ký của feature TA', ()
     ]);
   });
 
-  it('phân hệ Làm việc: nhóm "Công việc" đứng trước "Của tôi"', () => {
-    expect(NAV_RAILS.find((r) => r.key === 'workspace')?.groupKeys).toEqual(['tasks', 'me']);
+  it('phân hệ Làm việc: nhóm "Công việc" đứng trước "Của tôi", "Văn phòng số" đứng cuối', () => {
+    expect(NAV_RAILS.find((r) => r.key === 'workspace')?.groupKeys).toEqual(['tasks', 'me', 'eoffice']);
+  });
+
+  it('nhóm "Văn phòng số" (EO-01): chỉ có màn đã làm, mục Thiết lập cần quyền eoffice.setting.manage', () => {
+    const eoffice = NAV_GROUPS.find((g) => g.key === 'eoffice')!;
+    expect(eoffice.label).toBe('Văn phòng số');
+    expect(eoffice.items.map((i) => [i.href, i.permission])).toEqual([
+      ['/eoffice/overview', null],
+      ['/eoffice/newsfeed', 'eoffice.newsfeed_post.view'],
+      ['/eoffice/newsfeed/review', null],
+      ['/eoffice/calendar', 'eoffice.meeting.view'],
+      ['/eoffice/incoming', null],
+      ['/eoffice/outgoing', null],
+      ['/eoffice/stationery', 'eoffice.stationery_request.view'],
+      ['/eoffice/settings', 'eoffice.setting.manage'],
+    ]);
+    const review = eoffice.items.find((i) => i.href === '/eoffice/newsfeed/review')!;
+    expect(review.anyPermissions).toEqual(['eoffice.newsfeed_post.approve', 'eoffice.newsfeed_post.manage']);
+    expect(canSeeNavItem(review, false, () => false)).toBe(false);
+    const overview = eoffice.items.find((i) => i.href === '/eoffice/overview')!;
+    // Văn thư, lãnh đạo chỉ có quyền văn bản cũng thấy Tổng quan (có ô văn bản cần xử lý, chờ phân công).
+    for (const code of ['eoffice.meeting.view', 'eoffice.newsfeed_post.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.approve', 'eoffice.outgoing_doc.manage'])
+      expect(canSeeNavItem(overview, false, (c) => c === code)).toBe(true);
+    expect(canSeeNavItem(overview, false, (code) => code === 'eoffice.stationery_request.view')).toBe(true);
+    expect(canSeeNavItem(overview, false, () => false)).toBe(false);
+    // Văn bản đến (EO-03): văn thư (vào sổ / sửa sổ) hoặc người được xem văn bản đến.
+    const incoming = eoffice.items.find((i) => i.href === '/eoffice/incoming')!;
+    expect(incoming.anyPermissions).toEqual(['eoffice.incoming_doc.view', 'eoffice.incoming_doc.create', 'eoffice.incoming_doc.edit', 'eoffice.incoming_doc.approve']);
+    expect(canSeeNavItem(incoming, false, (code) => code === 'eoffice.incoming_doc.create')).toBe(true);
+    expect(canSeeNavItem(incoming, false, () => false)).toBe(false);
+    // Văn bản đi (EO-05): người soạn, người duyệt, văn thư hoặc người được xem.
+    const outgoing = eoffice.items.find((i) => i.href === '/eoffice/outgoing')!;
+    expect(outgoing.anyPermissions).toEqual(['eoffice.outgoing_doc.view', 'eoffice.outgoing_doc.create', 'eoffice.outgoing_doc.edit', 'eoffice.outgoing_doc.approve', 'eoffice.outgoing_doc.manage']);
+    expect(canSeeNavItem(outgoing, false, (code) => code === 'eoffice.outgoing_doc.approve')).toBe(true);
+    expect(canSeeNavItem(outgoing, false, () => false)).toBe(false);
   });
 });
 

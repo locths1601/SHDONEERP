@@ -459,6 +459,9 @@ public partial class ShdOneErpDbContext : DbContext, IShdOneErpDbContext
         // Chấm công & Nghỉ phép: mọi IEntityTypeConfiguration của entity TA (Configurations/Ta*Configurations.cs)
         modelBuilder.ApplyTaConfigurations();
 
+        // Văn phòng số: mọi IEntityTypeConfiguration của entity EOffice (Configurations/EOffice*Configurations.cs)
+        modelBuilder.ApplyEOfficeConfigurations();
+
         // Asset Management (AST-01)
         modelBuilder.ApplyConfiguration(new AssetCategoryConfiguration());
         modelBuilder.ApplyConfiguration(new AssetItemConfiguration());
