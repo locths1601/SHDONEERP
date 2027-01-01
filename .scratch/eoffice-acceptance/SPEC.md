@@ -94,7 +94,7 @@ Test tự động đạt không thay cho nghiệm thu: đó là kiểm tra của
 - **Chỗ đặt test đề xuất: một chỗ duy nhất, dùng lại kiểu đang có** — test tích hợp gọi service và stored procedure trên SQL Server thật, trong transaction tự hoàn tác, với người dùng thuộc từng vai trò. Không thêm tầng test mới.
 - Test bổ sung: bộ nhóm quyền. Với mỗi vai trò, kiểm những việc được làm và những việc phải bị chặn, gồm văn bản mật, lịch riêng tư, và đọc chéo pháp nhân. Chạy thiết lập hai lần không tạo bản ghi trùng.
 - Tham khảo: các test tích hợp SQL sẵn có của phân công văn bản đến, văn bản đi, lịch công tác, Bảng tin và văn phòng phẩm.
-- Nâng cấp kiểm trên DB tạm cùng collation với DB chính. Ngày 18/12/2026 đã chạy sạch trên DB dựng từ migration; chưa chạy trên bản sao dữ liệu thật.
+- Nâng cấp kiểm trên DB tạm cùng collation với DB chính. Ngày 18/12/2026 đã chạy sạch trên DB dựng từ migration; ngày 01/01/2027 đã chạy sạch trên bản sao dữ liệu thật.
 - UAT do người của SHD chạy tay theo 10 kịch bản trong tài liệu bàn giao. Test tự động không được ghi thành kết quả UAT.
 
 ## Out of Scope

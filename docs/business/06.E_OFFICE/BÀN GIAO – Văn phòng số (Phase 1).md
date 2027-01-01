@@ -34,7 +34,11 @@ Ngày rà soát: 18/12/2026 · Ngày bàn giao dự kiến: Chủ nhật 20/12/2
 6. **Khai báo `EOffice:UploadTempPath`** tới ổ đĩa đủ dung lượng, tài khoản chạy API ghi được.
 7. **Kiểm phân công công tác:** mỗi nhân viên cần một phân công chính đang hiệu lực, vì đối tượng xem Bảng tin theo phòng ban và "Phòng ban nhận" của văn bản dựa vào đó. Ngày 18/12/2026: 49/52 tài khoản đang hoạt động có phòng ban.
 
-Đã diễn tập ngày 18/12/2026 trên DB tạm cùng collation với DB chính (`Latin1_General_CI_AS`): dựng theo migration của `main` trên máy phát triển (tới 0241), rồi chạy bộ migration đã gộp. Migration không lỗi; 301 test eOffice đạt trên mã đã gộp. Chưa diễn tập trên bản sao dữ liệu thật.
+Đã diễn tập ngày 18/12/2026 trên DB tạm cùng collation với DB chính (`Latin1_General_CI_AS`): dựng theo migration của `main` trên máy phát triển (tới 0241), rồi chạy bộ migration đã gộp. Migration không lỗi; 301 test eOffice đạt trên mã đã gộp.
+
+Đã diễn tập ngày 01/01/2027 trên bản sao của `ShdOneErpDb`: DB chính chỉ thiếu đúng 22 migration eOffice, tất cả chạy không lỗi trong khoảng 5 giây, chạy lại lần hai không áp dụng thêm gì, 294 test eOffice đạt. So với bản nguyên trạng, ngoài bảng eOffice chỉ có bảng quyền, sự kiện thông báo, màn hình, phân hệ và lịch sử migration được thêm dòng; không mất quyền nào. 34 mã quyền mới chỉ cấp cho `ADMINISTRATORS`.
+
+Lưu ý khi nâng cấp thật: DB chính đang có ứng dụng ghi dữ liệu, nên dừng API trước khi sao lưu. DB chính cũng có 6 pháp nhân không có nhân viên, tạo ngày 14/12/2026, tên mã giống dữ liệu test (`T309502C04`, `T37414E96F`, `T37BC3C66C`, `T3705363A7`, `Q025EB662`, `LEC79F1E7`); cần PO xác nhận và xử lý trước khi SHD dùng.
 
 Kiểm các điều kiện trên bằng script chỉ đọc (chạy trên máy chủ API, thêm `-LibreOfficePath`, `-FfmpegPath`, `-UploadTempPath` để kiểm cả máy chủ):
 
